@@ -14,27 +14,46 @@ namespace SharpConsoleUI.Helpers
 	/// <summary>
 	/// The subset of Unicode Line Breaking Algorithm (UAX #14) break classes relevant to terminal text.
 	/// </summary>
-	internal enum LineBreakClass
+	public enum LineBreakClass
 	{
-		AL, // Alphabetic (letters / identifier chars — words)
-		NU, // Numeric (digits)
-		ID, // Ideographic (CJK — breaks freely)
-		SP, // Space
-		BA, // Break-After (soft hyphen, some dashes)
-		BB, // Break-Before
-		GL, // Glue / non-breaking (NBSP)
-		OP, // Open punctuation ( [ {
-		CL, // Close punctuation ) ] }
-		QU, // Quotation " '
-		IS, // Infix separator . , : ;
-		SY, // Symbol /
-		PR, // Prefix (currency $ £ ¥)
-		PO, // Postfix (% ¢ °)
-		HY, // Hyphen-minus
-		ZW, // Zero-width space
-		CM, // Combining mark
-		WJ, // Word joiner
-		XX  // Other → resolved as AL (keeps unknown runs whole)
+		/// <summary>Alphabetic (letters / identifier chars — words)</summary>
+		AL,
+		/// <summary>Numeric (digits)</summary>
+		NU,
+		/// <summary>Ideographic (CJK — breaks freely)</summary>
+		ID,
+		/// <summary>Space</summary>
+		SP,
+		/// <summary>Break-After (soft hyphen, some dashes)</summary>
+		BA,
+		/// <summary>Break-Before</summary>
+		BB,
+		/// <summary>Glue / non-breaking (NBSP)</summary>
+		GL,
+		/// <summary>Open punctuation ( [ {</summary>
+		OP,
+		/// <summary>Close punctuation ) ] }</summary>
+		CL,
+		/// <summary>Quotation " '</summary>
+		QU,
+		/// <summary>Infix separator . , : ;</summary>
+		IS,
+		/// <summary>Symbol /</summary>
+		SY,
+		/// <summary>Prefix (currency $ £ ¥)</summary>
+		PR,
+		/// <summary>Postfix (% ¢ °)</summary>
+		PO,
+		/// <summary>Hyphen-minus</summary>
+		HY,
+		/// <summary>Zero-width space</summary>
+		ZW,
+		/// <summary>Combining mark</summary>
+		CM,
+		/// <summary>Word joiner</summary>
+		WJ,
+		/// <summary>Other → resolved as AL (keeps unknown runs whole)</summary>
+		XX,
 	}
 
 	/// <summary>
@@ -44,8 +63,9 @@ namespace SharpConsoleUI.Helpers
 	/// category because several break classes share one category (e.g. '.' ',' ':' '/' '%' '"' are all
 	/// OtherPunctuation; NBSP and space are both SpaceSeparator; ZWSP/WJ/soft-hyphen are all Format).
 	/// </summary>
-	internal static class LineBreakClassifier
+	public static class LineBreakClassifier
 	{
+		/// <summary>The break class of <paramref name="r"/>.</summary>
 		public static LineBreakClass Classify(Rune r)
 		{
 			int v = r.Value;

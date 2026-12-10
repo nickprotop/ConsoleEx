@@ -1313,7 +1313,7 @@ namespace SharpConsoleUI.Parsing
 
 		// A logical line is a view of the flat parse. Only the final output rows own copies,
 		// avoiding a second full-line allocation before wrapping long lines.
-		private readonly struct CellSlice
+		internal readonly struct CellSlice
 		{
 			private readonly IReadOnlyList<Cell> _cells;
 			private readonly int _offset;
@@ -1335,41 +1335,55 @@ namespace SharpConsoleUI.Parsing
 			}
 		}
 
+		private static volatile ILineBreakPolicy _lineBreakPolicy = UnicodeLineBreakPolicy.Default;
+
+		/// <summary>
+		/// Decides where wrapped text may break, other than at a space (always a break) or inside a
+		/// wide character (never). Defaults to <see cref="UnicodeLineBreakPolicy.Default"/>, the rules
+		/// wrapping has always used; <see cref="WhitespaceLineBreakPolicy"/> breaks at spaces and uses
+		/// those rules only for a row with none. Setting
+		/// <c>null</c> restores it. Set it at startup: controls cache wrapped rows, so a change reaches
+		/// text only when it is next laid out.
+		/// </summary>
+		public static ILineBreakPolicy LineBreakPolicy
+		{
+			get => _lineBreakPolicy;
+			set => _lineBreakPolicy = value ?? UnicodeLineBreakPolicy.Default;
+		}
+
 		/// <summary>True if the cell is a literal space usable as a wrap break point (not a wide-char continuation).</summary>
 		private static bool IsBreakableSpace(Cell cell)
 			=> cell.Character == new Rune(' ') && !cell.IsWideContinuation;
 
 		/// <summary>
-		/// True if a line may be broken immediately before <paramref name="idx"/> (i.e. cells [start, idx)
-		/// stay on the current row and cells[idx] starts the next). Break opportunities are:
+		/// Whether a line may be broken immediately before <paramref name="idx"/> (i.e. cells [start, idx)
+		/// stay on the current row and cells[idx] starts the next). With the default policy, break opportunities are:
 		/// after a space, and either side of a wide (CJK) character — CJK runs have no inter-word spaces,
 		/// so each ideograph is its own break point, letting a long run fill the available width (#63).
 		/// Never breaks inside a wide-char pair.
 		/// </summary>
-		private static bool CanBreakBefore(CellSlice cells, int idx, int start)
+		private static LineBreakOpportunity BreakOpportunityBefore(CellSlice cells, int idx, int start)
 		{
-			if (idx <= start || idx >= cells.Count) return false;
+			if (idx <= start || idx >= cells.Count) return LineBreakOpportunity.None;
 			// Never split a wide char from its continuation cell.
-			if (cells[idx].IsWideContinuation) return false;
+			if (cells[idx].IsWideContinuation) return LineBreakOpportunity.None;
 
 			// WrapCellLine uses break-before-space semantics (it skips the space via the start-advance loop).
 			// A break point AT a space character (or just after one) is always valid; handle this explicitly
 			// so the UAX #14 engine's LB7 "never break before space" rule does not suppress it.
-			if (IsBreakableSpace(cells[idx]) || IsBreakableSpace(cells[idx - 1])) return true;
+			if (IsBreakableSpace(cells[idx]) || IsBreakableSpace(cells[idx - 1])) return LineBreakOpportunity.Allowed;
 
-			// Delegate the break-opportunity decision to the UAX #14 engine, classifying the base runes on
+			// Everything else is the policy's: by default the UAX #14 engine, classifying the base runes on
 			// each side of the candidate break point. WrapCellLine still owns width fitting, trailing-space
 			// trim, and the hard-break-at-width fallback for unbreakable runs.
-			var prev = Helpers.LineBreakClassifier.Classify(BaseRuneOf(cells, idx - 1));
-			var next = Helpers.LineBreakClassifier.Classify(BaseRuneOf(cells, idx));
-			return Helpers.LineBreaker.MayBreakBetween(prev, next);
+			return LineBreakPolicy.OpportunityBefore(new LineBreakCandidate(cells, idx, start));
 		}
 
 		/// <summary>
 		/// Returns the base <see cref="Rune"/> of the cell at <paramref name="idx"/>, stepping back over a
 		/// wide-char continuation cell to its lead cell so classification sees the real character.
 		/// </summary>
-		private static System.Text.Rune BaseRuneOf(CellSlice cells, int idx)
+		internal static System.Text.Rune BaseRuneOf(CellSlice cells, int idx)
 		{
 			if (idx > 0 && cells[idx].IsWideContinuation)
 				idx--;
@@ -1434,15 +1448,22 @@ namespace SharpConsoleUI.Parsing
 				// Find the last break opportunity at or before the width limit. Spaces and CJK
 				// character boundaries both qualify, so a spaceless CJK run breaks per-character
 				// instead of collapsing back to a distant space and wasting the line.
+				// The policy may offer fallback breaks, used only when the row has no ordinary one.
 				int wordBreak = -1;
+				int fallbackBreak = -1;
 				for (int j = limit; j > start; j--)
 				{
-					if (CanBreakBefore(cells, j, start))
+					var opportunity = BreakOpportunityBefore(cells, j, start);
+					if (opportunity == LineBreakOpportunity.Allowed)
 					{
 						wordBreak = j;
 						break;
 					}
+					if (opportunity == LineBreakOpportunity.Fallback && fallbackBreak < 0)
+						fallbackBreak = j;
 				}
+				if (wordBreak < 0)
+					wordBreak = fallbackBreak;
 
 				// No break opportunity (e.g. a long spaceless ASCII run): hard break at the width,
 				// stepping off a wide-char continuation cell so a pair is never split.
