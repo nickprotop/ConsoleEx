@@ -52,6 +52,7 @@ public static class LauncherWindow
 				.AddItem("Nerd Fonts", subtitle: "NerdFont icon showcase", content: MakeInfoPanel("Nerd Fonts"))
 				.AddItem("Markup Syntax", subtitle: "Rich markup system demo", content: MakeInfoPanel("Markup Syntax"))
 				.AddItem("Markdown", subtitle: "[markdown] tag + clickable, keyboard-navigable links", content: MakeInfoPanel("Markdown"))
+				.AddItem("Line Breaks", subtitle: "Where wrapped text is allowed to break", content: MakeInfoPanel("Line Breaks"))
 				.AddItem("Selectable Text", subtitle: "Mouse select & Ctrl+C copy (markup stripped)", content: MakeInfoPanel("Selectable Text"))
 				.AddItem("International & Emoji", subtitle: "Unicode & emoji support", content: MakeInfoPanel("International & Emoji"))
 				.AddItem("Data Binding", subtitle: "MVVM data binding", content: MakeInfoPanel("Data Binding"))
@@ -273,6 +274,7 @@ public static class LauncherWindow
 			"Nerd Fonts" => NerdFontWindow.Create(ws),
 			"Markup Syntax" => MarkupSyntaxWindow.Create(ws),
 			"Markdown" => MarkdownDemoWindow.Create(ws),
+			"Line Breaks" => LineBreakPolicyDemoWindow.Create(ws),
 			"Selectable Text" => SelectableTextDemoWindow.Create(ws),
 			"International & Emoji" => InternationalWindow.Create(ws),
 			"Data Binding" => DataBindingWindow.Create(ws),
@@ -653,6 +655,27 @@ public static class LauncherWindow
 				"[dim]Controls used:[/]",
 				"  - MarkupControl, ScrollablePanelControl",
 				"  - RuleControl",
+			},
+			"Line Breaks" => new List<string>
+			{
+				"[bold]Line Break Policies[/]",
+				"",
+				"The same text wrapped under three policies, side by",
+				"side. The default follows the Unicode algorithm,",
+				"which permits a break between a period and a closing",
+				"quote: a quoted sentence can leave its quote alone",
+				"on the next row.",
+				"",
+				"[dim]What each column shows:[/]",
+				"  - A stranded quote, and the wrap that avoids it",
+				"  - Breaking only at spaces moves a word whole",
+				"  - A spaceless URL falls back to the default rules",
+				"  - With no fallback, such a row is cut at the width",
+				"  - A CJK run breaks between characters either way",
+				"",
+				"[dim]Set it once at startup:[/]",
+				"  MarkupParser.LineBreakPolicy =",
+				"    WhitespaceLineBreakPolicy.Default;",
 			},
 			"Markdown" => new List<string>
 			{

@@ -539,6 +539,94 @@ Parses markup with word-wrapping into multiple lines of cells. The active style 
 List<List<Cell>> lines = MarkupParser.ParseLines("[bold]Long text that wraps...[/]", width: 40, defaultFg, defaultBg);
 ```
 
+## Where Wrapped Text Breaks
+
+Every control that wraps text (`MarkupControl`, `MultilineEditControl`, a wrapping table
+column, a toast) ends its rows through the same wrap loop, and `MarkupParser.LineBreakPolicy`
+decides where that loop is allowed to break.
+
+The wrapper asks the policy about each position it could end a row, except the two where the
+answer is fixed: a break at a space is always allowed, and a break inside a wide character
+never is. The policy rates everything else:
+
+| Rating | Meaning |
+|--------|---------|
+| `Allowed` | The row may end here. |
+| `Fallback` | The row may end here only if it has no `Allowed` break within the width. |
+| `None` | The row may not end here. |
+
+A row ends at the last `Allowed` break that fits, else the last `Fallback` break that fits,
+else at the width.
+
+### The default: `UnicodeLineBreakPolicy`
+
+The default is the terminal-relevant subset of the Unicode line breaking algorithm
+(UAX #14). It breaks at spaces, after a hyphen, between CJK characters, and at some
+punctuation:
+
+```
+a well-known phrase     ->  "a well-"  "known"  "phrase"      (width 10)
+基本基本基本              ->  "基本基本"  "基本"                 (width 8)
+```
+
+### Breaking only at spaces: `WhitespaceLineBreakPolicy`
+
+UAX #14 permits a break between a period and a closing quote, so prose ending in a quoted
+sentence can leave the quote stranded on its own row:
+
+```
+... says, "Mayhaps you will finally be on time.
+"
+```
+
+`WhitespaceLineBreakPolicy` breaks only at spaces while the row has one, which is how most
+terminals and chat clients wrap. A row with no space falls back to another policy's breaks,
+so a long URL or an unbroken CJK run still breaks somewhere sensible rather than being cut
+mid-token:
+
+```csharp
+// At startup, before any text is laid out:
+MarkupParser.LineBreakPolicy = WhitespaceLineBreakPolicy.Default;
+```
+
+```
+... says, "Mayhaps you will finally be on
+time."
+
+a well-known phrase  ->  "a"  "well-known"  "phrase"   (the word moves whole)
+state-of-the-art     ->  "state-of-"  "the-art"        (no space: fallback breaks)
+```
+
+Pass `null` as the fallback to cut a spaceless row at the width instead:
+
+```csharp
+MarkupParser.LineBreakPolicy = new WhitespaceLineBreakPolicy(null);
+// state-of-the-art  ->  "state-of-t"  "he-art"
+```
+
+### Writing your own
+
+Implement `ILineBreakPolicy`, or derive from `UnicodeLineBreakPolicy` to change one rule and
+defer to `base` for the rest. `LineBreakCandidate` gives you the characters on either side of
+the break (`Before`, `After`, `RuneAt(offset)`) plus the position (`Index`, `RowStart`,
+`Length`), and `LineBreakClassifier.Classify` classifies a rune the way the default does:
+
+```csharp
+// Never break after a hyphen; everything else as the default says.
+public sealed class NoHyphenBreaks : UnicodeLineBreakPolicy
+{
+    public override LineBreakOpportunity OpportunityBefore(in LineBreakCandidate candidate)
+        => candidate.Before.Value == '-'
+            ? LineBreakOpportunity.None
+            : base.OpportunityBefore(candidate);
+}
+```
+
+Setting `LineBreakPolicy` to `null` restores the default.
+
+> **Set it once, at startup.** The policy is process-wide, and controls cache their wrapped
+> rows, so a change part-way through a run reaches text only when it is next laid out.
+
 ## See Also
 
 - [MarkupControl](controls/MarkupControl.md) - Display control for markup text
