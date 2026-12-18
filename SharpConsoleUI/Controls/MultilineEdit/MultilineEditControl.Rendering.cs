@@ -171,6 +171,14 @@ namespace SharpConsoleUI.Controls
 				? FindWrappedLineForCursor(wrappedLines)
 				: _cursorY;
 
+			// A viewport that grew (a taller ViewportHeight, a Fill editor given more rows) leaves the
+			// offset where the smaller one needed it, with blank rows under the last line and rows above
+			// it hidden. No other path scrolls back, so the offset is held to the last full page here,
+			// before the caret is followed. Every other writer of the offset already clamps to this.
+			int maxVerticalOffset = Math.Max(0, wrappedLines.Count - effectiveViewport);
+			if (_verticalScrollOffset > maxVerticalOffset)
+				_verticalScrollOffset = maxVerticalOffset;
+
 			if (wrappedLineWithCursor >= 0 && !_skipUpdateScrollPositionsInRender && !_scrollbarInteracted)
 			{
 				if (wrappedLineWithCursor < _verticalScrollOffset)
