@@ -87,6 +87,9 @@ public class HeadlessConsoleDriver : IConsoleDriver, IDisposable
 	public event EventHandler<ConsoleKeyInfo>? KeyPressed;
 	/// <inheritdoc />
 	public event EventHandler<string>? Paste;
+
+	/// <inheritdoc />
+	public event EventHandler<UnrecognizedInputEventArgs>? UnrecognizedInput;
 	/// <inheritdoc />
 	public event IConsoleDriver.MouseEventHandler? MouseEvent;
 
@@ -270,6 +273,13 @@ public class HeadlessConsoleDriver : IConsoleDriver, IDisposable
 	{
 		FocusChanged?.Invoke(this, new Core.TerminalFocusEventArgs(focused));
 	}
+
+	/// <summary>
+	/// Simulates the terminal sending a sequence the parser could not decode.
+	/// </summary>
+	/// <param name="sequence">The raw sequence, escape included, one char per byte.</param>
+	public void SimulateUnrecognizedInput(string sequence)
+		=> UnrecognizedInput?.Invoke(this, new UnrecognizedInputEventArgs(System.Text.Encoding.Latin1.GetBytes(sequence)));
 
 	/// <summary>
 	/// Simulates a mouse event.

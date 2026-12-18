@@ -48,7 +48,8 @@ namespace SharpConsoleUI.Drivers.Input
 			Action<List<MouseFlags>, Point> onMouse,
 			Action<string> onPaste,
 			Action<MouseFlags, Point> continuousButtonPressedHandler,
-			Action<bool>? onFocus = null)
+			Action<bool>? onFocus = null,
+			Action<byte[]>? onUnknown = null)
 		{
 			var buffer = new byte[ReadBufferSize];
 
@@ -173,6 +174,10 @@ namespace SharpConsoleUI.Drivers.Input
 								onMouse, continuousButtonPressedHandler);
 							if (flags != null && flags.Count > 0)
 								onMouse(flags, mouseEvt.Position);
+							break;
+
+						case UnknownSequenceEvent unknownEvt:
+							onUnknown?.Invoke(unknownEvt.Data);
 							break;
 					}
 				}
