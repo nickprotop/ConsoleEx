@@ -27,6 +27,7 @@ public sealed class ImageControlBuilder : IControlBuilder<ImageControl>
 	private string? _name;
 	private object? _tag;
 	private StickyPosition _stickyPosition = StickyPosition.None;
+	private IImageRenderer? _renderer;
 
 	/// <summary>
 	/// Sets the pixel buffer source to display.
@@ -34,6 +35,15 @@ public sealed class ImageControlBuilder : IControlBuilder<ImageControl>
 	public ImageControlBuilder WithSource(PixelBuffer source)
 	{
 		_source = source;
+		return this;
+	}
+
+	/// <summary>
+	/// Sets the renderer that draws the image, in place of the one the control would choose.
+	/// </summary>
+	public ImageControlBuilder WithRenderer(IImageRenderer renderer)
+	{
+		_renderer = renderer;
 		return this;
 	}
 
@@ -192,6 +202,8 @@ public sealed class ImageControlBuilder : IControlBuilder<ImageControl>
 			control.Source = _source;
 		if (_scaleMode.HasValue)
 			control.ScaleMode = _scaleMode.Value;
+		if (_renderer != null)
+			control.Renderer = _renderer;
 
 		BindingHelper.ApplyDeferredBindings(this, control);
 		return control;
