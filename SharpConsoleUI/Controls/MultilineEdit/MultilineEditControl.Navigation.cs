@@ -40,38 +40,45 @@ namespace SharpConsoleUI.Controls
 				if (_wrappedLinesCache != null && _wrappedLinesCacheWidth == effectiveWidth)
 					return _wrappedLinesCache;
 
-				var result = new List<WrappedLineInfo>();
-				int safeWidth = Math.Max(1, effectiveWidth);
-
-				for (int i = 0; i < _lines.Count; i++)
-				{
-					string line = _lines[i];
-
-					if (_wrapMode == WrapMode.NoWrap)
-					{
-						result.Add(new WrappedLineInfo(i, 0, line.Length, line));
-					}
-					else if (_wrapMode == WrapMode.Wrap)
-					{
-						if (line.Length == 0)
-						{
-							result.Add(new WrappedLineInfo(i, 0, 0, string.Empty));
-						}
-						else
-						{
-							AppendSegments(result, line, i, safeWidth, wordWrap: false);
-						}
-					}
-					else // WrapWords
-					{
-						AppendSegments(result, line, i, safeWidth, wordWrap: true);
-					}
-				}
-
+				var result = BuildWrappedLines(effectiveWidth);
 				_wrappedLinesCache = result;
 				_wrappedLinesCacheWidth = effectiveWidth;
 				return result;
 			}
+		}
+
+		/// <summary>Wraps the content at <paramref name="effectiveWidth"/>. Called inside <c>_contentLock</c>.</summary>
+		private List<WrappedLineInfo> BuildWrappedLines(int effectiveWidth)
+		{
+			var result = new List<WrappedLineInfo>();
+			int safeWidth = Math.Max(1, effectiveWidth);
+
+			for (int i = 0; i < _lines.Count; i++)
+			{
+				string line = _lines[i];
+
+				if (_wrapMode == WrapMode.NoWrap)
+				{
+					result.Add(new WrappedLineInfo(i, 0, line.Length, line));
+				}
+				else if (_wrapMode == WrapMode.Wrap)
+				{
+					if (line.Length == 0)
+					{
+						result.Add(new WrappedLineInfo(i, 0, 0, string.Empty));
+					}
+					else
+					{
+						AppendSegments(result, line, i, safeWidth, wordWrap: false);
+					}
+				}
+				else // WrapWords
+				{
+					AppendSegments(result, line, i, safeWidth, wordWrap: true);
+				}
+			}
+
+			return result;
 		}
 
 		/// <summary>
@@ -143,6 +150,7 @@ namespace SharpConsoleUI.Controls
 			// Note: callers that already hold _contentLock can call this safely
 			// since this only nulls references (no collection iteration)
 			_wrappedLinesCache = null;
+			_wrappedCountCacheWidth = -1;
 			_syntaxTokenCache = null;
 			_lineStateCache = null;
 		}
@@ -174,6 +182,41 @@ namespace SharpConsoleUI.Controls
 				}
 			}
 			return -1;
+		}
+
+		/// <summary>
+		/// Gets how many display rows the content takes when wrapped to <paramref name="textWidth"/> columns
+		/// of text (gutter and scrollbar not included). With <see cref="WrapMode.NoWrap"/> that is the line
+		/// count, whatever the width.
+		/// </summary>
+		/// <remarks>
+		/// <see cref="GetLogicalContentSize"/> answers at the width of the last paint, which after a resize is
+		/// the old width. A layout that sizes the editor to its content (a command line that grows as it
+		/// wraps) needs the answer for the width it is about to give, and this is that.
+		/// </remarks>
+		/// <param name="textWidth">The text columns to wrap at; values below 1 are treated as 1.</param>
+		public int GetWrappedLineCount(int textWidth)
+		{
+			if (_wrapMode == WrapMode.NoWrap)
+			{
+				lock (_contentLock) { return _lines.Count; }
+			}
+
+			int width = Math.Max(1, textWidth);
+			lock (_contentLock)
+			{
+				// The rows themselves are cached for the width being painted. A count asked for at another
+				// width (measuring for a scrollbar decision, or a layout sizing the editor) is cached on its
+				// own, so asking does not evict the painted rows and rebuild them every frame.
+				if (_wrappedLinesCache != null && _wrappedLinesCacheWidth == width)
+					return _wrappedLinesCache.Count;
+				if (_wrappedCountCacheWidth != width)
+				{
+					_wrappedCountCache = BuildWrappedLines(width).Count;
+					_wrappedCountCacheWidth = width;
+				}
+				return _wrappedCountCache;
+			}
 		}
 
 		private int GetTotalWrappedLineCount()

@@ -187,6 +187,10 @@ namespace SharpConsoleUI.Controls
 		private List<WrappedLineInfo>? _wrappedLinesCache;
 		private int _wrappedLinesCacheWidth = -1;
 
+		// Row count at one width other than the painted one (see GetWrappedLineCount)
+		private int _wrappedCountCache;
+		private int _wrappedCountCacheWidth = -1;
+
 		#endregion
 
 		#region Constructors

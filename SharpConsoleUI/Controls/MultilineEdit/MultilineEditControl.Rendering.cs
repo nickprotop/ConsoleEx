@@ -31,11 +31,6 @@ namespace SharpConsoleUI.Controls
 				: _viewportHeight;
 			int contentHeight = effectiveViewport;
 
-			// Account for vertical scrollbar and gutter taking columns from content area
-			bool needsVerticalScrollbar = _verticalScrollbarVisibility == ScrollbarVisibility.Always ||
-				(_verticalScrollbarVisibility == ScrollbarVisibility.Auto &&
-				 GetTotalWrappedLineCount() > effectiveViewport);
-			int scrollbarWidth = needsVerticalScrollbar ? 1 : 0;
 			int gutterWidth = GetGutterWidth();
 			// Authoritative gutter-width tracking: if a gutter renderer's GetWidth changed since the last
 			// measure (e.g. git markers appeared/disappeared), the text content width shifts, so drop the
@@ -47,6 +42,14 @@ namespace SharpConsoleUI.Controls
 				_lastKnownGutterWidth = gutterWidth;
 				InvalidateWrappedLinesCache();
 			}
+
+			// Account for vertical scrollbar and gutter taking columns from content area. The rows are
+			// counted at the width this measure is for, not the width of the last paint: after a resize
+			// the last paint's width is the old one, and the scrollbar would be decided a frame late.
+			bool needsVerticalScrollbar = _verticalScrollbarVisibility == ScrollbarVisibility.Always ||
+				(_verticalScrollbarVisibility == ScrollbarVisibility.Auto &&
+				 GetWrappedLineCount(baseWidth - gutterWidth) > effectiveViewport);
+			int scrollbarWidth = needsVerticalScrollbar ? 1 : 0;
 			int contentWidth = baseWidth - scrollbarWidth - gutterWidth;
 
 			// Account for horizontal scrollbar if needed (using content width after scrollbar and gutter)
@@ -61,7 +64,7 @@ namespace SharpConsoleUI.Controls
 				// Horizontal scrollbar reduces viewport by 1, which may trigger vertical scrollbar
 				if (!needsVerticalScrollbar &&
 					_verticalScrollbarVisibility == ScrollbarVisibility.Auto &&
-					GetTotalWrappedLineCount() > effectiveViewport - 1)
+					GetWrappedLineCount(contentWidth) > effectiveViewport - 1)
 				{
 					needsVerticalScrollbar = true;
 					scrollbarWidth = 1;
@@ -125,9 +128,10 @@ namespace SharpConsoleUI.Controls
 			// Determine if scrollbars will be shown
 			int gutterWidth = GetGutterWidth();
 
+			// Counted at this paint's width: _effectiveWidth still holds the previous paint's.
 			bool needsVerticalScrollbar = _verticalScrollbarVisibility == ScrollbarVisibility.Always ||
 				(_verticalScrollbarVisibility == ScrollbarVisibility.Auto &&
-				 GetTotalWrappedLineCount() > effectiveViewport);
+				 GetWrappedLineCount(targetWidth - gutterWidth) > effectiveViewport);
 
 			int scrollbarWidth = needsVerticalScrollbar ? 1 : 0;
 			int effectiveWidth = targetWidth - scrollbarWidth - gutterWidth;
@@ -144,7 +148,7 @@ namespace SharpConsoleUI.Controls
 
 				if (!needsVerticalScrollbar &&
 					_verticalScrollbarVisibility == ScrollbarVisibility.Auto &&
-					GetTotalWrappedLineCount() > effectiveViewport)
+					GetWrappedLineCount(effectiveWidth) > effectiveViewport)
 				{
 					needsVerticalScrollbar = true;
 					scrollbarWidth = 1;
