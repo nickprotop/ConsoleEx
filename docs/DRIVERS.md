@@ -79,6 +79,24 @@ raised on the input thread.
 driver.UnrecognizedInput += (_, e) => log.Debug($"terminal sent {e.Text.Replace("\x1b", "ESC")}");
 ```
 
+### Title, pointer and other terminal writes
+
+The driver writes a few things on request, each under the same lock as the frames, so none
+lands in the middle of one:
+
+```csharp
+driver.SetTitle($"{document.Name} - Editor");  // OSC 2; the old title comes back on exit
+driver.SetPointerShape("pointer");             // OSC 22 (kitty, foot, Ghostty); null resets
+driver.WriteRaw("\x1b]9;Build finished\x1b\\"); // anything else, verbatim
+```
+
+- `SetTitle` saves the terminal's own title the first time and gives it back when the driver
+  stops. Control characters in the title are dropped, so a title built from untrusted text
+  cannot end the sequence early.
+- `SetPointerShape` takes a CSS cursor name (`pointer`, `text`, `ew-resize`, ...) and refuses
+  anything else. The pointer is reset when the driver stops.
+- `WriteRaw` checks nothing. Prefer a typed call where there is one.
+
 ### Rendering
 
 The driver allocates a `ConsoleBuffer` at startup. Writes accumulate into it, and `Flush()`
@@ -244,6 +262,9 @@ Things that are easy to get wrong:
   buffer need not implement it.
 - **`FocusChanged` defaults to an event that never fires**, so a driver that cannot tell
   need not implement it.
+
+- **`WriteRaw`, `SetTitle` and `SetPointerShape` default to doing nothing**, so a driver with
+  no terminal behind it need not implement them.
 - **`CaptureComposed()` defaults to returning `null`**, likewise. Implement it if your driver
   keeps a composed buffer — it is what lets a caller read the whole desktop
   ([Screen export](EXPORT.md)) without turning on diagnostics. Copy under whatever lock guards
