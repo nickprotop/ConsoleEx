@@ -44,6 +44,18 @@ namespace SharpConsoleUI.Drivers
 		event EventHandler<string>? Paste;
 
 		/// <summary>
+		/// Occurs when the terminal sends a sequence the input parser cannot decode, carrying its bytes.
+		/// </summary>
+		/// <remarks>
+		/// Low-level driver event: raised on the input thread. Until now these were dropped without a word,
+		/// so a key the terminal reports in an encoding the parser does not know simply vanished. An
+		/// application can decode such a sequence itself (a terminal reply it asked for, a key protocol
+		/// extension), or log it. The parser's own decoding is unchanged: nothing it understood arrives here.
+		/// <para>Defaulted to an event that never fires, so existing drivers are unaffected.</para>
+		/// </remarks>
+		event EventHandler<UnrecognizedInputEventArgs>? UnrecognizedInput { add { } remove { } }
+
+		/// <summary>
 		/// Occurs when a mouse event is detected.
 		/// </summary>
 		public event MouseEventHandler? MouseEvent;

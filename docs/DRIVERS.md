@@ -38,6 +38,31 @@ falls back to `ConsolePal` and logs that it did.
 It also implements `IGraphicsProtocol`, which is how inline images reach terminals that
 support the Kitty graphics protocol.
 
+### Keys the legacy encoding merges
+
+A terminal's legacy key encoding cannot tell Ctrl+Enter or Shift+Enter from Enter, Ctrl+I from
+Tab, or Ctrl+H from Backspace. Terminals that implement the kitty keyboard protocol (kitty, WezTerm,
+Ghostty, foot, Alacritty, iTerm2) report them apart when asked:
+
+```csharp
+var driver = new NetConsoleDriver(new NetConsoleDriverOptions { KittyKeyboard = true });
+var windowSystem = new ConsoleWindowSystem(driver);
+```
+
+The driver pushes level 1 (`CSI > 1 u`) at start and pops it at stop; the keys arrive as
+`CSI code ; modifiers u`, which the parser decodes. Off by default, because Ctrl+letter then
+arrives as the letter with Control rather than as a control character. Unix only.
+
+### Sequences the parser does not decode
+
+`UnrecognizedInput` carries the bytes of any sequence the parser could not decode — a terminal
+reply the app asked for, a focus report, a key protocol extension — instead of dropping it. It is
+raised on the input thread.
+
+```csharp
+driver.UnrecognizedInput += (_, e) => log.Debug($"terminal sent {e.Text.Replace("\x1b", "ESC")}");
+```
+
 ### Rendering
 
 The driver allocates a `ConsoleBuffer` at startup. Writes accumulate into it, and `Flush()`
@@ -181,7 +206,7 @@ What you must provide:
 | Screen | `ScreenSize`, `Clear()`, `Flush()` |
 | Writing | `SetNarrowCell(...)`, `FillCells(...)`, `WriteBufferRegion(...)` |
 | Cursor | `SetCursorPosition`, `SetCursorVisible`, `SetCursorShape`, `ResetCursorShape` |
-| Events | `KeyPressed`, `Paste`, `MouseEvent`, `ScreenResized` |
+| Events | `KeyPressed`, `Paste`, `MouseEvent`, `ScreenResized` (and optionally `UnrecognizedInput`, defaulted to never fire) |
 
 Things that are easy to get wrong:
 

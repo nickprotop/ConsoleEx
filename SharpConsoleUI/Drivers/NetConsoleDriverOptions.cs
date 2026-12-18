@@ -38,6 +38,34 @@ namespace SharpConsoleUI.Drivers
 		public Core.CursorBlink CursorBlink { get; set; } = Core.CursorBlink.Blinking;
 
 		/// <summary>
+		/// Asks the terminal for the kitty keyboard protocol's first level ("disambiguate escape codes",
+		/// <c>CSI &gt; 1 u</c>) while the driver runs, and pops it (<c>CSI &lt; u</c>) when it stops. Off by default.
+		/// </summary>
+		/// <remarks>
+		/// <para>
+		/// With it, a terminal that implements the protocol (kitty, WezTerm, Ghostty, foot, Alacritty,
+		/// iTerm2) reports keys that the legacy encoding cannot tell apart: Ctrl+Enter and Shift+Enter
+		/// from Enter, Ctrl+I from Tab, Ctrl+H from Backspace, Ctrl+digit, Alt+Shift chords. They arrive
+		/// as <c>CSI code ; modifiers u</c>, which the parser already decodes. A terminal that does not
+		/// implement it ignores the request and keeps sending what it sent before.
+		/// </para>
+		/// <para>
+		/// Off by default because it changes what some keys look like: Ctrl+A arrives as <c>'a'</c> with
+		/// Control rather than as the control character <c>'\u0001'</c>, and Escape as
+		/// <see cref="ConsoleKey.Escape"/> with no delay. An application that reads
+		/// <see cref="ConsoleKeyInfo.KeyChar"/> for control keys should check before turning it on.
+		/// </para>
+		/// <para>Honoured by the Unix raw-mode reader only.</para>
+		/// </remarks>
+		public bool KittyKeyboard { get; set; }
+
+		/// <summary>The sequence written at start for these options, or <c>null</c> for none.</summary>
+		internal string? KeyboardEnableSequence => KittyKeyboard ? "\x1b[>1u" : null;
+
+		/// <summary>The sequence written at stop for these options, or <c>null</c> for none.</summary>
+		internal string? KeyboardDisableSequence => KittyKeyboard ? "\x1b[<u" : null;
+
+		/// <summary>
 		/// Creates a default options instance with RenderMode.Buffer.
 		/// </summary>
 		public static NetConsoleDriverOptions Default => new()

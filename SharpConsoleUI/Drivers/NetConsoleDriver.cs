@@ -306,6 +306,9 @@ namespace SharpConsoleUI.Drivers
 		/// <inheritdoc/>
 		public event EventHandler<string>? Paste;
 
+		/// <inheritdoc />
+		public event EventHandler<UnrecognizedInputEventArgs>? UnrecognizedInput;
+
 		/// <inheritdoc/>
 		public event IConsoleDriver.MouseEventHandler? MouseEvent;
 
@@ -506,6 +509,11 @@ namespace SharpConsoleUI.Drivers
 			// (recognized via ESC[200~ .. ESC[201~) instead of key-by-key.
 			WriteOutput("\x1b[?2004h");
 
+			// The kitty keyboard protocol, if asked for (Unix only: the Windows path decodes
+			// win32-input-mode instead). Pushed, so stopping pops exactly what was pushed.
+			if (_useDirectAnsi && Options.KeyboardEnableSequence is { } keyboardOn)
+				WriteOutput(keyboardOn);
+
 			// Probe terminal VS16 widening support before input loops start.
 			// Uses DSR cursor position query to measure actual emoji width.
 			ProbeTerminalCapabilities();
@@ -552,7 +560,8 @@ namespace SharpConsoleUI.Drivers
 						continuousButtonPressedHandler: (flag, pos) =>
 						{
 							RaiseMouse(new List<MouseFlags> { flag }, pos);
-						});
+						},
+						onUnknown: bytes => UnrecognizedInput?.Invoke(this, new UnrecognizedInputEventArgs(bytes)));
 					});
 				}
 			}
@@ -607,6 +616,8 @@ namespace SharpConsoleUI.Drivers
 															// Leaving win32-input-mode on would hand the user's shell a key encoding it does
 															// not speak; harmless on a terminal that never honoured the request.
 				TerminalRawMode.WriteStdout("\x1b[?9001l"); // Disable win32-input-mode
+				if (Options.KeyboardDisableSequence is { } keyboardOff)
+					TerminalRawMode.WriteStdout(keyboardOff); // Pop the kitty keyboard protocol
 				TerminalRawMode.WriteStdout("\x1b[?1049l"); // Leave alternate screen buffer
 			}
 
@@ -1049,6 +1060,8 @@ namespace SharpConsoleUI.Drivers
 						TerminalRawMode.WriteStdout(mouseDisable);
 						TerminalRawMode.WriteStdout("\x1b[?7h\x1b[0m\x1b[?25h");
 						TerminalRawMode.WriteStdout("\x1b[?2004l"); // Disable bracketed paste
+						if (Options.KeyboardDisableSequence is { } keyboardOff)
+							TerminalRawMode.WriteStdout(keyboardOff); // Pop the kitty keyboard protocol
 						TerminalRawMode.WriteStdout("\x1b[?9001l"); // Disable win32-input-mode
 						TerminalRawMode.WriteStdout("\x1b[?1049l"); // Leave alternate screen
 					}
