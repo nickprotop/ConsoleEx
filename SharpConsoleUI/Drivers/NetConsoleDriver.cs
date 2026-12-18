@@ -307,6 +307,9 @@ namespace SharpConsoleUI.Drivers
 		public event EventHandler<string>? Paste;
 
 		/// <inheritdoc/>
+		public event EventHandler<Core.TerminalFocusEventArgs>? FocusChanged;
+
+		/// <inheritdoc/>
 		public event IConsoleDriver.MouseEventHandler? MouseEvent;
 
 		/// <inheritdoc/>
@@ -506,6 +509,11 @@ namespace SharpConsoleUI.Drivers
 			// (recognized via ESC[200~ .. ESC[201~) instead of key-by-key.
 			WriteOutput("\x1b[?2004h");
 
+			// Focus reporting, only when asked for and only where the reader decodes it.
+			bool reportFocus = Options.ReportFocus && _useDirectAnsi;
+			if (reportFocus)
+				WriteOutput("\x1b[?1004h");
+
 			// Probe terminal VS16 widening support before input loops start.
 			// Uses DSR cursor position query to measure actual emoji width.
 			ProbeTerminalCapabilities();
@@ -529,7 +537,7 @@ namespace SharpConsoleUI.Drivers
 				}
 				if (ttyStream != null)
 				{
-					var parser = new AnsiInputParser();
+					var parser = new AnsiInputParser { ReportsFocus = reportFocus };
 					var reader = new UnixStdinReader(ttyStream, parser);
 					var cts = _rawInputCts;
 
@@ -552,7 +560,8 @@ namespace SharpConsoleUI.Drivers
 						continuousButtonPressedHandler: (flag, pos) =>
 						{
 							RaiseMouse(new List<MouseFlags> { flag }, pos);
-						});
+						},
+						onFocus: focused => FocusChanged?.Invoke(this, new Core.TerminalFocusEventArgs(focused)));
 					});
 				}
 			}
@@ -604,6 +613,7 @@ namespace SharpConsoleUI.Drivers
 				TerminalRawMode.WriteStdout("\x1b[0m");    // Reset ANSI attributes
 				TerminalRawMode.WriteStdout("\x1b[?25h");  // Make cursor visible
 				TerminalRawMode.WriteStdout("\x1b[?2004l"); // Disable bracketed paste
+				TerminalRawMode.WriteStdout("\x1b[?1004l"); // Disable focus reporting
 															// Leaving win32-input-mode on would hand the user's shell a key encoding it does
 															// not speak; harmless on a terminal that never honoured the request.
 				TerminalRawMode.WriteStdout("\x1b[?9001l"); // Disable win32-input-mode
@@ -1049,6 +1059,7 @@ namespace SharpConsoleUI.Drivers
 						TerminalRawMode.WriteStdout(mouseDisable);
 						TerminalRawMode.WriteStdout("\x1b[?7h\x1b[0m\x1b[?25h");
 						TerminalRawMode.WriteStdout("\x1b[?2004l"); // Disable bracketed paste
+						TerminalRawMode.WriteStdout("\x1b[?1004l"); // Disable focus reporting
 						TerminalRawMode.WriteStdout("\x1b[?9001l"); // Disable win32-input-mode
 						TerminalRawMode.WriteStdout("\x1b[?1049l"); // Leave alternate screen
 					}

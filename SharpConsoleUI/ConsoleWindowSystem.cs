@@ -393,6 +393,7 @@ namespace SharpConsoleUI
 		// Event handlers stored for proper cleanup
 		private EventHandler<ConsoleKeyInfo>? _keyPressedHandler;
 		private EventHandler<string>? _pasteHandler;
+		private EventHandler<Core.TerminalFocusEventArgs>? _focusHandler;
 		private EventHandler<Size>? _screenResizedHandler;
 
 		// Logging service - created first so other services can use it
@@ -1147,6 +1148,16 @@ namespace SharpConsoleUI
 		public event EventHandler<Size>? WindowResized;
 
 		/// <summary>
+		/// Raised on the UI thread when the terminal's own window gains or loses the desktop's focus.
+		/// </summary>
+		/// <remarks>
+		/// Fires only when the driver reports focus: for <see cref="NetConsoleDriver"/>, set
+		/// <see cref="NetConsoleDriverOptions.ReportFocus"/>. A terminal that does not support
+		/// DEC mode 1004 never raises it, so treat silence as "unknown", not as "focused".
+		/// </remarks>
+		public event EventHandler<Core.TerminalFocusEventArgs>? TerminalFocusChanged;
+
+		/// <summary>
 		/// Gets the rendering diagnostics system for testing and debugging.
 		/// Only available when EnableDiagnostics is true in options.
 		/// </summary>
@@ -1312,6 +1323,17 @@ namespace SharpConsoleUI
 		/// framework's resize handler exactly as <see cref="Run"/> does, without starting the blocking main
 		/// loop. Lets headless tests drive the full resize path. Idempotent within a test's lifetime.
 		/// </summary>
+		private void SubscribeTerminalFocus()
+		{
+			if (_focusHandler != null) return;
+			// The driver raises it on its input thread; handlers get it on the UI thread.
+			_focusHandler = (_, e) => EnqueueOnUIThread(() => TerminalFocusChanged?.Invoke(this, e), "terminal:focus");
+			_consoleDriver.FocusChanged += _focusHandler;
+		}
+
+		/// <summary>Subscribes to the driver's focus reports as <see cref="Run"/> does, without the main loop.</summary>
+		internal void WireTerminalFocusForTest() => SubscribeTerminalFocus();
+
 		internal void WireScreenResizeForTest()
 		{
 			if (_screenResizedHandler != null) return;
@@ -1469,6 +1491,8 @@ namespace SharpConsoleUI
 
 			_pasteHandler = (_, text) => _inputStateService.EnqueuePaste(text);
 			_consoleDriver.Paste += _pasteHandler;
+
+			SubscribeTerminalFocus();
 
 			_screenResizedHandler = HandleScreenResize;
 			_consoleDriver.ScreenResized += _screenResizedHandler;
@@ -2002,6 +2026,12 @@ namespace SharpConsoleUI
 			{
 				_consoleDriver.Paste -= _pasteHandler;
 				_pasteHandler = null;
+			}
+
+			if (_focusHandler != null)
+			{
+				_consoleDriver.FocusChanged -= _focusHandler;
+				_focusHandler = null;
 			}
 
 			if (_screenResizedHandler != null)
