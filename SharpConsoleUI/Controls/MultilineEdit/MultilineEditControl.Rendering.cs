@@ -462,6 +462,9 @@ namespace SharpConsoleUI.Controls
 							// Color priority: Selection > Search Match > Syntax > Visible whitespace > Default
 							Color charFg;
 							Color charBg;
+							var charDecorations = TextDecoration.None;
+							if (_syntaxHighlighter != null && isContentChar)
+								charDecorations = GetSyntaxToken(wl.SourceLineIndex, actualCharPos)?.Decorations ?? TextDecoration.None;
 							if (isSelected)
 							{
 								charFg = selFgColor;
@@ -487,7 +490,10 @@ namespace SharpConsoleUI.Controls
 									}
 									else if (_syntaxHighlighter != null)
 									{
-										charFg = GetSyntaxColor(wl.SourceLineIndex, actualCharPos, fgColor);
+										var token = GetSyntaxToken(wl.SourceLineIndex, actualCharPos);
+										charFg = token?.ForegroundColor ?? fgColor;
+										if (token?.BackgroundColor is { } tokenBg)
+											charBg = tokenBg;
 									}
 									else
 									{
@@ -502,9 +508,9 @@ namespace SharpConsoleUI.Controls
 							{
 								// Wide character — write base cell + continuation cell
 								if (cellX2 >= clipRect.X && cellX2 < clipRect.Right)
-									buffer.SetCell(cellX2, paintY, new Cell(rune, charFg, charBg));
+									buffer.SetCell(cellX2, paintY, new Cell(rune, charFg, charBg, charDecorations));
 								if (cellX2 + 1 >= clipRect.X && cellX2 + 1 < clipRect.Right)
-									buffer.SetCell(cellX2 + 1, paintY, new Cell(' ', charFg, charBg) { IsWideContinuation = true });
+									buffer.SetCell(cellX2 + 1, paintY, new Cell(' ', charFg, charBg, charDecorations) { IsWideContinuation = true });
 								col += 2;
 							}
 							else if (runeDisplayWidth == 2)
@@ -518,7 +524,12 @@ namespace SharpConsoleUI.Controls
 							{
 								// Narrow character (BMP or non-BMP single-width)
 								if (cellX2 >= clipRect.X && cellX2 < clipRect.Right)
-									buffer.SetNarrowCell(cellX2, paintY, rune, charFg, charBg);
+								{
+									if (charDecorations == TextDecoration.None)
+										buffer.SetNarrowCell(cellX2, paintY, rune, charFg, charBg);
+									else
+										buffer.SetCell(cellX2, paintY, new Cell(rune, charFg, charBg, charDecorations));
+								}
 								col++;
 							}
 
@@ -805,14 +816,14 @@ namespace SharpConsoleUI.Controls
 			return (_effectiveWidth, thumbX, thumbWidth);
 		}
 
-		private Color GetSyntaxColor(int lineIndex, int charIndex, Color defaultColor)
+		private SyntaxToken? GetSyntaxToken(int lineIndex, int charIndex)
 		{
-			if (_syntaxHighlighter == null) return defaultColor;
+			if (_syntaxHighlighter == null) return null;
 			var tokens = GetOrComputeTokens(lineIndex);
 			foreach (var token in tokens)
 				if (charIndex >= token.StartIndex && charIndex < token.StartIndex + token.Length)
-					return token.ForegroundColor;
-			return defaultColor;
+					return token;
+			return null;
 		}
 
 		private IReadOnlyList<SyntaxToken> GetOrComputeTokens(int lineIndex)

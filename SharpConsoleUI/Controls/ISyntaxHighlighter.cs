@@ -15,7 +15,27 @@ namespace SharpConsoleUI.Controls
 	/// <param name="StartIndex">The zero-based character index where this token begins in the source line.</param>
 	/// <param name="Length">The number of characters this token spans.</param>
 	/// <param name="ForegroundColor">The foreground color to use when rendering this token.</param>
-	public readonly record struct SyntaxToken(int StartIndex, int Length, Color ForegroundColor);
+	public readonly record struct SyntaxToken(int StartIndex, int Length, Color ForegroundColor)
+	{
+		/// <summary>
+		/// Decorations drawn on this token's cells, such as <see cref="TextDecoration.Underline"/> for a
+		/// misspelling or <see cref="TextDecoration.Strikethrough"/> for something deprecated.
+		/// <see cref="TextDecoration.None"/> by default.
+		/// </summary>
+		/// <remarks>
+		/// Selection and search matches still take the cell's colours; the decoration stays under them,
+		/// so a marked word that is selected is still marked.
+		/// </remarks>
+		public TextDecoration Decorations { get; init; }
+
+		/// <summary>
+		/// The background to draw this token's cells on, or <c>null</c> (the default) for the line's own.
+		/// </summary>
+		/// <remarks>
+		/// Selection and search matches take precedence, as they do over <see cref="ForegroundColor"/>.
+		/// </remarks>
+		public Color? BackgroundColor { get; init; }
+	}
 
 	/// <summary>
 	/// Opaque parser state carried from the end of one line to the start of the next.
