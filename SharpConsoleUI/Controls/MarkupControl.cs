@@ -135,6 +135,7 @@ namespace SharpConsoleUI.Controls
 					_content = SplitContentPreservingTagRegions(value);
 					BumpContentVersion();
 				}
+				ClearStaleSelection();
 				InvalidateLinkCount();
 				OnPropertyChanged();
 				Invalidate(Invalidation.Relayout);
@@ -349,6 +350,7 @@ namespace SharpConsoleUI.Controls
 				_content = lines;
 				BumpContentVersion();
 			}
+			ClearStaleSelection();
 			InvalidateLinkCount();
 			OnPropertyChanged(nameof(Text));
 			Invalidate(Invalidation.Relayout);
@@ -557,11 +559,23 @@ namespace SharpConsoleUI.Controls
 		public void AppendInline(string text) => AppendText(text, inline: true);
 
 
-		/// <summary>Shared post-append bookkeeping: any active selection is now stale, so clear it.</summary>
-		private void OnContentAppended()
+		/// <summary>
+		/// Drops the selection once the content under it has changed. A selection is held as display
+		/// row and column, so after new content it would point at whatever text now sits there, and a
+		/// copy would hand over text nobody selected. Appending, replacing the lines and setting
+		/// <see cref="Text"/> all change the content; <see cref="SetContent"/> with the lines already
+		/// held does not, and keeps the selection.
+		/// </summary>
+		private void ClearStaleSelection()
 		{
 			if (_enableSelection && _hasSelection)
 				ClearSelection();
+		}
+
+		/// <summary>Shared post-append bookkeeping: any active selection is now stale, so clear it.</summary>
+		private void OnContentAppended()
+		{
+			ClearStaleSelection();
 			InvalidateLinkCount();
 			OnPropertyChanged(nameof(Text));
 			Invalidate(Invalidation.Relayout);
