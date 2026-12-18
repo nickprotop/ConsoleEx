@@ -124,6 +124,44 @@ namespace SharpConsoleUI.Drivers
 		void WriteClipboardOsc52(string sequence) { }
 
 		/// <summary>
+		/// Writes a sequence to the terminal verbatim, under the driver's output lock, so it never lands
+		/// in the middle of a frame.
+		/// </summary>
+		/// <param name="sequence">The bytes to write, already built. Nothing is checked or escaped.</param>
+		/// <remarks>
+		/// For terminal features this framework has no typed call for. The caller owns what it sends:
+		/// a sequence that moves the cursor or changes a mode the renderer relies on will show up in the
+		/// next frame. Prefer a typed call (<see cref="SetTitle"/>, <see cref="SetPointerShape"/>) where
+		/// there is one.
+		/// <para>Default no-op for drivers without terminal output.</para>
+		/// </remarks>
+		void WriteRaw(string sequence) { }
+
+		/// <summary>
+		/// Sets the terminal window's title (OSC 2), or gives back the title it had before.
+		/// </summary>
+		/// <param name="title">The title, or <c>null</c> to restore the terminal's own title.</param>
+		/// <remarks>
+		/// The terminal's title is saved on its title stack the first time this is called and restored
+		/// when the driver stops, so the shell gets its title back. Control characters are removed, so a
+		/// title built from untrusted text cannot end the sequence early.
+		/// <para>Default no-op for drivers without terminal output.</para>
+		/// </remarks>
+		void SetTitle(string? title) { }
+
+		/// <summary>
+		/// Sets the mouse pointer's shape over the terminal (OSC 22), or resets it.
+		/// </summary>
+		/// <param name="shape">A CSS cursor name such as <c>pointer</c>, <c>text</c> or <c>ew-resize</c>,
+		/// or <c>null</c> for the terminal's default.</param>
+		/// <remarks>
+		/// Honoured by kitty, foot and Ghostty, and ignored by terminals that do not know OSC 22. A name
+		/// outside lowercase letters, digits and hyphens is refused. The pointer is reset when the driver stops.
+		/// <para>Default no-op for drivers without terminal output.</para>
+		/// </remarks>
+		void SetPointerShape(string? shape) { }
+
+		/// <summary>
 		/// Resets the cursor to the default shape.
 		/// </summary>
 		public void ResetCursorShape();

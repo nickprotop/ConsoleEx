@@ -38,6 +38,24 @@ falls back to `ConsolePal` and logs that it did.
 It also implements `IGraphicsProtocol`, which is how inline images reach terminals that
 support the Kitty graphics protocol.
 
+### Title, pointer and other terminal writes
+
+The driver writes a few things on request, each under the same lock as the frames, so none
+lands in the middle of one:
+
+```csharp
+driver.SetTitle($"{document.Name} - Editor");  // OSC 2; the old title comes back on exit
+driver.SetPointerShape("pointer");             // OSC 22 (kitty, foot, Ghostty); null resets
+driver.WriteRaw("\x1b]9;Build finished\x1b\\"); // anything else, verbatim
+```
+
+- `SetTitle` saves the terminal's own title the first time and gives it back when the driver
+  stops. Control characters in the title are dropped, so a title built from untrusted text
+  cannot end the sequence early.
+- `SetPointerShape` takes a CSS cursor name (`pointer`, `text`, `ew-resize`, ...) and refuses
+  anything else. The pointer is reset when the driver stops.
+- `WriteRaw` checks nothing. Prefer a typed call where there is one.
+
 ### Rendering
 
 The driver allocates a `ConsoleBuffer` at startup. Writes accumulate into it, and `Flush()`
@@ -201,6 +219,8 @@ Things that are easy to get wrong:
   decorations all travel with the cell; dropping them corrupts wide characters and CJK text.
 - **`InvalidateFrontBuffer()` has a default no-op implementation**, so a driver with no front
   buffer need not implement it.
+- **`WriteRaw`, `SetTitle` and `SetPointerShape` default to doing nothing**, so a driver with
+  no terminal behind it need not implement them.
 - **`CaptureComposed()` defaults to returning `null`**, likewise. Implement it if your driver
   keeps a composed buffer — it is what lets a caller read the whole desktop
   ([Screen export](EXPORT.md)) without turning on diagnostics. Copy under whatever lock guards

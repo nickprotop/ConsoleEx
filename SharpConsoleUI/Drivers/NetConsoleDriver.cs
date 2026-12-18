@@ -587,6 +587,9 @@ namespace SharpConsoleUI.Drivers
 
 			bool wasDirectAnsi = _useDirectAnsi;
 
+			// Give the shell back its title and pointer while output still goes to the terminal.
+			RestoreTitleAndPointer();
+
 			// Write cleanup sequences BEFORE restoring terminal (while raw write still works)
 			if (_useDirectAnsi)
 			{
@@ -739,6 +742,65 @@ namespace SharpConsoleUI.Drivers
 		public void ResetCursorShape()
 		{
 			WriteOutput("\x1b[0 q");
+		}
+
+		/// <inheritdoc/>
+		public void WriteRaw(string sequence)
+		{
+			if (string.IsNullOrEmpty(sequence)) return;
+			lock (_consoleLock)
+			{
+				WriteOutput(sequence);
+			}
+		}
+
+		private bool _titlePushed;
+		private bool _pointerSet;
+
+		/// <inheritdoc/>
+		public void SetTitle(string? title)
+		{
+			lock (_consoleLock)
+			{
+				if (title == null)
+				{
+					if (_titlePushed)
+					{
+						WriteOutput(TerminalSequences.PopTitle);
+						_titlePushed = false;
+					}
+					return;
+				}
+
+				if (!_titlePushed)
+				{
+					WriteOutput(TerminalSequences.PushTitle);
+					_titlePushed = true;
+				}
+				WriteOutput(TerminalSequences.Title(title));
+			}
+		}
+
+		/// <inheritdoc/>
+		public void SetPointerShape(string? shape)
+		{
+			string? sequence = TerminalSequences.PointerShape(shape);
+			if (sequence == null) return;
+			lock (_consoleLock)
+			{
+				WriteOutput(sequence);
+				_pointerSet = shape != null;
+			}
+		}
+
+		private void RestoreTitleAndPointer()
+		{
+			try
+			{
+				if (_pointerSet) SetPointerShape(null);
+				if (_titlePushed) SetTitle(null);
+			}
+			catch { }
 		}
 
 		/// <inheritdoc/>
