@@ -79,6 +79,53 @@ namespace SharpConsoleUI.Controls
 		private TabStripLayout HeaderStrip(IReadOnlyList<TabPage> tabs) =>
 			LayoutStrip(tabs, ActiveTabIndex, ActualWidth - Margin.Left - Margin.Right);
 
+		/// <summary>
+		/// Returns what part of the control a position falls on: a tab, a tab's close button, the rest
+		/// of the header, or the active page's content.
+		/// </summary>
+		/// <param name="x">The x position, control-relative, as <see cref="MouseEventArgs.Position"/> reports it.</param>
+		/// <param name="y">The y position, control-relative.</param>
+		/// <returns>The hit, or <see cref="TabHitTestResult.None"/> for a position outside the control.</returns>
+		/// <remarks>
+		/// Answered from the same strip layout the header is painted from, and the one a click is tested
+		/// against, so it agrees with what is on screen when the strip is scrolled to keep the active tab
+		/// in view. Use it to show a pointer or a tooltip over a tab, or to open a menu for the tab under
+		/// a right click.
+		/// </remarks>
+		public TabHitTestResult HitTest(int x, int y)
+		{
+			List<TabPage> snapshot;
+			lock (_tabLock) { snapshot = _tabPages.ToList(); }
+			return HitTestIn(x, y, snapshot);
+		}
+
+		private TabHitTestResult HitTestIn(int x, int y, List<TabPage> snapshot)
+		{
+			// The header row is tested the way a click always was: by its own cells, whether or not a
+			// layout pass has set this control's size yet. Only the content needs the arranged size.
+			int headerTop = Margin.Top;
+			int headerRows = TabHeaderHeight;
+			if (y < headerTop || x < Margin.Left)
+				return TabHitTestResult.None;
+			if (y >= headerTop + headerRows)
+				return y < ActualHeight - Margin.Bottom && x < ActualWidth - Margin.Right
+					? new TabHitTestResult(TabHitZone.Content, ActiveTabIndex)
+					: TabHitTestResult.None;
+			if (y != headerTop)
+				return new TabHitTestResult(TabHitZone.Header, -1);
+
+			var strip = HeaderStrip(snapshot);
+			int tabIndex = GetTabIndexAtX(x, strip);
+			if (tabIndex < 0)
+				return new TabHitTestResult(TabHitZone.Header, -1);
+
+			// The close button is the cell after the title, at the far end of the tab's own cells.
+			int tabStart = Margin.Left + strip.Offsets[tabIndex - strip.First];
+			if (snapshot[tabIndex].IsClosable && x == tabStart + MarkupParser.StripLength(snapshot[tabIndex].Title) + 2)
+				return new TabHitTestResult(TabHitZone.CloseButton, tabIndex);
+			return new TabHitTestResult(TabHitZone.Tab, tabIndex);
+		}
+
 		/// <inheritdoc/>
 		public bool ProcessMouseEvent(MouseEventArgs args)
 		{
@@ -100,26 +147,19 @@ namespace SharpConsoleUI.Controls
 				return true;
 			}
 
-			// Only handle clicks on tab headers (account for top margin)
-			if (args.Position.Y == Margin.Top)
+			// Only handle clicks on tab headers
+			if (args.HasFlag(MouseFlags.Button1Clicked))
 			{
-				// Calculate which tab was clicked (account for left margin)
-				int clickX = args.Position.X;
-				var strip = HeaderStrip(snapshot);
-				int tabIndex = GetTabIndexAtX(clickX, strip);
-
-				if (tabIndex >= 0 && args.HasFlag(MouseFlags.Button1Clicked))
+				var hit = HitTestIn(args.Position.X, args.Position.Y, snapshot);
+				if (hit.Zone == TabHitZone.CloseButton)
 				{
-					// Check if click landed on the close button, at the far end of that tab's own cells
-					int currentX = Margin.Left + strip.Offsets[tabIndex - strip.First];
-
-					if (snapshot[tabIndex].IsClosable && clickX == currentX + MarkupParser.StripLength(snapshot[tabIndex].Title) + 2)
-					{
-						TabCloseRequested?.Invoke(this, new TabEventArgs(snapshot[tabIndex], tabIndex));
-						args.Handled = true;
-						return true;
-					}
-					ActiveTabIndex = tabIndex;
+					TabCloseRequested?.Invoke(this, new TabEventArgs(snapshot[hit.TabIndex], hit.TabIndex));
+					args.Handled = true;
+					return true;
+				}
+				if (hit.Zone == TabHitZone.Tab)
+				{
+					ActiveTabIndex = hit.TabIndex;
 					args.Handled = true;
 					return true;
 				}
