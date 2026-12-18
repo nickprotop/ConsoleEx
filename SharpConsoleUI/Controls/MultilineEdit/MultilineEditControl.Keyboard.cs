@@ -679,6 +679,14 @@ namespace SharpConsoleUI.Controls
 										_cursorX = _selectionEndX;
 										_cursorY = _selectionEndY;
 										Invalidate(Invalidation.Repaint);
+
+										// This arm returns before the shared notification at the end of
+										// ProcessKey, so it says what that would have said: the window's
+										// SelectionManager owns this selection now (or Copy asks whatever
+										// control held one before), and listeners hear where the caret went.
+										NotifySelectionActive();
+										CursorPositionChanged?.Invoke(this, (CurrentLine, CurrentColumn));
+										SelectionChanged?.Invoke(this, GetSelectedText());
 									}
 									return true;
 
