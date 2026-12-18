@@ -38,6 +38,16 @@ namespace SharpConsoleUI.Drivers
 		public Core.CursorBlink CursorBlink { get; set; } = Core.CursorBlink.Blinking;
 
 		/// <summary>
+		/// Wraps each frame in a synchronized update (DEC private mode 2026), so the terminal shows the
+		/// frame whole rather than as it arrives. Off by default.
+		/// </summary>
+		/// <remarks>
+		/// A terminal that does not know mode 2026 ignores the two sequences, so turning it on is safe;
+		/// it is off by default only because it changes the bytes every frame writes.
+		/// </remarks>
+		public bool SynchronizedOutput { get; set; }
+
+		/// <summary>
 		/// Creates a default options instance with RenderMode.Buffer.
 		/// </summary>
 		public static NetConsoleDriverOptions Default => new()

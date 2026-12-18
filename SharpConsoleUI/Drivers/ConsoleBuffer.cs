@@ -122,6 +122,15 @@ namespace SharpConsoleUI.Drivers
 		public bool SuppressConsoleOutput { get; set; }
 
 		/// <summary>
+		/// When true, each frame is written inside a synchronized update (<c>ESC [ ? 2026 h</c> …
+		/// <c>ESC [ ? 2026 l</c>), so a terminal that supports it shows the frame whole.
+		/// </summary>
+		public bool SynchronizedOutput { get; set; }
+
+		private const string SynchronizedUpdateBegin = "\x1b[?2026h";
+		private const string SynchronizedUpdateEnd = "\x1b[?2026l";
+
+		/// <summary>
 		/// Initializes a new instance of the <see cref="ConsoleBuffer"/> class with the specified dimensions.
 		/// </summary>
 		/// <param name="width">The width of the buffer in characters.</param>
@@ -740,6 +749,11 @@ namespace SharpConsoleUI.Drivers
 
 				if (_screenBuilder.Length > 0)
 				{
+					if (SynchronizedOutput)
+					{
+						_screenBuilder.Insert(0, SynchronizedUpdateBegin);
+						_screenBuilder.Append(SynchronizedUpdateEnd);
+					}
 					WriteOutput(_screenBuilder);
 				}
 

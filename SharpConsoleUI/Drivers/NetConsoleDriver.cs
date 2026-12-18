@@ -446,6 +446,7 @@ namespace SharpConsoleUI.Drivers
 			if (RenderMode.Buffer == RenderMode)
 			{
 				_consoleBuffer = new ConsoleBuffer(screenSize.Width, screenSize.Height, _consoleWindowSystem?.Options, _consoleLock);
+				_consoleBuffer.SynchronizedOutput = Options.SynchronizedOutput;
 
 				// Connect diagnostics if enabled
 				if (_consoleWindowSystem?.RenderingDiagnostics != null)
@@ -1807,6 +1808,7 @@ namespace SharpConsoleUI.Drivers
 						_consoleBuffer!.Lock = true;
 						long carried = _consoleBuffer.FrameNumber;
 						_consoleBuffer = new ConsoleBuffer(currentSize.Width, currentSize.Height, _consoleWindowSystem?.Options, _consoleLock);
+						_consoleBuffer.SynchronizedOutput = Options.SynchronizedOutput;
 
 						// Keep the frame count monotonic across the rebuild, or a client
 						// tracking it would be told the screen went backwards and wait
