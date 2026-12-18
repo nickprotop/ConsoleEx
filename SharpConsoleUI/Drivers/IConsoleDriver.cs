@@ -44,6 +44,16 @@ namespace SharpConsoleUI.Drivers
 		event EventHandler<string>? Paste;
 
 		/// <summary>
+		/// Occurs when the terminal's window gains or loses the desktop's focus.
+		/// </summary>
+		/// <remarks>
+		/// Low-level driver event: raised on the input thread. Application code should prefer
+		/// <see cref="ConsoleWindowSystem.TerminalFocusChanged"/>, raised on the UI thread.
+		/// <para>Defaulted to an event that never fires, so existing drivers are unaffected.</para>
+		/// </remarks>
+		event EventHandler<Core.TerminalFocusEventArgs>? FocusChanged { add { } remove { } }
+
+		/// <summary>
 		/// Occurs when a mouse event is detected.
 		/// </summary>
 		public event MouseEventHandler? MouseEvent;

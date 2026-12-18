@@ -89,6 +89,9 @@ public class HeadlessConsoleDriver : IConsoleDriver, IDisposable
 	public event EventHandler<string>? Paste;
 	/// <inheritdoc />
 	public event IConsoleDriver.MouseEventHandler? MouseEvent;
+
+	/// <inheritdoc/>
+	public event EventHandler<Core.TerminalFocusEventArgs>? FocusChanged;
 	/// <inheritdoc />
 	public event EventHandler<Size>? ScreenResized;
 
@@ -258,6 +261,14 @@ public class HeadlessConsoleDriver : IConsoleDriver, IDisposable
 	public void SimulateKeyPress(ConsoleKeyInfo keyInfo)
 	{
 		KeyPressed?.Invoke(this, keyInfo);
+	}
+
+	/// <summary>
+	/// Simulates the terminal's window gaining or losing focus, as a mode 1004 report would.
+	/// </summary>
+	public void SimulateFocusChange(bool focused)
+	{
+		FocusChanged?.Invoke(this, new Core.TerminalFocusEventArgs(focused));
 	}
 
 	/// <summary>

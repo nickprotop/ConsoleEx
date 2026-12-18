@@ -30,6 +30,9 @@ namespace SharpConsoleUI.Drivers.Input
 	/// </summary>
 	internal record UnknownSequenceEvent(byte[] Data) : InputEvent;
 
+	/// <summary>A focus report from the terminal (<c>ESC [ I</c> in, <c>ESC [ O</c> out).</summary>
+	internal record FocusInputEvent(bool Focused) : InputEvent;
+
 	/// <summary>A bracketed-paste block delivered atomically (content between ESC[200~ and ESC[201~).</summary>
 	internal record PasteInputEvent(string Text) : InputEvent;
 }

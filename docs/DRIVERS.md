@@ -38,6 +38,22 @@ falls back to `ConsolePal` and logs that it did.
 It also implements `IGraphicsProtocol`, which is how inline images reach terminals that
 support the Kitty graphics protocol.
 
+### Terminal focus
+
+Set `ReportFocus` and the terminal says when its own window gains or loses the desktop's
+focus (DEC mode 1004):
+
+```csharp
+var driver = new NetConsoleDriver(new NetConsoleDriverOptions { ReportFocus = true });
+var windowSystem = new ConsoleWindowSystem(driver);
+
+windowSystem.TerminalFocusChanged += (_, e) => status.Text = e.Focused ? "" : "away";
+```
+
+`TerminalFocusChanged` is raised on the UI thread. A terminal without mode 1004 never raises
+it, so treat silence as "unknown". With `ReportFocus` off (the default) a bare `ESC [ I` is
+read as Tab, as it always was. Focus is decoded by the Unix reader only.
+
 ### Rendering
 
 The driver allocates a `ConsoleBuffer` at startup. Writes accumulate into it, and `Flush()`
@@ -201,6 +217,8 @@ Things that are easy to get wrong:
   decorations all travel with the cell; dropping them corrupts wide characters and CJK text.
 - **`InvalidateFrontBuffer()` has a default no-op implementation**, so a driver with no front
   buffer need not implement it.
+- **`FocusChanged` defaults to an event that never fires**, so a driver that cannot tell
+  need not implement it.
 - **`CaptureComposed()` defaults to returning `null`**, likewise. Implement it if your driver
   keeps a composed buffer — it is what lets a caller read the whole desktop
   ([Screen export](EXPORT.md)) without turning on diagnostics. Copy under whatever lock guards
