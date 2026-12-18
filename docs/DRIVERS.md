@@ -97,6 +97,18 @@ driver.WriteRaw("\x1b]9;Build finished\x1b\\"); // anything else, verbatim
   anything else. The pointer is reset when the driver stops.
 - `WriteRaw` checks nothing. Prefer a typed call where there is one.
 
+### Synchronized output
+
+Set `SynchronizedOutput` and each frame is wrapped in a synchronized update (DEC mode 2026),
+so a terminal that supports it shows the frame whole, never half drawn:
+
+```csharp
+var driver = new NetConsoleDriver(new NetConsoleDriverOptions { SynchronizedOutput = true });
+```
+
+A terminal that does not know mode 2026 ignores the two sequences. It is off by default only
+because it changes the bytes every frame writes.
+
 ### Rendering
 
 The driver allocates a `ConsoleBuffer` at startup. Writes accumulate into it, and `Flush()`
