@@ -89,6 +89,7 @@ namespace SharpConsoleUI.Controls
 			// then guarantee it clears the contrast floor against the surface it
 			// actually lands on.
 			var ruleColor = ColorResolver.ResolveTabContentBorder(null, Container);
+			var markColor = _separatorColor ?? Color.Grey;
 
 			Color accentSeed = HasFocus ? activeFocBg : activeUnfocFg;
 			var accentColorResolved =
@@ -111,7 +112,7 @@ namespace SharpConsoleUI.Controls
 			// loud. With it off no cell was reserved for them either, so nothing here has room to draw.
 			if (strip.MoreLeft && _showTabScrollIndicators)
 			{
-				buffer.SetNarrowCell(x, headerY, ControlDefaults.TabScrollLeftGlyph, Color.Grey, bgColor);
+				buffer.SetNarrowCell(x, headerY, ControlDefaults.TabScrollLeftGlyph, markColor, bgColor);
 				x++;
 			}
 
@@ -155,7 +156,7 @@ namespace SharpConsoleUI.Controls
 				// Draw separator — between the tabs actually drawn, not between every tab there is.
 				if (x < headerRight && drawn < strip.Count - 1)
 				{
-					buffer.SetNarrowCell(x, headerY, '│', Color.Grey, bgColor);
+					buffer.SetNarrowCell(x, headerY, '│', markColor, bgColor);
 					x++;
 				}
 			}
@@ -172,7 +173,7 @@ namespace SharpConsoleUI.Controls
 			int fillRight = headerRight;
 			if (strip.MoreRight && _showTabScrollIndicators && headerRight - 1 >= headerLeft)
 			{
-				buffer.SetNarrowCell(headerRight - 1, headerY, ControlDefaults.TabScrollRightGlyph, Color.Grey, bgColor);
+				buffer.SetNarrowCell(headerRight - 1, headerY, ControlDefaults.TabScrollRightGlyph, markColor, bgColor);
 				fillRight--;
 			}
 
@@ -181,7 +182,7 @@ namespace SharpConsoleUI.Controls
 				// Fill remaining header space with ─
 				while (x < fillRight)
 				{
-					buffer.SetNarrowCell(x, headerY, '─', Color.Grey, bgColor);
+					buffer.SetNarrowCell(x, headerY, '─', markColor, bgColor);
 					x++;
 				}
 			}
@@ -190,7 +191,7 @@ namespace SharpConsoleUI.Controls
 				// Fill remaining row 1 space with spaces
 				while (x < fillRight)
 				{
-					buffer.SetNarrowCell(x, headerY, ' ', Color.Grey, bgColor);
+					buffer.SetNarrowCell(x, headerY, ' ', markColor, bgColor);
 					x++;
 				}
 

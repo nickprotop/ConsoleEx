@@ -330,6 +330,15 @@ public sealed class TabControlBuilder : IControlBuilder<TabControl>
 		return this;
 	}
 
+	/// <summary>Sets the colour of the separators, the header fill and the scroll indicators.</summary>
+	/// <param name="color">The colour; the default is <see cref="Color.Grey"/>.</param>
+	/// <returns>The builder for chaining</returns>
+	public TabControlBuilder WithSeparatorColor(Color color)
+	{
+		_control.SeparatorColor = color;
+		return this;
+	}
+
 	/// <summary>Sets the foreground/background colors of the ACTIVE tab while the control is focused.</summary>
 	public TabControlBuilder WithActiveFocusedColors(Color foreground, Color background)
 	{

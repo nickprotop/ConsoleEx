@@ -166,6 +166,19 @@ namespace SharpConsoleUI.Controls
 			set { _inactiveUnfocusedBackground = value; OnPropertyChanged(); Invalidate(Invalidation.Repaint); }
 		}
 
+		private Color? _separatorColor;
+
+		/// <summary>
+		/// Colour of the strip's own marks on the header row: the <c>│</c> between tabs, the <c>─</c>
+		/// filling the row after the last tab (<see cref="TabHeaderStyle.Classic"/>) and the scroll
+		/// indicators. Null = <see cref="Color.Grey"/>, the colour these were always drawn in.
+		/// </summary>
+		public Color? SeparatorColor
+		{
+			get => _separatorColor;
+			set { _separatorColor = value; OnPropertyChanged(); Invalidate(Invalidation.Repaint); }
+		}
+
 		private bool _showTabHeader = true;
 
 		/// <summary>
