@@ -444,6 +444,17 @@ namespace SharpConsoleUI.Input
 			// change the very thing being reported.
 			RecordEvent(flags, point);
 
+			// The application sees the event before anything else does, and may stop it or change what
+			// the rest of dispatch sees.
+			if (_context.HasPreviewMouseHandlers)
+			{
+				var preview = new Events.MouseEventArgs(flags, point, point, point);
+				_context.RaisePreviewMouseEvent(preview);
+				if (preview.Handled)
+					return;
+				flags = preview.Flags;
+			}
+
 			// Check panel clicks first (both Pressed and Clicked)
 			if (flags.Contains(MouseFlags.Button1Pressed) || flags.Contains(MouseFlags.Button1Clicked))
 			{

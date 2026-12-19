@@ -1127,6 +1127,32 @@ namespace SharpConsoleUI
 		}
 
 		/// <summary>
+		/// Raised for every mouse event before any panel, portal, window or control sees it, after the
+		/// framework has added its gestures (clicks, double clicks, drags) to what the driver reported.
+		/// </summary>
+		/// <remarks>
+		/// <para>
+		/// The arguments carry the event in screen coordinates (<see cref="Events.MouseEventArgs.Position"/>,
+		/// <see cref="Events.MouseEventArgs.AbsolutePosition"/> and
+		/// <see cref="Events.MouseEventArgs.WindowPosition"/> are all the screen cell). Set
+		/// <see cref="Events.MouseEventArgs.Handled"/> to stop the event there, or replace
+		/// <see cref="Events.MouseEventArgs.Flags"/> to change what the rest of dispatch sees: for example,
+		/// to take the button flags off a press the application has answered itself while still letting the
+		/// movement through.
+		/// </para>
+		/// <para>
+		/// Raised on the thread mouse events are dispatched on, which for the bundled drivers is the
+		/// driver's input thread, not the UI thread: marshal UI work with <see cref="EnqueueOnUIThread(Action)"/>.
+		/// The window equivalent for keys is <see cref="Window.PreviewKeyPressed"/>.
+		/// </para>
+		/// </remarks>
+		public event EventHandler<Events.MouseEventArgs>? PreviewMouseEvent;
+
+		internal bool HasPreviewMouseHandlers => PreviewMouseEvent != null;
+
+		internal void RaisePreviewMouseEvent(Events.MouseEventArgs args) => PreviewMouseEvent?.Invoke(this, args);
+
+		/// <summary>
 		/// Raised on the watchdog timer thread when the main loop blocks past the unresponsive
 		/// threshold. Handlers MUST be thread-safe and MUST NOT touch the UI. Set
 		/// <see cref="Core.UnresponsiveEventArgs.ShowBanner"/> = false to own the display.
