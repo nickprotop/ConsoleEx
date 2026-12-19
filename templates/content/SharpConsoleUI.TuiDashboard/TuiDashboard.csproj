@@ -15,7 +15,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="SharpConsoleUI" Version="2.11.1" />
+    <PackageReference Include="SharpConsoleUI" Version="2.12.0" />
   </ItemGroup>
 
 </Project>
