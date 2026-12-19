@@ -100,6 +100,44 @@ SyntaxHighlighters.Register("mylang", new MyHighlighter());
 
 Implement `ISyntaxHighlighter` to supply your own tokenizer. `Tokenize` receives the line, its index, and the parser state from the previous line, and returns colored spans plus the state to carry forward — that state is what makes multi-line constructs such as block comments work.
 
+### Marking a token, not just colouring it
+
+A token carries a foreground colour, and may also carry decorations and a background:
+
+```csharp
+public (IReadOnlyList<SyntaxToken> Tokens, SyntaxLineState EndState)
+    Tokenize(string line, int lineIndex, SyntaxLineState startState)
+{
+    var tokens = new List<SyntaxToken>();
+
+    // Colour only, as before
+    tokens.Add(new SyntaxToken(0, 3, Color.Blue));
+
+    // Underlined, keeping whatever colour the word already had
+    tokens.Add(new SyntaxToken(4, 7, Color.White) { Decorations = TextDecoration.Underline });
+
+    // Struck through, on its own background
+    tokens.Add(new SyntaxToken(12, 10, Color.Grey)
+    {
+        Decorations = TextDecoration.Strikethrough,
+        BackgroundColor = Color.DarkRed
+    });
+
+    return (tokens, startState);
+}
+```
+
+Both are optional and default to nothing: `Decorations` to `TextDecoration.None`, `BackgroundColor`
+to `null`, meaning the line's own background. A highlighter written before these existed is
+unaffected, because the three-argument constructor is unchanged.
+
+This is what a spell checker or a linter wants. Previously a highlighter could only recolour a
+word, so marking a misspelling destroyed whatever colour it already carried; underlining leaves
+the syntax colouring intact and adds the mark on top.
+
+In `MultilineEditControl`, selection and search matches still take the cell's colours, but the
+decoration stays underneath, so a marked word that is selected is still visibly marked.
+
 ## How resolution works
 
 The registry is the single source of truth, consulted by every consumer:

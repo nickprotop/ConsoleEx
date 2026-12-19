@@ -12,7 +12,8 @@ SharpConsoleUI renders pixel-based images in the console with automatic backend 
 6. [Alignment and Scale Mode Interaction](#alignment-and-scale-mode-interaction)
 7. [Kitty Graphics Protocol](#kitty-graphics-protocol)
 8. [Half-Block Rendering](#half-block-rendering)
-9. [Creating Test Images](#creating-test-images)
+9. [Supplying Your Own Renderer](#supplying-your-own-renderer)
+10. [Creating Test Images](#creating-test-images)
 
 ## Overview
 
@@ -20,7 +21,7 @@ The imaging system consists of:
 
 - **`PixelBuffer`** — A 2D buffer of RGB pixels
 - **`ImageControl`** — A `BaseControl` that displays a `PixelBuffer` with automatic rendering backend selection
-- **`IImageRenderer`** — Strategy interface with two implementations:
+- **`IImageRenderer`** — Public strategy interface, with two implementations in the box (and [your own](#supplying-your-own-renderer) if you want a third):
   - **`KittyImageRenderer`** — Full-resolution rendering via the Kitty graphics protocol (virtual placements)
   - **`HalfBlockImageRenderer`** — Universal fallback using `▀` (U+2580), 2 pixels per cell
 - **`ImageScaleMode`** — Controls how images scale to fit available space
@@ -317,6 +318,49 @@ Cell[,] cells = HalfBlockRenderer.Render(pixelBuffer, backgroundColor);
 Cell[,] cells = HalfBlockRenderer.RenderScaled(
     pixelBuffer, targetCols, targetRows, backgroundColor);
 ```
+
+## Supplying Your Own Renderer
+
+`ImageControl` picks a renderer for you: Kitty where the terminal supports it, half blocks
+everywhere else. Set `Renderer` to draw the image some other way instead, such as quadrant
+blocks, braille, or a graphics protocol the library does not ship.
+
+```csharp
+var image = new ImageControl { Source = pixels, Renderer = new QuadrantImageRenderer() };
+
+// Or through the builder
+var image = Controls.Image()
+    .WithSource(pixels)
+    .WithRenderer(new QuadrantImageRenderer())
+    .Build();
+```
+
+Setting `Renderer` back to `null` returns the control to choosing for itself.
+
+A renderer implements one paint method and two lifecycle hooks:
+
+```csharp
+public sealed class QuadrantImageRenderer : IImageRenderer
+{
+    public void Paint(CharacterBuffer buffer, LayoutRect destRect, LayoutRect clipRect,
+        PixelBuffer source, ImageScaleMode scaleMode, int cropOffsetX, int cropOffsetY,
+        int renderCols, int renderRows, Color windowBackground)
+    {
+        // Write cells into buffer, clipped to clipRect.
+    }
+
+    public void OnSourceChanged() { }   // the image changed; drop any cached frame
+    public void Dispose() { }           // release whatever you hold
+}
+```
+
+`OnSourceChanged` is called when `Source` is replaced and when you first install the
+renderer, so a cache keyed on the old image is never painted.
+
+> **You own what you pass in.** The control disposes only a renderer it chose for itself.
+> One you set here is never disposed by the control, because it has no way to know whether
+> you are sharing it between controls or keeping it for later. Dispose it yourself when you
+> are done with it.
 
 ## Creating Test Images
 

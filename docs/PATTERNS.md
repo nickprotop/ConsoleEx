@@ -942,3 +942,49 @@ public class NavigationController
     public void HandleEscapeKey() { /* navigate back */ }
 }
 ```
+
+## 24. Seeing Mouse Events Before Anything Else
+
+`ConsoleWindowSystem.PreviewMouseEvent` fires for every mouse event before any panel, portal,
+window or control sees it, after the framework has added its gestures (clicks, double clicks,
+drags) to what the driver reported. It is the mouse counterpart to `Window.PreviewKeyPressed`.
+
+```csharp
+windowSystem.PreviewMouseEvent += (_, e) =>
+{
+    // e.Position is the screen cell; so are AbsolutePosition and WindowPosition.
+    if (e.HasFlag(MouseFlags.Button1Clicked) && _tourIsRunning)
+    {
+        AdvanceTour();
+        e.Handled = true;   // nothing below sees this click
+    }
+};
+```
+
+Two ways to intervene:
+
+- **`e.Handled = true`** stops the event there. Nothing below is dispatched.
+- **Replacing `e.Flags`** changes what the rest of dispatch sees. To answer a press yourself but
+  still let movement through, take the button flags off and leave the rest.
+
+```csharp
+windowSystem.PreviewMouseEvent += (_, e) =>
+{
+    if (e.HasFlag(MouseFlags.Button1Pressed) && InMyOverlay(e.Position))
+    {
+        HandlePressMyself();
+        e.Flags = e.Flags.Where(f => f != MouseFlags.Button1Pressed).ToList();
+    }
+};
+```
+
+Useful for a guided tour that swallows input, a global click-to-dismiss, an overlay that is not a
+window, or logging raw mouse traffic while debugging.
+
+> **This fires on the driver's input thread, not the UI thread.** For the bundled drivers the
+> handler runs on the thread reading input, so touching windows or controls from it races the
+> render loop. Marshal UI work with `windowSystem.EnqueueOnUIThread(...)`. See
+> [Threading and Async](THREADING_AND_ASYNC.md).
+
+Subscribing costs nothing until you do: with no handler attached the dispatch path does a single
+null check per event and allocates nothing.

@@ -149,6 +149,8 @@ What it adds over the interface:
 | `SimulateKeyPress(...)` | Inject a keystroke |
 | `SimulateMouseEvent(...)` | Inject a click, move or wheel |
 | `SimulateScreenResize(w, h)` | **Resize** — impossible on a real driver |
+| `SimulateFocusChange(focused)` | Terminal window gained or lost the desktop's focus |
+| `SimulateUnrecognizedInput(seq)` | An escape sequence the parser does not decode |
 | `ClearHistory()` | Reset between phases |
 
 `SimulateScreenResize` is the one with no real-terminal equivalent. `NetConsoleDriver.ScreenSize`
