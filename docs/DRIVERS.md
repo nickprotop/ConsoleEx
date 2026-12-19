@@ -38,6 +38,77 @@ falls back to `ConsolePal` and logs that it did.
 It also implements `IGraphicsProtocol`, which is how inline images reach terminals that
 support the Kitty graphics protocol.
 
+### Terminal focus
+
+Set `ReportFocus` and the terminal says when its own window gains or loses the desktop's
+focus (DEC mode 1004):
+
+```csharp
+var driver = new NetConsoleDriver(new NetConsoleDriverOptions { ReportFocus = true });
+var windowSystem = new ConsoleWindowSystem(driver);
+
+windowSystem.TerminalFocusChanged += (_, e) => status.Text = e.Focused ? "" : "away";
+```
+
+`TerminalFocusChanged` is raised on the UI thread. A terminal without mode 1004 never raises
+it, so treat silence as "unknown". With `ReportFocus` off (the default) a bare `ESC [ I` is
+read as Tab, as it always was. Focus is decoded by the Unix reader only.
+
+### Keys the legacy encoding merges
+
+A terminal's legacy key encoding cannot tell Ctrl+Enter or Shift+Enter from Enter, Ctrl+I from
+Tab, or Ctrl+H from Backspace. Terminals that implement the kitty keyboard protocol (kitty, WezTerm,
+Ghostty, foot, Alacritty, iTerm2) report them apart when asked:
+
+```csharp
+var driver = new NetConsoleDriver(new NetConsoleDriverOptions { KittyKeyboard = true });
+var windowSystem = new ConsoleWindowSystem(driver);
+```
+
+The driver pushes level 1 (`CSI > 1 u`) at start and pops it at stop; the keys arrive as
+`CSI code ; modifiers u`, which the parser decodes. Off by default, because Ctrl+letter then
+arrives as the letter with Control rather than as a control character. Unix only.
+
+### Sequences the parser does not decode
+
+`UnrecognizedInput` carries the bytes of any sequence the parser could not decode — a terminal
+reply the app asked for, a focus report, a key protocol extension — instead of dropping it. It is
+raised on the input thread.
+
+```csharp
+driver.UnrecognizedInput += (_, e) => log.Debug($"terminal sent {e.Text.Replace("\x1b", "ESC")}");
+```
+
+### Title, pointer and other terminal writes
+
+The driver writes a few things on request, each under the same lock as the frames, so none
+lands in the middle of one:
+
+```csharp
+driver.SetTitle($"{document.Name} - Editor");  // OSC 2; the old title comes back on exit
+driver.SetPointerShape("pointer");             // OSC 22 (kitty, foot, Ghostty); null resets
+driver.WriteRaw("\x1b]9;Build finished\x1b\\"); // anything else, verbatim
+```
+
+- `SetTitle` saves the terminal's own title the first time and gives it back when the driver
+  stops. Control characters in the title are dropped, so a title built from untrusted text
+  cannot end the sequence early.
+- `SetPointerShape` takes a CSS cursor name (`pointer`, `text`, `ew-resize`, ...) and refuses
+  anything else. The pointer is reset when the driver stops.
+- `WriteRaw` checks nothing. Prefer a typed call where there is one.
+
+### Synchronized output
+
+Set `SynchronizedOutput` and each frame is wrapped in a synchronized update (DEC mode 2026),
+so a terminal that supports it shows the frame whole, never half drawn:
+
+```csharp
+var driver = new NetConsoleDriver(new NetConsoleDriverOptions { SynchronizedOutput = true });
+```
+
+A terminal that does not know mode 2026 ignores the two sequences. It is off by default only
+because it changes the bytes every frame writes.
+
 ### Rendering
 
 The driver allocates a `ConsoleBuffer` at startup. Writes accumulate into it, and `Flush()`
@@ -181,7 +252,7 @@ What you must provide:
 | Screen | `ScreenSize`, `Clear()`, `Flush()` |
 | Writing | `SetNarrowCell(...)`, `FillCells(...)`, `WriteBufferRegion(...)` |
 | Cursor | `SetCursorPosition`, `SetCursorVisible`, `SetCursorShape`, `ResetCursorShape` |
-| Events | `KeyPressed`, `Paste`, `MouseEvent`, `ScreenResized` |
+| Events | `KeyPressed`, `Paste`, `MouseEvent`, `ScreenResized` (and optionally `UnrecognizedInput`, defaulted to never fire) |
 
 Things that are easy to get wrong:
 
@@ -201,6 +272,11 @@ Things that are easy to get wrong:
   decorations all travel with the cell; dropping them corrupts wide characters and CJK text.
 - **`InvalidateFrontBuffer()` has a default no-op implementation**, so a driver with no front
   buffer need not implement it.
+- **`FocusChanged` defaults to an event that never fires**, so a driver that cannot tell
+  need not implement it.
+
+- **`WriteRaw`, `SetTitle` and `SetPointerShape` default to doing nothing**, so a driver with
+  no terminal behind it need not implement them.
 - **`CaptureComposed()` defaults to returning `null`**, likewise. Implement it if your driver
   keeps a composed buffer — it is what lets a caller read the whole desktop
   ([Screen export](EXPORT.md)) without turning on diagnostics. Copy under whatever lock guards

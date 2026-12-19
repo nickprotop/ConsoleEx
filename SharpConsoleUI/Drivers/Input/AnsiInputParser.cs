@@ -49,6 +49,13 @@ namespace SharpConsoleUI.Drivers.Input
 		private int _x10MouseIndex;
 		private readonly List<byte> _pasteBytes = new();
 		private bool _apcSawEscape; // the previous APC byte was ESC, so ESC \\ ends it
+		/// <summary>
+		/// Whether the terminal was asked to report focus (mode 1004). When set, a bare
+		/// <c>ESC [ I</c> is a focus-in and a bare <c>ESC [ O</c> a focus-out; otherwise
+		/// <c>ESC [ I</c> keeps its old reading as Tab.
+		/// </summary>
+		public bool ReportsFocus { get; init; }
+
 		private static readonly byte[] PasteEnd = { 0x1b, (byte)'[', (byte)'2', (byte)'0', (byte)'1', (byte)'~' };
 
 		/// <summary>
@@ -590,6 +597,14 @@ namespace SharpConsoleUI.Drivers.Input
 			// two numbers it exists to deliver. Requiring both — and requiring them numeric — keeps
 			// `ESC[R` and modified forms like `ESC[1;5R` (Ctrl+F3) working as keys.
 			if (finalByte == 'R' && IsCursorPositionReport(paramStr)) return;
+
+			// FOCUS REPORT — only while asked for. A focus report has no parameters, which keeps
+			// Ctrl+Tab's `ESC [ 1;5 I` a key even then.
+			if (ReportsFocus && paramStr.Length == 0 && (finalByte == 'I' || finalByte == 'O'))
+			{
+				events.Add(new FocusInputEvent(finalByte == 'I'));
+				return;
+			}
 
 			// Parse modifiers from CSI sequences like "1;5A" (Ctrl+Up)
 			ParseModifiers(paramStr, out string numericPart, out bool shift, out bool alt, out bool ctrl);

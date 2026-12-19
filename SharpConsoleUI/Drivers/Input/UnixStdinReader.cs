@@ -47,7 +47,9 @@ namespace SharpConsoleUI.Drivers.Input
 			Action<ConsoleKeyInfo> onKey,
 			Action<List<MouseFlags>, Point> onMouse,
 			Action<string> onPaste,
-			Action<MouseFlags, Point> continuousButtonPressedHandler)
+			Action<MouseFlags, Point> continuousButtonPressedHandler,
+			Action<bool>? onFocus = null,
+			Action<byte[]>? onUnknown = null)
 		{
 			var buffer = new byte[ReadBufferSize];
 
@@ -121,6 +123,8 @@ namespace SharpConsoleUI.Drivers.Input
 									onKey(keyEvt.KeyInfo);
 								else if (evt is PasteInputEvent pasteEvt)
 									onPaste(pasteEvt.Text);
+								else if (evt is FocusInputEvent focusEvt)
+									onFocus?.Invoke(focusEvt.Focused);
 							}
 							events.Clear();
 
@@ -160,12 +164,20 @@ namespace SharpConsoleUI.Drivers.Input
 							onPaste(pasteEvt.Text);
 							break;
 
+						case FocusInputEvent focusEvt:
+							onFocus?.Invoke(focusEvt.Focused);
+							break;
+
 						case MouseInputEvent mouseEvt:
 							var flags = ProcessMouseEvent(
 								mouseEvt.Flags, mouseEvt.Position,
 								onMouse, continuousButtonPressedHandler);
 							if (flags != null && flags.Count > 0)
 								onMouse(flags, mouseEvt.Position);
+							break;
+
+						case UnknownSequenceEvent unknownEvt:
+							onUnknown?.Invoke(unknownEvt.Data);
 							break;
 					}
 				}

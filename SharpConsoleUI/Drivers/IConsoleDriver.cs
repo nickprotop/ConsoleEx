@@ -44,6 +44,28 @@ namespace SharpConsoleUI.Drivers
 		event EventHandler<string>? Paste;
 
 		/// <summary>
+		/// Occurs when the terminal's window gains or loses the desktop's focus.
+		/// </summary>
+		/// <remarks>
+		/// Low-level driver event: raised on the input thread. Application code should prefer
+		/// <see cref="ConsoleWindowSystem.TerminalFocusChanged"/>, raised on the UI thread.
+		/// <para>Defaulted to an event that never fires, so existing drivers are unaffected.</para>
+		/// </remarks>
+		event EventHandler<Core.TerminalFocusEventArgs>? FocusChanged { add { } remove { } }
+
+		/// <summary>
+		/// Occurs when the terminal sends a sequence the input parser cannot decode, carrying its bytes.
+		/// </summary>
+		/// <remarks>
+		/// Low-level driver event: raised on the input thread. Until now these were dropped without a word,
+		/// so a key the terminal reports in an encoding the parser does not know simply vanished. An
+		/// application can decode such a sequence itself (a terminal reply it asked for, a key protocol
+		/// extension), or log it. The parser's own decoding is unchanged: nothing it understood arrives here.
+		/// <para>Defaulted to an event that never fires, so existing drivers are unaffected.</para>
+		/// </remarks>
+		event EventHandler<UnrecognizedInputEventArgs>? UnrecognizedInput { add { } remove { } }
+
+		/// <summary>
 		/// Occurs when a mouse event is detected.
 		/// </summary>
 		public event MouseEventHandler? MouseEvent;
@@ -122,6 +144,44 @@ namespace SharpConsoleUI.Drivers
 		/// </summary>
 		/// <param name="sequence">The full escape sequence (already encoded/wrapped).</param>
 		void WriteClipboardOsc52(string sequence) { }
+
+		/// <summary>
+		/// Writes a sequence to the terminal verbatim, under the driver's output lock, so it never lands
+		/// in the middle of a frame.
+		/// </summary>
+		/// <param name="sequence">The bytes to write, already built. Nothing is checked or escaped.</param>
+		/// <remarks>
+		/// For terminal features this framework has no typed call for. The caller owns what it sends:
+		/// a sequence that moves the cursor or changes a mode the renderer relies on will show up in the
+		/// next frame. Prefer a typed call (<see cref="SetTitle"/>, <see cref="SetPointerShape"/>) where
+		/// there is one.
+		/// <para>Default no-op for drivers without terminal output.</para>
+		/// </remarks>
+		void WriteRaw(string sequence) { }
+
+		/// <summary>
+		/// Sets the terminal window's title (OSC 2), or gives back the title it had before.
+		/// </summary>
+		/// <param name="title">The title, or <c>null</c> to restore the terminal's own title.</param>
+		/// <remarks>
+		/// The terminal's title is saved on its title stack the first time this is called and restored
+		/// when the driver stops, so the shell gets its title back. Control characters are removed, so a
+		/// title built from untrusted text cannot end the sequence early.
+		/// <para>Default no-op for drivers without terminal output.</para>
+		/// </remarks>
+		void SetTitle(string? title) { }
+
+		/// <summary>
+		/// Sets the mouse pointer's shape over the terminal (OSC 22), or resets it.
+		/// </summary>
+		/// <param name="shape">A CSS cursor name such as <c>pointer</c>, <c>text</c> or <c>ew-resize</c>,
+		/// or <c>null</c> for the terminal's default.</param>
+		/// <remarks>
+		/// Honoured by kitty, foot and Ghostty, and ignored by terminals that do not know OSC 22. A name
+		/// outside lowercase letters, digits and hyphens is refused. The pointer is reset when the driver stops.
+		/// <para>Default no-op for drivers without terminal output.</para>
+		/// </remarks>
+		void SetPointerShape(string? shape) { }
 
 		/// <summary>
 		/// Resets the cursor to the default shape.
