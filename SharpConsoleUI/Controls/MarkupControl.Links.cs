@@ -125,26 +125,48 @@ namespace SharpConsoleUI.Controls
 		}
 
 		/// <summary>
+		/// Returns the link drawn at a position, or <c>null</c> when there is none.
+		/// </summary>
+		/// <param name="x">The x position, control-relative, as <see cref="MouseEventArgs.Position"/> reports it.</param>
+		/// <param name="y">The y position, control-relative.</param>
+		/// <returns>
+		/// The link under the position, with its <see cref="LinkSpan.Url"/>, its visible
+		/// <see cref="LinkSpan.Text"/> and the display columns it covers on its row; <c>null</c> for a
+		/// position on no link and for a control that has not been painted yet.
+		/// </returns>
+		/// <remarks>
+		/// Answered from where the last paint put the links, the record a click is tested against, so
+		/// it agrees with what is on screen: wrapping, alignment, margins and scrolling are accounted
+		/// for. Use it to show a pointer, a tooltip or a hover state over a link without clicking it.
+		/// </remarks>
+		public LinkSpan? LinkAt(int x, int y) => FindLinkAt(x, y, out _);
+
+		private LinkSpan? FindLinkAt(int x, int y, out int hitRow)
+		{
+			hitRow = -1;
+			lock (_selectionLock)
+			{
+				// _cachedRowLinks, _cachedRows, and the paint origin are co-written in a single
+				// PaintDOM pass, so they are always equal-length. The bounds checks below are
+				// defensive (guarding against a hit-test before the first paint), not handling drift.
+				if (_cachedRowLinks.Count == 0) return null;
+				if (!TryHitTest(x, y, out int row, out _)) return null;
+				if (row < 0 || row >= _cachedRowLinks.Count) return null;
+				int originX = GetRowPaintX(row);
+				var hit = LinkHitTester.FindAt(_cachedRowLinks[row], originX, x);
+				if (hit != null) hitRow = row;
+				return hit;
+			}
+		}
+
+		/// <summary>
 		/// Hit-tests <paramref name="args"/> against cached link spans; if a link is under the cursor
 		/// and a subscriber exists, raises <see cref="LinkClicked"/> and returns true. Otherwise false
 		/// (caller falls through to normal click handling).
 		/// </summary>
 		private bool TryRaiseLinkClick(MouseEventArgs args)
 		{
-			LinkSpan? hit;
-			int hitRow = -1;
-			lock (_selectionLock)
-			{
-				// _cachedRowLinks, _cachedRows, and the paint origin are co-written in a single
-				// PaintDOM pass, so they are always equal-length. The bounds checks below are
-				// defensive (guarding against a hit-test before the first paint), not handling drift.
-				if (_cachedRowLinks.Count == 0) return false;
-				if (!TryHitTest(args.Position.X, args.Position.Y, out int row, out _)) return false;
-				if (row < 0 || row >= _cachedRowLinks.Count) return false;
-				int originX = GetRowPaintX(row);
-				hit = LinkHitTester.FindAt(_cachedRowLinks[row], originX, args.Position.X);
-				hitRow = row;
-			}
+			LinkSpan? hit = FindLinkAt(args.Position.X, args.Position.Y, out int hitRow);
 			if (hit == null) return false;
 
 			// Sync the keyboard-focused link to the clicked one so subsequent arrows continue from here.
