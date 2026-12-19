@@ -15,7 +15,21 @@ namespace SharpConsoleUI.Imaging
 	/// Implementations provide different rendering backends (half-block characters,
 	/// Kitty graphics protocol, etc.).
 	/// </summary>
-	internal interface IImageRenderer : IDisposable
+	/// <remarks>
+	/// <para>
+	/// <see cref="Controls.ImageControl"/> picks one of its own (Kitty where the driver supports it, else
+	/// half blocks) unless <see cref="Controls.ImageControl.Renderer"/> is set. Set it to draw images another
+	/// way: a different cell technique (quadrants, braille), a graphics protocol the framework does not ship,
+	/// or a renderer that paints placeholder cells and records where the picture landed so the application
+	/// can send the pixels itself after the frame.
+	/// </para>
+	/// <para>
+	/// <see cref="Paint"/> is called from the control's paint on the UI thread, and must write only inside
+	/// <c>destRect</c> intersected with <c>clipRect</c>. The control does not dispose a renderer it was
+	/// given: the application owns it.
+	/// </para>
+	/// </remarks>
+	public interface IImageRenderer : IDisposable
 	{
 		/// <summary>
 		/// Paint the image into the character buffer at the given bounds.

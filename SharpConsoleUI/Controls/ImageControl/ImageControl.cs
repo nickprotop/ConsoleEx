@@ -30,6 +30,30 @@ namespace SharpConsoleUI.Controls
 		private int _minimumHeight;
 
 		private IImageRenderer? _renderer;
+		private IImageRenderer? _customRenderer;
+
+		/// <summary>
+		/// The renderer that draws the image, or <c>null</c> (the default) to let the control choose:
+		/// the Kitty graphics protocol where the driver supports it, half blocks elsewhere.
+		/// </summary>
+		/// <remarks>
+		/// A renderer set here is used as it is and is never disposed by the control; the application
+		/// owns it. Setting it releases the renderer the control had chosen for itself.
+		/// </remarks>
+		public IImageRenderer? Renderer
+		{
+			get => _customRenderer;
+			set
+			{
+				if (ReferenceEquals(_customRenderer, value)) return;
+				_customRenderer = value;
+				_renderer?.Dispose();
+				_renderer = null;
+				_customRenderer?.OnSourceChanged();
+				OnPropertyChanged();
+				Invalidate(Invalidation.Repaint);
+			}
+		}
 
 		/// <summary>The pixel buffer to render as an image.</summary>
 		public PixelBuffer? Source
@@ -38,7 +62,7 @@ namespace SharpConsoleUI.Controls
 			set
 			{
 				_source = value;
-				_renderer?.OnSourceChanged();
+				(_customRenderer ?? _renderer)?.OnSourceChanged();
 				OnPropertyChanged();
 				InvalidateRenderCache();
 				Invalidate(Invalidation.Relayout);
@@ -362,18 +386,21 @@ namespace SharpConsoleUI.Controls
 		/// </summary>
 		public void InvalidateImageCache()
 		{
-			_renderer?.OnSourceChanged();
+			(_customRenderer ?? _renderer)?.OnSourceChanged();
 		}
 
 		// Private alias kept so existing internal call sites need not change.
 		private void InvalidateRenderCache() => InvalidateImageCache();
 
 		/// <summary>
-		/// Resolves the image renderer on first paint. Uses KittyImageRenderer if the
-		/// driver supports the Kitty graphics protocol, otherwise falls back to HalfBlockImageRenderer.
+		/// Resolves the image renderer on first paint: <see cref="Renderer"/> if one was given, else
+		/// KittyImageRenderer if the driver supports the Kitty graphics protocol, otherwise HalfBlockImageRenderer.
 		/// </summary>
 		private IImageRenderer ResolveRenderer()
 		{
+			if (_customRenderer != null)
+				return _customRenderer;
+
 			if (_renderer != null)
 				return _renderer;
 
