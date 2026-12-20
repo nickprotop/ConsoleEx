@@ -53,6 +53,50 @@ namespace SharpConsoleUI.Tests.Controls
 		}
 
 		[Fact]
+		public void WithoutMinWidth_ColumnNeverShrinksBelowItsHeader()
+		{
+			// A column crushed below its own header shows a truncated header and a truncated
+			// value, both of which read as data. "244.79" shown as "24" is a wrong number, not
+			// a narrow one. The header is the floor when nothing else sets one.
+			var table = new TableControl();
+			var cols = new List<TableColumn>
+			{
+				new TableColumn("Sym", TextJustification.Left, null),
+				new TableColumn("Last", TextJustification.Right, null),
+				new TableColumn("Chg%", TextJustification.Right, null),
+			};
+			var rows = new List<TableRow>
+			{
+				new TableRow(new List<string> { "AAPL", "244.79", "+0.52" }),
+			};
+
+			var widths = table.ComputeColumnWidths(12, cols, rows);
+
+			Assert.True(widths[0] >= 3, $"col0 below its header width: {widths[0]}");
+			Assert.True(widths[1] >= 4, $"col1 below its header width: {widths[1]}");
+			Assert.True(widths[2] >= 4, $"col2 below its header width: {widths[2]}");
+		}
+
+		[Fact]
+		public void HeaderFloor_YieldsToAnExplicitMinWidth()
+		{
+			// An explicit MinWidth is the caller's own decision and still wins, in either
+			// direction: below the header when they want it narrow, above when they want it wide.
+			var table = new TableControl();
+			var cols = new List<TableColumn>
+			{
+				new TableColumn("Unrealized P&L", TextJustification.Left, null) { MinWidth = 4 },
+				new TableColumn("S", TextJustification.Left, null) { MinWidth = 9 },
+			};
+			var rows = new List<TableRow> { new TableRow(new List<string> { "+733.75", "x" }) };
+
+			var widths = table.ComputeColumnWidths(14, cols, rows);
+
+			Assert.True(widths[0] >= 4 && widths[0] < 14, $"explicit narrow floor not honoured: {widths[0]}");
+			Assert.True(widths[1] >= 9, $"explicit wide floor not honoured: {widths[1]}");
+		}
+
+		[Fact]
 		public void MinWidth_IsHonouredWhenItFits()
 		{
 			var (table, cols, rows) = Build(8, 8, null);

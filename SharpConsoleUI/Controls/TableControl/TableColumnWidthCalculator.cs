@@ -144,7 +144,14 @@ internal sealed class TableColumnWidthCalculator
 					autoTotal += widths[c];
 			}
 
-			ShrinkToFit(widths, colCount, contentWidth, fixedTotal, autoTotal, totalNatural, source);
+			// A column's own header is its floor when nothing else sets one. Measured with the
+			// same cache as the natural widths above, so a wide or combining glyph counts as the
+			// columns it really occupies rather than as UTF-16 units.
+			var headerFloors = new int[colCount];
+			for (int c = 0; c < colCount; c++)
+				headerFloors[c] = _measurementCache.GetCappedLength(source.GetHeader(c), contentWidth);
+
+			ShrinkToFit(widths, colCount, contentWidth, fixedTotal, autoTotal, totalNatural, source, headerFloors);
 		}
 
 		if (useCache)
@@ -163,8 +170,9 @@ internal sealed class TableColumnWidthCalculator
 	/// </summary>
 	/// <remarks>
 	/// <para>Fixed-width columns have no floor concept: they are already explicit, so theirs stays 1.
-	/// A null or non-positive <c>MinWidth</c> also means 1 (no floor), matching the behaviour before
-	/// floors existed.</para>
+	/// An explicit <c>MinWidth</c> wins in either direction, above or below the header. With no
+	/// <c>MinWidth</c> the floor is the column's own header width, so a header is never shown
+	/// truncated to make room for a value that would itself be truncated.</para>
 	///
 	/// <para>When honouring every floor needs more room than there is, the total is allowed to exceed
 	/// <paramref name="contentWidth"/>. The table then pans with its horizontal scrollbar rather than
@@ -177,13 +185,23 @@ internal sealed class TableColumnWidthCalculator
 	/// <param name="autoTotal">Total natural width of the auto columns.</param>
 	/// <param name="totalNatural">Total natural width of every column.</param>
 	/// <param name="source">Answers whether a column is fixed and what its floor is.</param>
+	/// <param name="headerFloors">Each column's header width in display columns, used as its floor
+	/// when it has neither a fixed width nor an explicit <c>MinWidth</c>.</param>
 	private static void ShrinkToFit<TSource>(int[] widths, int colCount, int contentWidth,
-		int fixedTotal, int autoTotal, int totalNatural, TSource source)
+		int fixedTotal, int autoTotal, int totalNatural, TSource source, int[] headerFloors)
 		where TSource : ITableWidthSource
 	{
-		// A fixed column is already explicit, so it has no floor; anything unset or non-positive
-		// means "no floor", i.e. 1.
-		int Floor(int c) => source.GetFixedWidth(c).HasValue ? 1 : Math.Max(1, source.GetMinWidth(c) ?? 1);
+		// A fixed column is already explicit, so it has no floor. An explicit MinWidth is the
+		// caller's own decision and wins in either direction. With neither, the column's own
+		// header is the floor: a column narrower than its header shows a truncated header above a
+		// truncated value, and both read as data rather than as something cut off.
+		int Floor(int c)
+		{
+			if (source.GetFixedWidth(c).HasValue) return 1;
+			int? min = source.GetMinWidth(c);
+			if (min.HasValue) return Math.Max(1, min.Value);
+			return Math.Max(1, headerFloors[c]);
+		}
 
 		int autoTarget = contentWidth - fixedTotal;
 		if (autoTarget > 0 && autoTotal > 0)
