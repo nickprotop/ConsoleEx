@@ -48,7 +48,7 @@ namespace SharpConsoleUI.Helpers
 		/// Whether the terminal renders a ZWJ emoji sequence (e.g. 👨‍👩‍👧‍👦) as a SINGLE 2-column glyph
 		/// rather than as its component emoji side by side. Modern terminals ligate ZWJ sequences;
 		/// some legacy terminals draw each component separately. Defaults to true (modern assumption)
-		/// until probed via <see cref="Probe"/>. Note: ZWJ-cluster width is inherently terminal-dependent —
+		/// until probed via <see cref="Probe(Action{string}, Func{int})"/>. Note: ZWJ-cluster width is inherently terminal-dependent —
 		/// there is no universally-correct value; the probe makes the library match the actual terminal.
 		/// </summary>
 		public static bool SupportsZwjLigation
@@ -105,48 +105,102 @@ namespace SharpConsoleUI.Helpers
 		/// <param name="readByte">Function to read a single byte from stdin with timeout.
 		/// Returns -1 on timeout or error.</param>
 		public static void Probe(Action<string> write, Func<int> readByte)
+			=> Probe(write, readByte, overrides: null);
+
+		/// <summary>
+		/// Probes the terminal for the capabilities the caller did not already supply.
+		/// </summary>
+		/// <remarks>
+		/// A capability with a value in <paramref name="overrides"/> is taken as given: its probe
+		/// is not written and not waited on. A capability left <c>null</c> there is probed exactly
+		/// as it would be otherwise. With every capability supplied this writes nothing at all,
+		/// which is the point for a caller whose output is being compared byte for byte.
+		/// </remarks>
+		/// <param name="write">Action to write escape sequences to the terminal.</param>
+		/// <param name="readByte">Function to read a single byte from stdin with timeout.
+		/// Returns -1 on timeout or error.</param>
+		/// <param name="overrides">Capabilities the caller already knows, or <c>null</c> to probe
+		/// for all of them.</param>
+		public static void Probe(Action<string> write, Func<int> readByte,
+			Drivers.TerminalCapabilityOverrides? overrides)
 		{
-			try
+			if (overrides?.VS16Widening is bool vs16)
 			{
-				_supportsVS16Widening = ProbeVS16(write, readByte);
+				_supportsVS16Widening = vs16;
 			}
-			catch
+			else
 			{
-				// If probing fails, assume modern terminal
-				_supportsVS16Widening = true;
-			}
-
-			try
-			{
-				_supportsZwjLigation = ProbeZwjLigation(write, readByte);
-			}
-			catch
-			{
-				// If probing fails, assume modern terminal (ligates ZWJ).
-				_supportsZwjLigation = true;
+				try
+				{
+					_supportsVS16Widening = ProbeVS16(write, readByte);
+				}
+				catch
+				{
+					// If probing fails, assume modern terminal
+					_supportsVS16Widening = true;
+				}
 			}
 
-			try
+			if (overrides?.ZwjLigation is bool zwj)
 			{
-				_supportsUnicode16Widths = ProbeUnicode16Width(write, readByte);
+				_supportsZwjLigation = zwj;
 			}
-			catch
+			else
 			{
-				// If probing fails, assume terminal hasn't adopted Unicode 16.0 widths
-				_supportsUnicode16Widths = false;
-			}
-
-			try
-			{
-				_supportsKittyGraphics = ProbeKittyGraphics(write, readByte);
-			}
-			catch
-			{
-				_supportsKittyGraphics = IsKittyTerminalByEnvironment();
+				try
+				{
+					_supportsZwjLigation = ProbeZwjLigation(write, readByte);
+				}
+				catch
+				{
+					// If probing fails, assume modern terminal (ligates ZWJ).
+					_supportsZwjLigation = true;
+				}
 			}
 
-			if (_supportsKittyGraphics == false)
-				_supportsKittyGraphics = IsKittyTerminalByEnvironment();
+			if (overrides?.Unicode16Widths is bool u16)
+			{
+				_supportsUnicode16Widths = u16;
+			}
+			else
+			{
+				try
+				{
+					_supportsUnicode16Widths = ProbeUnicode16Width(write, readByte);
+				}
+				catch
+				{
+					// If probing fails, assume terminal hasn't adopted Unicode 16.0 widths
+					_supportsUnicode16Widths = false;
+				}
+			}
+
+			if (overrides?.KittyGraphics is bool kitty)
+			{
+				_supportsKittyGraphics = kitty;
+			}
+			else
+			{
+				try
+				{
+					_supportsKittyGraphics = ProbeKittyGraphics(write, readByte);
+				}
+				catch
+				{
+					_supportsKittyGraphics = IsKittyTerminalByEnvironment();
+				}
+
+				if (_supportsKittyGraphics == false)
+					_supportsKittyGraphics = IsKittyTerminalByEnvironment();
+			}
+
+			// Nothing was asked, so nothing can be in flight: skip the drain and its read.
+			if (overrides is
+				{
+					VS16Widening: not null, ZwjLigation: not null,
+					Unicode16Widths: not null, KittyGraphics: not null
+				})
+				return;
 
 			// DRAIN WHATEVER IS STILL IN FLIGHT.
 			//
@@ -226,6 +280,8 @@ namespace SharpConsoleUI.Helpers
 			_supportsVS16Widening = null;
 			_supportsUnicode16Widths = null;
 			_supportsKittyGraphics = null;
+			// Was missed here, so a test that set it leaked into whatever ran next.
+			_supportsZwjLigation = null;
 		}
 
 		private static bool ProbeVS16(Action<string> write, Func<int> readByte)

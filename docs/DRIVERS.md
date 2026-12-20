@@ -109,6 +109,51 @@ var driver = new NetConsoleDriver(new NetConsoleDriverOptions { SynchronizedOutp
 A terminal that does not know mode 2026 ignores the two sequences. It is off by default only
 because it changes the bytes every frame writes.
 
+### Capabilities the application already knows
+
+At startup the Unix driver measures what the terminal really does with a few awkward
+characters. It writes a test glyph, asks where the cursor ended up with `ESC[6n`, and reads the
+reply. There is no other way to learn this, and getting it wrong misplaces every wide glyph on
+the screen.
+
+It is also four short bursts of bytes the application never asked to print, and up to 150ms of
+waiting each on a terminal that stays quiet. An application that already knows its terminal can
+say so instead:
+
+```csharp
+var driver = new NetConsoleDriver(new NetConsoleDriverOptions
+{
+    Capabilities = new TerminalCapabilityOverrides(
+        VS16Widening: true,
+        ZwjLigation: true,
+        Unicode16Widths: false,
+        KittyGraphics: false)
+});
+```
+
+Supply all four and the driver writes nothing at startup and waits for nothing. Supply one and
+only that probe is skipped:
+
+```csharp
+// Keep the other three; skip the one that writes a family emoji.
+Capabilities = new TerminalCapabilityOverrides(ZwjLigation: true)
+```
+
+| Capability | What its probe writes | Assumed when unprobed |
+|---|---|---|
+| `VS16Widening` | `✌️` + `ESC[6n` | `true` |
+| `ZwjLigation` | `👨‍👩‍👧‍👦` + `ESC[6n` | `true` |
+| `Unicode16Widths` | `☰` + `ESC[6n` | `false` |
+| `KittyGraphics` | a graphics query, no glyph | `false` |
+
+The values are carried rather than merely switched off because those fall-backs are
+assumptions, not facts. A caller who knows better states what is true; a caller who knows
+nothing should leave the probe alone, because a wrong value here is a layout bug with no
+symptom until a wide glyph appears.
+
+Each value is process-wide, like the capability it stands in for. The Windows path does not
+probe at all, so this changes nothing there.
+
 ### Rendering
 
 The driver allocates a `ConsoleBuffer` at startup. Writes accumulate into it, and `Flush()`

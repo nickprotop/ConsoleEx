@@ -72,6 +72,21 @@ namespace SharpConsoleUI.Drivers
 		/// </remarks>
 		public bool KittyKeyboard { get; set; }
 
+		/// <summary>
+		/// Terminal capabilities the application already knows, supplied instead of measured at
+		/// startup. <c>null</c>, the default, probes for all of them.
+		/// </summary>
+		/// <remarks>
+		/// Probing writes a test glyph and a cursor-position query for each capability and waits
+		/// up to 150ms for the reply. Supplying a capability here suppresses its probe, so a
+		/// caller whose output is compared byte for byte, or who cannot afford the wait, can have
+		/// a silent startup. Each capability is independent: supplying one does not silence the
+		/// others. See <see cref="TerminalCapabilityOverrides"/> for why the values are carried
+		/// rather than merely switched off.
+		/// <para>Honoured by the Unix raw-mode reader only; the Windows path does not probe.</para>
+		/// </remarks>
+		public TerminalCapabilityOverrides? Capabilities { get; set; }
+
 		/// <summary>The sequence written at start for these options, or <c>null</c> for none.</summary>
 		internal string? KeyboardEnableSequence => KittyKeyboard ? "\x1b[>1u" : null;
 

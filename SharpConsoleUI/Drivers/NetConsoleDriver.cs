@@ -1266,7 +1266,8 @@ namespace SharpConsoleUI.Drivers
 
 					TerminalCapabilities.Probe(
 						write: text => TerminalRawMode.WriteStdout(text),
-						readByte: () => TerminalRawMode.ReadByteWithTimeout(150));
+						readByte: () => TerminalRawMode.ReadByteWithTimeout(150),
+						overrides: Options.Capabilities);
 				}
 
 				_consoleWindowSystem?.LogService?.Log(
