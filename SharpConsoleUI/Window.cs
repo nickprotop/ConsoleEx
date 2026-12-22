@@ -381,7 +381,7 @@ namespace SharpConsoleUI
 
 				var previous = SynchronizationContext.Current;
 				SynchronizationContext.SetSynchronizationContext(
-					new Core.ConsoleUISynchronizationContext(system.EnqueueOnUIThread, () => system.IsOnUIThread));
+					new Core.ConsoleUISynchronizationContext(system.EnqueueOnUIThread, () => system.IsOnUIThread, () => system.LoopHasEnded));
 				try
 				{
 					_windowTask = RunWindowThreadAsync(windowThreadMethod, token);
@@ -658,6 +658,7 @@ namespace SharpConsoleUI
 				if (_showCloseButton != value)
 				{
 					_showCloseButton = value;
+					InvalidateBorderCache();
 					Invalidate(Invalidation.Repaint);
 				}
 			}
@@ -1072,7 +1073,7 @@ namespace SharpConsoleUI
 				int oldWidth = Width, oldHeight = Height;
 				int oldLeft = Left, oldTop = Top;
 
-				var r = _windowSystem.WindowPlacementService.Resolve(p);
+				var r = _windowSystem.WindowPlacementService.ResolveDesktopBounds(p);
 				SetSize(r.Width, r.Height);
 				SetPosition(new Point(r.X, r.Y));
 
@@ -1255,6 +1256,7 @@ namespace SharpConsoleUI
 				if (_showTitle != value)
 				{
 					_showTitle = value;
+					InvalidateBorderCache();
 					Invalidate(Invalidation.Repaint);
 				}
 			}

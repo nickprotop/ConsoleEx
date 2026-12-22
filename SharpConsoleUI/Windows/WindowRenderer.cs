@@ -347,6 +347,8 @@ namespace SharpConsoleUI.Windows
 
 				// Sync explicit height (critical for horizontal-splitter-resized controls!)
 				pair.Value.ExplicitHeight = pair.Key.Height;
+
+				pair.Value.VerticalAlignment = pair.Key.VerticalAlignment;
 			}
 		}
 

@@ -16,12 +16,14 @@ internal sealed class ConsoleUISynchronizationContext : SynchronizationContext
 {
 	private readonly Action<Action, string?> _enqueue;
 	private readonly Func<bool> _isOnUIThread;
+	private readonly Func<bool> _hasLoopEnded;
 
 	/// <summary>Initializes a new instance.</summary>
-	public ConsoleUISynchronizationContext(Action<Action, string?> enqueue, Func<bool>? isOnUIThread = null)
+	public ConsoleUISynchronizationContext(Action<Action, string?> enqueue, Func<bool>? isOnUIThread = null, Func<bool>? hasLoopEnded = null)
 	{
 		_enqueue = enqueue;
 		_isOnUIThread = isOnUIThread ?? (() => false);
+		_hasLoopEnded = hasLoopEnded ?? (() => false);
 	}
 
 	/// <inheritdoc/>
@@ -31,7 +33,27 @@ internal sealed class ConsoleUISynchronizationContext : SynchronizationContext
 	// type and method of the state machine are the only identity available at this point, and
 	// they are enough to name the await that blocked.
 	public override void Post(SendOrPostCallback d, object? state) =>
-		_enqueue(() => d(state), DescribeContinuation(d, state));
+		_enqueue(() => RunAsCurrent(d, state), DescribeContinuation(d, state));
+
+	/// <summary>Runs a posted callback with this context current.</summary>
+	/// <remarks>
+	/// The loop thread has no context of its own by default. Without this the callback's NEXT await
+	/// captured nothing and resumed on the thread pool, so only the first await of a UI-affine method
+	/// was actually UI-affine.
+	/// </remarks>
+	private void RunAsCurrent(SendOrPostCallback d, object? state)
+	{
+		var previous = Current;
+		SetSynchronizationContext(this);
+		try
+		{
+			d(state);
+		}
+		finally
+		{
+			SetSynchronizationContext(previous);
+		}
+	}
 
 	/// <inheritdoc/>
 	public override void Send(SendOrPostCallback d, object? state)
@@ -43,9 +65,22 @@ internal sealed class ConsoleUISynchronizationContext : SynchronizationContext
 		}
 		using var done = new ManualResetEventSlim(false);
 		Exception? error = null;
-		_enqueue(() => { try { d(state); } catch (Exception ex) { error = ex; } finally { done.Set(); } },
-			"syncContext.Send");
-		done.Wait();
+
+		// Claimed by whichever side gets there first: the loop running the callback, or this thread
+		// giving up on a loop that has ended. Never both, so nothing touches a disposed event.
+		int claimed = 0;
+		_enqueue(() =>
+		{
+			if (Interlocked.Exchange(ref claimed, 1) != 0) return;
+			try { RunAsCurrent(d, state); } catch (Exception ex) { error = ex; } finally { done.Set(); }
+		}, "syncContext.Send");
+
+		while (!done.Wait(Configuration.SystemDefaults.SyncContextSendPollMs))
+		{
+			if (_hasLoopEnded() && Interlocked.Exchange(ref claimed, 1) == 0)
+				throw new InvalidOperationException("The UI loop has ended, so the callback can never run.");
+		}
+
 		if (error != null) throw error;
 	}
 	/// <summary>

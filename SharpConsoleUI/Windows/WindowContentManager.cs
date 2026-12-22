@@ -103,6 +103,21 @@ namespace SharpConsoleUI.Windows
 		}
 
 		/// <summary>
+		/// Moves a control the list already holds, without detaching or disposing anything.
+		/// </summary>
+		/// <param name="controls">The control list to reorder</param>
+		/// <param name="control">The control to move</param>
+		/// <param name="before">The control it should precede, or null to move it to the end</param>
+		internal void MoveControl(List<IWindowControl> controls, IWindowControl control, IWindowControl? before)
+		{
+			controls.Remove(control);
+			controls.Insert(before == null ? controls.Count : controls.IndexOf(before), control);
+
+			_invalidateLayoutCallback();
+			_invalidateCallback();
+		}
+
+		/// <summary>
 		/// Removes a control from the control list.
 		/// </summary>
 		/// <param name="controls">The control list to remove from</param>

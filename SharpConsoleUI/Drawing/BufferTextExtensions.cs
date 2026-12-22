@@ -46,6 +46,31 @@ namespace SharpConsoleUI.Drawing
 			buffer.WriteStringClipped(x, y, text, fg, bg, clip);
 		}
 
+		private static void DrawBoxClipped(CharacterBuffer buffer, LayoutRect rect, BoxChars chars,
+			Color fg, Color bg, LayoutRect clip)
+		{
+			void Put(int x, int y, char c)
+			{
+				if (clip.Contains(x, y)) buffer.SetNarrowCell(x, y, c, fg, bg);
+			}
+
+			int right = rect.Right - 1, bottom = rect.Bottom - 1;
+			Put(rect.X, rect.Y, chars.TopLeft);
+			Put(right, rect.Y, chars.TopRight);
+			Put(rect.X, bottom, chars.BottomLeft);
+			Put(right, bottom, chars.BottomRight);
+			for (int x = rect.X + 1; x < right; x++)
+			{
+				Put(x, rect.Y, chars.Horizontal);
+				Put(x, bottom, chars.Horizontal);
+			}
+			for (int y = rect.Y + 1; y < bottom; y++)
+			{
+				Put(rect.X, y, chars.Vertical);
+				Put(right, y, chars.Vertical);
+			}
+		}
+
 		/// <summary>
 		/// Draws a box and writes centered text inside it.
 		/// The text is centered both horizontally and vertically within the box interior.
@@ -59,7 +84,7 @@ namespace SharpConsoleUI.Drawing
 			var clip = clipRect ?? buffer.Bounds;
 
 			// Draw the box border
-			buffer.DrawBox(rect, boxChars, boxFg, boxBg);
+			DrawBoxClipped(buffer, rect, boxChars, boxFg, boxBg, clip);
 
 			// Calculate inner area (excluding border)
 			var inner = new LayoutRect(rect.X + 1, rect.Y + 1, rect.Width - 2, rect.Height - 2);
@@ -67,7 +92,7 @@ namespace SharpConsoleUI.Drawing
 				return;
 
 			// Clear the inner area
-			buffer.FillRect(inner, ' ', fg, bg);
+			buffer.FillRect(inner.Intersect(clip), ' ', fg, bg);
 
 			// Center text vertically
 			int textY = inner.Y + (inner.Height - 1) / 2;

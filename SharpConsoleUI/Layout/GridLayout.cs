@@ -127,6 +127,39 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 		return (remainingW, remainingH);
 	}
 
+	/// <summary>The size of an area once the already measured docks are put back around it.</summary>
+	private LayoutSize SurroundWithDocks(LayoutNode node, int width, int height)
+	{
+		// Outwards from the middle: the last dock allocated is the innermost.
+		foreach (var child in Enumerable.Reverse(DockAllocation.Order(DockedNodes(node))))
+		{
+			if (!child.IsVisible || child.Control == null)
+				continue;
+
+			var size = child.DesiredSize;
+			if (child.Control.Dock is Dock.Left or Dock.Right)
+			{
+				width += size.Width;
+				height = Math.Max(height, size.Height);
+			}
+			else
+			{
+				width = Math.Max(width, size.Width);
+				height += size.Height;
+			}
+		}
+
+		return new LayoutSize(width, height);
+	}
+
+	/// <summary>The columns and rows a cell's own border and padding take from its track.</summary>
+	private static LayoutSize CellChrome(GridPlacement placement)
+	{
+		int border = placement.Border != BorderStyle.None ? 2 : 0;
+		Padding padding = placement.CellPadding;
+		return new LayoutSize(border + padding.Left + padding.Right, border + padding.Top + padding.Bottom);
+	}
+
 	/// <summary>
 	/// Arranges the docked children against a shrinking rectangle and returns the rectangle the
 	/// tracks are left with, in the same node-local coordinates.
@@ -188,13 +221,21 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 
 		// Empty grid: no tracks or no cells means no TRACK area to size. Docked children are
 		// outside the tracks, so a grid that is nothing but docks still measures them.
-		if (colCount == 0 || rowCount == 0 || _source.OrderedCells.Count == 0)
+		bool hasCells = _source.OrderedCells.Count > 0
+			|| (_source is Controls.GridControl { } styled && styled.AllOrderedCells().Count > 0);
+		if (colCount == 0 || rowCount == 0 || !hasCells)
 		{
 			if (_source.DockedChildren.Count == 0)
 				return LayoutSize.Zero;
 
 			MeasureDocks(node, constraints.MaxWidth, constraints.MaxHeight);
-			return new LayoutSize(constraints.MaxWidth, constraints.MaxHeight);
+
+			// Bounded, the grid takes what it is offered. Unbounded there is nothing to take, and
+			// reporting the bound itself pushed whatever came next two billion rows away.
+			var docksOnly = SurroundWithDocks(node, 0, 0);
+			return new LayoutSize(
+				constraints.IsWidthEffectivelyUnbounded ? docksOnly.Width : constraints.MaxWidth,
+				constraints.IsHeightEffectivelyUnbounded ? docksOnly.Height : constraints.MaxHeight);
 		}
 
 		Margin margin = _source.Margin;
@@ -283,7 +324,7 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 				}
 
 				GridPlacement p = cells[i].Placement;
-				ContributeAutoContent(autoContentRowSizes2, measureRowDefs, p.Row, p.RowSpan, child.DesiredSize.Height);
+				ContributeAutoContent(autoContentRowSizes2, measureRowDefs, p.Row, p.RowSpan, child.DesiredSize.Height + CellChrome(p).Height);
 			}
 
 			rowSizes = GridTrackSizer.Size(measureRowDefs, autoContentRowSizes2, starAvailH, _source.RowGap);
@@ -292,8 +333,9 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 		int colGaps = colCount > 1 ? (colCount - 1) * Math.Max(0, _source.ColumnGap) : 0;
 		int rowGaps = rowCount > 1 ? (rowCount - 1) * Math.Max(0, _source.RowGap) : 0;
 
-		int totalWidth = Sum(colSizes) + colGaps + horizontalInset;
-		int totalHeight = Sum(rowSizes) + rowGaps + verticalInset;
+		var withDocks = SurroundWithDocks(node, Sum(colSizes) + colGaps, Sum(rowSizes) + rowGaps);
+		int totalWidth = withDocks.Width + horizontalInset;
+		int totalHeight = withDocks.Height + verticalInset;
 
 		return new LayoutSize(
 			Math.Min(totalWidth, constraints.MaxWidth),
@@ -352,8 +394,9 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 			child.Measure(LayoutConstraints.Loose(measureW, availH));
 			LayoutSize desired = child.DesiredSize;
 
-			ContributeAutoContent(autoContentColSizes, colDefs, placement.Col, placement.ColSpan, desired.Width);
-			ContributeAutoContent(autoContentRowSizes, rowDefs, placement.Row, placement.RowSpan, desired.Height);
+			var chrome = CellChrome(placement);
+			ContributeAutoContent(autoContentColSizes, colDefs, placement.Col, placement.ColSpan, desired.Width + chrome.Width);
+			ContributeAutoContent(autoContentRowSizes, rowDefs, placement.Row, placement.RowSpan, desired.Height + chrome.Height);
 		}
 
 		return (autoContentColSizes, autoContentRowSizes);
@@ -482,7 +525,7 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 				continue;
 			}
 
-			(int innerW, int _) = CellInnerExtent(
+			(int innerW, int innerH) = CellInnerExtent(
 				cells[i].Placement, colSizes, rowSizes, colDefs.Count, rowDefs.Count, columnGap, rowGap, child);
 
 			// No meaningful width to wrap into (e.g. Star collapsed to 0 in an unbounded axis): keep the
@@ -507,6 +550,11 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 			// row from growing. Fixed/Star rows ignore the reported height (only Auto rows size to content),
 			// and arrange clips each cell to its track, so an over-tall report is harmless for those rows.
 			child.Measure(LayoutConstraints.Loose(measureW, int.MaxValue));
+
+			// A control that only DIVIDES height (a grid of Star rows) has none to report unbounded, and
+			// a top-aligned one would then be arranged at 0 rows. The row it sits in does have a height.
+			if (child.DesiredSize.Height == 0 && innerH > 0)
+				child.Measure(LayoutConstraints.Loose(measureW, innerH + childMargin.Top + childMargin.Bottom));
 			anyReflow = true;
 		}
 
@@ -666,7 +714,8 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 				continue;
 			}
 
-			int content = isColumn ? child.DesiredSize.Width : child.DesiredSize.Height;
+			var chrome = CellChrome(p);
+			int content = isColumn ? child.DesiredSize.Width + chrome.Width : child.DesiredSize.Height + chrome.Height;
 			if (content > floor[start])
 			{
 				floor[start] = content;
@@ -701,6 +750,8 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 			if (def.Type == GridUnitType.Star && floor[i] > 0)
 			{
 				int min = def.Min.HasValue ? Math.Max(def.Min.Value, floor[i]) : floor[i];
+				// The caller's Max wins over content: a floor above it is not a valid track.
+				if (def.Max.HasValue) min = Math.Min(min, def.Max.Value);
 				result[i] = GridLength.Star(def.Weight, min, def.Max);
 			}
 			else
@@ -787,8 +838,9 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 
 			LayoutSize desired = measuredChild.DesiredSize;
 			GridPlacement p = cells[i].Placement;
-			ContributeAutoContent(autoContentColSizes, colDefs, p.Col, p.ColSpan, desired.Width);
-			ContributeAutoContent(autoContentRowSizes, rowDefs, p.Row, p.RowSpan, desired.Height);
+			var chrome = CellChrome(p);
+			ContributeAutoContent(autoContentColSizes, colDefs, p.Col, p.ColSpan, desired.Width + chrome.Width);
+			ContributeAutoContent(autoContentRowSizes, rowDefs, p.Row, p.RowSpan, desired.Height + chrome.Height);
 		}
 
 		int columnGap = Math.Max(0, _source.ColumnGap);

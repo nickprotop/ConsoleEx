@@ -102,20 +102,46 @@ namespace SharpConsoleUI
 		}
 
 		/// <summary>
+		/// Puts a control immediately before another in the child list, or last when
+		/// <paramref name="before"/> is null, adding it if the window does not hold it yet.
+		/// </summary>
+		/// <remarks>Every other control keeps its place, its focus and its state.</remarks>
+		internal void PlaceControlBefore(IWindowControl control, IWindowControl? before)
+		{
+			if (ReferenceEquals(control, before)) return;
+
+			lock (_lock)
+			{
+				if (_controls.Contains(control))
+				{
+					_contentManager.MoveControl(_controls, control, before);
+					EnsureContentReady();
+					return;
+				}
+
+				InsertControl(before == null ? _controls.Count : _controls.IndexOf(before), control);
+
+				if (control is IInteractiveControl && FocusManager.FocusedControl == null)
+					FocusManager.MoveFocus(false);
+			}
+		}
+
+		/// <summary>
 		/// Removes all controls from the window.
 		/// </summary>
 		public void ClearControls()
 		{
 			lock (_lock)
 			{
-				// Dispose all controls first
+				// Let go of them while they are still alive: a control losing focus may repaint itself.
+				_savedFocusOnDeactivate = null;
+				SelectionManager.ClearSelection();
+				FocusManager.SetFocus(null, Controls.FocusReason.Programmatic);
+
 				foreach (var content in _controls.ToList())
 				{
 					content.Dispose();
 				}
-
-				// Clear focus tracking through coordinator
-				FocusManager.SetFocus(null, Controls.FocusReason.Programmatic);
 
 				// Delegate to content manager for core clearing
 				_contentManager.ClearControls(_controls, _interactiveContents);
@@ -130,16 +156,20 @@ namespace SharpConsoleUI
 		{
 			lock (_lock)
 			{
+				// Whatever this window remembers about the control, or about anything INSIDE it, has to
+				// go while the container chain that proves the relationship still exists.
+				if (IsWithin(_savedFocusOnDeactivate as IWindowControl, content))
+					_savedFocusOnDeactivate = null;
+				if (IsWithin(SelectionManager.ActiveSelection as IWindowControl, content))
+					SelectionManager.ClearSelection();
+
+				bool wasFocused = IsWithin(FocusManager.FocusedControl as IWindowControl, content);
+				if (wasFocused)
+					FocusManager.SetFocus(null, Controls.FocusReason.Programmatic);
+
 				// Handle focus logic before removing
 				if (content is IInteractiveControl interactiveControl)
 				{
-					bool wasFocused = interactiveControl is IFocusableControl fc && FocusManager.IsFocused(fc);
-
-					if (wasFocused)
-					{
-						// Clear focus on the removed control
-						FocusManager.SetFocus(null, Controls.FocusReason.Programmatic);
-					}
 
 					// After clearing, auto-focus next control if one exists
 					if (wasFocused && _interactiveContents.Count > 1)
@@ -165,6 +195,16 @@ namespace SharpConsoleUI
 					GoToBottom();
 				}
 			}
+		}
+
+		/// <summary>Whether a control is <paramref name="ancestor"/> or sits anywhere inside it.</summary>
+		private static bool IsWithin(IWindowControl? control, IWindowControl ancestor)
+		{
+			for (var current = control; current != null; current = Core.FocusManager.ResolveParentWindowControl(current))
+			{
+				if (ReferenceEquals(current, ancestor)) return true;
+			}
+			return false;
 		}
 
 		/// <summary>

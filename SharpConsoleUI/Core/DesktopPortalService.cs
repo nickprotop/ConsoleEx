@@ -103,8 +103,11 @@ namespace SharpConsoleUI.Core
 			DesktopPortal portal;
 			lock (_portalLock)
 			{
-				_savedActiveWindows.Push(activeWindow);
 				portal = new DesktopPortal(options, _nextZOrder++, _windowSystem);
+				// Only a portal that takes the keyboard has focus to give back. A toast never took it, so
+				// restoring on its expiry would pull the user back to whichever window it appeared over.
+				if (portal.CapturesInput)
+					_savedActiveWindows.Push(activeWindow);
 				_portals.Add(portal);
 			}
 
@@ -125,11 +128,11 @@ namespace SharpConsoleUI.Core
 				if (!_portals.Remove(portal))
 					return;
 
-				if (_savedActiveWindows.Count > 0)
+				if (portal.CapturesInput && _savedActiveWindows.Count > 0)
 				{
 					var savedWindow = _savedActiveWindows.Pop();
-					// Only restore if no more portals remain.
-					if (_portals.Count == 0 && savedWindow != null)
+					// Only restore once nothing else holds the keyboard.
+					if (!_portals.Exists(p => p.CapturesInput) && savedWindow != null)
 						windowToActivate = savedWindow;
 				}
 			}
@@ -181,6 +184,19 @@ namespace SharpConsoleUI.Core
 		}
 
 		#endregion
+
+		/// <summary>
+		/// Closes what a click outside should close, leaving passive overlays (toasts) to expire on
+		/// their own.
+		/// </summary>
+		internal void DismissForOutsideClick()
+		{
+			foreach (var portal in Portals.Reverse())
+			{
+				if (portal.CapturesInput || portal.DismissOnClickOutside)
+					RemovePortal(portal);
+			}
+		}
 
 		#region Dirty Tracking
 

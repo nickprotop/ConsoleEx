@@ -343,8 +343,9 @@ namespace SharpConsoleUI.Core
 			lock (_lock)
 			{
 				foreach (var e in _entries.Values) RemovePortalFor(e.Handle);
+				int dismissed = _entries.Count;
 				_entries.Clear();
-				_currentState = new ToastState(Array.Empty<ToastInfo>(), _currentState.TotalShown, _currentState.TotalDismissed);
+				_currentState = new ToastState(Array.Empty<ToastInfo>(), _currentState.TotalShown, _currentState.TotalDismissed + dismissed);
 			}
 			_activeToasts.Clear();
 			AllToastsDismissed?.Invoke(this, EventArgs.Empty);

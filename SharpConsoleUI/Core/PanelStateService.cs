@@ -126,6 +126,12 @@ namespace SharpConsoleUI.Core
 					window.SetSize(desktopSize.Width, desktopSize.Height);
 					window.SetPosition(new System.Drawing.Point(0, 0));
 				}
+				else if (window.Placement is Layout.Placement placement)
+				{
+					var bounds = ws.WindowPlacementService.ResolveDesktopBounds(placement);
+					window.SetSize(bounds.Width, bounds.Height);
+					window.SetPosition(new System.Drawing.Point(bounds.X, bounds.Y));
+				}
 				else
 				{
 					if (window.Top + window.Height > desktopSize.Height)

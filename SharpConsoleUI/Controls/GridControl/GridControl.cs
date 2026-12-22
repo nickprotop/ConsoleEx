@@ -214,7 +214,7 @@ namespace SharpConsoleUI.Controls
 		public bool ContentSizedStars
 		{
 			get => _contentSizedStars;
-			set { if (SetProperty(ref _contentSizedStars, value)) Invalidate(Invalidation.Relayout); }
+			set => SetProperty(ref _contentSizedStars, value);
 		}
 
 		/// <summary>Backing for <see cref="IGridSource.StarTracksSelfSizeToContentInMeasure"/>; a subclass whose

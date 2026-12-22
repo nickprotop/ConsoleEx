@@ -51,7 +51,7 @@ internal static class SystemMonitorWindow
 	private const double MemoryHighAt = 75;
 	private const double NetworkSaturatedAt = 70;
 
-	private const int ChartPlotHeight = 8;
+	private const int ChartPlotHeight = 6;
 	private const int GaugePlotHeight = 4;
 	private const int TilePadding = 1;
 

@@ -154,7 +154,13 @@ public class DesktopBackgroundService : IDisposable
 		if (bgColor.A == 0)
 			_buffer.Clear(bgColor);
 		else
+		{
+			// FillRect blends with what is there, and what is there is the previous frame: without a
+			// fresh start a translucent colour grows more opaque every time it is drawn.
+			if (bgColor.A < byte.MaxValue)
+				_buffer.Clear(Color.Black);
 			_buffer.FillRect(new LayoutRect(0, 0, width, height), bgChar, fgColor, bgColor);
+		}
 
 		// If PaintCallback is set, it takes full control
 		if (_config?.PaintCallback != null)
@@ -214,11 +220,15 @@ public class DesktopBackgroundService : IDisposable
 	}
 
 	/// <summary>
-	/// Called when the theme changes. Invalidates and re-renders the desktop.
+	/// Called when the theme changes. The desktop is re-rendered by the next frame.
 	/// </summary>
+	/// <remarks>
+	/// Theme events are raised on a pool thread, so rendering here would rewrite the buffer while the
+	/// render thread was copying from it.
+	/// </remarks>
 	public void OnThemeChanged()
 	{
-		Invalidate();
+		MarkDesktopDirty();
 	}
 
 	/// <summary>

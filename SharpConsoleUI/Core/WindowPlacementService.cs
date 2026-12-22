@@ -134,6 +134,19 @@ namespace SharpConsoleUI.Core
 		}
 
 		/// <summary>
+		/// Resolves a placement to the coordinates <see cref="Window.Left"/> and <see cref="Window.Top"/> use.
+		/// </summary>
+		/// <remarks>
+		/// <see cref="Resolve"/> answers in screen rows, but a window's Top counts from the desktop, which
+		/// starts below the top panel. Assigning the screen answer pushed every placed window one row down.
+		/// </remarks>
+		internal Rectangle ResolveDesktopBounds(Placement placement)
+		{
+			var r = Resolve(placement);
+			return new Rectangle(r.X, r.Y - _getSystem().DesktopUpperLeft.Y, r.Width, r.Height);
+		}
+
+		/// <summary>
 		/// Clamps a desired size to the usable desktop, flooring each dimension at 1.
 		/// Uses <see cref="Math.Max(int, int)"/> before <see cref="Math.Min(int, int)"/> so it never
 		/// invokes a min &gt; max range.

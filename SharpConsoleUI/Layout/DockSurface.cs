@@ -23,11 +23,12 @@ namespace SharpConsoleUI.Layout;
 /// </remarks>
 internal sealed class DockSurface : IDockSurface
 {
-	private readonly IControlHost _host;
+	private readonly Window _window;
+	private IControlHost Host => _window;
 
-	internal DockSurface(IControlHost host, Dock edge)
+	internal DockSurface(Window window, Dock edge)
 	{
-		_host = host;
+		_window = window;
 		Edge = edge;
 	}
 
@@ -38,7 +39,7 @@ internal sealed class DockSurface : IDockSurface
 		get
 		{
 			var list = new List<IWindowControl>();
-			foreach (var c in _host.Children)
+			foreach (var c in Host.Children)
 			{
 				if (c.Dock == Edge)
 					list.Add(c);
@@ -52,7 +53,7 @@ internal sealed class DockSurface : IDockSurface
 		get
 		{
 			int n = 0;
-			foreach (var c in _host.Children)
+			foreach (var c in Host.Children)
 			{
 				if (c.Dock == Edge)
 					n++;
@@ -71,8 +72,8 @@ internal sealed class DockSurface : IDockSurface
 		// undocked and is re-docked a moment later would be arranged twice, in two places.
 		control.Dock = Edge;
 
-		if (!_host.Children.Contains(control))
-			_host.AddControl(control);
+		if (!Host.Children.Contains(control))
+			Host.AddControl(control);
 	}
 
 	public void Insert(int index, IWindowControl control)
@@ -86,50 +87,55 @@ internal sealed class DockSurface : IDockSurface
 
 		control.Dock = Edge;
 
-		// Appending is the common case and needs no reordering.
-		if (index == onEdge.Count)
+		// Order across the whole list is semantic for docking - a top-docked child declared before a
+		// left-docked one spans the full width - so only this control moves, and the others keep both
+		// their relative order and their state.
+		IWindowControl? before;
+		if (index < onEdge.Count)
 		{
-			if (!_host.Children.Contains(control))
-				_host.AddControl(control);
+			before = onEdge[index];
+		}
+		else if (onEdge.Count == 0 || !Host.Children.Contains(control))
+		{
+			Add(control);
 			return;
 		}
-
-		// Otherwise rebuild the host's list with the control in position. Order across the whole
-		// list is semantic for docking - a top-docked child declared before a left-docked one
-		// spans the full width - so the other children must keep their relative order exactly.
-		var target = onEdge[index];
-		var rebuilt = new List<IWindowControl>();
-		foreach (var c in _host.Children)
+		else
 		{
-			if (ReferenceEquals(c, control))
-				continue;   // moving an existing child rather than adding a new one
-			if (ReferenceEquals(c, target))
-				rebuilt.Add(control);
-			rebuilt.Add(c);
+			before = FollowingSibling(onEdge[^1]);
 		}
 
-		_host.ClearControls();
-		foreach (var c in rebuilt)
-			_host.AddControl(c);
+		_window.PlaceControlBefore(control, before);
+	}
+
+	private IWindowControl? FollowingSibling(IWindowControl control)
+	{
+		bool found = false;
+		foreach (var c in Host.Children)
+		{
+			if (found) return c;
+			found = ReferenceEquals(c, control);
+		}
+		return null;
 	}
 
 	public bool Remove(IWindowControl control)
 	{
-		if (control == null || control.Dock != Edge || !_host.Children.Contains(control))
+		if (control == null || control.Dock != Edge || !Host.Children.Contains(control))
 			return false;
 
-		_host.RemoveControl(control);
+		Host.RemoveControl(control);
 		return true;
 	}
 
 	public void Clear()
 	{
 		foreach (var c in Controls)
-			_host.RemoveControl(c);
+			Host.RemoveControl(c);
 	}
 
 	public bool Contains(IWindowControl control)
-		=> control != null && control.Dock == Edge && _host.Children.Contains(control);
+		=> control != null && control.Dock == Edge && Host.Children.Contains(control);
 
 	public IEnumerator<IWindowControl> GetEnumerator() => Controls.GetEnumerator();
 

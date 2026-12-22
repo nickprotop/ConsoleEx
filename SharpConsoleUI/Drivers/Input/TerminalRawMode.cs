@@ -438,15 +438,18 @@ namespace SharpConsoleUI.Drivers.Input
 					_isRawModeActive = true;
 					return true;
 				}
-				else
-				{
-					return false;
-				}
 			}
 			catch
 			{
-				return false;
+				// Handled as a refusal, below
 			}
+
+			// The terminal may already have been switched when this failed, so put it back.
+			if (_hasSavedTermios)
+				RestoreTerminal();
+			else
+				ReleaseOwnedTty();
+			return false;
 		}
 
 		private static bool EnterRawModeLinux()
@@ -573,6 +576,7 @@ namespace SharpConsoleUI.Drivers.Input
 			}
 
 			_isRawModeActive = false;
+			_hasSavedTermios = false; // a second call has nothing left to restore
 
 			// Restore Console.Out so .NET Console works again for cleanup
 			if (_savedConsoleOut != null)
@@ -587,7 +591,12 @@ namespace SharpConsoleUI.Drivers.Input
 			try { _ttyStream?.Dispose(); } catch { }
 			_ttyStream = null;
 
-			// Close /dev/tty fd if we opened it ourselves (script/pipeline mode).
+			ReleaseOwnedTty();
+		}
+
+		/// <summary>Closes the /dev/tty fd if we opened it ourselves (script/pipeline mode).</summary>
+		private static void ReleaseOwnedTty()
+		{
 			if (_ownedTtyFd >= 0)
 			{
 				try { close(_ownedTtyFd); } catch { }

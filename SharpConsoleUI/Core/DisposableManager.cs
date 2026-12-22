@@ -18,7 +18,7 @@ public sealed class DisposableManager : IDisposable, IAsyncDisposable
 	private readonly ConcurrentBag<IDisposable> _disposables = new();
 	private readonly ConcurrentBag<IAsyncDisposable> _asyncDisposables = new();
 	private readonly ConcurrentBag<Func<Task>> _disposalTasks = new();
-	private volatile bool _disposed;
+	private int _disposed;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="DisposableManager"/> class
@@ -30,7 +30,7 @@ public sealed class DisposableManager : IDisposable, IAsyncDisposable
 	/// <summary>
 	/// Gets whether the manager has been disposed
 	/// </summary>
-	public bool IsDisposed => _disposed;
+	public bool IsDisposed => Volatile.Read(ref _disposed) != 0;
 
 	/// <summary>
 	/// Registers a disposable resource for management
@@ -127,10 +127,8 @@ public sealed class DisposableManager : IDisposable, IAsyncDisposable
 	/// <inheritdoc />
 	public void Dispose()
 	{
-		if (_disposed)
+		if (Interlocked.Exchange(ref _disposed, 1) != 0)
 			return;
-
-		_disposed = true;
 
 		// Execute custom disposal tasks first
 		foreach (var task in _disposalTasks)
@@ -157,15 +155,28 @@ public sealed class DisposableManager : IDisposable, IAsyncDisposable
 				// Swallow exceptions during disposal
 			}
 		}
+
+		// Those that are only async-disposable are in no other collection, and would leak. Released on
+		// the pool so that a caller's SynchronizationContext cannot be waiting on itself.
+		foreach (var asyncDisposable in _asyncDisposables)
+		{
+			if (asyncDisposable is IDisposable) continue;
+			try
+			{
+				Task.Run(() => asyncDisposable.DisposeAsync().AsTask()).GetAwaiter().GetResult();
+			}
+			catch
+			{
+				// Swallow exceptions during disposal
+			}
+		}
 	}
 
 	/// <inheritdoc />
 	public async ValueTask DisposeAsync()
 	{
-		if (_disposed)
+		if (Interlocked.Exchange(ref _disposed, 1) != 0)
 			return;
-
-		_disposed = true;
 
 		// Execute custom disposal tasks first
 		var disposalTasksList = _disposalTasks.ToArray();
@@ -216,7 +227,7 @@ public sealed class DisposableManager : IDisposable, IAsyncDisposable
 
 	private void ThrowIfDisposed()
 	{
-		if (_disposed)
+		if (IsDisposed)
 			throw new ObjectDisposedException(nameof(DisposableManager));
 	}
 }

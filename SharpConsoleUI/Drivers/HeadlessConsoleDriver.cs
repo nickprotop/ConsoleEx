@@ -119,12 +119,16 @@ public class HeadlessConsoleDriver : IConsoleDriver, IDisposable
 	public Size ScreenSize => _screenSize;
 
 	/// <summary>
-	/// Clears the output history.
+	/// Clears the screen, as the real driver does, and the output history.
 	/// </summary>
 	public void Clear()
 	{
 		_outputHistory.Clear();
+		_consoleBuffer?.Clear();
 	}
+
+	/// <inheritdoc />
+	public void InvalidateFrontBuffer() => _consoleBuffer?.InvalidateFrontBuffer();
 
 	/// <summary>
 	/// Flushes the console buffer, triggering actual rendering with diagnostics capture.

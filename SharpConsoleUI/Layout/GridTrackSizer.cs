@@ -139,6 +139,16 @@ public static class GridTrackSizer
 				sizes[i] = share;
 			}
 
+			// Whether the clamps would, together, take space from the other stars or give it back. That
+			// decides which kind to pin first: pinning a Min while a Max is about to release space (or
+			// the reverse) fixes the track at a size the final split no longer calls for.
+			int balance = 0;
+			for (int i = 0; i < count; i++)
+			{
+				if (starUnpinned[i])
+					balance += Clamp(sizes[i], defs[i].Min, defs[i].Max) - sizes[i];
+			}
+
 			// Check for clamp violations. Pin the first violating track and restart the split.
 			for (int i = 0; i < count; i++)
 			{
@@ -149,7 +159,8 @@ public static class GridTrackSizer
 
 				GridLength def = defs[i];
 				int clamped = Clamp(sizes[i], def.Min, def.Max);
-				if (clamped != sizes[i])
+				bool pin = balance >= 0 ? clamped > sizes[i] : clamped < sizes[i];
+				if (pin)
 				{
 					sizes[i] = clamped;
 					starUnpinned[i] = false;

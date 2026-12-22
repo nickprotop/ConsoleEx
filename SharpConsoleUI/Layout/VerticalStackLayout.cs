@@ -63,6 +63,10 @@ namespace SharpConsoleUI.Layout
 				// They will return their actual content height
 				bool isUnbounded = constraints.MaxHeight >= int.MaxValue / 2;
 
+				// Each Fill child's share, worked out once: dividing what is left after every child gave
+				// the second of two a quarter instead of a half.
+				int fillHeight = Math.Max(0, constraints.MaxHeight - totalHeight) / fillCount;
+
 				foreach (var child in node.Children)
 				{
 					if (!child.IsVisible || child.VerticalAlignment != VerticalAlignment.Fill || child.ExplicitHeight != null)
@@ -77,8 +81,6 @@ namespace SharpConsoleUI.Layout
 					else
 					{
 						// For bounded measurement, distribute remaining space
-						int remainingHeight = Math.Max(0, constraints.MaxHeight - totalHeight);
-						int fillHeight = remainingHeight / fillCount;
 						// Use Loose constraints (MinHeight=0) to allow flexible sizing
 						childConstraints = LayoutConstraints.Loose(constraints.MaxWidth, fillHeight);
 					}

@@ -167,13 +167,22 @@ namespace SharpConsoleUI.Layout
 		/// Returns constraints with the maximum height reduced by the specified amount.
 		/// </summary>
 		public LayoutConstraints SubtractHeight(int height) =>
-			this with { MaxHeight = Math.Max(0, MaxHeight - height) };
+			WithLoweredMax(MaxWidth, Math.Max(0, MaxHeight - height));
 
 		/// <summary>
 		/// Returns constraints with the maximum width reduced by the specified amount.
 		/// </summary>
 		public LayoutConstraints SubtractWidth(int width) =>
-			this with { MaxWidth = Math.Max(0, MaxWidth - width) };
+			WithLoweredMax(Math.Max(0, MaxWidth - width), MaxHeight);
+
+		/// <summary>Lowers the maximums, taking a minimum that no longer fits down with them.</summary>
+		private LayoutConstraints WithLoweredMax(int maxWidth, int maxHeight) => this with
+		{
+			MinWidth = Math.Min(MinWidth, maxWidth),
+			MaxWidth = maxWidth,
+			MinHeight = Math.Min(MinHeight, maxHeight),
+			MaxHeight = maxHeight
+		};
 
 		/// <summary>
 		/// Constrains a size to fit within these bounds.

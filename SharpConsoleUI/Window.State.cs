@@ -39,17 +39,19 @@ namespace SharpConsoleUI
 						// maximized window is still desktop-sized while minimized; restoring it to Normal
 						// would leave State and bounds disagreeing (issue #70).
 						_stateBeforeMinimize = previous_state;
+						_windowSystem?.WindowStateService.EndInteractionWith(this);
 						// Clear the window area before minimizing
 						_windowSystem?.Renderer?.ClearArea(Left, Top, Width, Height, _windowSystem.Theme, _windowSystem.Windows);
 						Invalidate(Invalidation.Relayout);
 						break;
 
 					case WindowState.Maximized:
-						// Capture the restore target ONLY when coming from Normal. Arriving from
-						// Minimized means the window is already at desktop size (minimizing left the
-						// bounds alone), so capturing here would overwrite the saved normal geometry
-						// with the maximized geometry and destroy the restore target for good.
-						if (previous_state == WindowState.Normal)
+						// Capture the restore target ONLY when the current bounds are the normal ones.
+						// Minimizing leaves the bounds alone, so a window minimized from Normal still has
+						// them; one minimized from Maximized is at desktop size, and capturing that would
+						// destroy the restore target for good.
+						if (previous_state == WindowState.Normal ||
+							(previous_state == WindowState.Minimized && _stateBeforeMinimize == WindowState.Normal))
 						{
 							OriginalWidth = Width;
 							OriginalHeight = Height;
@@ -63,11 +65,11 @@ namespace SharpConsoleUI
 						// Use centralized SetSize which handles invalidation order correctly. A maximized
 						// window fills the full desktop area; the window-content blit now writes the last
 						// desktop row correctly (see Renderer's blit bound / issue #60).
-						SetSize(
+						// A window already at that size still reports the maximize, exactly once.
+						if (!ApplySize(
 							_windowSystem?.DesktopDimensions.Width ?? 80,
-							_windowSystem?.DesktopDimensions.Height ?? 24
-						);
-						Core.AsyncEvent.Raise(OnResize, OnResizeAsync, this, EventArgs.Empty, _windowSystem?.LogService);
+							_windowSystem?.DesktopDimensions.Height ?? 24))
+							Core.AsyncEvent.Raise(OnResize, OnResizeAsync, this, EventArgs.Empty, _windowSystem?.LogService);
 						break;
 
 					case WindowState.Normal:
@@ -79,8 +81,8 @@ namespace SharpConsoleUI
 							Top = OriginalTop;
 							Left = OriginalLeft;
 							// Use centralized SetSize which handles invalidation order correctly
-							SetSize(OriginalWidth, OriginalHeight);
-							Core.AsyncEvent.Raise(OnResize, OnResizeAsync, this, EventArgs.Empty, _windowSystem?.LogService);
+							if (!ApplySize(OriginalWidth, OriginalHeight))
+								Core.AsyncEvent.Raise(OnResize, OnResizeAsync, this, EventArgs.Empty, _windowSystem?.LogService);
 						}
 						else if (previous_state == WindowState.Minimized)
 						{
@@ -166,10 +168,13 @@ namespace SharpConsoleUI
 			// No async thread - delegate to CloseWindow if window is in a system
 			if (_windowSystem != null)
 			{
+				// Read first: CloseWindow answers false both for "not mine" and for "refused", and only
+				// the former may fall through. Treating a refusal as an orphan asked OnClosing a second
+				// time and could dispose a window the system was still showing.
+				bool registered = _windowSystem.Windows.ContainsKey(Guid);
 				bool closedBySystem = _windowSystem.CloseWindow(this, force: force);
-				if (closedBySystem)
-					return true;
-				// Window wasn't registered in system - fall through to orphan handling
+				if (closedBySystem || registered)
+					return closedBySystem;
 			}
 
 			// Orphan window (not in a system OR system couldn't close it) - handle locally
@@ -197,6 +202,8 @@ namespace SharpConsoleUI
 		/// </summary>
 		internal void CompleteClose()
 		{
+			CancelWindowThread();
+
 			// Clean up any desktop portals created by this window
 			CleanupDesktopPortals();
 
@@ -206,6 +213,34 @@ namespace SharpConsoleUI
 			{
 				(content as IWindowControl)?.Dispose();
 			}
+		}
+
+		/// <summary>
+		/// Tells the window's async thread to stop, if it has one that has not been told already.
+		/// </summary>
+		/// <remarks>
+		/// <see cref="Close"/> cancels it before its grace period, but the title bar button, Ctrl+X and
+		/// <c>ConsoleWindowSystem.CloseWindow</c> do not go through there, and used to leave the thread
+		/// running against a disposed window.
+		/// </remarks>
+		private void CancelWindowThread()
+		{
+			var cts = Interlocked.Exchange(ref _windowThreadCts, null);
+			if (cts == null) return;
+
+			var task = _windowTask;
+			_windowTask = null;
+			try
+			{
+				cts.Cancel();
+			}
+			catch (AggregateException ex)
+			{
+				_windowSystem?.LogService?.LogError($"Window thread cancellation callback failed: {ex.Message}", ex, "Window");
+			}
+
+			// Disposed only once nothing can still be observing the token.
+			task?.ContinueWith(_ => cts.Dispose(), TaskScheduler.Default);
 		}
 
 		/// <summary>
@@ -581,11 +616,15 @@ namespace SharpConsoleUI
 		/// </summary>
 		/// <param name="width">The new width in character columns.</param>
 		/// <param name="height">The new height in character rows.</param>
-		public void SetSize(int width, int height)
+		public void SetSize(int width, int height) => ApplySize(width, height);
+
+		/// <summary>Sets both dimensions, raising <see cref="OnResize"/> once if either changed.</summary>
+		/// <returns>True if the size changed and the event was raised.</returns>
+		private bool ApplySize(int width, int height)
 		{
 			if (_width == width && _height == height)
 			{
-				return;
+				return false;
 			}
 
 			// Apply constraints
@@ -593,6 +632,10 @@ namespace SharpConsoleUI
 				width = (int)_minimumWidth;
 			if (_minimumHeight != null && height < _minimumHeight)
 				height = (int)_minimumHeight;
+
+			// Whatever the window no longer covers has to be repainted, as the Width and Height
+			// setters arrange for themselves.
+			_windowSystem?.Render?.AddPendingDesktopClear(new Rectangle(_left, _top, _width, _height));
 
 			// Set backing fields directly to avoid property setters calling
 			// UpdateControlLayout() before both dimensions are set
@@ -613,6 +656,7 @@ namespace SharpConsoleUI
 			}
 
 			Core.AsyncEvent.Raise(OnResize, OnResizeAsync, this, EventArgs.Empty, _windowSystem?.LogService);
+			return true;
 		}
 
 		/// <summary>

@@ -289,7 +289,8 @@ namespace SharpConsoleUI.Layout
 				if (child.IsVisible && child.Control != null)
 					bottomTotal += BandHeight(child);
 
-			int bottomY = contentOriginY + contentViewportHeight - bottomTotal;
+			// Never above the top band: in a viewport too short for both, the bottom one is cut off.
+			int bottomY = Math.Max(topY, contentOriginY + contentViewportHeight - bottomTotal);
 			foreach (var child in bottomBand)
 			{
 				if (!child.IsVisible || child.Control == null)

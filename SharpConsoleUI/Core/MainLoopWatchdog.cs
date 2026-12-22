@@ -137,6 +137,13 @@ internal sealed class MainLoopWatchdog : IDisposable
 		_onRecovery = onRecovery;
 		_onUnresponsive = onUnresponsive;
 		_onRecovered = onRecovered;
+
+		// The clock starts with the loop, not with the constructor: an application may spend longer
+		// than the threshold building its windows before it runs, and that is not a stall.
+		Volatile.Write(ref _lastHeartbeatTicks, Stopwatch.GetTimestamp());
+		_staleLogged = false;
+		_wasStale = false;
+		_bannerShown = false;
 		_timer = new Timer(OnTick, null, _pollIntervalMs, _pollIntervalMs);
 	}
 
@@ -160,8 +167,7 @@ internal sealed class MainLoopWatchdog : IDisposable
 		if (elapsed.TotalMilliseconds > _unresponsiveThresholdMs && !_bannerShown)
 		{
 			_bannerShown = true;
-			bool showBanner = _onUnresponsive?.Invoke(elapsed) ?? true;
-			if (showBanner)
+			if (RaiseUnresponsive(elapsed))
 				WriteBanner();
 		}
 
@@ -171,6 +177,26 @@ internal sealed class MainLoopWatchdog : IDisposable
 			{
 				_onForceExit?.Invoke();
 			}
+		}
+	}
+
+	/// <summary>
+	/// Asks the application whether to show the banner, treating a handler that throws as "yes".
+	/// </summary>
+	/// <remarks>
+	/// This runs on a timer thread, where an escaping exception ends the process. The watchdog is the
+	/// way out of a hung application, so a bug in its handler must not be what kills it.
+	/// </remarks>
+	private bool RaiseUnresponsive(TimeSpan elapsed)
+	{
+		try
+		{
+			return _onUnresponsive?.Invoke(elapsed) ?? true;
+		}
+		catch (Exception ex)
+		{
+			_logWarning?.Invoke($"Unresponsive handler threw {ex.GetType().Name}: {ex.Message}");
+			return true;
 		}
 	}
 

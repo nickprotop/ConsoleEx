@@ -209,7 +209,7 @@ namespace SharpConsoleUI.Drivers
 			{
 				// Unix: avoid ALL Console.* calls to prevent ConsolePal initialization
 				SuppressUnixSignal(SigInt);
-				SuppressUnixSignal(SigTstp);
+				SuppressUnixSignal(SuspendSignal(OperatingSystem.IsLinux()));
 			}
 
 			if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
@@ -248,6 +248,7 @@ namespace SharpConsoleUI.Drivers
 					else
 					{
 						VirtualTerminalInputEnabled = true;
+						SetConsoleMode(_inputHandle, mode); // the mouse still has to be asked for
 					}
 				}
 
@@ -259,9 +260,10 @@ namespace SharpConsoleUI.Drivers
 					_originalOutputConsoleMode = mode;
 					_outputModeCaptured = true;
 
-					if ((mode & (ENABLE_VIRTUAL_TERMINAL_PROCESSING | DISABLE_NEWLINE_AUTO_RETURN)) < DISABLE_NEWLINE_AUTO_RETURN)
+					const uint needed = ENABLE_VIRTUAL_TERMINAL_PROCESSING | DISABLE_NEWLINE_AUTO_RETURN;
+					if ((mode & needed) != needed)
 					{
-						mode |= ENABLE_VIRTUAL_TERMINAL_PROCESSING | DISABLE_NEWLINE_AUTO_RETURN;
+						mode |= needed;
 						SetConsoleMode(_outputHandle, mode);
 					}
 				}
@@ -571,7 +573,8 @@ namespace SharpConsoleUI.Drivers
 							RaiseMouse(new List<MouseFlags> { flag }, pos);
 						},
 						onFocus: focused => FocusChanged?.Invoke(this, new Core.TerminalFocusEventArgs(focused)),
-						onUnknown: bytes => UnrecognizedInput?.Invoke(this, new UnrecognizedInputEventArgs(bytes)));
+						onUnknown: bytes => UnrecognizedInput?.Invoke(this, new UnrecognizedInputEventArgs(bytes)),
+						onError: LogInputHandlerFailure);
 					});
 				}
 			}
@@ -580,10 +583,10 @@ namespace SharpConsoleUI.Drivers
 				// Windows or fallback: use Console.ReadKey-based InputLoop.
 				// Note: bracketed paste (and thus the Paste event) is produced only by the
 				// Unix raw-mode stdin reader above; this Console.ReadKey path never raises Paste.
-				var inputTask = Task.Run(InputLoop);
+				var inputTask = Task.Run(() => RunDriverLoop("Input", InputLoop));
 			}
 
-			var resizeTask = Task.Run(ResizeLoop);
+			var resizeTask = Task.Run(() => RunDriverLoop("Resize", ResizeLoop));
 		}
 
 		/// <inheritdoc/>
@@ -606,8 +609,9 @@ namespace SharpConsoleUI.Drivers
 
 			bool wasDirectAnsi = _useDirectAnsi;
 
-			// Give the shell back its title and pointer while output still goes to the terminal.
+			// Give the shell back its title, pointer and cursor while output still goes to the terminal.
 			RestoreTitleAndPointer();
+			ResetCursorShape();
 
 			// Write cleanup sequences BEFORE restoring terminal (while raw write still works)
 			if (_useDirectAnsi)
@@ -663,6 +667,7 @@ namespace SharpConsoleUI.Drivers
 				"\x1b[?7h" +
 				"\x1b[0m" +
 				"\x1b[?25h" +
+				"\x1b[?2004l" +   // Disable bracketed paste
 				"\x1b[?9001l" +   // Disable win32-input-mode
 				"\n";
 
@@ -695,19 +700,27 @@ namespace SharpConsoleUI.Drivers
 				Console.Error.Flush();
 			}
 
-			Console.Out.Write(cleanupSequence);
-			Console.Out.Flush();
-			Console.ResetColor();
+			// The terminal was put right above. Redirected, stdout is the application's own output, and
+			// escape codes in it end up in somebody's file.
+			bool stdoutIsTerminal = !Console.IsOutputRedirected;
+			if (stdoutIsTerminal)
+			{
+				Console.Out.Write(cleanupSequence);
+				Console.Out.Flush();
+				Console.ResetColor();
+			}
 
 			Thread.Sleep(50);
 
 			Cleanup();
 
-			Console.Clear();
+			if (stdoutIsTerminal)
+				Console.Clear();
 
 			// Restore cursor visibility on shutdown
 			SetCursorVisible(true);
-			ResetCursorShape();
+			if (stdoutIsTerminal)
+				ResetCursorShape();
 
 			// Unregister the OSC 52 emitter so a stopped driver doesn't keep a dangling delegate.
 			Helpers.ClipboardHelper.RegisterOsc52Emitter(null);
@@ -1123,6 +1136,8 @@ namespace SharpConsoleUI.Drivers
 		{
 			try
 			{
+				RestoreTitleAndPointer();
+
 				// Write cleanup via raw write BEFORE restoring terminal
 				if (TerminalRawMode.IsRawModeActive)
 				{
@@ -1155,6 +1170,7 @@ namespace SharpConsoleUI.Drivers
 					"\x1b[?7h" +
 					"\x1b[0m" +
 					"\x1b[?25h" +
+					"\x1b[?2004l" +   // Disable bracketed paste
 					"\x1b[?9001l" +   // Disable win32-input-mode
 					"\n";
 
@@ -1187,13 +1203,18 @@ namespace SharpConsoleUI.Drivers
 					Console.Error.Flush();
 				}
 
-				Console.Out.Write(cleanupSequence);
-				Console.Out.Flush();
-				Console.ResetColor();
+				if (!Console.IsOutputRedirected)
+				{
+					Console.Out.Write(cleanupSequence);
+					Console.Out.Flush();
+					Console.ResetColor();
 
-				try { Console.Out.Write("\x1b[?25h"); Console.Out.Flush(); } catch { }
+					try { Console.Out.Write("\x1b[?25h"); Console.Out.Flush(); } catch { }
+				}
 
 				Thread.Sleep(50);
+
+				Cleanup(); // Windows: the console modes the shell had
 			}
 			catch
 			{
@@ -1219,6 +1240,22 @@ namespace SharpConsoleUI.Drivers
 		/// <summary>Whether a mouse handler is running on any thread.</summary>
 		public bool IsDispatchingMouse => _mouseDispatch.IsRunning;
 
+		private void LogInputHandlerFailure(Exception ex) =>
+			_consoleWindowSystem?.LogService?.LogError($"Input handler threw: {ex.Message}", ex, "Driver");
+
+		/// <summary>
+		/// Records a failure in a driver loop and says whether the loop should carry on.
+		/// </summary>
+		/// <param name="ex">What was thrown.</param>
+		/// <param name="loop">Which loop, for the log.</param>
+		/// <param name="consecutiveFailures">Failures since the loop last completed a pass.</param>
+		private bool SurvivesLoopFailure(Exception ex, string loop, ref int consecutiveFailures)
+		{
+			consecutiveFailures++;
+			_consoleWindowSystem?.LogService?.LogError($"{loop} loop failed: {ex.Message}", ex, "Driver");
+			return consecutiveFailures < Configuration.SystemDefaults.MaxConsecutiveDriverLoopFailures;
+		}
+
 		/// <summary>
 		/// Raises <see cref="MouseEvent"/>, counting the dispatch while it runs.
 		/// </summary>
@@ -1231,7 +1268,16 @@ namespace SharpConsoleUI.Drivers
 		/// </remarks>
 		private void RaiseMouse(List<MouseFlags> flags, Point position)
 		{
-			_mouseDispatch.While(() => MouseEvent?.Invoke(this, flags, position));
+			// Application code runs under this, on the only thread reading the terminal (or on the
+			// auto-repeat's). A handler that throws loses its own event, not all input after it.
+			try
+			{
+				_mouseDispatch.While(() => MouseEvent?.Invoke(this, flags, position));
+			}
+			catch (Exception ex)
+			{
+				LogInputHandlerFailure(ex);
+			}
 		}
 
 		private void WriteOutput(string text)
@@ -1303,7 +1349,15 @@ namespace SharpConsoleUI.Drivers
 
 		// Unix signal constants for direct suppression via libc signal()
 		private const int SigInt = 2;     // Ctrl+C
-		private const int SigTstp = 20;   // Ctrl+Z
+		private const int SigTstpLinux = 20; // Ctrl+Z
+		private const int SigTstpBsd = 18;   // Ctrl+Z on macOS and the BSDs, where 20 is SIGCHLD
+
+		/// <summary>The number SIGTSTP has on this platform.</summary>
+		/// <remarks>
+		/// Ignoring 20 on macOS ignored SIGCHLD, which breaks waiting for child processes, and left
+		/// Ctrl+Z suspending the application.
+		/// </remarks>
+		internal static int SuspendSignal(bool isLinux) => isLinux ? SigTstpLinux : SigTstpBsd;
 
 		private static void SuppressUnixSignal(int signum)
 		{
@@ -1414,7 +1468,33 @@ namespace SharpConsoleUI.Drivers
 			return handle;
 		}
 
-		private void InputLoop()
+		/// <summary>Runs a driver loop until the driver stops, resuming it after a failure.</summary>
+		/// <remarks>
+		/// These loops call application handlers and the console, and both can throw. Unguarded, one
+		/// exception ended the loop's task unobserved: the application kept painting and never
+		/// received another key, or never noticed another resize.
+		/// </remarks>
+		private void RunDriverLoop(string name, DriverLoop loop)
+		{
+			int consecutiveFailures = 0;
+			while (_running)
+			{
+				try
+				{
+					loop(ref consecutiveFailures);
+				}
+				catch (Exception ex)
+				{
+					if (!_running || !SurvivesLoopFailure(ex, name, ref consecutiveFailures)) return;
+					Thread.Sleep(Configuration.SystemDefaults.DriverLoopRetryDelayMs);
+				}
+			}
+		}
+
+		/// <summary>A loop body, which clears the failure count each time it completes a pass.</summary>
+		private delegate void DriverLoop(ref int consecutiveFailures);
+
+		private void InputLoop(ref int consecutiveFailures)
 		{
 			while (_running == true)
 			{
@@ -1444,7 +1524,7 @@ namespace SharpConsoleUI.Drivers
 						}
 
 						// Map control characters
-						if (key.KeyChar >= '\u0001' && key.KeyChar <= '\u001A' && key.KeyChar != '\t' && key.KeyChar != '\r')
+						if (IsControlLetter(key.KeyChar))
 						{
 							KeyPressed?.Invoke(this, BuildControlCharKey(key));
 							continue;
@@ -1568,9 +1648,17 @@ namespace SharpConsoleUI.Drivers
 						}
 					}
 				} // End lock(_consoleLock) - all Console I/O now protected
+				consecutiveFailures = 0;
 				Thread.Sleep(10);
 			}
 		}
+
+		/// <summary>
+		/// Whether a character is Ctrl+letter. Backspace, Tab and Enter share that range but are keys of
+		/// their own.
+		/// </summary>
+		internal static bool IsControlLetter(char c) =>
+			c >= '\u0001' && c <= '\u001A' && c is not ('\b' or '\t' or '\r');
 
 		/// <summary>
 		/// Builds the Ctrl+letter event for a control character (0x01-0x1A), keeping the modifiers the
@@ -1711,11 +1799,15 @@ namespace SharpConsoleUI.Drivers
 				(key.Modifiers & ConsoleModifiers.Control) != 0);
 		}
 
-		private (ConsoleKeyInfo? consoleKeyInfo, bool isMouse) MapAnsiToConsoleKeyInfo(string ansiSequence, List<ConsoleKeyInfo> consoleKeyInfoSequence)
+		internal (ConsoleKeyInfo? consoleKeyInfo, bool isMouse) MapAnsiToConsoleKeyInfo(string ansiSequence, List<ConsoleKeyInfo> consoleKeyInfoSequence)
 		{
 			bool shift = false;
 			bool alt = false;
 			bool ctrl = false;
+
+			// ESC [ with nothing after it: the read timed out or the terminal sent a fragment.
+			if (ansiSequence.Length == 0)
+				return (null, false);
 
 			string originalSequence = ansiSequence;
 
@@ -1883,7 +1975,7 @@ namespace SharpConsoleUI.Drivers
 			return true;
 		}
 
-		private void ResizeLoop()
+		private void ResizeLoop(ref int consecutiveFailures)
 		{
 			while (_running == true)
 			{
@@ -1911,11 +2003,14 @@ namespace SharpConsoleUI.Drivers
 						_consoleBuffer.Lock = false;
 					}
 
-					ScreenResized?.Invoke(this, currentSize);
-
+					// Recorded before the handlers run, so one that throws is not called again for the
+					// same resize on every pass.
 					_lastConsoleWidth = currentSize.Width;
 					_lastConsoleHeight = currentSize.Height;
+
+					ScreenResized?.Invoke(this, currentSize);
 				}
+				consecutiveFailures = 0;
 				Thread.Sleep(50);
 			}
 		}

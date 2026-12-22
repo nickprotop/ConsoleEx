@@ -44,12 +44,7 @@ namespace SharpConsoleUI.Rendering
 						x, y, clipped.X, clipped.Y, clipped.Width, clipped.Height, direction);
 					var bgColor = gradient.Interpolate(t);
 					var existing = buffer.GetCell(x, y);
-					var updated = new Cell(existing.Character, existing.Foreground, bgColor, existing.Decorations)
-					{
-						IsWideContinuation = existing.IsWideContinuation,
-						Combiners = existing.Combiners
-					};
-					buffer.SetCell(x, y, updated);
+					Recolor(buffer, x, y, existing.Foreground, Color.Blend(bgColor, existing.Background));
 				}
 			}
 		}
@@ -80,15 +75,14 @@ namespace SharpConsoleUI.Rendering
 						x, y, clipped.X, clipped.Y, clipped.Width, clipped.Height, direction);
 					var fgColor = gradient.Interpolate(t);
 					var existing = buffer.GetCell(x, y);
-					var updated = new Cell(existing.Character, fgColor, existing.Background, existing.Decorations)
-					{
-						IsWideContinuation = existing.IsWideContinuation,
-						Combiners = existing.Combiners
-					};
-					buffer.SetCell(x, y, updated);
+					Recolor(buffer, x, y, fgColor, existing.Background);
 				}
 			}
 		}
+
+		/// <summary>Changes a cell's colours only. Rewriting the cell would split a wide character in two.</summary>
+		private static void Recolor(CharacterBuffer buffer, int x, int y, Color foreground, Color background) =>
+			buffer.SetCellColors(x, y, Color.Blend(foreground, background), background);
 
 		/// <summary>
 		/// Calculates the normalized position (0.0 to 1.0) for gradient interpolation

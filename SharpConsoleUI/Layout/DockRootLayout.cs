@@ -200,13 +200,13 @@ public sealed class DockRootLayout : IWindowRootLayout, IScrollOrigin
 					ch = Math.Min(ch, h);
 					// Full window width, matching the banded root, where a sticky child spanned the
 					// single Star column rather than the rectangle left by side docks.
-					child.Arrange(new LayoutRect(x, y, HorizontalExtent(child, w), ch));
+					child.Arrange(HorizontalStrip(child, x, y, w, ch));
 					y += ch; h -= ch;
 					break;
 
 				case Dock.Bottom:
 					ch = Math.Min(ch, h);
-					child.Arrange(new LayoutRect(x, y + h - ch, HorizontalExtent(child, w), ch));
+					child.Arrange(HorizontalStrip(child, x, y + h - ch, w, ch));
 					h -= ch;
 					break;
 			}
@@ -217,6 +217,22 @@ public sealed class DockRootLayout : IWindowRootLayout, IScrollOrigin
 
 		_bodyRect = new LayoutRect(x, y, w, h);
 		_bodyNode.Arrange(_bodyRect);
+	}
+
+	/// <summary>
+	/// The rectangle for a top- or bottom-docked child: its width, placed in the strip where its
+	/// horizontal alignment asks.
+	/// </summary>
+	private static LayoutRect HorizontalStrip(LayoutNode child, int x, int y, int available, int height)
+	{
+		int width = Math.Min(HorizontalExtent(child, available), available);
+		int offset = child.Control?.HorizontalAlignment switch
+		{
+			HorizontalAlignment.Center => (available - width) / 2,
+			HorizontalAlignment.Right => available - width,
+			_ => 0
+		};
+		return new LayoutRect(x + offset, y, width, height);
 	}
 
 	/// <summary>
@@ -275,8 +291,14 @@ public sealed class DockRootLayout : IWindowRootLayout, IScrollOrigin
 		{
 			if (ReferenceEquals(child, _bodyNode))
 			{
+				// Dock can be set after the control was shown, so the body is sorted again too.
 				foreach (var inner in child.Children)
-					body.Add(inner);
+				{
+					if (inner.Control == null || DockOf(inner.Control) == Dock.None)
+						body.Add(inner);
+					else
+						docked.Add(inner);
+				}
 				continue;
 			}
 

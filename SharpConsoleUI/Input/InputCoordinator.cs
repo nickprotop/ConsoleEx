@@ -75,21 +75,54 @@ namespace SharpConsoleUI.Input
 			_consoleDriver.MouseEvent -= HandleMouseEvent;
 		}
 
+		/// <summary>Sends a mouse event to the window holding the mouse, if one does.</summary>
+		private bool RouteToMouseCapture(List<MouseFlags> flags, Point point)
+		{
+			foreach (var window in _context.Windows.Values)
+			{
+				if (window.EventDispatcher?.HasMouseCapture == true)
+				{
+					PropagateMouseEventToWindow(window, flags, point);
+					return true;
+				}
+			}
+			return false;
+		}
+
+		/// <summary>Gives a paste block to whatever has the keyboard.</summary>
+		private void DeliverPaste(string text)
+		{
+			var portal = _context.DesktopPortalService.TopCapturingPortal;
+			if (portal == null)
+			{
+				_context.ActiveWindow?.EventDispatcher?.ProcessPaste(text);
+				return;
+			}
+
+			// The same rule as for keys: a capturing portal takes it or it is lost. It must not land
+			// in the window behind, where the user is not looking.
+			var target = portal.Content as Controls.IPasteTarget
+				?? (portal.Content as Controls.PortalContentBase)?.PortalFocusedControl as Controls.IPasteTarget;
+			target?.Paste(text);
+		}
+
 		/// <summary>
 		/// Processes all pending keyboard input from the input queue.
 		/// Routes input to appropriate handlers based on key combinations and active window state.
 		/// </summary>
 		public void ProcessInput()
 		{
-			// Drain atomic paste blocks and deliver them to the active window's dispatcher.
-			while (_inputStateService.TryDequeuePaste(out var pasteText))
+			while (true)
 			{
-				_context.ActiveWindow?.EventDispatcher?.ProcessPaste(pasteText);
-			}
+				// A paste is delivered when the keys typed before it have been, and not sooner.
+				while (_inputStateService.TryDequeueDuePaste(out var pasteText))
+				{
+					DeliverPaste(pasteText);
+				}
 
-			ConsoleKeyInfo? key;
-			while ((key = _inputStateService.DequeueKey()) != null)
-			{
+				ConsoleKeyInfo? key = _inputStateService.DequeueKey();
+				if (key == null) break;
+
 				var keyInfo = key.Value;
 
 				// Taped here, where a key enters the dispatch, for the same
@@ -245,19 +278,11 @@ namespace SharpConsoleUI.Input
 			var parser = _injectionParser ??= new Drivers.Input.AnsiInputParser();
 			var described = new List<string>();
 
-			List<Drivers.Input.InputEvent> events;
-
-			try
-			{
-				events = parser.Parse(bytes, bytes.Length);
-			}
-			finally
-			{
-				// A sequence that ends mid-way leaves the parser expecting more,
-				// and the next injection would be swallowed completing it. Each
-				// call stands alone, so anything partial is flushed here.
-				foreach (var leftover in parser.Flush()) Deliver(leftover, described);
-			}
+			// A sequence that ends mid-way leaves the parser expecting more, and the next injection
+			// would be swallowed completing it. Each call stands alone, so anything partial is flushed
+			// here - AFTER what was complete, because that is the order it was typed in.
+			var events = parser.Parse(bytes, bytes.Length);
+			events.AddRange(parser.Flush());
 
 			foreach (var decoded in events) Deliver(decoded, described);
 
@@ -437,7 +462,7 @@ namespace SharpConsoleUI.Input
 			// Idempotent for a caller that already supplied a gesture (the
 			// diagnostics socket does, and so do tests): Recognize only adds flags
 			// that are not already present.
-			var flags = _gestures.Recognize(rawFlags, point);
+			var flags = _gestures.Recognize(MouseGestureRecognizer.SeparateModifiers(rawFlags), point);
 
 			// Taped here rather than on the way in: Recognize is stateful, so a
 			// second call to preview the gestures would advance the click run and
@@ -478,6 +503,11 @@ namespace SharpConsoleUI.Input
 				// Panel click handling is done above via TopPanel/BottomPanel routing
 			}
 
+			// The release of a press a control captured is that control's, even when the press opened a
+			// portal under the pointer. Taken by the portal, it would leave the capture held for good.
+			if (flags.Contains(MouseFlags.Button1Released) && RouteToMouseCapture(flags, point))
+				return;
+
 			// Desktop portal mouse handling — portals intercept clicks before windows
 			if (_context.DesktopPortalService.HasPortals)
 			{
@@ -501,22 +531,27 @@ namespace SharpConsoleUI.Input
 					{
 						// Click outside all portals — check for dismiss
 						// Skip dismiss if portal was just created (same click that opened it)
-						var topPortal = _context.DesktopPortalService.TopPortal;
+						// A toast above a dropdown must not stop the dropdown from closing.
+						var topPortal = _context.DesktopPortalService.TopCapturingPortal
+							?? _context.DesktopPortalService.TopPortal;
 						if (topPortal != null && topPortal.DismissOnClickOutside
 							&& (DateTime.Now - topPortal.CreatedAt).TotalMilliseconds > Configuration.SystemDefaults.PortalDismissDebounceMs)
 						{
 							bool shouldConsume = topPortal.ConsumeClickOnDismiss;
 							// Runs on the driver input thread; portal teardown restores screen regions / touches
 							// the shared console buffer and must not race the render loop (a torn flush spews ANSI).
-							_context.EnqueueOnUIThread(() => _context.DesktopPortalService.DismissAllPortals(), "inputCoordinator.action");
+							_context.EnqueueOnUIThread(() => _context.DesktopPortalService.DismissForOutsideClick(), "inputCoordinator.action");
 							if (shouldConsume)
 								return;
 						}
 					}
 				}
-				// For other mouse events (movement, scrolling) while portal is open, consume them
+				// Other mouse events (movement, scrolling). A capturing portal owns the mouse while it is
+				// open; a passive one (a toast) owns only what it handles, or a notification would stop
+				// scrolling everywhere until it expired.
 				else if (!flags.Contains(MouseFlags.Button1Released))
 				{
+					bool portalHandled = false;
 					var hitPortal = _context.DesktopPortalService.HitTest(point);
 					if (hitPortal != null && hitPortal.Content is Controls.IMouseAwareControl mouseAware2)
 					{
@@ -524,9 +559,10 @@ namespace SharpConsoleUI.Input
 							point.X - hitPortal.Bounds.X,
 							point.Y - hitPortal.Bounds.Y);
 						var mouseArgs = new Events.MouseEventArgs(flags, portalLocalPoint, point, portalLocalPoint);
-						mouseAware2.ProcessMouseEvent(mouseArgs);
+						portalHandled = mouseAware2.ProcessMouseEvent(mouseArgs);
 					}
-					return; // Consume all mouse events while portal is open
+					if (portalHandled || _context.DesktopPortalService.TopCapturingPortal != null)
+						return;
 				}
 			}
 
@@ -621,6 +657,10 @@ namespace SharpConsoleUI.Input
 						_context.SetActiveWindow(window);
 					}
 
+					// A modal owns the screen: a window it blocks cannot be dragged or resized either.
+					if (_context.ModalStateService.IsActivationBlocked(window))
+						return;
+
 					var contentControl = window.EventDispatcher?.GetControlAtPosition(GeometryHelpers.TranslateToRelative(window, point, _context.DesktopUpperLeft.Y));
 					bool clickingOnControl = contentControl is Controls.IMouseAwareControl mouseAware
 											  && mouseAware.WantsMouseEvents;
@@ -673,6 +713,14 @@ namespace SharpConsoleUI.Input
 				var window = GetWindowAtPoint(point);
 				if (window != null)
 				{
+					// Before the title bar buttons, not only before the content: closing the parent out
+					// from under its own dialog is exactly what modal means to prevent.
+					if (_context.ModalStateService.IsActivationBlocked(window))
+					{
+						HandleWindowClick(window, flags, point);
+						return;
+					}
+
 					// Check if close button was clicked
 					if (IsOnCloseButton(window, point))
 					{
@@ -870,7 +918,7 @@ namespace SharpConsoleUI.Input
 		/// </summary>
 		private bool IsOnCloseButton(Window window, Point point)
 		{
-			if (!window.HasInteractiveFrame)
+			if (window.BorderStyle == BorderStyle.None || !window.HasInteractiveFrame)
 				return false;
 
 			if (!window.IsClosable)
@@ -892,7 +940,7 @@ namespace SharpConsoleUI.Input
 		/// </summary>
 		private bool IsOnMaximizeButton(Window window, Point point)
 		{
-			if (!window.HasInteractiveFrame)
+			if (window.BorderStyle == BorderStyle.None || !window.HasInteractiveFrame)
 				return false;
 
 			if (!window.IsMaximizable)
@@ -917,7 +965,7 @@ namespace SharpConsoleUI.Input
 		/// </summary>
 		private bool IsOnMinimizeButton(Window window, Point point)
 		{
-			if (!window.HasInteractiveFrame)
+			if (window.BorderStyle == BorderStyle.None || !window.HasInteractiveFrame)
 				return false;
 
 			if (!window.IsMinimizable)
@@ -943,7 +991,7 @@ namespace SharpConsoleUI.Input
 		/// </summary>
 		private bool IsOnResizeGrip(Window window, Point point)
 		{
-			if (!window.HasInteractiveFrame)
+			if (window.BorderStyle == BorderStyle.None || !window.HasInteractiveFrame)
 				return false;
 
 			if (!window.IsResizable)
@@ -1118,6 +1166,11 @@ namespace SharpConsoleUI.Input
 				newHeight = minHeight;
 			}
 
+			// An edge dragged past the desktop origin stops there. Clamping the position alone would
+			// push the overshoot into the opposite edge, which nobody is dragging.
+			if (newLeft < 0) newWidth = Math.Max(minWidth, newWidth + newLeft);
+			if (newTop < 0) newHeight = Math.Max(minHeight, newHeight + newTop);
+
 			// Constrain to desktop bounds
 			var desktopDimensions = _context.DesktopDimensions;
 			newLeft = Math.Max(0, Math.Min(newLeft, desktopDimensions.Width - newWidth));
@@ -1174,28 +1227,32 @@ namespace SharpConsoleUI.Input
 			if (w == null) return false;
 
 			var dirs = w.AllowedResizeDirections;
+			var desktop = _context.DesktopDimensions;
 
+			// An edge already at the desktop's has nowhere to go. ResizeWindowTo would keep the size and
+			// shift the window instead, moving the edge opposite the one asked for.
+			//
 			// Each arrow key moves the natural border outward (expand only)
 			switch (key.Key)
 			{
 				case ConsoleKey.UpArrow:
 					if (!dirs.HasFlag(ResizeBorderDirections.TopExpand)) return false;
-					_context.Positioning.ResizeWindowTo(w, w.Left, w.Top - 1, w.Width, w.Height + 1);
+					if (w.Top > 0) _context.Positioning.ResizeWindowTo(w, w.Left, w.Top - 1, w.Width, w.Height + 1);
 					return true;
 
 				case ConsoleKey.DownArrow:
 					if (!dirs.HasFlag(ResizeBorderDirections.BottomExpand)) return false;
-					_context.Positioning.ResizeWindowTo(w, w.Left, w.Top, w.Width, w.Height + 1);
+					if (w.Top + w.Height < desktop.Height) _context.Positioning.ResizeWindowTo(w, w.Left, w.Top, w.Width, w.Height + 1);
 					return true;
 
 				case ConsoleKey.LeftArrow:
 					if (!dirs.HasFlag(ResizeBorderDirections.LeftExpand)) return false;
-					_context.Positioning.ResizeWindowTo(w, w.Left - 1, w.Top, w.Width + 1, w.Height);
+					if (w.Left > 0) _context.Positioning.ResizeWindowTo(w, w.Left - 1, w.Top, w.Width + 1, w.Height);
 					return true;
 
 				case ConsoleKey.RightArrow:
 					if (!dirs.HasFlag(ResizeBorderDirections.RightExpand)) return false;
-					_context.Positioning.ResizeWindowTo(w, w.Left, w.Top, w.Width + 1, w.Height);
+					if (w.Left + w.Width < desktop.Width) _context.Positioning.ResizeWindowTo(w, w.Left, w.Top, w.Width + 1, w.Height);
 					return true;
 
 				default:

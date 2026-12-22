@@ -254,19 +254,21 @@ public class FocusManager
 		var wrapped = _window.RootScope.GetInitialFocus(backward);
 		if (wrapped != null)
 		{
-			// Clear the entire SavedFocus chain from root so re-entry starts fresh.
-			ClearSavedFocusChain(_window.RootScope);
+			// A new lap starts fresh everywhere. Following only the chain hanging off the root left
+			// every EARLIER sibling scope pointing at its last child, so the next lap entered it there
+			// and could never reach the others again.
+			_window.RootScope.SavedFocus = null;
+			ClearSavedFocus(_window.GetControls());
 			EnterOrFocus(wrapped, backward);
 		}
 	}
 
-	private static void ClearSavedFocusChain(IFocusScope? scope)
+	private static void ClearSavedFocus(IEnumerable<IWindowControl> controls)
 	{
-		while (scope != null)
+		foreach (var control in controls)
 		{
-			var next = scope.SavedFocus as IFocusScope;
-			scope.SavedFocus = null;
-			scope = next;
+			if (control is IFocusScope scope) scope.SavedFocus = null;
+			if (control is IContainerControl container) ClearSavedFocus(container.GetChildren());
 		}
 	}
 

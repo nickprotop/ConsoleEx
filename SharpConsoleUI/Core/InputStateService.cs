@@ -76,7 +76,9 @@ namespace SharpConsoleUI.Core
 	{
 		private readonly object _lock = new();
 		private readonly ConcurrentQueue<ConsoleKeyInfo> _inputQueue = new();
-		private readonly ConcurrentQueue<string> _pasteQueue = new();
+		private readonly ConcurrentQueue<(string Text, long AfterKey)> _pasteQueue = new();
+		private long _keysEnqueued;
+		private long _keysDequeued;
 		private readonly ConcurrentQueue<(ConsoleKeyInfo Key, DateTime Time)> _inputHistory = new();
 		private const int MaxHistorySize = 100;
 		private DateTime _lastKeyTime = DateTime.MinValue;
@@ -101,12 +103,12 @@ namespace SharpConsoleUI.Core
 		/// <summary>
 		/// Gets whether there are pending keys in the queue
 		/// </summary>
-		public bool HasPendingInput => !_inputQueue.IsEmpty;
+		public bool HasPendingInput => !_inputQueue.IsEmpty || !_pasteQueue.IsEmpty;
 
 		/// <summary>
 		/// Gets the number of pending keys in the queue
 		/// </summary>
-		public int PendingInputCount => _inputQueue.Count;
+		public int PendingInputCount => _inputQueue.Count + _pasteQueue.Count;
 
 		/// <summary>
 		/// Gets the time of the last key press
@@ -192,6 +194,7 @@ namespace SharpConsoleUI.Core
 			lock (_lock)
 			{
 				_inputQueue.Enqueue(key);
+				_keysEnqueued++;
 				_lastKeyTime = DateTime.UtcNow;
 				_lastModifiers = key.Modifiers;
 
@@ -233,14 +236,28 @@ namespace SharpConsoleUI.Core
 		/// </summary>
 		public void EnqueuePaste(string text)
 		{
-			_pasteQueue.Enqueue(text);
+			lock (_lock) _pasteQueue.Enqueue((text, _keysEnqueued));
 			_wakeCallback?.Invoke();
 		}
 
 		/// <summary>
 		/// Dequeues the next pending paste block. Returns false if none.
 		/// </summary>
-		public bool TryDequeuePaste(out string text) => _pasteQueue.TryDequeue(out text!);
+		public bool TryDequeuePaste(out string text)
+		{
+			bool found = _pasteQueue.TryDequeue(out var paste);
+			text = paste.Text;
+			return found;
+		}
+
+		/// <summary>Dequeues the next paste, unless keys typed before it are still waiting.</summary>
+		internal bool TryDequeueDuePaste(out string text)
+		{
+			text = string.Empty;
+			if (!_pasteQueue.TryPeek(out var next)) return false;
+			if (next.AfterKey > Interlocked.Read(ref _keysDequeued) && !_inputQueue.IsEmpty) return false;
+			return TryDequeuePaste(out text);
+		}
 
 		/// <summary>
 		/// Dequeues a key from the queue
@@ -250,6 +267,7 @@ namespace SharpConsoleUI.Core
 		{
 			if (_inputQueue.TryDequeue(out var key))
 			{
+				Interlocked.Increment(ref _keysDequeued);
 				return key;
 			}
 
@@ -275,7 +293,7 @@ namespace SharpConsoleUI.Core
 		/// </summary>
 		public void ClearQueue()
 		{
-			while (_inputQueue.TryDequeue(out _)) { }
+			while (_inputQueue.TryDequeue(out _)) Interlocked.Increment(ref _keysDequeued);
 			while (_pasteQueue.TryDequeue(out _)) { }
 		}
 
@@ -288,7 +306,7 @@ namespace SharpConsoleUI.Core
 		{
 			int count = 0;
 
-			while (_inputQueue.TryDequeue(out var key))
+			while (DequeueKey() is { } key)
 			{
 				count++;
 				if (!handler(key))

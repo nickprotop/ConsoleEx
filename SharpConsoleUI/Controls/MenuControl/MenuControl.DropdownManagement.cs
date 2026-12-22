@@ -233,7 +233,7 @@ public partial class MenuControl
 				int contentTop = parentWindow.Top + 1;
 				screenBounds = new Rectangle(
 					-contentLeft, -contentTop,
-					desktopBR.X + 1, desktopBR.Y + 1);
+					desktopBR.X + 1, desktopBR.Y - ws.DesktopUpperLeft.Y + 1);
 			}
 			else
 			{

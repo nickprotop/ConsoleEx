@@ -109,6 +109,11 @@ namespace SharpConsoleUI.Helpers
 			return Rune.TryGetRuneAt(s, idx, out var next) && next.Value == Zwj;
 		}
 
+		/// <summary>True if the rune at <paramref name="idx"/> is a mark drawn onto the glyph before it.</summary>
+		private static bool NextRuneCombines(string s, int idx)
+			=> idx < s.Length && Rune.TryGetRuneAt(s, idx, out var next)
+				&& IsZeroWidth(next) && TextSanitizer.IsSafeCombiner(next);
+
 		/// <summary>
 		/// Returns true if VS16 (U+FE0F) after this rune widens it from 1 to 2 columns.
 		/// Uses the Wcwidth library's Vs16Table for accurate lookup.
@@ -263,6 +268,16 @@ namespace SharpConsoleUI.Helpers
 					}
 					prevWasZwj = (rune.Value == Zwj);
 					advance = rune.Utf16SequenceLength;
+
+					// An emoji and the selector that widens it are one two-column glyph: they fit
+					// together or not at all.
+					if (rw == 1 && IsVs16Widened(rune)
+						&& Rune.TryGetRuneAt(s, Math.Min(idx + advance, s.Length - 1), out var selector) && IsVS16(selector)
+						&& idx + advance < s.Length)
+					{
+						rw = 2; lastMeasured = null;
+						advance += selector.Utf16SequenceLength;
+					}
 				}
 				else
 				{
@@ -278,7 +293,8 @@ namespace SharpConsoleUI.Helpers
 				// Reached the column budget, but if the next rune begins/continues a ZWJ cluster
 				// (a ZWJ itself, or a 0-width continuation rune after one) keep consuming — those runes
 				// are part of the glyph just taken and must not spill into the next slice.
-				if (col >= maxColumns && !NextRuneContinuesCluster(s, idx, prevWasZwj)) break;
+				// The same goes for combining marks, which belong to the letter just taken.
+				if (col >= maxColumns && !NextRuneContinuesCluster(s, idx, prevWasZwj) && !NextRuneCombines(s, idx)) break;
 			}
 			return (idx, col);
 		}

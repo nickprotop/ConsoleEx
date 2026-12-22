@@ -107,6 +107,10 @@ namespace SharpConsoleUI.Core
 
 			lock (_lock)
 			{
+				// Pushed twice, a modal is popped once and the copy blocks every window for good.
+				if (_modalStack.Contains(modal))
+					return;
+
 				var previousState = _currentState;
 
 				// Add to stack
@@ -147,6 +151,7 @@ namespace SharpConsoleUI.Core
 				_modalStack.Remove(modal);
 
 				// Remove parent relationship
+				ReleaseChildrenOf(modal);
 				_modalParents.Remove(modal);
 
 				// Update state
@@ -210,6 +215,26 @@ namespace SharpConsoleUI.Core
 			lock (_lock)
 			{
 				return FindDeepestModalChildInternal(parent);
+			}
+		}
+
+		/// <summary>
+		/// Hands the modals of a window that is closing to its own parent, or leaves them parentless.
+		/// </summary>
+		/// <remarks>
+		/// Left pointing at a window that is gone, a modal is neither anybody's child nor a parentless
+		/// one, so it blocks nothing while still on screen.
+		/// </remarks>
+		internal void ReleaseChildrenOf(Window closing)
+		{
+			lock (_lock)
+			{
+				_modalParents.TryGetValue(closing, out var grandparent);
+				foreach (var child in GetModalChildren(closing))
+				{
+					if (grandparent != null) _modalParents[child] = grandparent;
+					else _modalParents.Remove(child);
+				}
 			}
 		}
 

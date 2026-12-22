@@ -395,6 +395,16 @@ namespace SharpConsoleUI
 				// Window is completely covered - skip rendering but keep dirty.
 				// When the covering window moves away and exposes this window,
 				// InvalidateExposedRegions will trigger a re-render where visible regions will exist.
+				//
+				// Unless what covers it is translucent: that window composites this one's buffer, so
+				// the buffer has to be current even though nothing is written to the screen from here.
+				if (_overlappingWindowsPool.Exists(w => w.BackgroundColor.A < 255))
+				{
+					window.EnsureContentReady(new List<Rectangle>
+					{
+						new Rectangle(window.Left, window.Top, window.Width, window.Height)
+					});
+				}
 				return;
 			}
 
@@ -468,7 +478,7 @@ namespace SharpConsoleUI
 		{
 			for (var y = 0; y < bufferHeight; y++)
 			{
-				if (windowTop + y >= _consoleWindowSystem.DesktopDimensions.Height) break;
+				if (windowTop + window.InsetTop + y >= _consoleWindowSystem.DesktopDimensions.Height) break;
 
 				foreach (var region in visibleRegions)
 				{
@@ -530,7 +540,7 @@ namespace SharpConsoleUI
 
 			for (var y = 0; y < bufferHeight; y++)
 			{
-				if (windowTop + y >= _consoleWindowSystem.DesktopDimensions.Height) break;
+				if (windowTop + window.InsetTop + y >= _consoleWindowSystem.DesktopDimensions.Height) break;
 
 				foreach (var region in visibleRegions)
 				{
@@ -652,46 +662,11 @@ namespace SharpConsoleUI
 
 			foreach (var region in visibleRegions)
 			{
-				// Top border
 				if (region.Top == window.Top && cachedTop != null)
-				{
-					int borderStartX = Math.Max(region.Left, window.Left);
-					int borderEndX = Math.Min(region.Left + region.Width, window.Left + window.Width);
-					for (int x = borderStartX; x < borderEndX; x++)
-					{
-						int srcX = x - window.Left;
-						if (srcX < 0 || srcX >= cachedTop.Width) continue;
+					CompositeBorderRow(window, region, cachedTop, window.Top);
 
-						var cachedCell = cachedTop.GetCell(srcX, 0);
-						var cellBelow = ResolveCellBelow(x, window.Top, window.ZIndex, _compositingWindowsPool, 0);
-						var resolvedBg = Color.Blend(windowBg, cellBelow.Background);
-						var resolvedFg = Color.Blend(cachedCell.Foreground, resolvedBg);
-
-						driver.SetNarrowCell(x, window.Top + desktopUpperLeftY,
-							(char)cachedCell.Character.Value, resolvedFg, resolvedBg);
-					}
-				}
-
-				// Bottom border
-				int bottomY = window.Top + window.Height - 1;
 				if (region.Top + region.Height == window.Top + window.Height && cachedBottom != null)
-				{
-					int borderStartX = Math.Max(region.Left, window.Left);
-					int borderEndX = Math.Min(region.Left + region.Width, window.Left + window.Width);
-					for (int x = borderStartX; x < borderEndX; x++)
-					{
-						int srcX = x - window.Left;
-						if (srcX < 0 || srcX >= cachedBottom.Width) continue;
-
-						var cachedCell = cachedBottom.GetCell(srcX, 0);
-						var cellBelow = ResolveCellBelow(x, bottomY, window.ZIndex, _compositingWindowsPool, 0);
-						var resolvedBg = Color.Blend(windowBg, cellBelow.Background);
-						var resolvedFg = Color.Blend(cachedCell.Foreground, resolvedBg);
-
-						driver.SetNarrowCell(x, bottomY + desktopUpperLeftY,
-							(char)cachedCell.Character.Value, resolvedFg, resolvedBg);
-					}
-				}
+					CompositeBorderRow(window, region, cachedBottom, window.Top + window.Height - 1);
 			}
 
 			// Vertical borders (left and right columns)
@@ -761,6 +736,32 @@ namespace SharpConsoleUI
 					}
 				}
 			}
+		}
+
+		/// <summary>
+		/// Composites the visible part of a cached top or bottom border row. Written as whole cells, so
+		/// that an emoji in the title keeps its rune and its second column.
+		/// </summary>
+		private void CompositeBorderRow(Window window, Rectangle region, CharacterBuffer cached, int row)
+		{
+			int startX = Math.Max(region.Left, window.Left);
+			int width = Math.Min(Math.Min(region.Right, window.Left + window.Width), window.Left + cached.Width) - startX;
+			if (width <= 0) return;
+
+			if (_scratchBuffer == null || _scratchBuffer.Width < width)
+				_scratchBuffer = new CharacterBuffer(width, 1);
+
+			for (int i = 0; i < width; i++)
+			{
+				var cell = cached.GetCell(startX - window.Left + i, 0);
+				var cellBelow = ResolveCellBelow(startX + i, row, window.ZIndex, _compositingWindowsPool, 0);
+				cell.Background = Color.Blend(window.BackgroundColor, cellBelow.Background);
+				cell.Foreground = Color.Blend(cell.Foreground, cell.Background);
+				_scratchBuffer.SetCellDirect(i, 0, cell);
+			}
+
+			_consoleWindowSystem.ConsoleDriver.WriteBufferRegion(startX, row + _consoleWindowSystem.DesktopUpperLeft.Y,
+				_scratchBuffer, 0, 0, width, window.BackgroundColor);
 		}
 
 		/// <summary>
@@ -877,8 +878,9 @@ namespace SharpConsoleUI
 					continue;
 
 				// Determine if this is a border cell or content cell
-				bool isBorderCell = screenX == w.Left || screenX == w.Left + w.Width - 1 ||
-									screenY == w.Top || screenY == w.Top + w.Height - 1;
+				bool isBorderCell = w.BorderStyle != BorderStyle.Frameless &&
+									(screenX == w.Left || screenX == w.Left + w.Width - 1 ||
+									screenY == w.Top || screenY == w.Top + w.Height - 1);
 
 				Cell cell;
 				if (isBorderCell)

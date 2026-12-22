@@ -135,6 +135,10 @@ namespace SharpConsoleUI.Layout
 				wasClamped = true;
 			}
 
+			// Wider than the screen itself: nothing left to shift, so cut it.
+			if (x + width > screen.Right)
+				width = screen.Right - x;
+
 			// Clamp vertical — shift before truncating so the portal stays fully visible when possible
 			if (y + height > screen.Bottom)
 			{
@@ -186,11 +190,16 @@ namespace SharpConsoleUI.Layout
 			if (minSize.Width > 0 || minSize.Height > 0)
 			{
 				var b = result.Bounds;
-				int w = Math.Max(b.Width, minSize.Width);
-				int h = Math.Max(b.Height, minSize.Height);
+				int w = Math.Min(Math.Max(b.Width, minSize.Width), screenBounds.Width);
+				int h = Math.Min(Math.Max(b.Height, minSize.Height), screenBounds.Height);
 				if (w != b.Width || h != b.Height)
+				{
+					// Growing it can push it back over the edge it was just kept inside.
+					int x = Math.Max(screenBounds.X, Math.Min(b.X, screenBounds.Right - w));
+					int y = Math.Max(screenBounds.Y, Math.Min(b.Y, screenBounds.Bottom - h));
 					return new PortalPositionResult(
-						new Rectangle(b.X, b.Y, w, h), result.ActualPlacement, result.WasClamped);
+						new Rectangle(x, y, w, h), result.ActualPlacement, result.WasClamped || x != b.X || y != b.Y);
+				}
 			}
 			return result;
 		}

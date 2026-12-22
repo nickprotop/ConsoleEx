@@ -449,7 +449,7 @@ namespace SharpConsoleUI.Layout
 
 			LayoutSize desiredSize;
 
-			if (Layout != null && _children.Count > 0)
+			if (LayoutHasWork)
 			{
 				// Container with children - use layout algorithm
 				desiredSize = Layout.MeasureChildren(this, effectiveConstraints);
@@ -473,6 +473,12 @@ namespace SharpConsoleUI.Layout
 
 			return DesiredSize;
 		}
+
+		/// <summary>
+		/// Whether the layout has anything to place. A grid can: cells with a border or background but
+		/// no content are drawn too, and have no child node to stand for them.
+		/// </summary>
+		private bool LayoutHasWork => Layout != null && (_children.Count > 0 || Layout is GridLayout);
 
 		/// <summary>
 		/// Measures the control's content to determine its desired size.
@@ -528,7 +534,7 @@ namespace SharpConsoleUI.Layout
 			}
 
 			// Arrange children using layout algorithm
-			if (Layout != null && _children.Count > 0)
+			if (LayoutHasWork)
 			{
 				Layout.ArrangeChildren(this, new LayoutRect(0, 0, finalRect.Width, finalRect.Height));
 			}
@@ -732,16 +738,20 @@ namespace SharpConsoleUI.Layout
 			// The node's visible area is its bounds intersected with the inherited clip. A hit must land
 			// inside that visible area (matching paint's visibleBounds = AbsoluteBounds ∩ clipRect).
 			var visibleBounds = AbsoluteBounds.Intersect(clipRect);
-			if (visibleBounds.IsEmpty || !visibleBounds.Contains(x, y))
+			if (visibleBounds.IsEmpty)
 				return null;
 
-			// Portal children clip to the full area, not our bounds (matching paint).
+			// Portal children clip to the full area, not our bounds (matching paint), so they are asked
+			// before a point outside our bounds is turned away.
 			for (int i = _portalChildren.Count - 1; i >= 0; i--)
 			{
 				var hit = _portalChildren[i].HitTest(x, y, clipRect);
 				if (hit != null)
 					return hit;
 			}
+
+			if (!visibleBounds.Contains(x, y))
+				return null;
 
 			// Children in reverse order (last painted = on top). Each child inherits this node's visible
 			// region, narrowed by region-specific clipping when the layout supplies it (same call paint

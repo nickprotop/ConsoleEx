@@ -21,6 +21,7 @@ namespace SharpConsoleUI.Core;
 public class RegistryStateService : IDisposable
 {
 	private readonly AppRegistry _registry;
+	private bool _disposed;
 
 	/// <param name="registry">The AppRegistry to delegate to.</param>
 	public RegistryStateService(AppRegistry registry)
@@ -57,6 +58,9 @@ public class RegistryStateService : IDisposable
 	/// <summary>Saves to storage and disposes the underlying AppRegistry.</summary>
 	public void Dispose()
 	{
+		if (_disposed) return;
+		_disposed = true;
+
 		try { _registry.Save(); }
 		finally { _registry.Dispose(); }
 	}

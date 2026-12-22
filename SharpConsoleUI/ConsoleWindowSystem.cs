@@ -297,6 +297,10 @@ namespace SharpConsoleUI
 		{
 			long start = ConsoleDriver.FrameNumber;
 
+			// An idle loop composes nothing, so ask for the frame rather than hope something else does.
+			if (_running)
+				EnqueueOnUIThread(() => Render.DesktopNeedsRender = true, "diagnostics.waitForFrame");
+
 			while (ConsoleDriver.FrameNumber <= start)
 			{
 				cancellationToken.ThrowIfCancellationRequested();
@@ -369,10 +373,17 @@ namespace SharpConsoleUI
 		// StartHostedCore() sets them and StopHostedCore() consumes them.
 		private SynchronizationContext? _previousSyncContext;
 		private bool _installedSyncContext;
-		private bool _hostedStopped;
+		private volatile bool _hostedStopped;
+		private volatile bool _shutDown;
+
+		/// <summary>True once a loop that was running has stopped, and until another one starts.</summary>
+		internal bool LoopHasEnded => _hostedStopped;
 
 		// Frame rate limiting (configured via ConsoleWindowSystemOptions)
 		private DateTime _lastRenderTime = DateTime.UtcNow;
+
+		/// <summary>When the loop last ticked, on the machine clock.</summary>
+		private DateTime _lastTickTime = DateTime.UtcNow;
 
 		/// <summary>When animations were last advanced.</summary>
 		/// <remarks>
@@ -871,9 +882,12 @@ namespace SharpConsoleUI
 		}
 
 		private Diagnostics.Socket.DiagnosticsServer? _diagnosticsServer;
+		private Diagnostics.Socket.DiagnosticsConsent.Decision _diagnosticsDecision;
+		private bool _diagnosticsClosedWithLoop;
 
 		private void StartDiagnosticsSocket(Diagnostics.Socket.DiagnosticsConsent.Decision decision)
 		{
+			_diagnosticsDecision = decision;
 			if (!decision.Allowed)
 			{
 				// A denial that the user chose, or that the non-interactive rule made for
@@ -1485,7 +1499,29 @@ namespace SharpConsoleUI
 		/// <summary>The one-time startup shared by <see cref="Run"/> and <see cref="BeginHosted"/>.</summary>
 		private void StartHostedCore()
 		{
+			try
+			{
+				StartHostedCoreUnguarded();
+			}
+			catch
+			{
+				// The driver may already have switched the terminal to raw mode and the alternate
+				// screen. The caller gets the exception; the user gets their terminal back.
+				StopHostedCore();
+				throw;
+			}
+		}
+
+		private void StartHostedCoreUnguarded()
+		{
 			_hostedStopped = false;
+
+			if (_diagnosticsClosedWithLoop)
+			{
+				_diagnosticsClosedWithLoop = false;
+				StartDiagnosticsSocket(_diagnosticsDecision);
+			}
+
 			_running = true;
 
 			// Capture the UI (main-loop) thread so IsOnUIThread / InvokeAsync work regardless of
@@ -1501,7 +1537,7 @@ namespace SharpConsoleUI
 			{
 				_previousSyncContext = SynchronizationContext.Current;
 				SynchronizationContext.SetSynchronizationContext(
-					new Core.ConsoleUISynchronizationContext(EnqueueOnUIThread, () => IsOnUIThread));
+					new Core.ConsoleUISynchronizationContext(EnqueueOnUIThread, () => IsOnUIThread, () => LoopHasEnded));
 				_installedSyncContext = true;
 			}
 
@@ -1609,7 +1645,7 @@ namespace SharpConsoleUI
 			_ = ShowPipedInputDialogAsync(capture);
 		}
 
-		private async Task ShowPipedInputDialogAsync(Core.PipedInputCapture capture)
+		internal async Task ShowPipedInputDialogAsync(Core.PipedInputCapture capture)
 		{
 			try
 			{
@@ -1621,7 +1657,9 @@ namespace SharpConsoleUI
 
 				if (!_running || capture.IsCompleted) return;
 
-				await Dialogs.Dialogs.RunWithProgressAsync<object?>(
+				// Building the dialog adds a window, which belongs to the loop thread; the await above
+				// resumed on the pool. Only the build is marshalled - its completion is awaited here.
+				var completion = await InvokeAsync(() => Dialogs.Dialogs.RunWithProgressAsync<object?>(
 					this,
 					_pipedInputOptions.DialogTitle,
 					_pipedInputOptions.DialogMessage,
@@ -1634,7 +1672,8 @@ namespace SharpConsoleUI
 							await Task.WhenAny(capture.Completion, cancelled.Task).ConfigureAwait(false);
 
 						return (object?)null;
-					}).ConfigureAwait(false);
+					}), "system:pipedInputDialog").ConfigureAwait(false);
+				await completion.ConfigureAwait(false);
 			}
 			catch (Exception ex)
 			{
@@ -1705,11 +1744,14 @@ namespace SharpConsoleUI
 
 			_lastAnimationTime = now;
 
-			// Advance drag-select autoscroll (independent of EnableAnimations).
+			// Advance drag-select autoscroll (independent of EnableAnimations). Per TICK, for the reason
+			// given above: an idle spell is not time spent dragging.
 			if (DragAutoScrollActive)
 			{
-				StepDragAutoScroll(elapsed);
+				StepDragAutoScroll((machineNow - _lastTickTime).TotalMilliseconds);
 			}
+
+			_lastTickTime = machineNow;
 
 			// Advance inline [spinner] markup. ShouldKeepRendering below only keeps the loop calling
 			// UpdateDisplay; it does not dirty any window, and RenderWindows skips a clean one. Tick
@@ -1838,6 +1880,10 @@ namespace SharpConsoleUI
 			// The hosted session has ended — the resolved async model no longer applies.
 			SynchronizationContextInstalled = false;
 
+			// Ctrl+Q and RequestExit end the loop without anyone calling Shutdown, so what must not
+			// outlive the loop is released here. Everything released is taken up again by the next start.
+			UnsubscribeDriverEvents();
+
 			// ALWAYS restore console state (mouse mode, cursor, etc.)
 			// This ensures the terminal is usable even if the app crashes
 			try
@@ -1847,6 +1893,24 @@ namespace SharpConsoleUI
 			catch
 			{
 				// Ignore cleanup errors - we're already exiting
+			}
+
+			if (_shutDown) return; // Shutdown has already closed the socket and saved the registry
+
+			if (_diagnosticsServer != null)
+			{
+				_diagnosticsServer.Dispose();
+				_diagnosticsServer = null;
+				_diagnosticsClosedWithLoop = true;
+			}
+
+			try
+			{
+				_registryStateService?.Save();
+			}
+			catch (Exception ex)
+			{
+				_logService.LogError("Registry could not be saved on exit", ex, "System");
 			}
 		}
 
@@ -2031,17 +2095,9 @@ namespace SharpConsoleUI
 			return session;
 		}
 
-		/// <summary>
-		/// Gracefully shuts down the console window system with the specified exit code
-		/// </summary>
-		/// <param name="exitCode">The exit code to return</param>
-		public void Shutdown(int exitCode = 0)
+		/// <summary>Detaches from everything <see cref="StartHostedCoreUnguarded"/> subscribed to.</summary>
+		private void UnsubscribeDriverEvents()
 		{
-			_logService.LogDebug($"Console window system shutting down (exit code: {exitCode})");
-			_exitCode = exitCode;
-			_running = false;
-
-			// Unsubscribe from console driver events to prevent memory leaks
 			if (_keyPressedHandler != null)
 			{
 				Input.UnregisterEventHandlers(_keyPressedHandler);
@@ -2065,6 +2121,21 @@ namespace SharpConsoleUI
 				_consoleDriver.ScreenResized -= _screenResizedHandler;
 				_screenResizedHandler = null;
 			}
+		}
+
+		/// <summary>
+		/// Gracefully shuts down the console window system with the specified exit code
+		/// </summary>
+		/// <param name="exitCode">The exit code to return</param>
+		public void Shutdown(int exitCode = 0)
+		{
+			_logService.LogDebug($"Console window system shutting down (exit code: {exitCode})");
+			_exitCode = exitCode;
+			_running = false;
+
+			_shutDown = true;
+
+			UnsubscribeDriverEvents();
 
 			// Dispose desktop background service (stops animation timer)
 			_desktopBackgroundService.Dispose();
@@ -2222,7 +2293,7 @@ namespace SharpConsoleUI
 						// Sticky placement: re-resolve against the new usable desktop (like Maximized re-fits).
 						// Plain SetSize/SetPosition is safe here — the manual-clear only fires from
 						// StartDrag/StartResize (user interaction), not from these bound-sets.
-						var r = WindowPlacementService.Resolve(placement);
+						var r = WindowPlacementService.ResolveDesktopBounds(placement);
 						window.SetSize(r.Width, r.Height);
 						window.SetPosition(new Point(r.X, r.Y));
 					}
@@ -2393,13 +2464,15 @@ namespace SharpConsoleUI
 			{
 				var (absoluteLeft, absoluteTop) = GeometryHelpers.TranslateToAbsolute(ActiveWindow, new Point(cursorPosition.X, cursorPosition.Y), DesktopUpperLeft.Y);
 
+				int windowScreenTop = ActiveWindow.Top + DesktopUpperLeft.Y;
+
 				// Check if the cursor position is within the console window boundaries
 				// and within the active window's boundaries
 				bool isWithinBounds =
 					absoluteLeft >= 0 && absoluteLeft < _consoleDriver.ScreenSize.Width &&
 					absoluteTop >= 0 && absoluteTop < _consoleDriver.ScreenSize.Height &&
 					absoluteLeft >= ActiveWindow.Left && absoluteLeft < ActiveWindow.Left + ActiveWindow.Width &&
-					absoluteTop >= ActiveWindow.Top && absoluteTop < ActiveWindow.Top + ActiveWindow.Height;
+					windowScreenTop <= absoluteTop && absoluteTop < windowScreenTop + ActiveWindow.Height;
 
 
 				if (isWithinBounds)

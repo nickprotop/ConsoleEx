@@ -75,6 +75,24 @@ namespace SharpConsoleUI.Configuration
 		public const int PortalDismissDebounceMs = 200;
 
 		/// <summary>
+		/// How often a blocked <c>SynchronizationContext.Send</c> checks that the loop it is waiting for
+		/// still exists, in milliseconds (default: 100ms).
+		/// </summary>
+		public const int SyncContextSendPollMs = 100;
+
+		/// <summary>
+		/// How many times in a row a driver's input or resize loop may fail before it gives up
+		/// (default: 10). One failure is an application handler's bug; an unbroken run means the
+		/// console itself is gone.
+		/// </summary>
+		public const int MaxConsecutiveDriverLoopFailures = 10;
+
+		/// <summary>
+		/// How long a driver loop waits before trying again after a failure, in milliseconds (default: 50ms).
+		/// </summary>
+		public const int DriverLoopRetryDelayMs = 50;
+
+		/// <summary>
 		/// Fast loop idle time when rendering without frame rate limit (default: 10ms)
 		/// </summary>
 		public const int FastLoopIdleMs = 10;

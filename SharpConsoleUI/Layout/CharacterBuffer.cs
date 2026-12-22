@@ -123,13 +123,19 @@ namespace SharpConsoleUI.Layout
 				for (int x = 0; x < copyWidth; x++)
 				{
 					newCells[x, y] = _cells[x, y];
+					newCells[x, y].Dirty = true;
 				}
+
+				// A glyph whose second column was cut off
+				if (copyWidth < Width && _cells[copyWidth, y].IsWideContinuation)
+					newCells[copyWidth - 1, y] = Blanked(newCells[copyWidth - 1, y]);
 			}
 
 			Width = newWidth;
 			Height = newHeight;
 			_cells = newCells;
 			_previousCells = null; // Force full redraw
+			_dirtyRegion = Bounds;
 		}
 
 		/// <summary>
@@ -331,6 +337,7 @@ namespace SharpConsoleUI.Layout
 				return;
 
 			int cx = x;
+			Rune? lastBase = null;
 			foreach (var rune in text.EnumerateRunes())
 			{
 				var current = rune;
@@ -342,39 +349,13 @@ namespace SharpConsoleUI.Layout
 				if (runeWidth == 0)
 				{
 					// Zero-width: attach to previous cell as combiner only if safe
-					if (sanitize && !TextSanitizer.IsSafeCombiner(current))
-						continue;
-
-					// Skip past continuation cells to find the base cell
-					int prevX = cx - 1;
-					if (prevX >= 0 && prevX < Width && _cells[prevX, y].IsWideContinuation && prevX > 0)
-						prevX--;
-					if (prevX >= 0 && prevX < Width)
-					{
-						ref var prevCell = ref _cells[prevX, y];
-						// VS16 widens certain emoji from 1→2 columns
-						if (UnicodeWidth.IsVS16(current) && UnicodeWidth.IsVs16Widened(prevCell.Character) && !UnicodeWidth.IsWideRune(prevCell.Character))
-						{
-							prevCell.AppendCombiner(current);
-							prevCell.Dirty = true;
-							ExpandDirtyRegion(prevX, y);
-							// Place continuation cell at current position
-							if (cx >= 0 && cx < Width)
-							{
-								SetCell(cx, y, new Cell(' ', foreground, background) { IsWideContinuation = true });
-							}
-							cx++;
-						}
-						else
-						{
-							prevCell.AppendCombiner(current);
-							prevCell.Dirty = true;
-							ExpandDirtyRegion(prevX, y);
-						}
-					}
+					if (!sanitize || TextSanitizer.IsSafeCombiner(current))
+						AttachZeroWidth(ref cx, y, current, ref lastBase, foreground, background, Bounds);
 					continue;
 				}
-				else if (runeWidth == 2)
+
+				lastBase = current;
+				if (runeWidth == 2)
 				{
 					// Wide char needs 2 columns
 					if (cx >= 0 && cx + 1 < Width)
@@ -402,6 +383,77 @@ namespace SharpConsoleUI.Layout
 		}
 
 		/// <summary>
+		/// Attaches a zero-width rune to the glyph before <paramref name="cx"/>, advancing it when a
+		/// variation selector widens that glyph to a second column.
+		/// </summary>
+		/// <param name="cx">The next column to be written.</param>
+		/// <param name="y">The row, inside <paramref name="clip"/>.</param>
+		/// <param name="rune">The zero-width rune.</param>
+		/// <param name="lastBase">The glyph written last, whether or not it was visible.</param>
+		/// <param name="foreground">Foreground color of the text.</param>
+		/// <param name="background">Background color of the text.</param>
+		/// <param name="clip">The columns that may be touched, inside the buffer.</param>
+		private void AttachZeroWidth(ref int cx, int y, Rune rune, ref Rune? lastBase,
+			Color foreground, Color background, LayoutRect clip)
+		{
+			// Skip past a continuation cell to find the base cell
+			int baseX = cx - 1;
+			if (clip.Contains(baseX, y) && _cells[baseX, y].IsWideContinuation)
+				baseX--;
+			bool baseVisible = clip.Contains(baseX, y);
+
+			var glyph = lastBase ?? (baseVisible ? _cells[baseX, y].Character : new Rune(' '));
+
+			// VS16 widens certain emoji from 1→2 columns
+			if (UnicodeWidth.IsVS16(rune) && UnicodeWidth.IsVs16Widened(glyph) && !UnicodeWidth.IsWideRune(glyph))
+			{
+				bool secondVisible = clip.Contains(cx, y);
+
+				// Without room for its second column the glyph stays narrow: the selector would make the
+				// terminal draw it over the neighbouring cell.
+				if (baseVisible && secondVisible)
+				{
+					AppendCombinerAt(baseX, y, rune);
+					SetCell(cx, y, new Cell(' ', foreground, background) { IsWideContinuation = true });
+				}
+				else if (secondVisible)
+				{
+					SetNarrowCell(cx, y, ' ', foreground, background);
+				}
+
+				cx++;
+				lastBase = new Rune(' '); // widened once; a repeated selector does not widen it again
+				return;
+			}
+
+			if (baseVisible)
+				AppendCombinerAt(baseX, y, rune);
+		}
+
+		private void AppendCombinerAt(int x, int y, Rune rune)
+		{
+			ref var cell = ref _cells[x, y];
+			cell.AppendCombiner(rune);
+			cell.Dirty = true;
+			ExpandDirtyRegion(x, y);
+		}
+
+		/// <summary>Whether a cell is the left half of a two-column glyph.</summary>
+		private static bool IsWideLead(Cell cell) =>
+			!cell.IsWideContinuation
+			&& (UnicodeWidth.IsWideRune(cell.Character)
+				|| (cell.Combiners?.Contains('\uFE0F') == true && UnicodeWidth.IsVs16Widened(cell.Character)));
+
+		/// <summary>A cell's colours with nothing in it, for half of a glyph that cannot be shown whole.</summary>
+		private static Cell Blanked(Cell cell)
+		{
+			cell.Character = new Rune(' ');
+			cell.IsWideContinuation = false;
+			cell.Combiners = null;
+			return cell;
+		}
+
+		/// <summary>
 		/// Writes a string at the specified position, clipped to the specified rectangle.
 		/// Wide characters that straddle clip boundaries are replaced with a space.
 		/// When <paramref name="sanitize"/> is true (default), control characters and
@@ -409,10 +461,13 @@ namespace SharpConsoleUI.Layout
 		/// </summary>
 		public void WriteStringClipped(int x, int y, string text, Color foreground, Color background, LayoutRect clipRect, bool sanitize = true)
 		{
-			if (y < clipRect.Y || y >= clipRect.Bottom || string.IsNullOrEmpty(text))
+			// The caller's clip may reach outside the buffer; nothing below may.
+			var clip = clipRect.Intersect(Bounds);
+			if (clip.IsEmpty || y < clip.Y || y >= clip.Bottom || string.IsNullOrEmpty(text))
 				return;
 
 			int cx = x;
+			Rune? lastBase = null;
 			foreach (var rune in text.EnumerateRunes())
 			{
 				var current = rune;
@@ -424,39 +479,13 @@ namespace SharpConsoleUI.Layout
 				if (runeWidth == 0)
 				{
 					// Zero-width: attach to previous cell as combiner only if safe
-					if (sanitize && !TextSanitizer.IsSafeCombiner(current))
-						continue;
-
-					// Skip past continuation cells to find the base cell
-					int prevX = cx - 1;
-					if (prevX >= 0 && prevX < Width && _cells[prevX, y].IsWideContinuation && prevX > 0)
-						prevX--;
-					if (prevX >= 0 && prevX < Width)
-					{
-						ref var prevCell = ref _cells[prevX, y];
-						// VS16 widens certain emoji from 1→2 columns
-						if (UnicodeWidth.IsVS16(current) && UnicodeWidth.IsVs16Widened(prevCell.Character) && !UnicodeWidth.IsWideRune(prevCell.Character))
-						{
-							prevCell.AppendCombiner(current);
-							prevCell.Dirty = true;
-							ExpandDirtyRegion(prevX, y);
-							// Place continuation cell at current position (with clip check)
-							if (cx >= clipRect.X && cx < clipRect.Right && cx >= 0 && cx < Width)
-							{
-								SetCell(cx, y, new Cell(' ', foreground, background) { IsWideContinuation = true });
-							}
-							cx++;
-						}
-						else
-						{
-							prevCell.AppendCombiner(current);
-							prevCell.Dirty = true;
-							ExpandDirtyRegion(prevX, y);
-						}
-					}
+					if (!sanitize || TextSanitizer.IsSafeCombiner(current))
+						AttachZeroWidth(ref cx, y, current, ref lastBase, foreground, background, clip);
 					continue;
 				}
-				else if (runeWidth == 2)
+
+				lastBase = current;
+				if (runeWidth == 2)
 				{
 					bool firstInClip = cx >= clipRect.X && cx < clipRect.Right && cx >= 0 && cx < Width;
 					bool secondInClip = cx + 1 >= clipRect.X && cx + 1 < clipRect.Right && cx + 1 >= 0 && cx + 1 < Width;
@@ -564,18 +593,12 @@ namespace SharpConsoleUI.Layout
 					else if (firstInClip)
 					{
 						// Only first column visible — replace with space
-						var space = pendingWideChar.Value;
-						space.Character = new Rune(' ');
-						space.IsWideContinuation = false;
-						SetCell(cx - 1, y, space);
+						SetCell(cx - 1, y, Blanked(pendingWideChar.Value));
 					}
 					else if (secondInClip)
 					{
 						// Only second column visible — replace with space
-						var space = cell;
-						space.Character = new Rune(' ');
-						space.IsWideContinuation = false;
-						SetCell(cx, y, space);
+						SetCell(cx, y, Blanked(cell));
 					}
 
 					pendingWideChar = null;
@@ -589,15 +612,13 @@ namespace SharpConsoleUI.Layout
 					int prevCx = cx - 1;
 					if (prevCx >= clipRect.X && prevCx < clipRect.Right && prevCx >= 0 && prevCx < Width)
 					{
-						var space = pendingWideChar.Value;
-						space.Character = new Rune(' ');
-						SetCell(prevCx, y, space);
+						SetCell(prevCx, y, Blanked(pendingWideChar.Value));
 					}
 					pendingWideChar = null;
 				}
 
 				// Check if this is a wide character (non-continuation cell with wide char)
-				if (!cell.IsWideContinuation && UnicodeWidth.IsWideRune(cell.Character))
+				if (IsWideLead(cell))
 				{
 					pendingWideChar = cell;
 					cx++;
@@ -617,9 +638,7 @@ namespace SharpConsoleUI.Layout
 				int prevCx = cx - 1;
 				if (prevCx >= clipRect.X && prevCx < clipRect.Right && prevCx >= 0 && prevCx < Width)
 				{
-					var space = pendingWideChar.Value;
-					space.Character = new Rune(' ');
-					SetCell(prevCx, y, space);
+					SetCell(prevCx, y, Blanked(pendingWideChar.Value));
 				}
 			}
 		}
@@ -839,6 +858,8 @@ namespace SharpConsoleUI.Layout
 					_cells[x, y].Dirty = true;
 				}
 			}
+
+			_dirtyRegion = Bounds; // Commit only looks here
 		}
 
 		/// <summary>
@@ -857,6 +878,9 @@ namespace SharpConsoleUI.Layout
 					_cells[x, y].Dirty = true;
 				}
 			}
+
+			ExpandDirtyRegion(clipped.X, clipped.Y);
+			ExpandDirtyRegion(clipped.Right - 1, clipped.Bottom - 1);
 		}
 
 		/// <summary>
@@ -881,7 +905,11 @@ namespace SharpConsoleUI.Layout
 						// boundary, regardless of where the source buffer came from.
 						if (TextSanitizer.IsUnsafeRune(cell.Character))
 							cell.Character = TextSanitizer.ReplacementCharacter;
-						SetCell(dx, dy, cell);
+
+						// Half a glyph at either edge of what is copied has lost its other half
+						bool halfAtLeft = cell.IsWideContinuation && (sx == srcClipped.X || dx == 0);
+						bool halfAtRight = source.GetCell(sx + 1, sy).IsWideContinuation && (sx == srcClipped.Right - 1 || dx == Width - 1);
+						SetCell(dx, dy, halfAtLeft || halfAtRight ? Blanked(cell) : cell);
 					}
 				}
 			}
@@ -961,31 +989,25 @@ namespace SharpConsoleUI.Layout
 							bgChanged = true;
 						}
 
+						// Every code ends in its own separator and the last one is dropped. An EMPTY
+						// parameter means 0, a full reset, so none may be left at the front.
 						sb.Append("\x1b[");
-						if (fgChanged && bgChanged)
-						{
+						if (fgChanged)
 							sb.Append($"38;2;{cell.Foreground.R};{cell.Foreground.G};{cell.Foreground.B};");
-							sb.Append($"48;2;{cell.Background.R};{cell.Background.G};{cell.Background.B}");
-						}
-						else if (fgChanged)
-						{
-							sb.Append($"38;2;{cell.Foreground.R};{cell.Foreground.G};{cell.Foreground.B}");
-						}
-						else if (bgChanged)
-						{
-							sb.Append($"48;2;{cell.Background.R};{cell.Background.G};{cell.Background.B}");
-						}
+						if (bgChanged)
+							sb.Append($"48;2;{cell.Background.R};{cell.Background.G};{cell.Background.B};");
 						// Append decoration SGR codes
 						if (cell.Decorations != TextDecoration.None)
 						{
-							if ((cell.Decorations & TextDecoration.Bold) != 0) sb.Append(";1");
-							if ((cell.Decorations & TextDecoration.Dim) != 0) sb.Append(";2");
-							if ((cell.Decorations & TextDecoration.Italic) != 0) sb.Append(";3");
-							if ((cell.Decorations & TextDecoration.Underline) != 0) sb.Append(";4");
-							if ((cell.Decorations & TextDecoration.Blink) != 0) sb.Append(";5");
-							if ((cell.Decorations & TextDecoration.Invert) != 0) sb.Append(";7");
-							if ((cell.Decorations & TextDecoration.Strikethrough) != 0) sb.Append(";9");
+							if ((cell.Decorations & TextDecoration.Bold) != 0) sb.Append("1;");
+							if ((cell.Decorations & TextDecoration.Dim) != 0) sb.Append("2;");
+							if ((cell.Decorations & TextDecoration.Italic) != 0) sb.Append("3;");
+							if ((cell.Decorations & TextDecoration.Underline) != 0) sb.Append("4;");
+							if ((cell.Decorations & TextDecoration.Blink) != 0) sb.Append("5;");
+							if ((cell.Decorations & TextDecoration.Invert) != 0) sb.Append("7;");
+							if ((cell.Decorations & TextDecoration.Strikethrough) != 0) sb.Append("9;");
 						}
+						sb.Length--;
 						sb.Append('m');
 
 						lastFg = cell.Foreground;

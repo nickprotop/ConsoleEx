@@ -240,11 +240,22 @@ namespace SharpConsoleUI.Core
 
 				// Fire events
 				FireWindowEvent(window, WindowEventType.Closed);
+				EndInteractionWith(window);
 
 				if (previousActive == window)
 				{
 					FireWindowActivated(window, newState.ActiveWindow);
 				}
+			}
+		}
+
+		/// <summary>Ends a drag or resize aimed at a window that is leaving the screen.</summary>
+		internal void EndInteractionWith(Window window)
+		{
+			lock (_lock)
+			{
+				if (ReferenceEquals(CurrentDrag?.Window, window)) EndDrag();
+				if (ReferenceEquals(CurrentResize?.Window, window)) EndResize();
 			}
 		}
 
@@ -404,13 +415,22 @@ namespace SharpConsoleUI.Core
 		}
 
 		/// <summary>
+		/// The windows cycling may land on, in Z-order: every window a modal is not blocking.
+		/// </summary>
+		private List<Window> CyclableWindows() =>
+			_windows.Values
+				.Where(w => _modalStateService?.IsActivationBlocked(w) != true)
+				.OrderBy(w => w.ZIndex)
+				.ToList();
+
+		/// <summary>
 		/// Activates the next window in Z-order.
 		/// </summary>
 		public void ActivateNextWindow()
 		{
 			lock (_lock)
 			{
-				var windows = _windows.Values.OrderBy(w => w.ZIndex).ToList();
+				var windows = CyclableWindows();
 				if (windows.Count == 0)
 					return;
 
@@ -435,7 +455,7 @@ namespace SharpConsoleUI.Core
 		{
 			lock (_lock)
 			{
-				var windows = _windows.Values.OrderBy(w => w.ZIndex).ToList();
+				var windows = CyclableWindows();
 				if (windows.Count == 0)
 					return;
 
@@ -919,6 +939,10 @@ namespace SharpConsoleUI.Core
 			var context = _getWindowSystem();
 
 
+			// Read first: registering onto a desktop with no active window makes this one active in the
+			// service's state, so asking afterwards never activates the window itself.
+			bool nothingActive = context.ActiveWindow == null;
+
 			// Register window (handles ZIndex assignment and adding to collection)
 			RegisterWindow(window, activate: false);
 
@@ -929,7 +953,7 @@ namespace SharpConsoleUI.Core
 			}
 
 			// Activate the window if needed (through SetActiveWindow for modal logic)
-			if (context.ActiveWindow == null || activateWindow)
+			if (nothingActive || activateWindow)
 			{
 				context.SetActiveWindow(window);
 			}
@@ -999,6 +1023,7 @@ namespace SharpConsoleUI.Core
 			{
 				_modalStateService.PopModal(window);
 			}
+			_modalStateService?.ReleaseChildrenOf(window);
 
 			// Clear focus state for this window
 
@@ -1019,9 +1044,9 @@ namespace SharpConsoleUI.Core
 				}
 				else if (context.Windows.Count > 0)
 				{
-					// Activate window with highest Z-Index
-					int maxZIndex = context.Windows.Values.Max(w => w.ZIndex);
-					var nextWindow = context.Windows.Values.FirstOrDefault(w => w.ZIndex == maxZIndex);
+					// The topmost window that is not minimized: activating a minimized one restores it,
+					// and closing one window must not bring back another the user had put away.
+					var nextWindow = FindNextActiveWindow(window);
 
 					if (nextWindow != null && _modalStateService != null)
 					{
@@ -1241,14 +1266,17 @@ namespace SharpConsoleUI.Core
 
 			var context = _getWindowSystem();
 
-			if (context.ActiveWindow != null)
-			{
-				context.ActiveWindow.SetIsActive(false);
-				context.ActiveWindow.Invalidate(Invalidation.Relayout);
+			// Read once: this runs on the input thread, and the window can close in between.
+			var active = context.ActiveWindow;
+			if (active == null) return;
 
-				// Clear ActiveWindow so clicking the same window again will re-activate it
-				var newState = CreateStateSnapshot() with { ActiveWindow = null };
-				UpdateStateInternal(newState);
+			active.SetIsActive(false);
+			active.Invalidate(Invalidation.Relayout);
+
+			// Clear ActiveWindow so clicking the same window again will re-activate it
+			lock (_lock)
+			{
+				UpdateStateInternal(CreateStateSnapshot() with { ActiveWindow = null });
 			}
 		}
 

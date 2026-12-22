@@ -111,6 +111,32 @@ internal sealed class MouseGestureRecognizer
 	/// <summary>Guards the run state, which two threads reach.</summary>
 	private readonly object _gate = new();
 
+	/// <summary>
+	/// Puts a modifier that came packed into a button's flag beside it instead, which is how window
+	/// dispatch looks for either. A sideways wheel is Ctrl and the wheel by definition, and stays whole.
+	/// </summary>
+	internal static List<MouseFlags> SeparateModifiers(IReadOnlyList<MouseFlags> flags)
+	{
+		var result = new List<MouseFlags>(flags.Count + 1);
+		foreach (var flag in flags)
+		{
+			var button = flag & ~ModifierMask;
+			var modifiers = flag & ModifierMask;
+			if (button == 0 || modifiers == 0 || flag is MouseFlags.WheeledLeft or MouseFlags.WheeledRight)
+			{
+				result.Add(flag);
+				continue;
+			}
+
+			foreach (var modifier in new[] { MouseFlags.ButtonShift, MouseFlags.ButtonAlt, MouseFlags.ButtonCtrl })
+			{
+				if ((modifiers & modifier) != 0) AddOnce(result, modifier);
+			}
+			result.Add(button);
+		}
+		return result;
+	}
+
 	private List<MouseFlags> RecognizeCore(IReadOnlyList<MouseFlags> flags, Point position)
 	{
 		var result = new List<MouseFlags>(flags);
@@ -182,6 +208,9 @@ internal sealed class MouseGestureRecognizer
 		// Compare like with like: _pressedButton holds a PRESS flag and this is a
 		// RELEASE flag, and they are different bits of the same [Flags] enum.
 		bool wasDown = _pressedButton != 0 && _pressedButton == PressFor(button);
+
+		// Another button coming up says nothing about the one still held.
+		if (_pressedButton != 0 && !wasDown) return;
 		_pressedButton = 0;
 
 		// A release without its press is not a click: it is the tail of a gesture

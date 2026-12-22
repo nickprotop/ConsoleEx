@@ -187,8 +187,9 @@ namespace SharpConsoleUI.Core
 		{
 			var previousState = _currentState;
 
-			// Skip if state hasn't changed (using record equality)
-			if (previousState == newState)
+			// Skip if nothing but the timestamp changed. The main loop reports the cursor on every tick,
+			// and UpdateTime takes part in the record's equality, so comparing as-is never matched.
+			if (previousState with { UpdateTime = newState.UpdateTime } == newState)
 				return;
 
 			_currentState = newState;

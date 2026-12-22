@@ -406,20 +406,29 @@ namespace SharpConsoleUI.Core
 
 		#region Private Helpers
 
+		private readonly object _notificationLock = new();
+		private Task _lastNotification = Task.CompletedTask;
+
 		private void FireThemeChanged(ITheme? previousTheme, ITheme newTheme)
 		{
 			var args = new ThemeChangedEventArgs(previousTheme, newTheme);
-			ThreadPool.QueueUserWorkItem(_ =>
+
+			// Off the caller's thread, but one after another: handlers read the theme from the event, so
+			// two overtaking each other left them on the older one.
+			lock (_notificationLock)
 			{
-				try
+				_lastNotification = _lastNotification.ContinueWith(_ =>
 				{
-					ThemeChanged?.Invoke(this, args);
-				}
-				catch
-				{
-					// Swallow exceptions from event handlers
-				}
-			});
+					try
+					{
+						ThemeChanged?.Invoke(this, args);
+					}
+					catch
+					{
+						// Swallow exceptions from event handlers
+					}
+				}, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+			}
 		}
 
 		#endregion

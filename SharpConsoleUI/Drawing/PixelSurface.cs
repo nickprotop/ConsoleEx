@@ -136,8 +136,9 @@ public sealed class PixelSurface
 	{
 		int x0 = Math.Max(0, x), y0 = Math.Max(0, y);
 		int x1 = Math.Min(Width, x + w), y1 = Math.Min(Height, y + h);
+		if (x0 >= x1) return;
 		for (int py = y0; py < y1; py++)
-			Array.Fill(_pixels, c, py * Width + x0, Math.Max(0, x1 - x0));
+			Array.Fill(_pixels, c, py * Width + x0, x1 - x0);
 	}
 
 	/// <summary>Blends a rectangle, for soft shadows and tints.</summary>
@@ -322,23 +323,43 @@ public sealed class PixelSurface
 	{
 		if (string.IsNullOrEmpty(markup) || (uint)row >= (uint)Rows) return 0;
 
-		var cells = MarkupParser.Parse(markup, fg, bg ?? Color.Black);
+		// Transparent marks the cells whose markup set no background, so that one that did keeps it.
+		var cells = MarkupParser.Parse(markup, fg, bg ?? Color.Transparent);
 		for (int i = 0; i < cells.Count; i++)
 		{
 			int cx = col + i;
 			if ((uint)cx >= (uint)Width) continue;
 
-			_text[row * Width + cx] = new TextCell
+			// Half a wide glyph at the edge of the surface has nowhere for its other half.
+			var cell = cells[i];
+			bool cutOff = cell.IsWideContinuation
+				? cx == 0
+				: cx == Width - 1 && i + 1 < cells.Count && cells[i + 1].IsWideContinuation;
+
+			SetText(row * Width + cx, cx, new TextCell
 			{
-				Cell = cells[i],
+				Cell = cutOff ? Blank(cell) : cell,
 				Set = true,
-				HasBg = bg.HasValue,
-			};
+				HasBg = cell.Background.A != 0,
+			});
 		}
 
 		// Already in display columns: Parse emits a continuation cell per wide glyph.
 		return cells.Count;
 	}
+
+	/// <summary>Stores a text cell, blanking the other half of any wide glyph it lands on.</summary>
+	private void SetText(int index, int column, TextCell cell)
+	{
+		if (!cell.Cell.IsWideContinuation && column > 0 && _text[index].Cell.IsWideContinuation)
+			_text[index - 1].Cell = Blank(_text[index - 1].Cell);
+		if (column < Width - 1 && _text[index + 1].Cell.IsWideContinuation)
+			_text[index + 1].Cell = Blank(_text[index + 1].Cell);
+
+		_text[index] = cell;
+	}
+
+	private static Cell Blank(Cell cell) => new(' ', cell.Foreground, cell.Background);
 
 	/// <summary>Writes text centred on a row, measured in display columns.</summary>
 	/// <returns>The width written, in columns.</returns>

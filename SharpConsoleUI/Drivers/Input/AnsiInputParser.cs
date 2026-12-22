@@ -42,13 +42,17 @@ namespace SharpConsoleUI.Drivers.Input
 		private readonly List<byte> _pending = new(MaxPendingBytes);
 		private readonly StringBuilder _csiParams = new(32);
 		private bool _csiIsSgr; // CSI sequence started with '<' (SGR mouse)
+		private bool _csiIsPrivate;
 		private int _utf8Remaining;
 		private readonly byte[] _utf8Buffer = new byte[Utf8MaxBytes];
 		private int _utf8Index;
 		private readonly byte[] _x10MouseBuffer = new byte[X10MouseByteCount];
 		private int _x10MouseIndex;
+		private int _x10PressedButton; // 0 = left, 1 = middle, 2 = right
 		private readonly List<byte> _pasteBytes = new();
 		private bool _apcSawEscape; // the previous APC byte was ESC, so ESC \\ ends it
+		private bool _apcUnconfirmed; // only ESC _ so far: a reply's introducer, or Alt+underscore
+		private int _apcLength;
 		/// <summary>
 		/// Whether the terminal was asked to report focus (mode 1004). When set, a bare
 		/// <c>ESC [ I</c> is a focus-in and a bare <c>ESC [ O</c> a focus-out; otherwise
@@ -101,7 +105,7 @@ namespace SharpConsoleUI.Drivers.Input
 						break;
 
 					case State.Apc:
-						ProcessApc(b);
+						ProcessApc(b, events);
 						break;
 				}
 			}
@@ -155,6 +159,13 @@ namespace SharpConsoleUI.Drivers.Input
 				_pasteBytes.Clear();
 				_state = State.Ground;
 			}
+			else if (_state == State.Apc)
+			{
+				// Nothing followed ESC _, so it was the chord. A reply cut short is not input: drop it.
+				if (_apcUnconfirmed)
+					events.Add(AltUnderscore());
+				_state = State.Ground;
+			}
 
 			return events;
 		}
@@ -168,10 +179,21 @@ namespace SharpConsoleUI.Drivers.Input
 			_pending.Clear();
 			_csiParams.Clear();
 			_csiIsSgr = false;
+			_csiIsPrivate = false;
 			_utf8Remaining = 0;
 			_utf8Index = 0;
 			_x10MouseIndex = 0;
+			_pasteBytes.Clear();
+			_apcSawEscape = false;
+			_apcUnconfirmed = false;
 		}
+
+		/// <summary>
+		/// Whether what has arrived could still be a complete key on its own, so that only a pause can
+		/// settle it. The reader calls <see cref="Flush"/> when nothing follows in time.
+		/// </summary>
+		internal bool IsAwaitingFollowUp =>
+			_state == State.Escape || (_state == State.Apc && _apcUnconfirmed);
 
 		private void ProcessGround(byte b, List<InputEvent> events)
 		{
@@ -196,9 +218,7 @@ namespace SharpConsoleUI.Drivers.Input
 			// as ESC pairs. Same reply, same rule: it is not typing.
 			if (b == 0x9F)
 			{
-				_state = State.Apc;
-				_apcSawEscape = false;
-				_pending.Clear();
+				BeginApc(unconfirmed: false);
 				return;
 			}
 
@@ -295,22 +315,52 @@ namespace SharpConsoleUI.Drivers.Input
 		/// tail as keys, which is the bug this exists to stop.
 		/// </para>
 		/// </remarks>
-		private void ProcessApc(byte b)
+		private void BeginApc(bool unconfirmed)
 		{
+			_state = State.Apc;
+			_apcSawEscape = false;
+			_apcUnconfirmed = unconfirmed;
+			_apcLength = 0;
+			_pending.Clear();
+		}
+
+		private static KeyInputEvent AltUnderscore() =>
+			new(new ConsoleKeyInfo('_', CharToConsoleKey('_'), false, true, false));
+
+		private void ProcessApc(byte b, List<InputEvent> events)
+		{
+			if (_apcUnconfirmed)
+			{
+				_apcUnconfirmed = false;
+
+				// The only reply this state exists for is Kitty's, and it always opens with G. Anything
+				// else means the user pressed Alt+underscore; treating that as a reply swallowed every
+				// key after it, the exit key included.
+				if (b != (byte)'G')
+				{
+					events.Add(AltUnderscore());
+					_state = State.Ground;
+					ProcessGround(b, events);
+					return;
+				}
+			}
+
 			if (_apcSawEscape)
 			{
+				_apcSawEscape = false;
+
 				// ESC \ is ST and ends it. ESC anything-else is a malformed reply; treat the ESC as
 				// the start of a fresh sequence rather than staying stuck here forever.
 				if (b == (byte)'\\')
 				{
 					_state = State.Ground;
-					_apcSawEscape = false;
 					return;
 				}
 
-				_apcSawEscape = false;
-				if (b != 0x1B)
-					return;   // still inside the APC payload
+				_state = State.Escape;
+				_pending.Clear();
+				ProcessEscape(b, events);
+				return;
 			}
 
 			if (b == 0x1B)
@@ -323,6 +373,14 @@ namespace SharpConsoleUI.Drivers.Input
 			{
 				_state = State.Ground;
 				return;
+			}
+
+			// A reply is one short line of text. A control byte, or far too much payload, means its
+			// terminator was lost and this is the user typing.
+			if (b < 0x20 || ++_apcLength > MaxPendingBytes)
+			{
+				_state = State.Ground;
+				ProcessGround(b, events);
 			}
 
 			// Everything else is payload, and is dropped.
@@ -338,6 +396,7 @@ namespace SharpConsoleUI.Drivers.Input
 				_state = State.CsiParam;
 				_csiParams.Clear();
 				_csiIsSgr = false;
+				_csiIsPrivate = false;
 				return;
 			}
 
@@ -355,9 +414,7 @@ namespace SharpConsoleUI.Drivers.Input
 			// portal that closes on any key closed the moment its image finished uploading.
 			if (b == '_')
 			{
-				_state = State.Apc;
-				_apcSawEscape = false;
-				_pending.Clear();
+				BeginApc(unconfirmed: true);
 				return;
 			}
 
@@ -381,7 +438,23 @@ namespace SharpConsoleUI.Drivers.Input
 
 		private void ProcessCsiParam(byte b, List<InputEvent> events)
 		{
+			// Far longer than any real sequence: stop collecting, but keep swallowing up to its end, or
+			// the rest would be delivered as typing.
+			if (_pending.Count > MaxPendingBytes)
+			{
+				if (b >= 0x40 && b <= 0x7E) AbandonCsi(events);
+				return;
+			}
+
 			_pending.Add(b);
+
+			// ? > = mark a terminal's own replies. Dropped, they turned the answer to a keyboard
+			// protocol query into a keystroke.
+			if (_csiParams.Length == 0 && (b == '?' || b == '>' || b == '='))
+			{
+				_csiIsPrivate = true;
+				return;
+			}
 
 			// Check for SGR mouse prefix
 			if (_csiParams.Length == 0 && b == '<')
@@ -392,7 +465,7 @@ namespace SharpConsoleUI.Drivers.Input
 			}
 
 			// Collect digits, semicolons, and intermediate bytes
-			if ((b >= '0' && b <= '9') || b == ';')
+			if ((b >= '0' && b <= '9') || b == ';' || b == ':')
 			{
 				_csiParams.Append((char)b);
 				return;
@@ -411,20 +484,28 @@ namespace SharpConsoleUI.Drivers.Input
 				}
 				return;
 			}
-
-			// Overflow protection
-			if (_pending.Count > MaxPendingBytes)
-			{
-				events.Add(new UnknownSequenceEvent(_pending.ToArray()));
-				_state = State.Ground;
-				_pending.Clear();
-				_csiParams.Clear();
-			}
 		}
+
+		/// <summary>Reports the sequence being collected as unknown and starts over.</summary>
+		private void AbandonCsi(List<InputEvent> events)
+		{
+			events.Add(new UnknownSequenceEvent(_pending.ToArray()));
+			_state = State.Ground;
+			_pending.Clear();
+			_csiParams.Clear();
+		}
+
+		/// <summary>
+		/// Drops kitty's sub-parameters: <c>97:65;1:1</c> is key 97 with modifier 1, and the parts after
+		/// each colon (the shifted key, the event type) only refine that.
+		/// </summary>
+		private static string WithoutSubParameters(string parameters) =>
+			parameters.Contains(':')
+				? string.Join(';', parameters.Split(';').Select(p => p.Split(':')[0]))
+				: parameters;
 
 		private void ProcessSs3(byte b, List<InputEvent> events)
 		{
-			_pending.Add(b);
 			_state = State.Ground;
 			_pending.Clear();
 
@@ -443,7 +524,7 @@ namespace SharpConsoleUI.Drivers.Input
 				case 'H': events.Add(MakeKey(ConsoleKey.Home, false, false, false)); break;
 				case 'F': events.Add(MakeKey(ConsoleKey.End, false, false, false)); break;
 				default:
-					events.Add(new UnknownSequenceEvent(_pending.ToArray()));
+					events.Add(new UnknownSequenceEvent(new[] { (byte)0x1B, (byte)'O', b }));
 					break;
 			}
 		}
@@ -471,8 +552,10 @@ namespace SharpConsoleUI.Drivers.Input
 				string decoded = Encoding.UTF8.GetString(_utf8Buffer, 0, _utf8Index);
 				if (decoded.Length > 0)
 				{
-					char c = decoded[0];
-					events.Add(new KeyInputEvent(new ConsoleKeyInfo(c, ConsoleKey.NoName, false, false, false)));
+					// A character outside the BMP is two UTF-16 units and a key carries one, so it takes
+					// two events, as Console.ReadKey delivers it. Sending only the first left half an emoji.
+					foreach (char c in decoded)
+						events.Add(new KeyInputEvent(new ConsoleKeyInfo(c, ConsoleKey.NoName, false, false, false)));
 				}
 				_utf8Index = 0;
 				_state = State.Ground;
@@ -533,12 +616,20 @@ namespace SharpConsoleUI.Drivers.Input
 			}
 			else if (baseButton == 3)
 			{
-				// X10: button 3 in non-SGR means "button released" (no per-button release info)
-				flags.Add(MouseFlags.Button1Released);
+				// X10: button 3 in non-SGR means "button released", without saying which. It is the one
+				// that went down last.
+				flags.Add(_x10PressedButton switch
+				{
+					1 => MouseFlags.Button2Released,
+					2 => MouseFlags.Button3Released,
+					_ => MouseFlags.Button1Released,
+				});
+				_x10PressedButton = 0;
 			}
 			else
 			{
 				// Button press
+				_x10PressedButton = baseButton;
 				switch (baseButton)
 				{
 					case 0: flags.Add(MouseFlags.Button1Pressed); break;
@@ -576,7 +667,7 @@ namespace SharpConsoleUI.Drivers.Input
 
 		private void DispatchCsi(char finalByte, List<InputEvent> events)
 		{
-			string paramStr = _csiParams.ToString();
+			string paramStr = WithoutSubParameters(_csiParams.ToString());
 
 			// SGR mouse: ESC [ < params M/m
 			if (_csiIsSgr && (finalByte == 'M' || finalByte == 'm'))
@@ -597,6 +688,12 @@ namespace SharpConsoleUI.Drivers.Input
 			// two numbers it exists to deliver. Requiring both — and requiring them numeric — keeps
 			// `ESC[R` and modified forms like `ESC[1;5R` (Ctrl+F3) working as keys.
 			if (finalByte == 'R' && IsCursorPositionReport(paramStr)) return;
+
+			if (_csiIsPrivate)
+			{
+				events.Add(new UnknownSequenceEvent(_pending.ToArray()));
+				return;
+			}
 
 			// FOCUS REPORT — only while asked for. A focus report has no parameters, which keeps
 			// Ctrl+Tab's `ESC [ 1;5 I` a key even then.
@@ -1124,6 +1221,9 @@ namespace SharpConsoleUI.Drivers.Input
 			// Neither a key to name nor a character to insert: nothing happened.
 			if (consoleKey == ConsoleKey.None && c == '\0') return true;
 
+			// Punctuation that types nothing by itself is a dead key: the accent arrives with the letter.
+			if (c == '\0' && IsPunctuationVirtualKey(vk) && !ctrl && !alt) return true;
+
 			key = new ConsoleKeyInfo(c, consoleKey, shift, alt, ctrl);
 			return true;
 		}
@@ -1135,6 +1235,10 @@ namespace SharpConsoleUI.Drivers.Input
 		private const int RightCtrlPressed = 0x0004;
 		private const int LeftCtrlPressed = 0x0008;
 		private const int ShiftPressed = 0x0010;
+
+		/// <summary>VK_OEM_1 to VK_OEM_3 (with plus, comma, minus and period), VK_OEM_4 to VK_OEM_8, VK_OEM_102.</summary>
+		private static bool IsPunctuationVirtualKey(int vk) =>
+			vk is (>= 0xBA and <= 0xC0) or (>= 0xDB and <= 0xDF) or 0xE2;
 
 		/// <summary>A key that only modifies others, and so is not itself a keystroke.</summary>
 		private static bool IsModifierVirtualKey(int vk) => vk switch
@@ -1170,6 +1274,10 @@ namespace SharpConsoleUI.Drivers.Input
 			if (vk >= 0x60 && vk <= 0x69) return (ConsoleKey)vk;   // VK_NUMPAD0-9
 			if (vk >= 0x21 && vk <= 0x28) return (ConsoleKey)vk;   // PageUp..DownArrow
 			if (vk >= 0x2D && vk <= 0x2E) return (ConsoleKey)vk;   // Insert, Delete
+
+			// Punctuation, named by position as the console itself does: which character it types depends
+			// on the layout, and arrives separately.
+			if (IsPunctuationVirtualKey(vk)) return (ConsoleKey)vk;
 
 			return vk switch
 			{
