@@ -88,7 +88,15 @@ namespace SharpConsoleUI
 		internal List<Rectangle> CalculateVisibleRegionsNoCopy(Window window, List<Window> overlappingWindows)
 		{
 			_regionsBuffer1.Clear();
-			_regionsBuffer1.Add(new Rectangle(window.Left, window.Top, window.Width, window.Height));
+
+			// A window may hang over the edges of the desktop, and only what is inside is painted.
+			var desktop = _consoleWindowSystem.DesktopDimensions;
+			var visible = Rectangle.Intersect(
+				new Rectangle(window.Left, window.Top, window.Width, window.Height),
+				new Rectangle(0, 0, desktop.Width, desktop.Height));
+			if (!visible.IsEmpty)
+				_regionsBuffer1.Add(visible);
+
 			return SubtractAll(overlappingWindows);
 		}
 

@@ -60,6 +60,10 @@ namespace SharpConsoleUI
 		/// <param name="foregroundColor">The foreground color, or null to use the default.</param>
 		public void FillRect(int left, int top, int width, int height, char character, Color? backgroundColor, Color? foregroundColor)
 		{
+			// The part before the desktop's origin is not there to paint.
+			if (left < 0) { width += left; left = 0; }
+			if (top < 0) { height += top; top = 0; }
+
 			// Guard against invalid dimensions during rapid console resize
 			if (width <= 0 || height <= 0)
 				return;
@@ -157,6 +161,10 @@ namespace SharpConsoleUI
 		/// <param name="theme">Theme for fallback colors.</param>
 		public void BlitDesktopRegion(int left, int top, int width, int height, Themes.ITheme theme)
 		{
+			// The part before the desktop's origin is not there to paint.
+			if (left < 0) { width += left; left = 0; }
+			if (top < 0) { height += top; top = 0; }
+
 			if (width <= 0 || height <= 0)
 				return;
 
@@ -176,7 +184,6 @@ namespace SharpConsoleUI
 					if (effectiveWidth <= 0) continue;
 
 					// Clamp source coordinates to buffer bounds
-					if (left < 0 || top + y < 0) continue;
 					if (left >= service.Buffer!.Width || top + y >= service.Buffer.Height) continue;
 					effectiveWidth = Math.Min(effectiveWidth, service.Buffer.Width - left);
 
@@ -443,8 +450,10 @@ namespace SharpConsoleUI
 
 		private bool IsWindowOutOfBounds(Window window, Point desktopTopLeftCorner, Point desktopBottomRightCorner)
 		{
-			return window.Left < desktopTopLeftCorner.X || (window.Top + _consoleWindowSystem.DesktopUpperLeft.Y) < desktopTopLeftCorner.Y ||
-				   window.Left >= desktopBottomRightCorner.X || window.Top + _consoleWindowSystem.DesktopUpperLeft.Y >= desktopBottomRightCorner.Y;
+			// The bottom right corner is the last cell of the desktop, not one past it.
+			int top = window.Top + _consoleWindowSystem.DesktopUpperLeft.Y;
+			return window.Left + window.Width <= desktopTopLeftCorner.X || top + window.Height <= desktopTopLeftCorner.Y ||
+				   window.Left > desktopBottomRightCorner.X || top > desktopBottomRightCorner.Y;
 		}
 
 		/// <summary>
@@ -676,7 +685,7 @@ namespace SharpConsoleUI
 			for (int y = 1; y < window.Height - 1; y++)
 			{
 				int screenY = window.Top + y;
-				if (screenY + desktopUpperLeftY >= _consoleWindowSystem.DesktopBottomRight.Y) break;
+				if (screenY + desktopUpperLeftY > _consoleWindowSystem.DesktopBottomRight.Y) break;
 
 				foreach (var region in visibleRegions)
 				{

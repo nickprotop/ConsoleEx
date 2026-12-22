@@ -465,7 +465,7 @@ namespace SharpConsoleUI.Windows
 			// Vertical borders
 			for (var y = 1; y < _window.Height - 1; y++)
 			{
-				if (_window.Top + desktopUpperLeft.Y + y - 1 >= desktopBottomRight.Y) break;
+				if (_window.Top + desktopUpperLeft.Y + y > desktopBottomRight.Y) break;
 
 				foreach (var region in visibleRegions ?? new List<Rectangle>())
 				{
@@ -538,7 +538,7 @@ namespace SharpConsoleUI.Windows
 			// Left and right border columns
 			for (var y = 1; y < _window.Height - 1; y++)
 			{
-				if (_window.Top + desktopUpperLeft.Y + y >= desktopBottomRight.Y)
+				if (_window.Top + desktopUpperLeft.Y + y > desktopBottomRight.Y)
 					break;
 
 				foreach (var region in visibleRegions ?? new List<Rectangle>())

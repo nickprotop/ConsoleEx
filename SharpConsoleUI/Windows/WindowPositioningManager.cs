@@ -80,11 +80,8 @@ namespace SharpConsoleUI.Windows
 			int newLeft = window.Left + deltaX;
 			int newTop = window.Top + deltaY;
 
-			// Constrain to desktop bounds
-			newLeft = Math.Max(0, Math.Min(newLeft, context.DesktopDimensions.Width - window.Width));
-			newTop = Math.Max(0, Math.Min(newTop, context.DesktopDimensions.Height - window.Height));
-
-			MoveWindowTo(window, newLeft, newTop);
+			var position = WindowReach.Clamp(window, newLeft, newTop, context.DesktopDimensions);
+			MoveWindowTo(window, position.X, position.Y);
 		}
 
 		/// <summary>
@@ -104,17 +101,11 @@ namespace SharpConsoleUI.Windows
 			// Store the current window bounds before resizing
 			var oldBounds = new Rectangle(window.Left, window.Top, window.Width, window.Height);
 
-			// Constrain to minimum/maximum sizes and desktop bounds
-			newWidth = Math.Max(10, newWidth); // Minimum width
-			newHeight = Math.Max(3, newHeight); // Minimum height
+			newWidth = Math.Max(Configuration.ControlDefaults.DefaultWindowMinimumWidth, newWidth);
+			newHeight = Math.Max(Configuration.ControlDefaults.DefaultWindowMinimumHeight, newHeight);
 
-			// Constrain to desktop bounds
-			newLeft = Math.Max(0, Math.Min(newLeft, context.DesktopDimensions.Width - newWidth));
-			newTop = Math.Max(0, Math.Min(newTop, context.DesktopDimensions.Height - newHeight));
-
-			// Ensure the window doesn't resize beyond desktop bounds
-			newWidth = Math.Min(newWidth, context.DesktopDimensions.Width - newLeft);
-			newHeight = Math.Min(newHeight, context.DesktopDimensions.Height - newTop);
+			var bounds = WindowReach.Resize(window, new Rectangle(newLeft, newTop, newWidth, newHeight), context.DesktopDimensions);
+			(newLeft, newTop, newWidth, newHeight) = (bounds.Left, bounds.Top, bounds.Width, bounds.Height);
 
 			// Only update if position or size actually changed
 			if (newLeft != window.Left || newTop != window.Top ||
@@ -173,6 +164,28 @@ namespace SharpConsoleUI.Windows
 
 			// Invalidate windows that were underneath (now exposed) and at new position
 			InvalidateExposedRegions(window, oldBounds);
+		}
+
+		private Helpers.Size? _arrangedFor;
+
+		/// <summary>Records the desktop size the windows are placed on when the loop starts.</summary>
+		internal void NoteDesktopSize() => _arrangedFor = _getWindowSystem().DesktopDimensions;
+
+		/// <summary>
+		/// Brings the windows that are neither maximized nor placed back into view after the desktop
+		/// changed size. Call once per change, with every such window.
+		/// </summary>
+		internal void KeepInView(IEnumerable<Window> windows, Helpers.Size desktop)
+		{
+			var before = _arrangedFor;
+			_arrangedFor = desktop;
+
+			foreach (var window in windows)
+			{
+				var position = WindowReach.AfterDesktopChange(window, before, desktop);
+				window.Left = position.X;
+				window.Top = position.Y;
+			}
 		}
 
 		#region Private Helper Methods

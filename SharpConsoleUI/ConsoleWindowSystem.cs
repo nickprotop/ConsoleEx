@@ -1396,6 +1396,7 @@ namespace SharpConsoleUI
 		{
 			if (_screenResizedHandler != null) return;
 			_screenResizedHandler = HandleScreenResize;
+			Positioning.NoteDesktopSize();
 			_consoleDriver.ScreenResized += _screenResizedHandler;
 		}
 
@@ -1574,6 +1575,7 @@ namespace SharpConsoleUI
 
 			SubscribeTerminalFocus();
 
+			Positioning.NoteDesktopSize();
 			_screenResizedHandler = HandleScreenResize;
 			_consoleDriver.ScreenResized += _screenResizedHandler;
 
@@ -2283,6 +2285,7 @@ namespace SharpConsoleUI
 
 			_renderer.FillDesktopBackground(Theme, size.Width, size.Height);
 
+			var freeWindows = new List<Window>();
 			foreach (var window in Windows.Values)
 			{
 				if (window.State == WindowState.Maximized)
@@ -2301,18 +2304,12 @@ namespace SharpConsoleUI
 				}
 				else
 				{
-					if (window.Left + window.Width > desktopSize.Width)
-					{
-						window.Left = Math.Max(0, desktopSize.Width - window.Width);
-					}
-					if (window.Top + window.Height > desktopSize.Height)
-					{
-						window.Top = Math.Max(0, desktopSize.Height - window.Height);
-					}
+					freeWindows.Add(window);
 				}
 
 				window.Invalidate(Invalidation.Relayout);
 			}
+			Positioning.KeepInView(freeWindows, desktopSize);
 
 			Render.InvalidateStatusCache();
 
@@ -2469,7 +2466,7 @@ namespace SharpConsoleUI
 				// and within the active window's boundaries
 				bool isWithinBounds =
 					absoluteLeft >= 0 && absoluteLeft < _consoleDriver.ScreenSize.Width &&
-					absoluteTop >= 0 && absoluteTop < _consoleDriver.ScreenSize.Height &&
+					absoluteTop >= DesktopUpperLeft.Y && absoluteTop < DesktopUpperLeft.Y + DesktopDimensions.Height &&
 					absoluteLeft >= ActiveWindow.Left && absoluteLeft < ActiveWindow.Left + ActiveWindow.Width &&
 					windowScreenTop <= absoluteTop && absoluteTop < windowScreenTop + ActiveWindow.Height;
 

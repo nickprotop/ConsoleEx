@@ -11,6 +11,7 @@ using SharpConsoleUI.Core;
 using SharpConsoleUI.Drivers;
 using SharpConsoleUI.Helpers;
 using SharpConsoleUI.Logging;
+using SharpConsoleUI.Windows;
 
 namespace SharpConsoleUI.Input
 {
@@ -834,7 +835,7 @@ namespace SharpConsoleUI.Input
 			var relativePoint = GeometryHelpers.TranslateToRelative(window, point, _context.DesktopUpperLeft.Y);
 
 			const int borderThickness = 1;
-			const int cornerSize = 3;
+			const int cornerSize = Configuration.LayoutDefaults.TitleCornerWidth;
 
 			// Check if point is within expanded window bounds for resize detection
 			if (relativePoint.X < -borderThickness || relativePoint.X >= window.Width + borderThickness ||
@@ -933,25 +934,9 @@ namespace SharpConsoleUI.Input
 			if (relativePoint.Y != 0)
 				return false;
 
-			// Must be within window bounds
-			if (relativePoint.X < 0 || relativePoint.X >= window.Width)
-				return false;
-
-			// Exclude left corner for resize
-			const int cornerSize = 3;
-			if (relativePoint.X < cornerSize)
-				return false;
-
-			// Exclude button area on the right
-			int closeButtonWidth = window.IsClosable ? 3 : 0;
-			int maximizeButtonWidth = window.IsMaximizable ? 3 : 0;
-			int minimizeButtonWidth = window.IsMinimizable ? 3 : 0;
-			int rightExcludeWidth = 1 + closeButtonWidth + maximizeButtonWidth + minimizeButtonWidth;
-
-			if (relativePoint.X >= window.Width - rightExcludeWidth)
-				return false;
-
-			return true;
+			// Between the resize corner and the buttons
+			var (start, end) = WindowReach.DraggableTitle(window);
+			return relativePoint.X >= start && relativePoint.X < end;
 		}
 
 		/// <summary>
@@ -1100,12 +1085,8 @@ namespace SharpConsoleUI.Input
 			int newLeft = currentDrag.StartWindowPos.X + deltaX;
 			int newTop = currentDrag.StartWindowPos.Y + deltaY;
 
-			// Constrain to desktop bounds
-			var desktopDimensions = _context.DesktopDimensions;
-			newLeft = Math.Max(0, Math.Min(newLeft, desktopDimensions.Width - window.Width));
-			newTop = Math.Max(0, Math.Min(newTop, desktopDimensions.Height - window.Height));
-
-			_context.Positioning.MoveWindowTo(window, newLeft, newTop);
+			var position = WindowReach.Clamp(window, newLeft, newTop, _context.DesktopDimensions);
+			_context.Positioning.MoveWindowTo(window, position.X, position.Y);
 		}
 
 		/// <summary>
@@ -1207,16 +1188,6 @@ namespace SharpConsoleUI.Input
 				newHeight = minHeight;
 			}
 
-			// An edge dragged past the desktop origin stops there. Clamping the position alone would
-			// push the overshoot into the opposite edge, which nobody is dragging.
-			if (newLeft < 0) newWidth = Math.Max(minWidth, newWidth + newLeft);
-			if (newTop < 0) newHeight = Math.Max(minHeight, newHeight + newTop);
-
-			// Constrain to desktop bounds
-			var desktopDimensions = _context.DesktopDimensions;
-			newLeft = Math.Max(0, Math.Min(newLeft, desktopDimensions.Width - newWidth));
-			newTop = Math.Max(0, Math.Min(newTop, desktopDimensions.Height - newHeight));
-
 			_context.Positioning.ResizeWindowTo(window, newLeft, newTop, newWidth, newHeight);
 		}
 
@@ -1270,8 +1241,7 @@ namespace SharpConsoleUI.Input
 			var dirs = w.AllowedResizeDirections;
 			var desktop = _context.DesktopDimensions;
 
-			// An edge already at the desktop's has nowhere to go. ResizeWindowTo would keep the size and
-			// shift the window instead, moving the edge opposite the one asked for.
+			// An edge already at or past the desktop's has nowhere to go.
 			//
 			// Each arrow key moves the natural border outward (expand only)
 			switch (key.Key)

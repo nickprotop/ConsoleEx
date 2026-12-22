@@ -119,6 +119,7 @@ namespace SharpConsoleUI.Core
 			var desktopSize = ws.DesktopDimensions;
 
 			// Reposition windows that would be outside the new desktop area
+			var freeWindows = new List<Window>();
 			foreach (var window in ws.Windows.Values)
 			{
 				if (window.State == WindowState.Maximized)
@@ -134,10 +135,10 @@ namespace SharpConsoleUI.Core
 				}
 				else
 				{
-					if (window.Top + window.Height > desktopSize.Height)
-						window.Top = Math.Max(0, desktopSize.Height - window.Height);
+					freeWindows.Add(window);
 				}
 			}
+			ws.Positioning.KeepInView(freeWindows, desktopSize);
 
 			ws.ForceFullRedraw();
 		}

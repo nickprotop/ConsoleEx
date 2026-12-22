@@ -35,5 +35,20 @@ namespace SharpConsoleUI.Configuration
 		/// passing an excessively large width.
 		/// </summary>
 		public const int MaxSafeRenderWidth = 10000;
+
+		/// <summary>
+		/// Width of the title bar corner that resizes a window instead of moving it.
+		/// </summary>
+		public const int TitleCornerWidth = 3;
+
+		/// <summary>
+		/// Width of one title bar button, brackets included.
+		/// </summary>
+		public const int TitleButtonWidth = 3;
+
+		/// <summary>
+		/// Draggable title bar cells that stay on screen when a window hangs over an edge of the desktop.
+		/// </summary>
+		public const int ReachableTitleCells = 4;
 	}
 }

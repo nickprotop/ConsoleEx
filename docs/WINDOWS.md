@@ -169,6 +169,11 @@ to the full desktop; restoring returns it to its previous bounds.
 .HideTitle()               // hide the title text (frame/buttons remain)
 ```
 
+A window can hang over the left, right and bottom edges of the desktop, with the mouse or the keyboard.
+Enough of its title bar always stays visible to drag it back, and the title bar never goes above the
+desktop. Resizing moves only the edge being pulled. When the terminal shrinks, a window that was wholly
+visible is moved back inside, and one left hanging is only moved as far as it takes to reach it.
+
 These govern the **bordered** chrome. A `Frameless` window has no chrome, so these mouse affordances
 have nowhere to live (the flags keep their values but are inert for mouse interaction — capability via
 `SetPosition`/`SetSize` is unaffected).
@@ -217,6 +222,9 @@ These work for **any** window, including frameless ones:
 window.SetPosition(new Point(x, y));   // move
 window.SetSize(width, height);         // resize
 ```
+
+The `Left` and `Top` properties accept any position, negative ones included, and only the part of the
+window inside the desktop is drawn. `SetPosition` ignores a negative position.
 
 > ⚠️ **Threading:** mutate window properties (including `Title`, `BorderStyle`, `Padding`, position,
 > size) on the UI thread. From a background thread, marshal via

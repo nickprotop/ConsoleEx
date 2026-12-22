@@ -91,6 +91,11 @@ namespace SharpConsoleUI.Windows
 		/// <returns>The topmost window at the point, or null if none found.</returns>
 		public static Window? GetWindowAtPoint(Point point, ConsoleWindowSystem context)
 		{
+			// A window may hang under a panel, where it is neither visible nor clickable.
+			int desktopRow = point.Y - context.DesktopUpperLeft.Y;
+			if (desktopRow < 0 || desktopRow >= context.DesktopDimensions.Height)
+				return null;
+
 			List<Window> windows = context.Windows.Values
 				.Where(window =>
 					window.State != WindowState.Minimized &&
