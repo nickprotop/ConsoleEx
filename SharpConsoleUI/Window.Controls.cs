@@ -84,9 +84,7 @@ namespace SharpConsoleUI
 				if (content is IInteractiveControl && FocusManager.FocusedControl == null)
 					FocusManager.MoveFocus(false);
 
-				// Auto-scroll to bottom for non-sticky controls if nothing is focused
-				if (content.StickyPosition == StickyPosition.None && FocusManager.FocusedControl == null)
-					GoToBottom();
+				Invalidate(Invalidation.Relayout);
 			}
 		}
 		/// <summary>
@@ -191,8 +189,7 @@ namespace SharpConsoleUI
 					// Trigger DOM rebuild
 					EnsureContentReady();
 
-					// Auto-scroll to bottom
-					GoToBottom();
+					Invalidate(Invalidation.Relayout);
 				}
 			}
 		}

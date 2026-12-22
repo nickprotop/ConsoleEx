@@ -261,11 +261,18 @@ namespace SharpConsoleUI
 		}
 
 		/// <summary>
-		/// Scrolls the window content to the bottom.
+		/// Scrolls the window content to the bottom. Does nothing if the window is not scrollable.
 		/// </summary>
 		public void GoToBottom()
 		{
-			_scrollOffset = Math.Max(0, ContentLineCount - ContentHeight);
+			if (!IsScrollable || _renderer == null) return;
+
+			lock (_lock)
+			{
+				// Content that changed since the last frame moved the bottom.
+				EnsureContentReady();
+				_renderer.ScrollToBottom();
+			}
 			Invalidate(Invalidation.Relayout);
 		}
 
@@ -274,7 +281,7 @@ namespace SharpConsoleUI
 		/// </summary>
 		public void GoToTop()
 		{
-			_scrollOffset = 0;
+			ScrollOffset = 0;
 			Invalidate(Invalidation.Relayout);
 		}
 
@@ -412,15 +419,11 @@ namespace SharpConsoleUI
 				}
 
 				// Check if the control itself is visible in the current scroll position
-				// Control is visible if any part of it intersects with the visible scrollable area
-				var visibleScrollTop = _scrollOffset;
-				var visibleScrollBottom = _scrollOffset + (scrollableAreaBottom - scrollableAreaTop);
-
-				var controlTop = controlBounds.Y; // controlBounds.Y is already in window coordinates
+				// Control is visible if any part of it intersects with the visible scrollable area.
+				// Its bounds already have the scroll offset in them.
+				var controlTop = controlBounds.Y;
 				var controlBottom = controlTop + controlBounds.Height;
-
-				// Control is visible if it overlaps with the visible scroll area
-				var result = controlBottom > visibleScrollTop && controlTop < visibleScrollBottom;
+				var result = controlBottom > 0 && controlTop < scrollableAreaBottom - scrollableAreaTop;
 				return result;
 			}
 		}
@@ -604,11 +607,6 @@ namespace SharpConsoleUI
 			// Single invalidation pass
 			InvalidateBorderCache();
 			Invalidate(Invalidation.Relayout);
-
-			if (_scrollOffset > ContentLineCount - ContentHeight)
-			{
-				GoToBottom();
-			}
 		}
 
 		/// <summary>
@@ -649,11 +647,6 @@ namespace SharpConsoleUI
 			Invalidate(Invalidation.Relayout);
 
 			// Layout will be updated lazily on next event
-
-			if (_scrollOffset > ContentLineCount - ContentHeight)
-			{
-				GoToBottom();
-			}
 
 			Core.AsyncEvent.Raise(OnResize, OnResizeAsync, this, EventArgs.Empty, _windowSystem?.LogService);
 			return true;
