@@ -45,6 +45,16 @@ public class AnimationClockTests
 		public void Cancel() { }
 	}
 
+	/// <summary>A clock that moves only when told to.</summary>
+	private sealed class ManualClock : TimeProvider
+	{
+		private DateTimeOffset _now = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+		public override DateTimeOffset GetUtcNow() => _now;
+
+		public void Advance(TimeSpan by) => _now += by;
+	}
+
 	[Fact]
 	public void Animations_advance_by_time_since_they_last_advanced()
 	{
@@ -54,36 +64,36 @@ public class AnimationClockTests
 		// the faster animations run. Dragging a window is exactly that case, which
 		// is where an animated desktop background was seen speeding up.
 		//
-		// Driven through TickCore directly: the background loop sleeps when idle,
-		// so it renders on nearly every tick and the fault barely shows. Ticking by
-		// hand is what produces the non-rendering ticks that expose it.
-		var driver = new HeadlessConsoleDriver(40, 10);
-		var system = new ConsoleWindowSystem(driver);
+		// One frame a second, ticked by hand without idling, so nearly every tick is
+		// one that does not render. Hosted rather than run in the background: a second
+		// thread ticking the same system races this one for the timestamp.
+		const int ticks = 200;
+		var step = TimeSpan.FromMilliseconds(1);
+		var clock = new ManualClock();
+		var system = new ConsoleWindowSystem(new HeadlessConsoleDriver(40, 10), ConsoleWindowSystemOptions.Create() with
+		{
+			PipedInput = new PipedInputOptions(Enabled: false),
+			TargetFPS = 1,
+			Time = new TimeOptions { Animation = clock }
+		})
+		{
+			BlockWhenIdle = false
+		};
 
+		using var session = system.BeginHosted();
 		var recorder = new Recorder();
 		system.Animations.Add(recorder);
-
-		using var session = system.RunInBackground();
-		System.Threading.Thread.Sleep(50);
-
+		session.Tick();
 		var baseline = recorder.Total;
 		int callsBefore = recorder.Calls;
-		var started = DateTime.UtcNow;
 
-		// Tick hard, so most ticks fall inside the frame interval and do not render.
-		for (int i = 0; i < 200; i++) system.TickCore();
+		for (int i = 0; i < ticks; i++)
+		{
+			clock.Advance(step);
+			session.Tick();
+		}
 
-		var real = DateTime.UtcNow - started;
-		var advanced = recorder.Total - baseline;
-		int calls = recorder.Calls - callsBefore;
-
-		Assert.True(calls > 20, $"expected many ticks; got {calls}");
-
-		// The sum of the advances cannot exceed the time that actually passed.
-		// Double counting makes it a multiple of it.
-		Assert.True(advanced <= real + TimeSpan.FromMilliseconds(5),
-			$"animations advanced {advanced.TotalMilliseconds:F0}ms over " +
-			$"{real.TotalMilliseconds:F0}ms of real time, across {calls} ticks - " +
-			"a tick that did not render is counting its time twice");
+		Assert.Equal(ticks, recorder.Calls - callsBefore);
+		Assert.Equal(step * ticks, recorder.Total - baseline);
 	}
 }
