@@ -68,6 +68,12 @@ namespace SharpConsoleUI.Core
 		}
 	}
 
+	/// <summary>What the driver said about the mouse, as it waits for the UI thread.</summary>
+	/// <param name="Flags">What the terminal reported.</param>
+	/// <param name="Position">Where, in cells.</param>
+	/// <param name="At">When it arrived, which is what decides a double click.</param>
+	internal readonly record struct MouseReport(List<Drivers.MouseFlags> Flags, System.Drawing.Point Position, DateTime At);
+
 	/// <summary>
 	/// Centralized service for managing input state.
 	/// Provides input queue management, modifier tracking, and input history.
@@ -75,10 +81,13 @@ namespace SharpConsoleUI.Core
 	public class InputStateService : IDisposable
 	{
 		private readonly object _lock = new();
-		private readonly ConcurrentQueue<ConsoleKeyInfo> _inputQueue = new();
-		private readonly ConcurrentQueue<(string Text, long AfterKey)> _pasteQueue = new();
-		private long _keysEnqueued;
-		private long _keysDequeued;
+
+		// One queue per kind of input, and one count across them: each item carries its place in the
+		// order everything arrived in, so a click between two keys is handled between them.
+		private readonly ConcurrentQueue<(ConsoleKeyInfo Item, long Order)> _inputQueue = new();
+		private readonly ConcurrentQueue<(string Item, long Order)> _pasteQueue = new();
+		private readonly ConcurrentQueue<(MouseReport Item, long Order)> _mouseQueue = new();
+		private long _lastOrder;
 		private readonly ConcurrentQueue<(ConsoleKeyInfo Key, DateTime Time)> _inputHistory = new();
 		private const int MaxHistorySize = 100;
 		private DateTime _lastKeyTime = DateTime.MinValue;
@@ -103,12 +112,18 @@ namespace SharpConsoleUI.Core
 		/// <summary>
 		/// Gets whether there are pending keys in the queue
 		/// </summary>
-		public bool HasPendingInput => !_inputQueue.IsEmpty || !_pasteQueue.IsEmpty;
+		public bool HasPendingInput => !_inputQueue.IsEmpty || !_pasteQueue.IsEmpty || HasPendingMouse;
+
+		/// <summary>Whether a mouse report is waiting for the UI thread.</summary>
+		internal bool HasPendingMouse => !_mouseQueue.IsEmpty;
+
+		/// <summary>Mouse reports the UI thread has taken and is handling.</summary>
+		internal WorkInFlight MouseInFlight { get; } = new();
 
 		/// <summary>
 		/// Gets the number of pending keys in the queue
 		/// </summary>
-		public int PendingInputCount => _inputQueue.Count + _pasteQueue.Count;
+		public int PendingInputCount => _inputQueue.Count + _pasteQueue.Count + _mouseQueue.Count;
 
 		/// <summary>
 		/// Gets the time of the last key press
@@ -193,8 +208,7 @@ namespace SharpConsoleUI.Core
 		{
 			lock (_lock)
 			{
-				_inputQueue.Enqueue(key);
-				_keysEnqueued++;
+				_inputQueue.Enqueue((key, ++_lastOrder));
 				_lastKeyTime = DateTime.UtcNow;
 				_lastModifiers = key.Modifiers;
 
@@ -236,9 +250,23 @@ namespace SharpConsoleUI.Core
 		/// </summary>
 		public void EnqueuePaste(string text)
 		{
-			lock (_lock) _pasteQueue.Enqueue((text, _keysEnqueued));
+			lock (_lock) _pasteQueue.Enqueue((text, ++_lastOrder));
 			_wakeCallback?.Invoke();
 		}
+
+		/// <summary>Leaves a mouse report for the UI thread.</summary>
+		internal void EnqueueMouse(MouseReport report)
+		{
+			lock (_lock) _mouseQueue.Enqueue((report, ++_lastOrder));
+			_wakeCallback?.Invoke();
+		}
+
+		/// <summary>The place in the order of the newest input there is.</summary>
+		internal long LastOrder { get { lock (_lock) return _lastOrder; } }
+
+		/// <summary>The place of the next item in a queue, or after everything when it is empty.</summary>
+		private static long NextOrder<T>(ConcurrentQueue<(T Item, long Order)> queue) =>
+			queue.TryPeek(out var next) ? next.Order : long.MaxValue;
 
 		/// <summary>
 		/// Dequeues the next pending paste block. Returns false if none.
@@ -246,17 +274,45 @@ namespace SharpConsoleUI.Core
 		public bool TryDequeuePaste(out string text)
 		{
 			bool found = _pasteQueue.TryDequeue(out var paste);
-			text = paste.Text;
+			text = paste.Item;
 			return found;
 		}
 
-		/// <summary>Dequeues the next paste, unless keys typed before it are still waiting.</summary>
+		/// <summary>Dequeues the next paste, unless something that arrived before it is still waiting.</summary>
 		internal bool TryDequeueDuePaste(out string text)
 		{
 			text = string.Empty;
-			if (!_pasteQueue.TryPeek(out var next)) return false;
-			if (next.AfterKey > Interlocked.Read(ref _keysDequeued) && !_inputQueue.IsEmpty) return false;
+			long order = NextOrder(_pasteQueue);
+			if (order > NextOrder(_inputQueue) || order > NextOrder(_mouseQueue)) return false;
 			return TryDequeuePaste(out text);
+		}
+
+		/// <summary>Dequeues the next key, unless a mouse report that arrived before it is still waiting.</summary>
+		internal ConsoleKeyInfo? DequeueDueKey() =>
+			NextOrder(_inputQueue) < NextOrder(_mouseQueue) ? DequeueKey() : null;
+
+		/// <summary>
+		/// Dequeues the next mouse report, unless something that arrived before it is still waiting, or it
+		/// arrived after <paramref name="upTo"/>.
+		/// </summary>
+		internal bool TryDequeueDueMouse(long upTo, out MouseReport report)
+		{
+			report = default;
+			long order = NextOrder(_mouseQueue);
+			if (order > upTo || order > NextOrder(_inputQueue) || order > NextOrder(_pasteQueue)) return false;
+			if (!_mouseQueue.TryDequeue(out var next)) return false;
+			report = next.Item;
+			return true;
+		}
+
+		/// <summary>Whether a key like this is waiting. Takes nothing out of the queue.</summary>
+		internal bool HasPendingKey(Func<ConsoleKeyInfo, bool> match)
+		{
+			foreach (var (key, _) in _inputQueue)
+			{
+				if (match(key)) return true;
+			}
+			return false;
 		}
 
 		/// <summary>
@@ -265,13 +321,7 @@ namespace SharpConsoleUI.Core
 		/// <returns>The key, or null if queue is empty</returns>
 		public ConsoleKeyInfo? DequeueKey()
 		{
-			if (_inputQueue.TryDequeue(out var key))
-			{
-				Interlocked.Increment(ref _keysDequeued);
-				return key;
-			}
-
-			return null;
+			return _inputQueue.TryDequeue(out var next) ? next.Item : null;
 		}
 
 		/// <summary>
@@ -280,12 +330,7 @@ namespace SharpConsoleUI.Core
 		/// <returns>The key, or null if queue is empty</returns>
 		public ConsoleKeyInfo? PeekKey()
 		{
-			if (_inputQueue.TryPeek(out var key))
-			{
-				return key;
-			}
-
-			return null;
+			return _inputQueue.TryPeek(out var next) ? next.Item : null;
 		}
 
 		/// <summary>
@@ -293,8 +338,9 @@ namespace SharpConsoleUI.Core
 		/// </summary>
 		public void ClearQueue()
 		{
-			while (_inputQueue.TryDequeue(out _)) Interlocked.Increment(ref _keysDequeued);
-			while (_pasteQueue.TryDequeue(out _)) { }
+			_inputQueue.Clear();
+			_pasteQueue.Clear();
+			_mouseQueue.Clear();
 		}
 
 		/// <summary>

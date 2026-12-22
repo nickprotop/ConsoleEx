@@ -23,6 +23,8 @@ namespace SharpConsoleUI.Tests.Drivers;
 /// Focus reports (DEC mode 1004), and the sequences behind the driver's typed terminal calls:
 /// the window title, the pointer shape and synchronized frames.
 /// </summary>
+/// <remarks>Not run beside other tests: it captures Console.Out, which the whole process shares.</remarks>
+[Collection("TimingSensitive")]
 public class SynchronizedOutputTests
 {
 	[Theory]

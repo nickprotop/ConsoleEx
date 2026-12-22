@@ -105,10 +105,9 @@ namespace SharpConsoleUI.Controls
 		// the logical lines in _sourceCache; it need not parse the same markup again. L1 above
 		// also avoids walking the groups when the entire content and layout are unchanged.
 		//
-		// Guarded by _parseCacheLock (below): the render path is the intended caller, but a
-		// ScrollablePanelControl wheel/scrollbar-drag re-measure can reach EnsureParsed from the
-		// console driver's background input thread (see InputCoordinator.HandleMouseEvent), racing
-		// the UI thread's own render pass on this SAME Dictionary and corrupting it.
+		// Guarded by _parseCacheLock (below): the render path is the intended caller, but a measure
+		// an application asks for from a thread of its own can reach EnsureParsed too, racing the UI
+		// thread's render pass on this SAME Dictionary and corrupting it.
 		private readonly record struct GroupKey(
 			string Text,
 			int ParseWidth,
@@ -233,8 +232,8 @@ namespace SharpConsoleUI.Controls
 		/// </summary>
 		private ParsedContent EnsureParsed(int renderWidth, Color fg, Color bg, MarkdownStyle? md, bool wrap)
 		{
-			// Serialized: a ScrollablePanelControl wheel/scrollbar-drag re-measure can call this from the
-			// console driver's background input thread concurrently with the UI thread's own render pass.
+			// Serialized: a measure from a thread of the application's own can run alongside the UI
+			// thread's render pass.
 			lock (_parseCacheLock) { return EnsureParsedLocked(renderWidth, fg, bg, md, wrap); }
 		}
 

@@ -87,7 +87,7 @@ internal sealed class WorkingState
 		var parts = new List<string>(6);
 
 		if (_input.HasPendingInput) parts.Add("input pending");
-		if (_driver().IsDispatchingMouse) parts.Add("a mouse handler is running");
+		if (_input.MouseInFlight.IsRunning || _driver().IsDispatchingMouse) parts.Add("a mouse handler is running");
 		if (!_uiActions.IsEmpty) parts.Add($"{_uiActions.Count} queued action(s)");
 		if (_uiActionsRunning.IsRunning) parts.Add("a queued action is running");
 		if (_animating()) parts.Add("animations running");

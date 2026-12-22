@@ -40,7 +40,6 @@ namespace SharpConsoleUI
 		#region Fields
 
 		private readonly Renderer _renderer;
-		private readonly object _renderLock = new();
 		private readonly object _consoleLock = new(); // Shared lock for ALL Console I/O operations
 		private readonly VisibleRegions _visibleRegions;
 
@@ -1155,8 +1154,8 @@ namespace SharpConsoleUI
 		/// movement through.
 		/// </para>
 		/// <para>
-		/// Raised on the thread mouse events are dispatched on, which for the bundled drivers is the
-		/// driver's input thread, not the UI thread: marshal UI work with <see cref="EnqueueOnUIThread(Action)"/>.
+		/// Raised on the UI thread, like every other mouse handler, so windows and controls can be changed
+		/// directly. A handler that blocks holds up the whole application.
 		/// The window equivalent for keys is <see cref="Window.PreviewKeyPressed"/>.
 		/// </para>
 		/// </remarks>
@@ -1311,6 +1310,25 @@ namespace SharpConsoleUI
 		/// and after it returns.
 		/// </summary>
 		public bool SynchronizationContextInstalled { get; private set; }
+
+		/// <summary>
+		/// Whether work has to be handed to the UI thread: the loop is running, and this is not its thread.
+		/// </summary>
+		internal bool MustMarshalToUIThread => _uiThreadId != -1 && !LoopHasEnded && !IsOnUIThread;
+
+		/// <summary>
+		/// Runs work where windows may be touched: on the UI thread, or here when this is it or no loop runs.
+		/// </summary>
+		internal void RunOnUIThread(Action work, string label)
+		{
+			if (MustMarshalToUIThread) EnqueueOnUIThread(work, label);
+			else work();
+		}
+
+		/// <summary>
+		/// Tells the watchdog the loop is getting through its work, between pieces of a long stretch of it.
+		/// </summary>
+		internal void ReportProgress() => _watchdog.Heartbeat();
 
 		/// <summary>Throws if the caller is not on the UI thread.</summary>
 		public void VerifyAccess()
@@ -2158,32 +2176,15 @@ namespace SharpConsoleUI
 		/// <summary>
 		/// Scans the input queue for emergency exit keys (Ctrl+Q or Ctrl+C).
 		/// Called by the watchdog on its timer thread when the main loop is stale.
-		/// Re-enqueue triggers spurious wake/event callbacks, but the main loop
-		/// is stuck anyway so these are harmless — they'll be processed if/when
-		/// the main loop recovers.
+		/// It only looks: the keys stay where they are, in their place among the
+		/// clicks, for the main loop to handle if it recovers.
 		/// </summary>
 		private bool ScanInputQueueForEmergencyExit()
 		{
-			var requeue = new List<ConsoleKeyInfo>();
-			bool found = false;
-			int scanned = 0;
-
-			while (_inputStateService.DequeueKey() is { } key)
-			{
-				scanned++;
-				if (key.Modifiers.HasFlag(ConsoleModifiers.Control)
-					&& (key.Key == ConsoleKey.Q || key.Key == ConsoleKey.C))
-				{
-					_logService.LogWarning($"Watchdog: emergency exit key found (Ctrl+{key.Key}) after scanning {scanned} keys", "Watchdog");
-					found = true;
-					break;
-				}
-				requeue.Add(key);
-			}
-
-			// Re-enqueue non-emergency keys so they're not lost
-			foreach (var key in requeue)
-				_inputStateService.EnqueueKey(key);
+			bool found = _inputStateService.HasPendingKey(key =>
+				key.Modifiers.HasFlag(ConsoleModifiers.Control) && key.Key is (ConsoleKey.Q or ConsoleKey.C));
+			if (found)
+				_logService.LogWarning("Watchdog: emergency exit key found in the waiting input", "Watchdog");
 
 			return found;
 		}
@@ -2264,62 +2265,60 @@ namespace SharpConsoleUI
 		/// Handles screen resize events by adjusting window positions and sizes.
 		/// </summary>
 		private void HandleScreenResize(object? sender, Size size)
+			=> RunOnUIThread(() => ApplyScreenResize(size), "resize");
+
+		private void ApplyScreenResize(Size size)
 		{
-			lock (_renderLock)
+			// Use the size reported by the resize event rather than re-querying the
+			// driver. The event size is the one the console buffer was just rebuilt
+			// with; re-reading ScreenSize here can return a transient/stale value while
+			// the terminal is still settling after a maximize/restore (e.g. on Windows,
+			// where Console.WindowWidth/Height lag during the animation), which would
+			// size windows inconsistently with the buffer. See issue #31.
+			Helpers.Size desktopSize = new Helpers.Size(
+				size.Width,
+				Math.Max(0, size.Height - Render.GetTopStatusHeight() - Render.GetBottomStatusHeight()));
+
+			_consoleDriver.Clear();
+
+			_renderer.FillDesktopBackground(Theme, size.Width, size.Height);
+
+			foreach (var window in Windows.Values)
 			{
-				// Use the size reported by the resize event rather than re-querying the
-				// driver. The event size is the one the console buffer was just rebuilt
-				// with; re-reading ScreenSize here can return a transient/stale value while
-				// the terminal is still settling after a maximize/restore (e.g. on Windows,
-				// where Console.WindowWidth/Height lag during the animation), which would
-				// size windows inconsistently with the buffer. See issue #31.
-				Helpers.Size desktopSize = new Helpers.Size(
-					size.Width,
-					Math.Max(0, size.Height - Render.GetTopStatusHeight() - Render.GetBottomStatusHeight()));
-
-				_consoleDriver.Clear();
-
-				_renderer.FillDesktopBackground(Theme, size.Width, size.Height);
-
-				foreach (var window in Windows.Values)
+				if (window.State == WindowState.Maximized)
 				{
-					if (window.State == WindowState.Maximized)
+					window.SetSize(desktopSize.Width, desktopSize.Height);
+					window.SetPosition(new Point(0, 0));
+				}
+				else if (window.Placement is Layout.Placement placement)
+				{
+					// Sticky placement: re-resolve against the new usable desktop (like Maximized re-fits).
+					// Plain SetSize/SetPosition is safe here — the manual-clear only fires from
+					// StartDrag/StartResize (user interaction), not from these bound-sets.
+					var r = WindowPlacementService.ResolveDesktopBounds(placement);
+					window.SetSize(r.Width, r.Height);
+					window.SetPosition(new Point(r.X, r.Y));
+				}
+				else
+				{
+					if (window.Left + window.Width > desktopSize.Width)
 					{
-						window.SetSize(desktopSize.Width, desktopSize.Height);
-						window.SetPosition(new Point(0, 0));
+						window.Left = Math.Max(0, desktopSize.Width - window.Width);
 					}
-					else if (window.Placement is Layout.Placement placement)
+					if (window.Top + window.Height > desktopSize.Height)
 					{
-						// Sticky placement: re-resolve against the new usable desktop (like Maximized re-fits).
-						// Plain SetSize/SetPosition is safe here — the manual-clear only fires from
-						// StartDrag/StartResize (user interaction), not from these bound-sets.
-						var r = WindowPlacementService.ResolveDesktopBounds(placement);
-						window.SetSize(r.Width, r.Height);
-						window.SetPosition(new Point(r.X, r.Y));
+						window.Top = Math.Max(0, desktopSize.Height - window.Height);
 					}
-					else
-					{
-						if (window.Left + window.Width > desktopSize.Width)
-						{
-							window.Left = Math.Max(0, desktopSize.Width - window.Width);
-						}
-						if (window.Top + window.Height > desktopSize.Height)
-						{
-							window.Top = Math.Max(0, desktopSize.Height - window.Height);
-						}
-					}
-
-					window.Invalidate(Invalidation.Relayout);
 				}
 
-				Render.InvalidateStatusCache();
+				window.Invalidate(Invalidation.Relayout);
 			}
+
+			Render.InvalidateStatusCache();
 
 			// App-facing resize hook: run consumer reflow on the UI thread, then re-invalidate behind it.
 			// Queue order (FIFO on the UI thread) guarantees the re-invalidate runs after the reflow handlers.
 			// Skipped entirely when no app subscribed — apps that don't reflow pay nothing new (pass 1 covered them).
-			// NOTE: these enqueues are intentionally OUTSIDE the lock (_renderLock) block above — consumer reflow
-			// must not run under the render lock.
 			if (WindowResized != null)
 			{
 				EnqueueOnUIThread(() => RaiseWindowResized(size), "resize:reflow");

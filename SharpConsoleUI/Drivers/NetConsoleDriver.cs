@@ -568,10 +568,7 @@ namespace SharpConsoleUI.Drivers
 						onKey: key => KeyPressed?.Invoke(this, key),
 						onMouse: RaiseMouse,
 						onPaste: text => Paste?.Invoke(this, text),
-						continuousButtonPressedHandler: (flag, pos) =>
-						{
-							RaiseMouse(new List<MouseFlags> { flag }, pos);
-						},
+						continuousButtonPressedHandler: RepeatMouse,
 						onFocus: focused => FocusChanged?.Invoke(this, new Core.TerminalFocusEventArgs(focused)),
 						onUnknown: bytes => UnrecognizedInput?.Invoke(this, new UnrecognizedInputEventArgs(bytes)),
 						onError: LogInputHandlerFailure);
@@ -1229,11 +1226,9 @@ namespace SharpConsoleUI.Drivers
 		/// </summary>
 		/// <summary>Counts mouse events being dispatched right now.</summary>
 		/// <remarks>
-		/// Dispatch is synchronous and happens on whichever thread raised the
-		/// event, so a handler can be running while another thread asks whether
-		/// the system has finished reacting. Without this, "no input is queued"
-		/// reads as settled at a moment when a control is halfway through
-		/// handling a click.
+		/// Raising it is synchronous. The window system only queues the event, so what
+		/// is counted here is the raising and any other subscriber's handler; the work
+		/// a control does is counted where it is done, on the UI thread.
 		/// </remarks>
 		private readonly Core.WorkInFlight _mouseDispatch = new();
 
@@ -1268,8 +1263,8 @@ namespace SharpConsoleUI.Drivers
 		/// </remarks>
 		private void RaiseMouse(List<MouseFlags> flags, Point position)
 		{
-			// Application code runs under this, on the only thread reading the terminal (or on the
-			// auto-repeat's). A handler that throws loses its own event, not all input after it.
+			// A subscriber of the driver's own event runs here, on the only thread reading the terminal
+			// (or on the auto-repeat's). If it throws it loses its own event, not all input after it.
 			try
 			{
 				_mouseDispatch.While(() => MouseEvent?.Invoke(this, flags, position));
@@ -1278,6 +1273,16 @@ namespace SharpConsoleUI.Drivers
 			{
 				LogInputHandlerFailure(ex);
 			}
+		}
+
+		/// <summary>
+		/// Raises the press of a button that is still held, unless mouse input is already waiting. Repeats
+		/// that queued up behind a busy application would go on after the button had been let go.
+		/// </summary>
+		internal void RepeatMouse(MouseFlags button, Point position)
+		{
+			if (_consoleWindowSystem?.InputStateService.HasPendingMouse == true) return;
+			RaiseMouse(new List<MouseFlags> { button }, position);
 		}
 
 		private void WriteOutput(string text)
@@ -1604,11 +1609,7 @@ namespace SharpConsoleUI.Drivers
 										// Use SequenceHelper for SGR mouse parsing (supports unlimited coordinates)
 										// Provide proper continuous button press handler for drag operations
 										SequenceHelper.GetMouse(consoleKeyInfoSequence.ToArray(), out List<MouseFlags> mouseFlags, out Point pos,
-											(flags, position) =>
-											{
-												// Handle continuous mouse events (drag operations)
-												RaiseMouse(new List<MouseFlags> { flags }, position);
-											});
+											RepeatMouse);
 										if (mouseFlags.Count > 0)
 										{
 											RaiseMouse(mouseFlags, pos);
@@ -1982,37 +1983,47 @@ namespace SharpConsoleUI.Drivers
 				var currentSize = ScreenSize; // Uses ioctl when _useDirectAnsi
 				if (currentSize.Width != _lastConsoleWidth || currentSize.Height != _lastConsoleHeight)
 				{
-					if (RenderMode.Buffer == RenderMode)
-					{
-						_consoleBuffer!.Lock = true;
-						long carried = _consoleBuffer.FrameNumber;
-						_consoleBuffer = new ConsoleBuffer(currentSize.Width, currentSize.Height, _consoleWindowSystem?.Options, _consoleLock);
-						_consoleBuffer.SynchronizedOutput = Options.SynchronizedOutput;
-
-						// Keep the frame count monotonic across the rebuild, or a client
-						// tracking it would be told the screen went backwards and wait
-						// forever for a frame number it had already passed.
-						_consoleBuffer.ResumeFrameNumberFrom(carried);
-
-						// Connect diagnostics if enabled
-						if (_consoleWindowSystem?.RenderingDiagnostics != null)
-						{
-							_consoleBuffer.Diagnostics = _consoleWindowSystem.RenderingDiagnostics;
-						}
-
-						_consoleBuffer.Lock = false;
-					}
-
 					// Recorded before the handlers run, so one that throws is not called again for the
 					// same resize on every pass.
 					_lastConsoleWidth = currentSize.Width;
 					_lastConsoleHeight = currentSize.Height;
 
-					ScreenResized?.Invoke(this, currentSize);
+					// This thread only watches. The buffer and the windows change on the thread that
+					// paints them, or a frame could be drawn half in one size and half in the other.
+					if (_consoleWindowSystem is { } system)
+						system.RunOnUIThread(() => ApplyResize(currentSize), "resize");
+					else
+						ApplyResize(currentSize);
 				}
 				consecutiveFailures = 0;
 				Thread.Sleep(50);
 			}
+		}
+
+		private void ApplyResize(Size currentSize)
+		{
+			if (RenderMode.Buffer == RenderMode)
+			{
+				_consoleBuffer!.Lock = true;
+				long carried = _consoleBuffer.FrameNumber;
+				_consoleBuffer = new ConsoleBuffer(currentSize.Width, currentSize.Height, _consoleWindowSystem?.Options, _consoleLock);
+				_consoleBuffer.SynchronizedOutput = Options.SynchronizedOutput;
+
+				// Keep the frame count monotonic across the rebuild, or a client
+				// tracking it would be told the screen went backwards and wait
+				// forever for a frame number it had already passed.
+				_consoleBuffer.ResumeFrameNumberFrom(carried);
+
+				// Connect diagnostics if enabled
+				if (_consoleWindowSystem?.RenderingDiagnostics != null)
+				{
+					_consoleBuffer.Diagnostics = _consoleWindowSystem.RenderingDiagnostics;
+				}
+
+				_consoleBuffer.Lock = false;
+			}
+
+			ScreenResized?.Invoke(this, currentSize);
 		}
 	}
 }

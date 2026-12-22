@@ -981,10 +981,9 @@ windowSystem.PreviewMouseEvent += (_, e) =>
 Useful for a guided tour that swallows input, a global click-to-dismiss, an overlay that is not a
 window, or logging raw mouse traffic while debugging.
 
-> **This fires on the driver's input thread, not the UI thread.** For the bundled drivers the
-> handler runs on the thread reading input, so touching windows or controls from it races the
-> render loop. Marshal UI work with `windowSystem.EnqueueOnUIThread(...)`. See
-> [Threading and Async](THREADING_AND_ASYNC.md).
+> **This fires on the UI thread**, like every other mouse and key handler, so it can change
+> windows and controls directly. It sees every mouse movement, so keep it short: a handler that
+> blocks holds up the whole application. See [Threading and Async](THREADING_AND_ASYNC.md).
 
 Subscribing costs nothing until you do: with no handler attached the dispatch path does a single
 null check per event and allocates nothing.

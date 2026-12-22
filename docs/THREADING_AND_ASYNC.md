@@ -28,6 +28,15 @@ Everything that reads or writes UI state runs on this thread:
 | Window lifecycle — `Activated`, `OnResize`, and similar handlers | |
 | Actions marshalled via `EnqueueOnUIThread` / `InvokeAsync` | |
 
+The driver reads the keyboard and the mouse, and watches the terminal's size, on threads of its
+own. It only passes on what it saw: keys, clicks and pastes are handled on the UI thread in the
+order they arrived, and a resize is applied there too. A mouse handler that blocks therefore
+freezes the screen until it returns, exactly as a key handler does.
+
+The exception is the driver's own events (`IConsoleDriver.MouseEvent`, `KeyPressed`,
+`ScreenResized`). They are the raw source, and `MouseEvent` and `KeyPressed` are raised on the
+thread that read them. Use the window system's and the controls' events instead.
+
 ### UI-affine window thread (`WithWindowThreadOnUI`)
 
 By default a window's async thread runs on a background `Task`, so control mutations must be

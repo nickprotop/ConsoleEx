@@ -36,9 +36,8 @@ namespace SharpConsoleUI.Input;
 /// state, which made their behaviour untestable except by waiting.
 /// </para>
 /// <para>
-/// Locked, because it is NOT driven from a single thread. The terminal's own
-/// reports arrive on the input thread, and the auto-repeat for a held button
-/// arrives on a pool thread - both reaching the same run state. The lock is
+/// Locked, because nothing holds a caller to one thread: a system whose loop is
+/// not running handles the mouse on whichever thread reports it. The lock is
 /// held for the length of one recognition, which is a handful of comparisons.
 /// </para>
 /// </remarks>
@@ -94,18 +93,22 @@ internal sealed class MouseGestureRecognizer
 	/// <summary>The button currently held, or 0.</summary>
 	public MouseFlags HeldButton { get { lock (_gate) return _pressedButton; } }
 
+	/// <summary>The time by the clock multi-clicks are measured with.</summary>
+	internal DateTime Now => _now();
+
 	/// <summary>
 	/// Takes what the driver reported and returns it with any derived gestures added.
 	/// </summary>
 	/// <param name="flags">The driver's flags. Not modified.</param>
 	/// <param name="position">Where the event happened, in cells.</param>
+	/// <param name="at">When it happened, by <see cref="Now"/>, if that was not just now.</param>
 	/// <returns>
 	/// A new list: the input flags, plus <c>Clicked</c> / <c>DoubleClicked</c> /
 	/// <c>TripleClicked</c> / <c>Dragged</c> where the gesture applies.
 	/// </returns>
-	public List<MouseFlags> Recognize(IReadOnlyList<MouseFlags> flags, Point position)
+	public List<MouseFlags> Recognize(IReadOnlyList<MouseFlags> flags, Point position, DateTime? at = null)
 	{
-		lock (_gate) return RecognizeCore(flags, position);
+		lock (_gate) return RecognizeCore(flags, position, at ?? _now());
 	}
 
 	/// <summary>Guards the run state, which two threads reach.</summary>
@@ -137,7 +140,7 @@ internal sealed class MouseGestureRecognizer
 		return result;
 	}
 
-	private List<MouseFlags> RecognizeCore(IReadOnlyList<MouseFlags> flags, Point position)
+	private List<MouseFlags> RecognizeCore(IReadOnlyList<MouseFlags> flags, Point position, DateTime at)
 	{
 		var result = new List<MouseFlags>(flags);
 
@@ -157,14 +160,14 @@ internal sealed class MouseGestureRecognizer
 		var pressed = restated ? 0 : PressedButton(flags);
 		if (pressed != 0)
 		{
-			OnPress(pressed, position, result);
+			OnPress(pressed, position, at, result);
 			return result;
 		}
 
 		var released = ReleasedButton(flags);
 		if (released != 0)
 		{
-			OnRelease(released, position, result);
+			OnRelease(released, position, at, result);
 			return result;
 		}
 
@@ -179,7 +182,7 @@ internal sealed class MouseGestureRecognizer
 		return result;
 	}
 
-	private void OnPress(MouseFlags button, Point position, List<MouseFlags> result)
+	private void OnPress(MouseFlags button, Point position, DateTime at, List<MouseFlags> result)
 	{
 		_pressedButton = button;
 		_pressPosition = position;
@@ -192,7 +195,7 @@ internal sealed class MouseGestureRecognizer
 		bool continues = _clickRun > 0
 			&& _clickRunButton == button
 			&& Near(position, _lastClickPosition)
-			&& _now() - _lastClickTime <= _multiClickWindow;
+			&& at - _lastClickTime <= _multiClickWindow;
 
 		_clickRun = continues ? Math.Min(3, _clickRun + 1) : 1;
 		_clickRunButton = button;
@@ -203,7 +206,7 @@ internal sealed class MouseGestureRecognizer
 		else if (_clickRun == 3) AddOnce(result, TripleFor(button));
 	}
 
-	private void OnRelease(MouseFlags button, Point position, List<MouseFlags> result)
+	private void OnRelease(MouseFlags button, Point position, DateTime at, List<MouseFlags> result)
 	{
 		// Compare like with like: _pressedButton holds a PRESS flag and this is a
 		// RELEASE flag, and they are different bits of the same [Flags] enum.
@@ -227,7 +230,7 @@ internal sealed class MouseGestureRecognizer
 		AddOnce(result, ClickedFor(button));
 
 		_lastClickPosition = position;
-		_lastClickTime = _now();
+		_lastClickTime = at;
 	}
 
 	/// <summary>

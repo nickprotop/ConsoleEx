@@ -107,20 +107,26 @@ namespace SharpConsoleUI.Input
 		}
 
 		/// <summary>
-		/// Processes all pending keyboard input from the input queue.
+		/// Processes pending input: keys, pastes and mouse reports, in the order they arrived.
 		/// Routes input to appropriate handlers based on key combinations and active window state.
 		/// </summary>
 		public void ProcessInput()
 		{
+			// The mouse can report faster than its handlers run. What arrives from here on waits for the
+			// next turn, or the loop would never get past it to paint.
+			long upTo = _inputStateService.LastOrder;
+
 			while (true)
 			{
-				// A paste is delivered when the keys typed before it have been, and not sooner.
+				// A paste is delivered when what came before it has been, and not sooner.
 				while (_inputStateService.TryDequeueDuePaste(out var pasteText))
 				{
 					DeliverPaste(pasteText);
 				}
 
-				ConsoleKeyInfo? key = _inputStateService.DequeueKey();
+				if (DeliverDueMouse(upTo)) continue;
+
+				ConsoleKeyInfo? key = _inputStateService.DequeueDueKey();
 				if (key == null) break;
 
 				var keyInfo = key.Value;
@@ -262,10 +268,9 @@ namespace SharpConsoleUI.Input
 		/// is where a parser goes wrong.
 		/// </para>
 		/// <para>
-		/// Each kind of event goes where the drivers send it, including the
-		/// asymmetry: keys and paste are QUEUED, mouse is dispatched inline on
-		/// the calling thread. Routing them uniformly would make this behave
-		/// unlike the input it imitates.
+		/// Each kind of event goes where the drivers send it: keys and paste are
+		/// QUEUED, and so is the mouse, except that a caller already on the UI
+		/// thread has it handled at once.
 		/// </para>
 		/// <para>
 		/// This decodes bytes the way the library decodes bytes. It does not
@@ -352,9 +357,43 @@ namespace SharpConsoleUI.Input
 		/// Main mouse event router - handles all mouse events in priority order.
 		/// Priority: release → drag/resize movement → press → click → propagation
 		/// </summary>
+		/// <summary>
+		/// Takes a mouse report from whichever thread raised it. It is handled on the UI thread, where
+		/// everything it can reach is painted; there, or with no loop running, it is handled at once.
+		/// </summary>
 		private void HandleMouseEvent(object sender, List<MouseFlags> rawFlags, Point point)
 		{
-			HandleMouseEventCore(sender, rawFlags, point);
+			var report = new MouseReport(rawFlags, point, _gestures.Now);
+			if (_context.MustMarshalToUIThread)
+				_inputStateService.EnqueueMouse(report);
+			else
+				HandleMouseEventCore(report);
+		}
+
+		/// <summary>Handles the next mouse report, if one is due.</summary>
+		/// <param name="upTo">The newest input this turn of the loop takes on.</param>
+		private bool DeliverDueMouse(long upTo)
+		{
+			if (!_inputStateService.HasPendingMouse) return false;
+
+			bool delivered = false;
+			_inputStateService.MouseInFlight.While(() =>
+			{
+				if (!_inputStateService.TryDequeueDueMouse(upTo, out var report)) return;
+				delivered = true;
+
+				// A handler that throws loses its own event, not the application.
+				try
+				{
+					HandleMouseEventCore(report);
+				}
+				catch (Exception ex)
+				{
+					_context.LogService?.LogError($"Input handler threw: {ex.Message}", ex, "Driver");
+				}
+				_context.ReportProgress();
+			});
+			return delivered;
 		}
 
 		/// <summary>One dispatched input event, as the controls saw it.</summary>
@@ -452,8 +491,10 @@ namespace SharpConsoleUI.Input
 			}
 		}
 
-		private void HandleMouseEventCore(object sender, List<MouseFlags> rawFlags, Point point)
+		private void HandleMouseEventCore(MouseReport report)
 		{
+			var point = report.Position;
+
 			// Gestures are derived here, once, and ADDED to what the driver said.
 			// A double-click therefore still carries its press, so a control that
 			// wants every press gets every press and one that wants word-select on
@@ -462,7 +503,7 @@ namespace SharpConsoleUI.Input
 			// Idempotent for a caller that already supplied a gesture (the
 			// diagnostics socket does, and so do tests): Recognize only adds flags
 			// that are not already present.
-			var flags = _gestures.Recognize(MouseGestureRecognizer.SeparateModifiers(rawFlags), point);
+			var flags = _gestures.Recognize(MouseGestureRecognizer.SeparateModifiers(report.Flags), point, report.At);
 
 			// Taped here rather than on the way in: Recognize is stateful, so a
 			// second call to preview the gestures would advance the click run and
@@ -538,8 +579,8 @@ namespace SharpConsoleUI.Input
 							&& (DateTime.Now - topPortal.CreatedAt).TotalMilliseconds > Configuration.SystemDefaults.PortalDismissDebounceMs)
 						{
 							bool shouldConsume = topPortal.ConsumeClickOnDismiss;
-							// Runs on the driver input thread; portal teardown restores screen regions / touches
-							// the shared console buffer and must not race the render loop (a torn flush spews ANSI).
+							// After this event, not during it: the click goes on to whatever is under it, and
+							// the control that owns the portal still has to see it open.
 							_context.EnqueueOnUIThread(() => _context.DesktopPortalService.DismissForOutsideClick(), "inputCoordinator.action");
 							if (shouldConsume)
 								return;

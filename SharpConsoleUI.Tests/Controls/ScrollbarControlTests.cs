@@ -142,7 +142,7 @@ public class ScrollbarControlDrivenInputTests
 			bar.UserValueChanged += (_, _) => userChanged++;
 
 			driver.SimulateMouseEvent([MouseFlags.WheeledDown], new Point(0, 0));
-			SpinWait.SpinUntil(() => bar.Value > 0, 2000);
+			SpinWait.SpinUntil(() => valueChanged > 0 && userChanged > 0, 2000);
 
 			Assert.True(bar.Value > 0);
 			Assert.True(valueChanged >= 1);
@@ -166,7 +166,7 @@ public class ScrollbarControlDrivenInputTests
 
 			// Down arrow: last cell of the track.
 			driver.SimulateMouseEvent([MouseFlags.Button1Clicked], new Point(0, bar.ActualHeight - 1));
-			SpinWait.SpinUntil(() => bar.Value > 0, 2000);
+			SpinWait.SpinUntil(() => valueChanged > 0 && userChanged > 0, 2000);
 
 			Assert.True(bar.Value > 0);
 			Assert.True(valueChanged >= 1);
@@ -191,7 +191,7 @@ public class ScrollbarControlDrivenInputTests
 			// The thumb starts at the top; click near the bottom of the track (above the down arrow)
 			// to page down.
 			driver.SimulateMouseEvent([MouseFlags.Button1Clicked], new Point(0, bar.ActualHeight - 2));
-			SpinWait.SpinUntil(() => bar.Value > 0, 2000);
+			SpinWait.SpinUntil(() => valueChanged > 0 && userChanged > 0, 2000);
 
 			Assert.True(bar.Value > 0);
 			Assert.True(valueChanged >= 1);
@@ -218,7 +218,7 @@ public class ScrollbarControlDrivenInputTests
 			driver.SimulateMouseEvent([MouseFlags.Button1Pressed, MouseFlags.Button1Dragged], new Point(0, bar.ActualHeight - 2));
 			driver.SimulateMouseEvent([MouseFlags.Button1Released], new Point(0, bar.ActualHeight - 2));
 
-			SpinWait.SpinUntil(() => bar.Value > 0, 2000);
+			SpinWait.SpinUntil(() => valueChanged > 0 && userChanged > 0, 2000);
 
 			Assert.True(bar.Value > 0);
 			Assert.True(valueChanged >= 1);

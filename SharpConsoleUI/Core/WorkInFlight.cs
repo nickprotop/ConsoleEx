@@ -19,11 +19,11 @@ namespace SharpConsoleUI.Core;
 /// held is halfway done.
 /// </para>
 /// <para>
-/// Two places need the same answer. A mouse event is dispatched synchronously
-/// on whichever thread raised it and never enters a queue at all; a queued UI
-/// action is dequeued before it runs, so between those two moments it exists
-/// nowhere the system can see. One type for both, because they are the same
-/// question and a second copy is where a counter stops being incremented.
+/// Several places need the same answer. A mouse report or a queued UI action
+/// is dequeued before it runs, so between those two moments it exists nowhere
+/// the system can see; a driver raising an event runs its subscribers without
+/// any queue. One type for all of them, because they are the same question and
+/// a second copy is where a counter stops being incremented.
 /// </para>
 /// </remarks>
 internal sealed class WorkInFlight

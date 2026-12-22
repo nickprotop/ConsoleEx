@@ -1266,7 +1266,7 @@ namespace SharpConsoleUI.Core
 
 			var context = _getWindowSystem();
 
-			// Read once: this runs on the input thread, and the window can close in between.
+			// Read once: the window can close in between, from a thread of the application's own.
 			var active = context.ActiveWindow;
 			if (active == null) return;
 

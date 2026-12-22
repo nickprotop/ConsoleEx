@@ -288,6 +288,10 @@ public class HeadlessConsoleDriver : IConsoleDriver, IDisposable
 	/// <summary>
 	/// Simulates a mouse event.
 	/// </summary>
+	/// <remarks>
+	/// Called from another thread while the system runs, it is queued for the UI thread, as a real
+	/// driver's mouse is, and may not have been handled yet when this returns.
+	/// </remarks>
 	public void SimulateMouseEvent(List<MouseFlags> flags, Point point)
 	{
 		// Counted the same way the real driver counts it, so a test driving this
@@ -299,9 +303,8 @@ public class HeadlessConsoleDriver : IConsoleDriver, IDisposable
 
 	/// <summary>Whether a mouse handler is running on any thread.</summary>
 	/// <remarks>
-	/// Dispatch is synchronous on the calling thread, so this is true only while
-	/// a handler is actually executing - which is exactly the window in which
-	/// "nothing is queued" would otherwise read as nothing left to do.
+	/// True while the event is being raised. With the loop running on another thread that only
+	/// queues it; what a control does with it is counted where it is done, on the UI thread.
 	/// </remarks>
 	public bool IsDispatchingMouse => _mouseDispatch.IsRunning;
 
@@ -374,8 +377,20 @@ public class HeadlessConsoleDriver : IConsoleDriver, IDisposable
 	/// size as "the size the buffer was just rebuilt with" and lays windows out against it.
 	/// Without the rebuild the driver reports the new size while every rendered frame still
 	/// goes to a buffer of the old one, so a resize appears to succeed and changes nothing.
+	/// <para>
+	/// Called from another thread while the system runs, it is applied on the UI thread, as a real
+	/// terminal's resize is, and may not have happened yet when this returns.
+	/// </para>
 	/// </remarks>
 	public void SimulateScreenResize(int width, int height)
+	{
+		if (_windowSystem != null)
+			_windowSystem.RunOnUIThread(() => ApplyScreenResize(width, height), "resize");
+		else
+			ApplyScreenResize(width, height);
+	}
+
+	private void ApplyScreenResize(int width, int height)
 	{
 		_screenSize = new Size(width, height);
 

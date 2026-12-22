@@ -24,9 +24,8 @@ namespace SharpConsoleUI.Core
 		private readonly Stack<Window?> _savedActiveWindows = new();
 		private int _nextZOrder;
 
-		// Portal state is mutated from BOTH the UI/render thread (CreatePortal/RemovePortal via the key
-		// loop; HasPortals/AnyPortalDirty reads from the render loop) AND the driver's mouse thread
-		// (click-outside → DismissAllPortals; HitTest). Without synchronization those unsynchronized
+		// Input and painting both reach portals on the UI thread, but an application may still open or
+		// close one from a thread of its own. Without synchronization those unsynchronized
 		// List/Stack accesses race and can corrupt state — e.g. leaving HasPortals stuck true, after
 		// which every key and click is swallowed by the portal input branch while rendering continues.
 		// This lock serialises all access to _portals/_savedActiveWindows. Callbacks that re-enter the
@@ -228,7 +227,7 @@ namespace SharpConsoleUI.Core
 		/// <returns>The topmost portal containing the point, or null.</returns>
 		public DesktopPortal? HitTest(Point point)
 		{
-			// Snapshot under the lock (this runs on the mouse thread while the UI thread may mutate).
+			// Snapshot under the lock: the application may open or close a portal from another thread.
 			DesktopPortal[] snapshot;
 			lock (_portalLock)
 			{
