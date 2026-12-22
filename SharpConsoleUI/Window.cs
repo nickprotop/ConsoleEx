@@ -200,7 +200,6 @@ namespace SharpConsoleUI
 		private int? _minimumHeight = Configuration.ControlDefaults.DefaultWindowMinimumHeight;
 		private int? _minimumWidth = Configuration.ControlDefaults.DefaultWindowMinimumWidth;
 		private bool _isModal = false;
-		internal int _scrollOffset;
 		private WindowState _state;
 
 		/// <summary>
@@ -925,13 +924,11 @@ namespace SharpConsoleUI
 		/// </summary>
 		public int ScrollOffset
 		{
-			get => _renderer?.ScrollOffset ?? _scrollOffset;
+			get => _renderer?.ScrollOffset ?? 0;
 			set
 			{
 				if (_renderer != null)
 					_renderer.ScrollOffset = value;
-				else
-					_scrollOffset = value;
 			}
 		}
 

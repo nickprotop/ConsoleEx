@@ -10,7 +10,7 @@ namespace SharpConsoleUI.Controls
 {
 	/// <summary>
 	/// Interface for containers that can scroll to bring children into view.
-	/// Used by BringIntoFocus to notify parent containers when nested child receives focus.
+	/// Used when focus moves to notify parent containers when nested child receives focus.
 	/// </summary>
 	public interface IScrollableContainer
 	{

@@ -287,7 +287,7 @@ public class Issue67RowJitterTest
 	/// <c>FocusManager.SetFocus(btn2, Keyboard)</c>. Every keyboard SetFocus (reason != Mouse) walks the
 	/// focus path and calls <c>ScrollChildIntoView</c> on each <see cref="Controls.IScrollableContainer"/>
 	/// ancestor — the exact keyboard scroll-into-view path the issue's root-cause hypothesis names (sibling
-	/// of <c>WindowEventDispatcher.BringIntoFocus</c>).
+	/// of <c>WindowEventDispatcher.RevealFocusedControl</c>).
 	///
 	/// We CONFIRM focus actually moved btn1→btn2 before drawing any conclusion. The reproduction observable
 	/// is the OUTER offset across the whole keyboard-focus interaction: it starts at the scrolled-to-bottom

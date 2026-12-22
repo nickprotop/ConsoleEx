@@ -32,7 +32,7 @@ namespace SharpConsoleUI.Tests;
 /// its own leaf and the bug is hidden. changlv's real case (RunDemo17a) uses a CollapsiblePanel — a
 /// NON-scroll intermediate — so the OUTER SPC is the button's only scroller.
 ///
-/// Root cause (FocusManager.cs ~83-88 / WindowEventDispatcher.BringIntoFocus): the scroll-into-view
+/// Root cause (FocusManager.cs ~83-88 / WindowEventDispatcher.RevealFocusedControl): the scroll-into-view
 /// walk calls <c>scrollable.ScrollChildIntoView(path[i])</c> where <c>path[i]</c> is the outer SPC's
 /// DIRECT child = the whole tall CollapsiblePanel container — never the focused button's real row. The
 /// tall container already intersects the viewport, so the "don't yank a spanning container to its top"
