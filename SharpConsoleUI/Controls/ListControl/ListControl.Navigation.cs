@@ -21,63 +21,67 @@ namespace SharpConsoleUI.Controls
 			set { _autoHighlightOnFocus = value; OnPropertyChanged(); }
 		}
 
-		// Calculate effective visible items for scroll logic
+		/// <summary>
+		/// The lines the items can be seen in: what the list was given to draw in, less what its container
+		/// does not show. Null before the first layout, when neither is known.
+		/// </summary>
+		private int? VisibleItemLines()
+		{
+			int height = ActualHeight > 0 ? ActualHeight : int.MaxValue;
+			if (Container?.GetVisibleHeightForControl(this) is int shown && shown > 0)
+				height = Math.Min(height, shown);
+			if (height == int.MaxValue)
+				return null;
+
+			int titleHeight = string.IsNullOrEmpty(_title) ? 0 : 1;
+			return Math.Max(1, height - titleHeight - Margin.Top - Margin.Bottom);
+		}
+
+		/// <summary>
+		/// How many items fit in <paramref name="lines"/>, starting at <paramref name="start"/> and going
+		/// down (<paramref name="step"/> 1) or up (-1). At least one, so that there is always a way on.
+		/// </summary>
+		private static int CountItemsFitting(IReadOnlyList<ListItem> items, int start, int step, int lines)
+		{
+			int count = 0;
+			for (int i = start; i >= 0 && i < items.Count; i += step)
+			{
+				lines -= items[i].Lines.Count;
+				if (lines < 0) break;
+				count++;
+			}
+			return Math.Max(1, count);
+		}
+
+		/// <summary>How many items can be seen from the current offset. The one count all scrolling uses.</summary>
 		private int GetEffectiveVisibleItems()
 		{
-			// Query actual visible height from container (accounts for clipping)
-			int? actualVisibleHeight = Container?.GetVisibleHeightForControl(this);
-			int actualVisibleItems = int.MaxValue;
-
-			if (actualVisibleHeight.HasValue && actualVisibleHeight.Value > 0)
+			int? lines = VisibleItemLines();
+			int count;
+			lock (_itemsLock) // painting asks too, and items may be added from another thread
 			{
-				// Account for title bar
-				int titleHeight = string.IsNullOrEmpty(_title) ? 0 : 1;
-				int fullAvailableHeight = actualVisibleHeight.Value - titleHeight;
-
-				// Check if all items fit without a scroll indicator
-				int totalItemsHeight = 0;
-				for (int j = 0; j < _items.Count; j++) totalItemsHeight += _items[j].Lines.Count;
-				bool needsScrollIndicator = totalItemsHeight > fullAvailableHeight;
-				int availableForItems = Math.Max(1, needsScrollIndicator ? fullAvailableHeight - 1 : fullAvailableHeight);
-
-				// Count how many items actually fit based on their line heights
-				// Start from current scroll offset to match what's actually visible
-				int scrollOffset = CurrentScrollOffset;
-				actualVisibleItems = 0;
-				int heightUsed = 0;
-
-				for (int i = scrollOffset; i < _items.Count; i++)
-				{
-					int itemHeight = _items[i].Lines.Count;
-					if (heightUsed + itemHeight <= availableForItems)
-					{
-						actualVisibleItems++;
-						heightUsed += itemHeight;
-					}
-					else
-					{
-						break;
-					}
-				}
-
-				actualVisibleItems = Math.Max(1, actualVisibleItems);
+				count = lines.HasValue
+					? CountItemsFitting(_items, CurrentScrollOffset, 1, lines.Value)
+					: _calculatedMaxVisibleItems ?? Math.Min(Configuration.ControlDefaults.DefaultVisibleItems, _items.Count);
 			}
 
-			// If user set MaxVisibleItems, use the minimum of that and actual visible
-			// This ensures scrolling works even when MaxVisibleItems > actual visible area
-			if (_maxVisibleItems.HasValue)
-				return Math.Min(_maxVisibleItems.Value, actualVisibleItems);
+			return _maxVisibleItems.HasValue ? Math.Min(_maxVisibleItems.Value, count) : count;
+		}
 
-			// If we have actual visible height, use it
-			if (actualVisibleItems < int.MaxValue)
-				return actualVisibleItems;
+		/// <summary>The offset at which the last item is the last one seen.</summary>
+		private int MaxScrollOffset()
+		{
+			int? lines = VisibleItemLines();
+			lock (_itemsLock)
+			{
+				int lastPage = lines.HasValue
+					? CountItemsFitting(_items, _items.Count - 1, -1, lines.Value)
+					: GetEffectiveVisibleItems();
+				if (_maxVisibleItems.HasValue)
+					lastPage = Math.Min(_maxVisibleItems.Value, lastPage);
 
-			// Fall back to calculated max from last render
-			if (_calculatedMaxVisibleItems.HasValue)
-				return _calculatedMaxVisibleItems.Value;
-
-			// Ultimate fallback
-			return Math.Min(10, _items.Count);
+				return Math.Max(0, _items.Count - lastPage);
+			}
 		}
 
 		private void EnsureSelectedItemVisible()

@@ -310,7 +310,6 @@ namespace SharpConsoleUI
 			_topStickyHeight = 0;
 			_bottomStickyLines.Clear();
 			_bottomStickyHeight = 0;
-			_controlPositions.Clear();
 		}
 
 		#endregion

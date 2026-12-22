@@ -212,19 +212,7 @@ namespace SharpConsoleUI.Controls
 					else
 					{
 						// Scrollbar takes a column, not a row — full height available for items
-						effectiveMaxVisibleItems = 0;
-						int heightUsed = 0;
-						for (int i = scrollOffset; i < _items.Count; i++)
-						{
-							int itemHeight = _items[i].Lines.Count;
-							if (heightUsed + itemHeight <= fullAvailableHeight)
-							{
-								effectiveMaxVisibleItems++;
-								heightUsed += itemHeight;
-							}
-							else break;
-						}
-						effectiveMaxVisibleItems = Math.Max(1, effectiveMaxVisibleItems);
+						effectiveMaxVisibleItems = CountItemsFitting(_items, scrollOffset, 1, fullAvailableHeight);
 					}
 				}
 			}
@@ -298,9 +286,13 @@ namespace SharpConsoleUI.Controls
 			int fullListWidth = bounds.Width - Margin.Left - Margin.Right;
 			if (fullListWidth <= 0) return;
 
+			// Items may have come or gone, or the list been resized, since the offset was set: the last
+			// page stays full.
+			_scrollOffset = Math.Min(_scrollOffset, MaxScrollOffset());
+
 			// Reserve 1 column for scrollbar when shown
-			bool showScrollbar = ShouldShowScrollbar(_items.Count,
-				_calculatedMaxVisibleItems ?? _maxVisibleItems ?? Math.Min(10, _items.Count));
+			int visibleItems = GetEffectiveVisibleItems();
+			bool showScrollbar = ShouldShowScrollbar(_items.Count, visibleItems);
 			int scrollbarWidth = showScrollbar ? 1 : 0;
 			int listWidth = fullListWidth - scrollbarWidth;
 			if (listWidth <= 0) return;
@@ -358,19 +350,7 @@ namespace SharpConsoleUI.Controls
 			}
 			else
 			{
-				effectiveMaxVisibleItems = 0;
-				int heightUsed = 0;
-				for (int i = scrollOffset; i < items.Count; i++)
-				{
-					int itemHeight = items[i].Lines.Count;
-					if (heightUsed + itemHeight <= availableContentHeight)
-					{
-						effectiveMaxVisibleItems++;
-						heightUsed += itemHeight;
-					}
-					else break;
-				}
-				effectiveMaxVisibleItems = Math.Max(1, effectiveMaxVisibleItems);
+				effectiveMaxVisibleItems = CountItemsFitting(items, scrollOffset, 1, availableContentHeight);
 			}
 
 			_calculatedMaxVisibleItems = effectiveMaxVisibleItems;
@@ -580,7 +560,7 @@ namespace SharpConsoleUI.Controls
 					Color trackColor = ResolveScrollbarTrackColor();
 					ScrollbarHelper.DrawVerticalScrollbar(
 						buffer, scrollbarX, scrollbarStartY, scrollbarHeight,
-						items.Count, effectiveMaxVisibleItems, scrollOffset,
+						items.Count, visibleItems, scrollOffset,
 						thumbColor, trackColor, effectiveBg);
 				}
 			}

@@ -278,135 +278,18 @@ namespace SharpConsoleUI
 					return bounds?.ControlContentBounds.Height;
 				}
 
-				var availableHeight = ContentHeight;
-				var scrollableAreaHeight = availableHeight - _topStickyHeight - _bottomStickyHeight;
+				// Everything else is visible as far as the window and whatever holds it let it be. The
+				// layout already carries the scroll offset.
+				var node = _renderer?.GetLayoutNode(control);
+				if (node == null)
+					return null;
 
-				// Try to find position for direct children
-				if (_controlPositions.TryGetValue(control, out var position))
-				{
-					return CalculateVisibleHeight(position.StartLine, position.LineCount, scrollableAreaHeight);
-				}
+				var visible = node.AbsoluteBounds.Intersect(new LayoutRect(0, 0, ContentWidth, ContentHeight));
+				for (var ancestor = node.Parent; ancestor != null; ancestor = ancestor.Parent)
+					visible = visible.Intersect(ancestor.AbsoluteBounds);
 
-				// For nested controls, find the parent container that IS tracked
-				// and calculate the nested control's actual position
-				foreach (var kvp in _controlPositions)
-				{
-					var (nestedOffset, nestedHeight) = FindNestedControlPosition(kvp.Key, control);
-					if (nestedHeight > 0)
-					{
-						// Calculate actual position: parent start + nested offset
-						int actualStart = kvp.Value.StartLine + nestedOffset;
-						return CalculateVisibleHeight(actualStart, nestedHeight, scrollableAreaHeight);
-					}
-				}
-
-				return null;
+				return Math.Max(0, visible.Height);
 			}
-		}
-
-		// Find a nested control's position within a parent container
-		// Returns (offsetWithinParent, controlHeight) or (-1, 0) if not found
-		private (int Offset, int Height) FindNestedControlPosition(IWindowControl container, IWindowControl target)
-		{
-			if (container is IColumnGridOwner grid)
-			{
-				// For HorizontalGridControl, controls are in columns side by side
-				// We need to find which column contains the control and its vertical offset
-				foreach (var column in grid.Columns)
-				{
-					var result = FindNestedControlPosition(column, target);
-					if (result.Height > 0)
-						return result;
-				}
-			}
-			else if (container is ColumnContainer column)
-			{
-				int offset = 0;
-				foreach (var child in column.Contents.Where(c => c.Visible))
-				{
-					if (child == target)
-					{
-						// Found the target - get its size using DOM
-						var size = GetControlHeight(child);
-						return (offset, size);
-					}
-
-					// Check if target is nested deeper
-					var nestedResult = FindNestedControlPosition(child, target);
-					if (nestedResult.Height > 0)
-					{
-						return (offset + nestedResult.Offset, nestedResult.Height);
-					}
-
-					// Add this child's height to the offset
-					offset += GetControlHeight(child);
-				}
-			}
-			return (-1, 0);
-		}
-
-		// Get control height using DOM or MeasureDOM
-		private int GetControlHeight(IWindowControl control)
-		{
-			// Try to get from DOM node first
-			var node = _renderer?.GetLayoutNode(control);
-			if (node != null)
-			{
-				return node.AbsoluteBounds.Height;
-			}
-
-			// Fallback to MeasureDOM
-			if (control is IDOMPaintable paintable)
-			{
-				var size = paintable.MeasureDOM(new LayoutConstraints(0, ContentWidth, 0, ContentHeight));
-				return size.Height;
-			}
-
-			// Last resort
-			return control.GetLogicalContentSize().Height;
-		}
-
-		// Check if a container control contains the target control
-		private bool ContainsControl(IWindowControl container, IWindowControl target)
-		{
-			if (container is IColumnGridOwner grid)
-			{
-				foreach (var column in grid.Columns)
-				{
-					foreach (var child in column.Contents)
-					{
-						if (child == target)
-							return true;
-						if (ContainsControl(child, target))
-							return true;
-					}
-				}
-			}
-			else if (container is ColumnContainer column)
-			{
-				foreach (var child in column.Contents)
-				{
-					if (child == target)
-						return true;
-					if (ContainsControl(child, target))
-						return true;
-				}
-			}
-			return false;
-		}
-
-		// Calculate visible height given control position and viewport
-		private int CalculateVisibleHeight(int controlStart, int controlHeight, int viewportHeight)
-		{
-			int controlEnd = controlStart + controlHeight;
-			int viewportTop = _scrollOffset;
-			int viewportBottom = _scrollOffset + viewportHeight;
-
-			int visibleTop = Math.Max(controlStart, viewportTop);
-			int visibleBottom = Math.Min(controlEnd, viewportBottom);
-
-			int visibleHeight = visibleBottom - visibleTop;
-			return visibleHeight > 0 ? visibleHeight : 0;
 		}
 	}
 }

@@ -159,11 +159,9 @@ namespace SharpConsoleUI.Controls
 		// lower bound and let the next paint's scroll logic settle it.
 		private void SetScrollOffset(int offset)
 		{
-			int? visible = _calculatedMaxVisibleItems ?? _maxVisibleItems;
-			if (visible is int v && v > 0)
+			if ((_calculatedMaxVisibleItems ?? _maxVisibleItems) > 0)
 			{
-				int maxOffset = Math.Max(0, _items.Count - v);
-				_scrollOffset = Math.Clamp(offset, 0, maxOffset);
+				_scrollOffset = Math.Clamp(offset, 0, MaxScrollOffset());
 			}
 			else
 			{

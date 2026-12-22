@@ -202,7 +202,6 @@ namespace SharpConsoleUI.Controls
 			bool mouseOnScrollbar = IsClickOnScrollbar(args);
 
 			// Get visible height to properly calculate item index
-			int effectiveMaxVisibleItems = GetEffectiveVisibleItems();
 			int totalVisibleLines = CalculateTotalVisibleItemsHeight();
 			if (!mouseOnScrollbar && relativeY >= 0 && relativeY < totalVisibleLines)
 			{
@@ -234,7 +233,7 @@ namespace SharpConsoleUI.Controls
 			}
 			else if (args.HasFlag(MouseFlags.WheeledDown))
 			{
-				int maxScroll = Math.Max(0, _items.Count - effectiveMaxVisibleItems);
+				int maxScroll = MaxScrollOffset();
 				if (_scrollOffset < maxScroll)
 				{
 					_scrollOffset = Math.Min(maxScroll, _scrollOffset + _mouseWheelScrollSpeed);
@@ -469,7 +468,7 @@ namespace SharpConsoleUI.Controls
 				ScrollbarHelper.GetVerticalGeometry(scrollbarHeight, _items.Count, effectiveMaxVisibleItems, _scrollOffset);
 
 			int relY = args.Position.Y - scrollbarStartY;
-			int maxOffset = Math.Max(0, _items.Count - effectiveMaxVisibleItems);
+			int maxOffset = MaxScrollOffset();
 
 			var zone = ScrollbarHelper.HitTest(relY, trackHeight, thumbY, thumbHeight);
 			switch (zone)

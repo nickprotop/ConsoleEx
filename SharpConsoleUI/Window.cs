@@ -182,9 +182,6 @@ namespace SharpConsoleUI
 		internal int _bottomStickyHeight;
 		private List<string> _bottomStickyLines = new List<string>();
 
-		// Track control positions within scrollable content (startLine, lineCount)
-		private readonly Dictionary<IWindowControl, (int StartLine, int LineCount)> _controlPositions = new();
-
 		/// <summary>
 		/// Gets the number of content lines from the buffer (used for scroll calculations).
 		/// </summary>
