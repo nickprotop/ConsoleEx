@@ -180,6 +180,7 @@ public sealed class WindowBuilder
 	/// <summary>
 	/// Centers the window on the screen based on the current desktop dimensions.
 	/// Should be called after <see cref="WithSize"/> to ensure correct centering.
+	/// A window larger than the desktop starts at its top left corner, so its title stays in view.
 	/// </summary>
 	/// <returns>The current builder instance for method chaining.</returns>
 	public WindowBuilder Centered()
@@ -189,8 +190,8 @@ public sealed class WindowBuilder
 		var windowWidth = _bounds?.Width ?? 80;
 		var windowHeight = _bounds?.Height ?? 25;
 
-		var x = (screenWidth - windowWidth) / 2;
-		var y = (screenHeight - windowHeight) / 2;
+		var x = Math.Max(0, (screenWidth - windowWidth) / 2);
+		var y = Math.Max(0, (screenHeight - windowHeight) / 2);
 
 		return AtPosition(x, y);
 	}
