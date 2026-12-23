@@ -67,6 +67,9 @@ internal sealed class WindowsPtyBackend : IPtyBackend
 		// ── 4. Build STARTUPINFOEX with PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE ──
 		var siEx = new WinPtyNative.STARTUPINFOEX();
 		siEx.StartupInfo.cb = Marshal.SizeOf<WinPtyNative.STARTUPINFOEX>();
+		// With the handles left empty the child gets those of the ConPTY. Without the flag it takes over
+		// any this process has redirected, and its output goes to our file instead of the terminal.
+		siEx.StartupInfo.dwFlags = WinPtyNative.STARTF_USESTDHANDLES;
 
 		// Get the required size for the attribute list, then allocate and initialise.
 		nint attrListSize = 0;

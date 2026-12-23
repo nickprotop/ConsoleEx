@@ -875,8 +875,8 @@ namespace SharpConsoleUI.Drivers
 		/// so a missing end marker cannot hang the loop. ReadKey blocks for the in-flight payload, so
 		/// this does not gate on <see cref="Console.KeyAvailable"/> (which can briefly read false mid-paste).
 		/// </summary>
-		private static string ReadBracketedPastePayload()
-			=> ReadBracketedPastePayload(ConsoleKeys);
+		private string ReadBracketedPastePayload()
+			=> ReadBracketedPastePayload(_consoleKeys);
 
 		/// <summary>
 		/// Reads a bracketed-paste payload from <paramref name="source"/> until the <c>ESC[201~</c> end
@@ -902,6 +902,7 @@ namespace SharpConsoleUI.Drivers
 					break; // No further bytes within the budget — the paste is over or was truncated.
 
 				sb.Append(k.KeyChar);
+				if (k.KeyChar == '_') ReplaceKeyReport(sb);
 				if (TryExtractBracketedPaste(sb, out string payload))
 					return payload;
 			}
@@ -909,6 +910,25 @@ namespace SharpConsoleUI.Drivers
 			// Cap or gap reached without an end marker: return whatever we have, stripping a trailing
 			// partial marker.
 			return StripPasteEndMarker(sb.ToString());
+		}
+
+		/// <summary>
+		/// If <paramref name="buffer"/> ends with a win32-input-mode report, puts the character it types in
+		/// its place. In that mode pasted text can arrive as key presses between the two markers.
+		/// </summary>
+		private static void ReplaceKeyReport(StringBuilder buffer)
+		{
+			int start = buffer.Length - 1;
+			int earliest = Math.Max(0, buffer.Length - MaxAnsiSequenceChars);
+			while (start > earliest && buffer[start] != '\x1b') start--;
+			if (buffer[start] != '\x1b' || buffer[start + 1] != '[') return;
+
+			const int introducer = 2; // ESC [
+			string fields = buffer.ToString(start + introducer, buffer.Length - start - introducer - 1);
+			if (!Input.AnsiInputParser.TryDecodeWin32Input(fields, out ConsoleKeyInfo? key)) return;
+
+			buffer.Length = start;
+			if (key is { KeyChar: not '\0' } typed) buffer.Append(typed.KeyChar);
 		}
 
 		/// <summary>
@@ -954,11 +974,16 @@ namespace SharpConsoleUI.Drivers
 		internal interface IConsoleKeySource
 		{
 			bool TryReadKey(out ConsoleKeyInfo key);
+
+			/// <summary>Whether something is waiting right now.</summary>
+			bool KeyAvailable => true;
 		}
 
 		/// <summary>Production <see cref="IConsoleKeySource"/> backed by <see cref="Console"/>.</summary>
 		private sealed class ConsoleKeySource : IConsoleKeySource
 		{
+			public bool KeyAvailable => Console.KeyAvailable;
+
 			public bool TryReadKey(out ConsoleKeyInfo key)
 			{
 				// Wait briefly for the next byte of an in-flight sequence. A bracketed-paste start
@@ -981,7 +1006,8 @@ namespace SharpConsoleUI.Drivers
 			}
 		}
 
-		private static readonly IConsoleKeySource ConsoleKeys = new ConsoleKeySource();
+		/// <summary>What the Windows input loop reads.</summary>
+		private readonly Input.PassedOnSequenceReader _consoleKeys = new(new ConsoleKeySource());
 
 		/// <summary>
 		/// Collects the parameter/intermediate/final bytes of a CSI/SS3 sequence after the initial
@@ -1241,6 +1267,9 @@ namespace SharpConsoleUI.Drivers
 				}
 				else
 				{
+					// There is no alternate screen to leave here. What the runtime prints next goes below
+					// what is left of the application, not across it.
+					cleanupSequence = "\x1b[9999;1H" + cleanupSequence;
 					Console.Error.Write(cleanupSequence);
 					Console.Error.Flush();
 				}
@@ -1552,9 +1581,8 @@ namespace SharpConsoleUI.Drivers
 				// concurrent Console I/O from corrupting ANSI sequence parsing
 				lock (_consoleLock)
 				{
-					if (Console.KeyAvailable)
+					if (_consoleKeys.KeyAvailable && _consoleKeys.TryReadFirstKey(out var key))
 					{
-						var key = Console.ReadKey(true);
 
 						List<ConsoleKeyInfo> consoleKeyInfoSequence = new List<ConsoleKeyInfo>();
 						consoleKeyInfoSequence.Add(key);
@@ -1601,9 +1629,8 @@ namespace SharpConsoleUI.Drivers
 
 						if (key.KeyChar == '\x1b' || key.KeyChar == '\u001b') // ESC character
 						{
-							if (Console.KeyAvailable)
+							if (_consoleKeys.KeyAvailable && _consoleKeys.TryReadKey(out var nextKey))
 							{
-								var nextKey = Console.ReadKey(true);
 								consoleKeyInfoSequence.Add(nextKey);
 
 								if (nextKey.KeyChar == '[' || nextKey.KeyChar == 'O') // Handle both CSI and SS3
@@ -1613,7 +1640,7 @@ namespace SharpConsoleUI.Drivers
 									// start marker between two back-to-back pastes and leak the payload through
 									// the per-char parser, garbling it (issue #42, consecutive-paste regression).
 									var ansiSequence = new StringBuilder(
-										ReadAnsiSequence(ConsoleKeys, consoleKeyInfoSequence));
+										ReadAnsiSequence(_consoleKeys, consoleKeyInfoSequence));
 
 									// Bracketed paste: terminal sent ESC[200~ as the start marker. Collect the
 									// payload (decoded by Console.ReadKey under the UTF-8 input encoding) until

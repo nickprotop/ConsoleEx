@@ -72,6 +72,9 @@ internal static class WinPtyNative
 	/// <summary>ProcThreadAttributeValue(PseudoConsole=22, Thread=false, Input=true, Additive=false)</summary>
 	public const nint PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE = 0x00020016;
 
+	/// <summary>STARTF_USESTDHANDLES: the child uses the standard handles given in STARTUPINFO.</summary>
+	public const int STARTF_USESTDHANDLES = 0x00000100;
+
 	public const uint INFINITE = 0xFFFFFFFF;
 	public const uint WAIT_TIMEOUT = 0x00000102;
 
