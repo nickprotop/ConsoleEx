@@ -69,7 +69,7 @@ namespace SharpConsoleUI.Controls
 				return false;
 
 			int viewportHeight = GetViewportHeight();
-			int totalHeight = _layoutResult.TotalHeight;
+			int totalHeight = _page.Layout.TotalHeight;
 			int maxScroll = Math.Max(0, totalHeight - viewportHeight);
 
 			switch (key.Key)

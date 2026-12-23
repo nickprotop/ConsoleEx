@@ -650,7 +650,17 @@ namespace SharpConsoleUI.Layout
 			// Use native DOM painting if available
 			if (Control is IDOMPaintable paintable)
 			{
-				paintable.PaintDOM(buffer, AbsoluteBounds, clipRect, defaultFg, defaultBg);
+				// The buffer holds the control to its area, so a paint that ignores clipRect
+				// cannot draw over a neighbour.
+				var outer = buffer.NarrowWriteClip(clipRect);
+				try
+				{
+					paintable.PaintDOM(buffer, AbsoluteBounds, clipRect, defaultFg, defaultBg);
+				}
+				finally
+				{
+					buffer.RestoreWriteClip(outer);
+				}
 				return;
 			}
 

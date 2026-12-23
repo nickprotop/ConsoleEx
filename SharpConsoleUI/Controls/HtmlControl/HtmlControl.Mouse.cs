@@ -39,7 +39,7 @@ namespace SharpConsoleUI.Controls
 
 			int viewportHeight = GetViewportHeight();
 			int contentWidth = ActualWidth - Margin.Left - Margin.Right;
-			int totalHeight = _layoutResult.TotalHeight;
+			int totalHeight = _page.Layout.TotalHeight;
 			bool needsScrollbar = _scrollbarVisibility switch
 			{
 				ScrollbarVisibility.Always => true,
@@ -239,7 +239,7 @@ namespace SharpConsoleUI.Controls
 		private void HandleScrollbarDrag(MouseEventArgs args)
 		{
 			int viewportHeight = GetViewportHeight();
-			int totalHeight = _layoutResult.TotalHeight;
+			int totalHeight = _page.Layout.TotalHeight;
 			var (_, _, _, thumbHeight) = ScrollbarHelper.GetVerticalGeometry(
 				viewportHeight, totalHeight, viewportHeight, _scrollOffset);
 
@@ -256,7 +256,7 @@ namespace SharpConsoleUI.Controls
 		private void HandleScrollbarThumbPress(MouseEventArgs args)
 		{
 			int viewportHeight = GetViewportHeight();
-			int totalHeight = _layoutResult.TotalHeight;
+			int totalHeight = _page.Layout.TotalHeight;
 			int relY = args.Position.Y - Margin.Top;
 
 			var (_, trackHeight, thumbY, thumbHeight) = ScrollbarHelper.GetVerticalGeometry(
@@ -315,7 +315,7 @@ namespace SharpConsoleUI.Controls
 		}
 
 		/// <summary>The laid-out lines, for tests that need to read what was produced.</summary>
-		internal LayoutLine[] LayoutLines => _layoutResult.Lines ?? Array.Empty<LayoutLine>();
+		internal LayoutLine[] LayoutLines => _page.Layout.Lines ?? Array.Empty<LayoutLine>();
 
 		/// <summary>
 		/// The document row a viewport row names, once scrolling is accounted for.
@@ -362,7 +362,7 @@ namespace SharpConsoleUI.Controls
 			lineIndex = 0;
 			column = 0;
 
-			var lines = _layoutResult.Lines;
+			var lines = _page.Layout.Lines;
 			if (lines == null) return false;
 
 			int contentY = ContentRowAt(position.Y);
@@ -391,7 +391,7 @@ namespace SharpConsoleUI.Controls
 			int contentY = ContentRowAt(args.Position.Y);
 			int contentX = args.Position.X - Margin.Left;
 
-			var lines = _layoutResult.Lines;
+			var lines = _page.Layout.Lines;
 			if (lines == null) return null;
 
 			for (int i = 0; i < lines.Length; i++)

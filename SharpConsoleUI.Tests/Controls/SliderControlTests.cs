@@ -1147,11 +1147,13 @@ public class RangeSliderControlTests
 	}
 
 	[Fact]
-	public void MinRange_LargerThanTotalRange_Throws()
+	public void MinRange_LargerThanTotalRange_SpansTheScale()
 	{
 		var slider = new RangeSliderControl();
 
-		Assert.ThrowsAny<ArgumentException>(() => slider.MinRange = 120);
+		slider.MinRange = 120;
+
+		Assert.Equal((slider.MinValue, slider.MaxValue), (slider.LowValue, slider.HighValue));
 	}
 
 	[Fact]

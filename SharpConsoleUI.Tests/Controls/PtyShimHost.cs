@@ -125,3 +125,13 @@ internal sealed class LinuxPtyFactAttribute : Xunit.FactAttribute
 			Skip = "requires Linux and python3 (needed to host a real PTY shim)";
 	}
 }
+
+/// <summary>The same condition as <see cref="LinuxPtyFactAttribute"/>, for a test with several cases.</summary>
+internal sealed class LinuxPtyTheoryAttribute : Xunit.TheoryAttribute
+{
+	public LinuxPtyTheoryAttribute()
+	{
+		if (!PtyShimHost.IsAvailable)
+			Skip = "requires Linux and python3 (needed to host a real PTY shim)";
+	}
+}

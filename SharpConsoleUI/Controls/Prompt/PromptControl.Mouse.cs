@@ -83,8 +83,15 @@ namespace SharpConsoleUI.Controls
 				return true;
 			}
 
+			if (_gesture.IsMultiClickTail(args))
+			{
+				args.Handled = true;
+				return true;
+			}
+
 			if (args.HasFlag(Drivers.MouseFlags.Button1DoubleClicked))
 			{
+				_gesture.HoldMultiClick(args);
 				int pos = PositionFromPoint(args.Position);
 				SelectWordAt(pos);
 				MouseDoubleClick?.Invoke(this, args);

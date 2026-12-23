@@ -157,8 +157,8 @@ namespace SharpConsoleUI.Controls
 					// any token the range touches. What this lookup is actually for is the CARET: it
 					// gives MoveCursorTo the token's start, where the caret belongs, rather than
 					// cursorPos - 1, which is a label-length too far along once the label has gone.
-					int removeFrom = cursorPos - 1;
-					int removeLength = 1;
+					int removeFrom = CaretStep.Back(DisplayText, cursorPos);
+					int removeLength = cursorPos - removeFrom;
 					if (TryGetTokenSpanAt(cursorPos - 1, out int tokenStart, out int tokenLength, out _))
 					{
 						removeFrom = tokenStart;
@@ -190,7 +190,7 @@ namespace SharpConsoleUI.Controls
 					// no second thing to get right), and removing this lookup breaks no test. It is
 					// kept so the removal length says locally what Delete means, instead of leaning on
 					// a non-obvious overlap rule in another method.
-					int removeLength = 1;
+					int removeLength = CaretStep.Forward(DisplayText, cursorPos) - cursorPos;
 					if (TryGetTokenSpanAt(cursorPos + 1, out int tokenStart, out int tokenLength, out _) && tokenStart == cursorPos)
 						removeLength = tokenLength;
 
@@ -218,13 +218,13 @@ namespace SharpConsoleUI.Controls
 			else if (key.Key == ConsoleKey.LeftArrow && cursorPos > 0)
 			{
 				PrepareSelection(shift, cursorPos);
-				MoveCursorTo(cursorPos - 1);
+				MoveCursorTo(CaretStep.Back(DisplayText, cursorPos));
 				return true;
 			}
 			else if (key.Key == ConsoleKey.RightArrow && cursorPos < DisplayText.Length)
 			{
 				PrepareSelection(shift, cursorPos);
-				MoveCursorTo(cursorPos + 1);
+				MoveCursorTo(CaretStep.Forward(DisplayText, cursorPos));
 				return true;
 			}
 			else if (key.Key == ConsoleKey.UpArrow)

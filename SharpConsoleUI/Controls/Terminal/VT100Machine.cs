@@ -143,6 +143,9 @@ internal sealed class VT100Machine
 
 	public void Resize(int newWidth, int newHeight)
 	{
+		// A terminal squeezed to nothing keeps one cell, so the cursor always has somewhere to be.
+		newWidth = Math.Max(1, newWidth);
+		newHeight = Math.Max(1, newHeight);
 		if (newWidth == Width && newHeight == Height) return;
 		Width = newWidth;
 		Height = newHeight;
@@ -215,7 +218,7 @@ internal sealed class VT100Machine
 						try
 						{
 							string s = System.Text.Encoding.UTF8.GetString(_utf8Buf, 0, _utf8Need);
-							foreach (char ch in s) WriteChar(ch);
+							foreach (var rune in s.EnumerateRunes()) WriteRune(rune);
 						}
 						catch { /* invalid sequence – silently drop */ }
 						_utf8Pos = _utf8Need = 0;
@@ -225,7 +228,7 @@ internal sealed class VT100Machine
 				{
 					// Plain ASCII printable
 					_utf8Pos = _utf8Need = 0;
-					WriteChar((char)b);
+					WriteRune(new System.Text.Rune((char)b));
 				}
 				break;
 		}
@@ -344,27 +347,52 @@ internal sealed class VT100Machine
 
 	// ── Screen operations ────────────────────────────────────────────────────
 
-	private void WriteChar(char ch)
+	private void WriteRune(System.Text.Rune rune)
 	{
-		if (_cx >= Width) { _cx = 0; LineFeed(); }
-
 		// Apply DEC Special Graphics mapping when the active charset is DEC
 		bool isDec = _useG1 ? _g1Decs : _g0Decs;
-		if (isDec) ch = MapDecSpecial(ch);
+		if (isDec && rune.IsBmp) rune = new System.Text.Rune(MapDecSpecial((char)rune.Value));
 
-		// Replace C1 controls, BiDi overrides, surrogates, and other unsafe
-		// runes with U+FFFD before they can reach a cell. This must run in
-		// Release builds: the Debug.Assert in SetNarrowCell is compiled out
-		// there, so it cannot be relied on as the actual protection boundary.
-		var rune = char.IsSurrogate(ch)
-			? Helpers.TextSanitizer.ReplacementCharacter
-			: new System.Text.Rune(ch);
+		// Replace C1 controls, BiDi overrides, and other unsafe runes with U+FFFD
+		// before they can reach a cell. This must run in Release builds: the
+		// Debug.Assert in SetNarrowCell is compiled out there, so it cannot be
+		// relied on as the actual protection boundary.
 		if (Helpers.TextSanitizer.IsUnsafeRune(rune))
 			rune = Helpers.TextSanitizer.ReplacementCharacter;
 
+		int width = Helpers.UnicodeWidth.GetRuneWidth(rune);
+		if (width == 0)
+		{
+			AttachToPrevious(rune);
+			return;
+		}
+		if (width > Width)
+		{
+			rune = Helpers.TextSanitizer.ReplacementCharacter;
+			width = 1;
+		}
+
+		// A character that does not fit in what is left of the line starts the next one
+		if (_cx + width > Width) { _cx = 0; LineFeed(); }
+
 		_screen.SetNarrowCell(_cx, _cy, rune, _fg, _bg);
-		_cx++;
+		if (width > 1)
+			_screen.SetCell(_cx + 1, _cy, new Cell(' ', _fg, _bg) { IsWideContinuation = true });
+		_cx += width;
 	}
+
+	/// <summary>Adds a mark that takes no column of its own to the character before the cursor.</summary>
+	private void AttachToPrevious(System.Text.Rune rune)
+	{
+		int x = _cx - 1;
+		if (x > 0 && _screen.GetCell(x, _cy).IsWideContinuation) x--;
+
+		// The emoji selector asks for a second column, which the program did not count
+		if (x < 0 || rune.Value == EmojiPresentationSelector) return;
+		_screen.AppendCombinerAt(x, _cy, rune);
+	}
+
+	private const int EmojiPresentationSelector = 0xFE0F;
 
 	/// <summary>
 	/// Maps DEC Special Graphics characters to their Unicode equivalents.

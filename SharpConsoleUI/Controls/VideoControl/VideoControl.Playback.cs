@@ -34,7 +34,8 @@ namespace SharpConsoleUI.Controls
 			PlaybackState = VideoPlaybackState.Playing;
 
 			var ct = _playbackCts.Token;
-			_ = Task.Run(() => PlaybackLoopAsync(ct), ct);
+			string source = _source;
+			_ = Task.Run(() => PlaybackLoopAsync(source, seekTime, ct), ct);
 		}
 
 		private void StopPlayback()
@@ -43,13 +44,20 @@ namespace SharpConsoleUI.Controls
 			_playbackCts?.Dispose();
 			_playbackCts = null;
 
-			_frameReader?.Dispose();
-			_frameReader = null;
+			// The lock waits for a frame being handed over. After it the cancelled loop delivers
+			// nothing more: it looks at its token under the same lock.
+			IVideoFrameSink? sink;
+			lock (_frameLock)
+			{
+				_frameReader?.Dispose();
+				_frameReader = null;
+				sink = _sink;
+			}
 
 			// Release any terminal-side state held by the sink (e.g. transmitted Kitty images)
 			// without destroying the sink itself — the user may press Play again and we want
 			// the mode resolution to stick.
-			_sink?.OnStopped();
+			sink?.OnStopped();
 
 			PlaybackState = VideoPlaybackState.Stopped;
 		}
@@ -65,8 +73,12 @@ namespace SharpConsoleUI.Controls
 
 		#region Playback Loop
 
-		private async Task PlaybackLoopAsync(CancellationToken ct)
+		// A stop or a restart can come at any await and during any blocking call below, and then the
+		// control's fields belong to the next playback. So the loop keeps its own reader and frame
+		// count, disposes the reader itself, and publishes only while its token is live.
+		private async Task PlaybackLoopAsync(string source, double startTime, CancellationToken ct)
 		{
+			VideoFrameReader? reader = null;
 			try
 			{
 				// Check FFmpeg availability first — show friendly message if missing
@@ -74,6 +86,7 @@ namespace SharpConsoleUI.Controls
 				{
 					Container?.GetConsoleWindowSystem?.EnqueueOnUIThread(() =>
 					{
+						if (ct.IsCancellationRequested) return;
 						ErrorMessage = VideoDefaults.FfmpegNotFoundMessage;
 						PlaybackState = VideoPlaybackState.Stopped;
 					}, "videoControl.PlaybackLoopAsync");
@@ -99,18 +112,29 @@ namespace SharpConsoleUI.Controls
 					cellRows = VideoDefaults.FallbackCellRows;
 				}
 
-				var sink = ResolveSink();
+				IVideoFrameSink sink;
+				lock (_frameLock)
+				{
+					ct.ThrowIfCancellationRequested();
+					sink = ResolveSink();
+				}
 				var (pixW, pixH) = sink.GetPreferredPixelSize(cellCols, cellRows);
 
 				// Ensure even dimensions (FFmpeg requirement for many codecs)
 				pixW = Math.Max(2, pixW + (pixW % 2));
 				pixH = Math.Max(2, pixH + (pixH % 2));
 
-				_frameReader = VideoFrameReader.Open(_source!, pixW, pixH, _currentTime);
+				reader = VideoFrameReader.Open(source, pixW, pixH, startTime);
+				lock (_frameLock)
+				{
+					ct.ThrowIfCancellationRequested();
+					_frameReader = reader;
+				}
 
-				double fps = Math.Min(_frameReader.Fps, _targetFps);
+				long frame = 0;
+				double fps = Math.Min(reader.Fps, _targetFps);
 				double spf = 1.0 / fps; // seconds per frame
-				var frameBuffer = new byte[_frameReader.FrameSize];
+				var frameBuffer = new byte[reader.FrameSize];
 
 				var sw = Stopwatch.StartNew();
 
@@ -128,7 +152,7 @@ namespace SharpConsoleUI.Controls
 					if (!sw.IsRunning)
 						sw.Start();
 
-					double targetTime = _frameCount * spf;
+					double targetTime = frame * spf;
 					double elapsed = sw.Elapsed.TotalSeconds;
 
 					// If we're behind, skip frames (but cap skips)
@@ -136,24 +160,24 @@ namespace SharpConsoleUI.Controls
 					{
 						long expectedFrame = (long)(elapsed / spf);
 						long framesToSkip = Math.Min(
-							expectedFrame - _frameCount,
+							expectedFrame - frame,
 							VideoDefaults.MaxFrameSkip);
 
 						for (long i = 0; i < framesToSkip && !ct.IsCancellationRequested; i++)
 						{
-							if (!await _frameReader.ReadFrameAsync(frameBuffer, ct))
+							if (!await reader.ReadFrameAsync(frameBuffer, ct))
 							{
-								HandlePlaybackEnd();
+								HandlePlaybackEnd(ct);
 								return;
 							}
-							_frameCount++;
+							frame++;
 						}
 					}
 
 					// Read next frame
-					if (!await _frameReader.ReadFrameAsync(frameBuffer, ct))
+					if (!await reader.ReadFrameAsync(frameBuffer, ct))
 					{
-						HandlePlaybackEnd();
+						HandlePlaybackEnd(ct);
 						return;
 					}
 
@@ -163,16 +187,20 @@ namespace SharpConsoleUI.Controls
 					// at the correct placement size on the very first frame — a Paint hasn't
 					// necessarily run yet when the first frame arrives.
 					var bg = Container?.BackgroundColor ?? Color.Black;
-					sink.IngestFrame(frameBuffer, _frameReader.Width, _frameReader.Height, cellCols, cellRows, bg);
-
-					_frameCount++;
-					_currentTime = _frameCount * spf;
+					frame++;
+					lock (_frameLock)
+					{
+						ct.ThrowIfCancellationRequested();
+						sink.IngestFrame(frameBuffer, reader.Width, reader.Height, cellCols, cellRows, bg);
+						_frameCount = frame;
+						_currentTime = startTime + frame * spf;
+					}
 
 					// Signal repaint
 					Invalidate(Invalidation.Relayout);
 
 					// Sleep until next frame target time
-					double nextTarget = _frameCount * spf;
+					double nextTarget = frame * spf;
 					double sleepMs = (nextTarget - sw.Elapsed.TotalSeconds) * 1000;
 					if (sleepMs > VideoDefaults.MinSleepThresholdMs)
 						await Task.Delay((int)sleepMs, ct);
@@ -184,11 +212,17 @@ namespace SharpConsoleUI.Controls
 			}
 			catch (Exception)
 			{
-				// FFmpeg failed or other error — stop gracefully
+				// FFmpeg failed or other error: stop gracefully, unless what failed is a playback that
+				// was already stopped (its reader is closed under it) and another may be running.
 				Container?.GetConsoleWindowSystem?.EnqueueOnUIThread(() =>
 				{
-					PlaybackState = VideoPlaybackState.Stopped;
+					if (!ct.IsCancellationRequested)
+						PlaybackState = VideoPlaybackState.Stopped;
 				}, "videoControl.Delay");
+			}
+			finally
+			{
+				reader?.Dispose();
 			}
 		}
 
@@ -196,10 +230,11 @@ namespace SharpConsoleUI.Controls
 		/// Handles end-of-stream. Dispatches to UI thread for looping or stop
 		/// to avoid modifying UI state from the background thread (CLAUDE.md rule 13).
 		/// </summary>
-		private void HandlePlaybackEnd()
+		private void HandlePlaybackEnd(CancellationToken ct)
 		{
 			Container?.GetConsoleWindowSystem?.EnqueueOnUIThread(() =>
 			{
+				if (ct.IsCancellationRequested) return; // stopped or restarted before this turn came
 				if (_looping)
 				{
 					StartPlayback();

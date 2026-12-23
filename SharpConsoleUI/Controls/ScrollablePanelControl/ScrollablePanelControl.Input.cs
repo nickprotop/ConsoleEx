@@ -23,7 +23,7 @@ namespace SharpConsoleUI.Controls
 			if (!HasFocus || !_isEnabled) return false;
 
 			// FIRST: Delegate to focused child if we have one
-			if (focusedChild != null && focusedChild.ProcessKey(key))
+			if (focusedChild != null && !this.IsKeyBubbling() && focusedChild.ProcessKey(key))
 			{
 				return true; // Child handled it
 			}

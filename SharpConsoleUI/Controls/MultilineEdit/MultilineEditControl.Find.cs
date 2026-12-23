@@ -167,10 +167,10 @@ namespace SharpConsoleUI.Controls
 				if (lengthDelta > 0 && GetRemainingCapacity() < lengthDelta)
 					return false;
 
-				_lines[match.Line] = _lines[match.Line].Remove(match.StartCol, match.Length)
-					.Insert(match.StartCol, replacement);
-				_cursorX = match.StartCol + replacement.Length;
+				ClearSelection();
+				_cursorX = match.StartCol + match.Length;
 				_cursorY = match.Line;
+				ReplaceMatch(match, SplitLines(replacement));
 
 				InvalidateSyntaxFromLine(match.Line);
 				InvalidateWrappedLinesCache();
@@ -223,25 +223,26 @@ namespace SharpConsoleUI.Controls
 			{
 				BeginUndoAction();
 
-				// Replace in reverse order to preserve positions
-				var matchesByLine = _searchMatches
-					.OrderByDescending(m => m.Line)
-					.ThenByDescending(m => m.StartCol)
-					.ToList();
-
-				replacementCount = matchesByLine.Count;
-				int lowestLine = int.MaxValue;
-
-				foreach (var match in matchesByLine)
+				// Matches may overlap; text can only be replaced once, so the first of them is.
+				var matches = new List<SearchMatch>();
+				foreach (var match in _searchMatches.OrderBy(m => m.Line).ThenBy(m => m.StartCol))
 				{
 					if (match.Line >= _lines.Count || match.StartCol + match.Length > _lines[match.Line].Length)
 						continue;
-
-					_lines[match.Line] = _lines[match.Line].Remove(match.StartCol, match.Length)
-						.Insert(match.StartCol, replacement);
-
-					if (match.Line < lowestLine) lowestLine = match.Line;
+					if (matches.Count > 0 && matches[^1].Line == match.Line
+						&& match.StartCol < matches[^1].StartCol + matches[^1].Length)
+						continue;
+					matches.Add(match);
 				}
+
+				replacementCount = matches.Count;
+				int lowestLine = matches.Count > 0 ? matches[0].Line : int.MaxValue;
+				var replacementLines = SplitLines(replacement);
+				ClearSelection();
+
+				// Replace in reverse order to preserve positions
+				for (int i = matches.Count - 1; i >= 0; i--)
+					ReplaceMatch(matches[i], replacementLines);
 
 				if (lowestLine < int.MaxValue)
 					InvalidateSyntaxFromLine(lowestLine);
@@ -289,6 +290,40 @@ namespace SharpConsoleUI.Controls
 		#endregion
 
 		#region Find/Replace Internals
+
+		private static string[] SplitLines(string text) =>
+			text.Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.None);
+
+		/// <summary>
+		/// Puts the replacement in place of one match, splitting the line where the replacement does, and
+		/// keeps the caret on the character it was on.
+		/// </summary>
+		private void ReplaceMatch(SearchMatch match, string[] replacementLines)
+		{
+			string line = _lines[match.Line];
+			int matchEnd = match.StartCol + match.Length;
+			string tail = line[matchEnd..];
+			int addedLines = replacementLines.Length - 1;
+			int tailColumn = replacementLines[^1].Length + (addedLines == 0 ? match.StartCol : 0);
+
+			_lines[match.Line] = line[..match.StartCol] + replacementLines[0] + (addedLines == 0 ? tail : string.Empty);
+			for (int i = 1; i <= addedLines; i++)
+				_lines.Insert(match.Line + i, replacementLines[i] + (i == addedLines ? tail : string.Empty));
+
+			if (_cursorY > match.Line)
+			{
+				_cursorY += addedLines;
+			}
+			else if (_cursorY == match.Line && _cursorX >= matchEnd)
+			{
+				_cursorY += addedLines;
+				_cursorX = tailColumn + (_cursorX - matchEnd);
+			}
+			else if (_cursorY == match.Line && _cursorX > match.StartCol)
+			{
+				_cursorX = match.StartCol;
+			}
+		}
 
 		private void ComputeMatches()
 		{

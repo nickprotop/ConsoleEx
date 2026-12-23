@@ -131,7 +131,7 @@ public class LogViewerControl : BaseControl, IInteractiveControl, IFocusableCont
 		_grid.RowDefinitions.Add(GridLength.Cells(0)); // row 2: detail, collapsed until selection
 		_grid.Place(_detailPanel, row: DetailPaneRow, col: 0);
 
-		_table.SelectedRowChanged += (_, index) => UpdateDetail(index);
+		_table.SelectedRowChanged += (_, _) => UpdateDetail();
 
 		// Reactively re-apply tail-follow whenever rows change. Every action type (single Add, batch,
 		// eviction/filter Reset) takes the same apply-only path; follow intent is owned by the input
@@ -450,7 +450,7 @@ public class LogViewerControl : BaseControl, IInteractiveControl, IFocusableCont
 	public bool ShowDetailPane
 	{
 		get => _showDetailPane;
-		set { if (SetProperty(ref _showDetailPane, value)) UpdateDetail(_table.SelectedRowIndex); }
+		set { if (SetProperty(ref _showDetailPane, value)) UpdateDetail(); }
 	}
 
 	/// <summary>Programmatically selects a display row (shows its detail).</summary>
@@ -458,12 +458,13 @@ public class LogViewerControl : BaseControl, IInteractiveControl, IFocusableCont
 	public void SelectEntry(int rowIndex)
 	{
 		_table.SelectedRowIndex = rowIndex;
-		UpdateDetail(rowIndex);
+		UpdateDetail();
 	}
 
-	private void UpdateDetail(int rowIndex)
+	private void UpdateDetail()
 	{
-		var entry = _dataSource.EntryAt(rowIndex);
+		// The entry behind the selected row, which under a filter is not the entry at its position
+		var entry = _dataSource.EntryAt(_table.SelectedDataIndex);
 		bool show = _showDetailPane && entry != null;
 
 		_grid.RowDefinitions[DetailPaneRow] = show
@@ -548,6 +549,11 @@ public class LogViewerControl : BaseControl, IInteractiveControl, IFocusableCont
 		{
 			base.Container = value;
 			_grid.Container = this;
+			if (_hotkeyWindow != null)
+			{
+				UnhookHotkey();
+				HookHotkey();
+			}
 		}
 	}
 
@@ -721,6 +727,7 @@ public class LogViewerControl : BaseControl, IInteractiveControl, IFocusableCont
 	/// <inheritdoc/>
 	protected override void OnDisposing()
 	{
+		UnhookHotkey();
 		_dataSource.Dispose();
 		_grid.Dispose();
 	}

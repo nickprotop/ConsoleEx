@@ -266,6 +266,7 @@ namespace SharpConsoleUI.Controls
 
 				_cachedReadOnlyItems = null;
 				var item = _items[index];
+				bool hadSelection = _selectedIndex >= 0;
 
 				// If removing a header, cascade-remove children first
 				if (item.ItemType == NavigationItemType.Header)
@@ -279,7 +280,7 @@ namespace SharpConsoleUI.Controls
 							childItem.Owner = null;
 							_items.RemoveAt(i);
 							_itemControls.RemoveAt(i);
-							_contentFactories.Remove(childItem);
+							ForgetContent(childItem);
 							_navScrollPanel.RemoveControl(childControl);
 
 							if (_selectedIndex == i) _selectedIndex = -1;
@@ -295,7 +296,7 @@ namespace SharpConsoleUI.Controls
 				item.Owner = null;
 				_items.RemoveAt(index);
 				_itemControls.RemoveAt(index);
-				_contentFactories.Remove(item);
+				ForgetContent(item);
 				_navScrollPanel.RemoveControl(control);
 
 				// Adjust selected index
@@ -321,6 +322,8 @@ namespace SharpConsoleUI.Controls
 
 				if (_previousSelectedIndex > index) _previousSelectedIndex--;
 				else if (_previousSelectedIndex == index) _previousSelectedIndex = -1;
+
+				if (hadSelection && _selectedIndex < 0) ClearContentPane();
 			}
 
 			this.GetParentWindow()?.ForceRebuildLayout();
@@ -352,12 +355,12 @@ namespace SharpConsoleUI.Controls
 				_items.Clear();
 				_itemControls.Clear();
 				_contentFactories.Clear();
+				_directContent.Clear();
 				_selectedIndex = -1;
 				_previousSelectedIndex = -1;
 			}
 
-			_contentPanel.ClearContents();
-			_contentHeader.SetContent(new List<string>()); _contentSubtitle.SetContent(new List<string>());
+			ClearContentPane();
 
 			this.GetParentWindow()?.ForceRebuildLayout();
 			Invalidate(Invalidation.Relayout);
@@ -529,11 +532,13 @@ namespace SharpConsoleUI.Controls
 			lock (_itemsLock)
 			{
 				_contentFactories[item] = populate;
+				_directContent.Remove(item);
 			}
 
 			// If this is the currently selected item, apply the content now
 			if (SelectedItem == item)
 			{
+				MountContent(_contentPanel);
 				_contentPanel.ClearContents();
 				populate(_contentPanel);
 				_contentPanel.ScrollToTop();
@@ -647,21 +652,11 @@ namespace SharpConsoleUI.Controls
 			// used to destroy the page: it came back with its header intact and its body blank.
 			if (_directContent.TryGetValue(item, out var control))
 			{
-				if (!ReferenceEquals(_contentColumnBody, control))
-				{
-					_contentColumn.DetachContent(_contentColumnBody);
-					_contentColumn.AddContent(control);
-					_contentColumnBody = control;
-				}
+				MountContent(control);
 			}
 			else
 			{
-				if (!ReferenceEquals(_contentColumnBody, _contentPanel))
-				{
-					_contentColumn.DetachContent(_contentColumnBody);
-					_contentColumn.AddContent(_contentPanel);
-					_contentColumnBody = _contentPanel;
-				}
+				MountContent(_contentPanel);
 				if (_contentFactories.TryGetValue(item, out var factory))
 				{
 					_contentPanel.ClearContents();
@@ -672,6 +667,33 @@ namespace SharpConsoleUI.Controls
 			Invalidate(Invalidation.Relayout);
 		}
 
+		/// <summary>Puts a control under the content header, in place of the one there.</summary>
+		private void MountContent(IWindowControl body)
+		{
+			if (ReferenceEquals(_contentColumnBody, body)) return;
+
+			_contentColumn.DetachContent(_contentColumnBody);
+			_contentColumn.AddContent(body);
+			_contentColumnBody = body;
+		}
+
+		/// <summary>Drops the page of an item that is gone. The control itself is the caller's to dispose.</summary>
+		private void ForgetContent(NavigationItem item)
+		{
+			_contentFactories.Remove(item);
+			if (_directContent.Remove(item, out var page) && ReferenceEquals(_contentColumnBody, page))
+				MountContent(_contentPanel);
+		}
+
+		/// <summary>Empties the content pane, for when no item is selected.</summary>
+		private void ClearContentPane()
+		{
+			MountContent(_contentPanel);
+			_contentPanel.ClearContents();
+			_contentHeader.SetContent(new List<string>());
+			_contentSubtitle.SetContent(new List<string>());
+		}
+
 		private void RefreshAllItemMarkup()
 		{
 			lock (_itemsLock)
@@ -680,7 +702,7 @@ namespace SharpConsoleUI.Controls
 				{
 					_itemControls[i].SetContent(new List<string>
 					{
-						FormatNavEntry(_items[i], i == _selectedIndex)
+						FormatEntryForCurrentMode(_items[i], i == _selectedIndex)
 					});
 				}
 			}

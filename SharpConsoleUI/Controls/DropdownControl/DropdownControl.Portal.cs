@@ -40,7 +40,8 @@ namespace SharpConsoleUI.Controls
 				_portalContent.DismissOnOutsideClick = true;
 				_portalContent.DismissRequested += (s, e) =>
 				{
-					_dismissedByOutsideClick = true;
+					// Only a press on this control's own header must not open it again.
+					_dismissedByOutsideClick = ReferenceEquals(window.EventDispatcher?.LeftPressTarget, this);
 					CloseDropdown();
 				};
 				_dropdownPortal = window.CreatePortal(this, _portalContent);

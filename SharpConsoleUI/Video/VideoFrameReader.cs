@@ -20,7 +20,7 @@ namespace SharpConsoleUI.Video
 	{
 		private Process? _ffmpeg;
 		private Stream? _stdout;
-		private bool _disposed;
+		private int _disposed;
 
 		/// <summary>Video width in pixels.</summary>
 		public int Width { get; }
@@ -151,7 +151,7 @@ namespace SharpConsoleUI.Video
 		/// <returns>True if a full frame was read; false if end-of-stream.</returns>
 		public bool ReadFrame(byte[] buffer)
 		{
-			ObjectDisposedException.ThrowIf(_disposed, this);
+			ObjectDisposedException.ThrowIf(_disposed != 0, this);
 
 			if (_stdout == null)
 				return false;
@@ -175,7 +175,7 @@ namespace SharpConsoleUI.Video
 		/// <returns>True if a full frame was read; false if end-of-stream.</returns>
 		public async Task<bool> ReadFrameAsync(byte[] buffer, CancellationToken ct = default)
 		{
-			ObjectDisposedException.ThrowIf(_disposed, this);
+			ObjectDisposedException.ThrowIf(_disposed != 0, this);
 
 			if (_stdout == null)
 				return false;
@@ -301,8 +301,8 @@ namespace SharpConsoleUI.Video
 		/// <inheritdoc/>
 		public void Dispose()
 		{
-			if (_disposed) return;
-			_disposed = true;
+			// The playback loop and the control both let go of it, on different threads.
+			if (System.Threading.Interlocked.Exchange(ref _disposed, 1) != 0) return;
 
 			_stdout = null;
 

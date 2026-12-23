@@ -73,8 +73,14 @@ public partial class TableControl
 			}
 
 			MouseMove?.Invoke(this, args);
-			return true;
+
+			// A drag reports motion beside the held button; that frame still belongs to the gesture below.
+			if (!args.HasAnyFlag(MouseFlags.Button1Pressed, MouseFlags.Button1Dragged))
+				return true;
 		}
+
+		if (_gesture.IsMultiClickTail(args))
+			return true;
 
 		// Right-click: select row/cell first, then fire event. When multi-select is enabled, this also
 		// extends the range from the anchor to the clicked row (a Shift+click stand-in, since this
@@ -90,9 +96,9 @@ public partial class TableControl
 			{
 				if (_multiSelectEnabled && _rightClickExtendsSelection)
 				{
-					int anchor = _selectionAnchorRowIndex >= 0 ? _selectionAnchorRowIndex : _selectedRowIndex;
+					int anchor = RangeAnchor(rowIdx);
 					_selectionAnchorRowIndex = anchor;
-					_selectedRowIndices.Clear();
+					ResetSelectedRows();
 					SelectRange(anchor, rowIdx);
 				}
 				SetSelectedRow(rowIdx);
@@ -144,7 +150,9 @@ public partial class TableControl
 			if (args.HasFlag(MouseFlags.ButtonShift))
 			{
 				int oldH = _horizontalScrollOffset;
-				_horizontalScrollOffset += _mouseWheelScrollSpeed;
+				int maxH = ScrollbarGeometry.MaxOffset(
+					HorizontalScrollbarMetrics(GetHorizontalScrollbarRect().width, GetTotalColumnsWidth()));
+				_horizontalScrollOffset = Math.Max(oldH, Math.Min(maxH, oldH + _mouseWheelScrollSpeed));
 				if (_horizontalScrollOffset != oldH)
 				{
 					Invalidate(Invalidation.Relayout);
@@ -154,15 +162,18 @@ public partial class TableControl
 			}
 
 			int oldOffset = _scrollOffset;
-			int maxOffset = Math.Max(0, RowCount - GetVisibleRowCount());
+			int maxOffset = MaxScrollOffset();
 			ScrollOffset = Math.Min(maxOffset, _scrollOffset + _mouseWheelScrollSpeed);
 			return _scrollOffset != oldOffset; // bubble if didn't scroll
 		}
 
 		// Double-click (from driver): arrives as its own flag (not Button1Pressed), so it is handled before
-		// the gesture router (which only recognises press/drag/release/click). Acts on the cells area.
-		if (args.HasFlag(MouseFlags.Button1DoubleClicked))
+		// the gesture router (which only recognises press/drag/release/click). Acts on the cells area; on a
+		// scrollbar or a column border the second press is one more press, routed below.
+		if (args.HasFlag(MouseFlags.Button1DoubleClicked) && HitTestRegion(args) == TableGestureRegion.Cells)
 		{
+			_gesture.HoldMultiClick(args);
+
 			// Cancel any active edit before starting a new one
 			if (_isEditing)
 				CancelEdit();
@@ -387,7 +398,7 @@ public partial class TableControl
 				int dragRowIdx = GetRowIndexAtY(args.Position.Y);
 				if (dragRowIdx >= 0)
 				{
-					_selectedRowIndices.Clear();
+					ResetSelectedRows();
 					SelectRange(_selectionAnchorRowIndex, dragRowIdx);
 					SetSelectedRow(dragRowIdx);
 				}
@@ -399,8 +410,8 @@ public partial class TableControl
 				int dragRowIdx = GetRowIndexAtY(args.Position.Y);
 				if (dragRowIdx >= 0)
 				{
-					_selectedRowIndices.Clear();
-					_selectedRowIndices.UnionWith(_ctrlDragBaseSelection);
+					ResetSelectedRows();
+					RestoreSelectedRows(_ctrlDragBaseSelection);
 					SelectRange(_selectionAnchorRowIndex, dragRowIdx);
 					SetSelectedRow(dragRowIdx);
 				}
@@ -450,7 +461,7 @@ public partial class TableControl
 		{
 			// Empty data area click: clear selection entirely.
 			if (_multiSelectEnabled)
-				_selectedRowIndices.Clear();
+				ResetSelectedRows();
 			SetSelectedRow(-1);
 			MouseClick?.Invoke(this, args);
 			return true;
@@ -464,8 +475,8 @@ public partial class TableControl
 				// original single-row toggle behavior.
 				if (ctrlDragBase != null && _selectionAnchorRowIndex != rowIdx)
 				{
-					_selectedRowIndices.Clear();
-					_selectedRowIndices.UnionWith(ctrlDragBase);
+					ResetSelectedRows();
+					RestoreSelectedRows(ctrlDragBase);
 					SelectRange(_selectionAnchorRowIndex, rowIdx);
 				}
 				else
@@ -477,7 +488,7 @@ public partial class TableControl
 			else if (_multiSelectEnabled && args.HasFlag(MouseFlags.ButtonShift))
 			{
 				int anchor = _selectedRowIndex >= 0 ? _selectedRowIndex : 0;
-				_selectedRowIndices.Clear();
+				ResetSelectedRows();
 				SelectRange(anchor, rowIdx);
 				SetSelectedRow(rowIdx);
 			}
@@ -505,7 +516,7 @@ public partial class TableControl
 					// release row. A plain click (no drag) has anchor == rowIdx, so this degrades to the same
 					// single-row selection as before.
 					int anchor = wasDragSelecting && _selectionAnchorRowIndex >= 0 ? _selectionAnchorRowIndex : rowIdx;
-					_selectedRowIndices.Clear();
+					ResetSelectedRows();
 					SelectRange(anchor, rowIdx);
 					// Re-anchor keyboard Shift+Up/Down range-select (see TableControl.Keyboard.cs) here too,
 					// so it starts fresh from wherever was just plain-clicked/dragged.
@@ -725,7 +736,7 @@ public partial class TableControl
 		var geometry = _geometry;
 		if (geometry == null) return TableHitTestResult.None;
 
-		if (IsOnVerticalScrollbar(x))
+		if (IsOnVerticalScrollbar(x, y))
 			return new TableHitTestResult(TableHitZone.VerticalScrollbar, -1, -1, -1, -1);
 		if (IsOnHorizontalScrollbar(y))
 			return new TableHitTestResult(TableHitZone.HorizontalScrollbar, -1, -1, -1, -1);
@@ -796,15 +807,15 @@ public partial class TableControl
 		return dataStartY + rowOffset;
 	}
 
-	private bool IsClickOnVerticalScrollbar(MouseEventArgs args) => IsOnVerticalScrollbar(args.Position.X);
+	private bool IsClickOnVerticalScrollbar(MouseEventArgs args) => IsOnVerticalScrollbar(args.Position.X, args.Position.Y);
 
 	private bool IsClickOnHorizontalScrollbar(MouseEventArgs args) => IsOnHorizontalScrollbar(args.Position.Y);
 
-	private bool IsOnVerticalScrollbar(int x)
+	private bool IsOnVerticalScrollbar(int x, int y)
 	{
 		if (!ShouldShowVerticalScrollbar()) return false;
-		var (barX, _, _) = GetVerticalScrollbarRect();
-		return x == barX;
+		var (barX, barY, barHeight) = GetVerticalScrollbarRect();
+		return x == barX && y >= barY && y < barY + barHeight;
 	}
 
 	private bool IsOnHorizontalScrollbar(int y)

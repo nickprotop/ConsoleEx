@@ -166,7 +166,9 @@ namespace SharpConsoleUI.Controls
 		{
 			ArgumentNullException.ThrowIfNull(buffer);
 
+			SetActualBounds(bounds);
 			_pointPositions.Clear();
+			_resampledFrom.Clear();
 
 			Color bg = ColorResolver.ResolveLineGraphBackground(_backgroundColorValue, Container);
 			Color fg = _foregroundColorValue ?? defaultForeground;
@@ -204,7 +206,7 @@ namespace SharpConsoleUI.Controls
 
 			// X spans everything, but Y is per-axis: a secondary series must not
 			// stretch the primary scale it is deliberately not measured against.
-			ComputeRanges(visible, out double xMin, out double xMax, out _, out _);
+			ComputeRanges(visible, out double xMin, out double xMax, out _, out _, keepAsDataExtent: true);
 			var primary = visible.Where(v => !v.Series.UseSecondaryAxis).ToList();
 			ComputeRanges(primary.Count > 0 ? primary : visible, out _, out _,
 				out double yMin, out double yMax);
@@ -277,12 +279,8 @@ namespace SharpConsoleUI.Controls
 			if (_resampleToWidth)
 			{
 				// The plot width is not known until the gutters are measured, so
-				// resampling cannot happen with the first range computation. It
-				// rewrites X to column indices, so the X range has to be taken
-				// again afterwards - otherwise the trace bunches into the left of
-				// a plot whose axis still spans the original sample count.
+				// resampling cannot happen with the first range computation.
 				Resample(visible, plot.Width);
-				ComputeRanges(visible, out xMin, out xMax, out _, out _);
 			}
 
 			var yTicks = SelectYTicks(yMin, yMax, plot.Height);
@@ -353,41 +351,50 @@ namespace SharpConsoleUI.Controls
 		/// that spike is usually the event worth seeing. Each column therefore
 		/// keeps whichever of its samples is furthest from the series' middle.
 		/// </remarks>
-		private static void Resample(
+		private void Resample(
 			List<(ChartSeries Series, List<ChartPoint> Points)> visible, int columns)
 		{
 			if (columns <= 0) return;
 
-			foreach (var (_, points) in visible)
+			foreach (var (series, points) in visible)
 			{
-				if (points.Count <= columns) continue;
+				// Only what a zoom shows, and the points its lines come from and go to:
+				// spread over the whole series the columns would mostly be off screen.
+				int first = 0, last = points.Count - 1;
+				if (_viewXMin is { } viewMin) first = Math.Max(0, points.FindIndex(p => p.X >= viewMin) - 1);
+				if (_viewXMax is { } viewMax) last = Math.Min(last, Math.Max(0, points.FindLastIndex(p => p.X <= viewMax)) + 1);
+				int count = last - first + 1;
+				if (count <= columns) continue;
 
 				double mid = 0;
-				foreach (var p in points) mid += p.Y;
-				mid /= points.Count;
+				for (int i = first; i <= last; i++) mid += points[i].Y;
+				mid /= count;
 
 				var reduced = new List<ChartPoint>(columns);
+				var indices = new List<int>(columns);
 
 				for (int c = 0; c < columns; c++)
 				{
-					int from = (int)((long)c * points.Count / columns);
-					int to = (int)((long)(c + 1) * points.Count / columns);
+					int from = first + (int)((long)c * count / columns);
+					int to = first + (int)((long)(c + 1) * count / columns);
 					if (to <= from) to = from + 1;
-					if (from >= points.Count) break;
+					if (from > last) break;
 
-					var pick = points[from];
-					double best = Math.Abs(pick.Y - mid);
+					int pick = from;
+					double best = Math.Abs(points[from].Y - mid);
 
-					for (int i = from + 1; i < to && i < points.Count; i++)
+					for (int i = from + 1; i < to && i <= last; i++)
 					{
 						double d = Math.Abs(points[i].Y - mid);
-						if (d > best) { best = d; pick = points[i]; }
+						if (d > best) { best = d; pick = i; }
 					}
 
-					// X is rewritten to the column so the trace spans the plot
-					// evenly rather than bunching where the samples were dense.
-					reduced.Add(pick with { X = c });
+					// Its own X, so the axis, a zoom and a click all still mean the data
+					reduced.Add(points[pick]);
+					indices.Add(pick);
 				}
+
+				_resampledFrom[series] = indices;
 
 				points.Clear();
 				points.AddRange(reduced);
@@ -405,10 +412,11 @@ namespace SharpConsoleUI.Controls
 		/// computing the secondary range silently overwrote it with the primary's,
 		/// so the axis is a parameter rather than a reach for YAxis.
 		/// </param>
+		/// <param name="keepAsDataExtent">Whether this is every series, whose X range a zoom reset returns to.</param>
 		private void ComputeRanges(
 			List<(ChartSeries Series, List<ChartPoint> Points)> visible,
 			out double xMin, out double xMax, out double yMin, out double yMax,
-			ChartAxis? yAxis = null)
+			ChartAxis? yAxis = null, bool keepAsDataExtent = false)
 		{
 			yAxis ??= YAxis;
 			xMin = double.MaxValue; xMax = double.MinValue;
@@ -453,8 +461,11 @@ namespace SharpConsoleUI.Controls
 
 			// Remember the data's own bounds so a zoom reset has something to
 			// return to, then let any zoom narrow what is actually drawn.
-			_lastDataXMin = XAxis.Min ?? xMin;
-			_lastDataXMax = XAxis.Max ?? xMax;
+			if (keepAsDataExtent)
+			{
+				_lastDataXMin = XAxis.Min ?? xMin;
+				_lastDataXMax = XAxis.Max ?? xMax;
+			}
 
 			xMin = _viewXMin ?? XAxis.Min ?? xMin;
 			xMax = _viewXMax ?? XAxis.Max ?? xMax;

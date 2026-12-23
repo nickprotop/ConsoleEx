@@ -56,7 +56,9 @@ namespace SharpConsoleUI.Controls
 
 		private readonly HtmlLayoutEngine _layoutEngine = new();
 		private readonly object _contentLock = new();
-		private LayoutResult _layoutResult;
+		// The page as last laid out. Layout runs on background threads while the UI thread paints, so
+		// it is replaced whole, in one write, and never changed: see CommitLayout.
+		private volatile LaidOutPage _page = LaidOutPage.Empty;
 		private int _lastLayoutWidth = -1;
 		// The fg/bg/link colors baked into the current layout. Layout bakes theme colors into every
 		// cell, so a theme switch leaves the cached layout stale until these are seen to differ and a
@@ -81,6 +83,11 @@ namespace SharpConsoleUI.Controls
 		private string? _currentUrl;
 		private bool _isLoading;
 		private CancellationTokenSource? _loadCts;
+		// The load whose result is wanted. One that was replaced or disposed must not touch the
+		// loading state any more: it belongs to the load that came after it.
+		private CancellationToken _currentLoad;
+		private readonly object _loadLock = new();
+		private bool _loadsEnded;
 		private static readonly HttpClient _httpClient = new()
 		{
 			// Well under HttpClient's 100-second default. A host that accepts the
@@ -118,8 +125,6 @@ namespace SharpConsoleUI.Controls
 
 		// Link keyboard navigation state
 		private int _focusedLinkIndex = -1; // index into flattened link list, -1 = no link focused
-		private List<(int lineIndex, int linkIndex, LinkRegion link, int lineY)>? _flattenedLinks;
-		private bool _flattenedLinksDirty = true;
 
 		// Interaction state
 		private bool _isEnabled = true;
@@ -316,7 +321,7 @@ namespace SharpConsoleUI.Controls
 			get => _scrollOffset;
 			set
 			{
-				int maxScroll = Math.Max(0, _layoutResult.TotalHeight - GetViewportHeight());
+				int maxScroll = Math.Max(0, _page.Layout.TotalHeight - GetViewportHeight());
 				int clamped = Math.Clamp(value, 0, maxScroll);
 				if (SetProperty(ref _scrollOffset, clamped))
 				{
@@ -328,7 +333,7 @@ namespace SharpConsoleUI.Controls
 		/// <summary>
 		/// Gets the total content height in lines.
 		/// </summary>
-		public int ContentHeight => _layoutResult.TotalHeight;
+		public int ContentHeight => _page.Layout.TotalHeight;
 
 		/// <summary>
 		/// Gets whether content is currently being loaded.

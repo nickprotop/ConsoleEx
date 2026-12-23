@@ -382,7 +382,7 @@ namespace SharpConsoleUI.Controls
 
 		/// <summary>
 		/// Returns the child index of the LAST row in a message's header area — its <see cref="MessageEntry.Panel"/>,
-		/// or its collapsed peek row when one is present (the peek sits directly under the header, above the
+		/// its attachment while that is shown, or its collapsed peek row when one is present (the peek sits directly under the header, above the
 		/// footer). Footer rows insert after this so the order is panel → peek → actions → status.
 		/// </summary>
 		private int FooterBaseIndex(MessageEntry entry)
@@ -393,6 +393,7 @@ namespace SharpConsoleUI.Controls
 			{
 				if (ReferenceEquals(children[i], entry.Panel)) panelIndex = i;
 				else if (entry.PeekRow != null && ReferenceEquals(children[i], entry.PeekRow)) peekIndex = i;
+				else if (entry.AttachmentShown && ReferenceEquals(children[i], entry.Attachment)) peekIndex = i;
 			}
 			return peekIndex > panelIndex ? peekIndex : panelIndex;
 		}

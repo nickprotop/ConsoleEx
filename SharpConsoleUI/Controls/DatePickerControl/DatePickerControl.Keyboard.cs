@@ -14,6 +14,10 @@ namespace SharpConsoleUI.Controls
 	public partial class DatePickerControl
 	{
 		/// <inheritdoc/>
+		/// <remarks>Tab goes through the parts of the control, and leaves it after the last one.</remarks>
+		public bool WantsTabKey => true;
+
+		/// <inheritdoc/>
 		public bool ProcessKey(ConsoleKeyInfo key)
 		{
 			if (!_isEnabled || !HasFocus)

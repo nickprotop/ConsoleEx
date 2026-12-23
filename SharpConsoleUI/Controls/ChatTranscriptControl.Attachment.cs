@@ -97,6 +97,8 @@ namespace SharpConsoleUI.Controls
 				InsertControl(panelIndex + 1, entry.Attachment);
 
 			entry.AttachmentShown = true;
+			ApplyGutter(entry);
+			ApplyFooterSpacer(entry);
 		}
 
 		/// <summary>
@@ -113,6 +115,31 @@ namespace SharpConsoleUI.Controls
 
 			RemoveControl(entry.Attachment);
 			entry.AttachmentShown = false;
+			if (entry.AttachmentInset != null && entry.Attachment is BaseControl control && control.Margin.Equals(entry.AttachmentInset))
+				control.Margin = entry.AttachmentMargin;
+			entry.AttachmentInset = null;
+			ApplyGutter(entry);
+			ApplyFooterSpacer(entry);
+		}
+
+		/// <summary>
+		/// Puts the attachment beside the message's rail, with the blank line below the message
+		/// when nothing else follows. Added to the margin the host gave it, which is kept.
+		/// </summary>
+		private void InsetAttachment(MessageEntry entry, int gutter)
+		{
+			if (!entry.AttachmentShown || entry.Attachment is not BaseControl control)
+				return;
+
+			if (entry.AttachmentInset == null || !control.Margin.Equals(entry.AttachmentInset))
+				entry.AttachmentMargin = control.Margin;
+
+			var own = entry.AttachmentMargin;
+			bool isLast = !entry.HasFooter && entry.PeekRow == null;
+			int below = isLast ? GetRoleStyle(entry.Role).Margin.Bottom : 0;
+			var inset = new Margin(own.Left + gutter, own.Top, own.Right, own.Bottom + below);
+			entry.AttachmentInset = inset;
+			control.Margin = inset;
 		}
 
 		/// <summary>Shows or hides the attachment as the message opens and closes.</summary>

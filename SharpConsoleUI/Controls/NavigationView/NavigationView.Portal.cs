@@ -17,6 +17,7 @@ namespace SharpConsoleUI.Controls
 		private bool _isPortalOpen;
 		private PortalContentContainer? _portalContent;
 		private LayoutNode? _portalNode;
+		private Window? _portalWindow; // remembered: a view being removed can no longer find it
 		private IFocusableControl? _portalPreviousFocus;
 
 		#region Portal Lifecycle
@@ -119,6 +120,7 @@ namespace SharpConsoleUI.Controls
 			};
 
 			_portalNode = window.CreatePortal(this, _portalContent);
+			_portalWindow = window;
 			_isPortalOpen = true;
 			Invalidate(Invalidation.Relayout);
 		}
@@ -130,7 +132,7 @@ namespace SharpConsoleUI.Controls
 		{
 			if (!_isPortalOpen) return;
 
-			var window = this.GetParentWindow();
+			var window = _portalWindow;
 			if (window != null && _portalNode != null && _portalContent != null)
 			{
 				window.RemovePortal(this, _portalNode);
@@ -138,6 +140,7 @@ namespace SharpConsoleUI.Controls
 
 			_portalContent = null;
 			_portalNode = null;
+			_portalWindow = null;
 			_isPortalOpen = false;
 
 			// Restore focus to whatever had it before the portal opened

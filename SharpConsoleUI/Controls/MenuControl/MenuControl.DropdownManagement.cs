@@ -40,19 +40,11 @@ public partial class MenuControl
 
 		// Calculate dropdown bounds
 		dropdown.Bounds = CalculateDropdownBounds(item);
+		dropdown.MaxVisibleItems = Math.Clamp(dropdown.Bounds.Height - 2, 1, MaxDropdownHeight); // the rows inside the border
 
 		_openDropdowns.Add(dropdown);
 
-		// Subscribe to dismiss events when first dropdown opens
-		if (_openDropdowns.Count == 1)
-		{
-			var parentWindow = this.GetParentWindow();
-			if (parentWindow != null)
-			{
-				parentWindow.UnhandledMouseClick += OnWindowUnhandledMouseClick;
-				parentWindow.Deactivated += OnWindowDeactivated;
-			}
-		}
+		WatchWindow();
 
 		// Create portal for dropdown overlay
 		var portalContent = new MenuPortalContent(this, dropdown);
@@ -130,8 +122,34 @@ public partial class MenuControl
 			}
 
 			_openDropdowns.RemoveAt(_openDropdowns.Count - 1);
+			if (_openDropdowns.Count == 0) StopWatchingWindow();
 			Invalidate(Invalidation.Relayout);
 		}
+	}
+
+	// The window whose clicks and deactivation close the menus; null while none is open. Remembered, since
+	// a menu being removed can no longer find it.
+	private Window? _watchedWindow;
+
+	/// <summary>Starts listening for what closes the menus. Safe to call for every dropdown that opens.</summary>
+	private void WatchWindow()
+	{
+		var window = this.GetParentWindow();
+		if (ReferenceEquals(window, _watchedWindow)) return;
+
+		StopWatchingWindow();
+		if (window == null) return;
+		window.UnhandledMouseClick += OnWindowUnhandledMouseClick;
+		window.Deactivated += OnWindowDeactivated;
+		_watchedWindow = window;
+	}
+
+	private void StopWatchingWindow()
+	{
+		if (_watchedWindow == null) return;
+		_watchedWindow.UnhandledMouseClick -= OnWindowUnhandledMouseClick;
+		_watchedWindow.Deactivated -= OnWindowDeactivated;
+		_watchedWindow = null;
 	}
 
 	/// <summary>

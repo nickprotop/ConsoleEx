@@ -131,7 +131,7 @@ namespace SharpConsoleUI.Controls
 			var focusedContent = GetFocusedChildFromCoordinator();
 
 			// Delegate to the focused child first (for non-Tab keys and Tab keys it wants).
-			if (focusedContent != null && focusedContent.ProcessKey(key))
+			if (focusedContent != null && !this.IsKeyBubbling() && focusedContent.ProcessKey(key))
 				return true;
 
 			// Handle Tab / Shift+Tab via IFocusScope.GetNextFocus so navigation across cells works
@@ -284,7 +284,9 @@ namespace SharpConsoleUI.Controls
 					&& clickedControl is IFocusableControl focusable && focusable.CanReceiveFocus)
 					this.GetParentWindow()?.FocusManager.SetFocus(focusable, FocusReason.Mouse);
 
-				if (clickedControl is IMouseAwareControl mouseAware && mouseAware.WantsMouseEvents)
+				// An event on its way up has already been offered to everything below this grid.
+				if (args.BubbleOriginControl == null
+					&& clickedControl is IMouseAwareControl mouseAware && mouseAware.WantsMouseEvents)
 				{
 					var childArgs = args.WithPosition(childRelative);
 					return mouseAware.ProcessMouseEvent(childArgs);
@@ -296,18 +298,15 @@ namespace SharpConsoleUI.Controls
 			// No child under the cursor — raise grid-level events for the common buttons.
 			if (args.HasFlag(MouseFlags.Button3Clicked))
 			{
-				MouseRightClick?.Invoke(this, args);
-				return true;
+				return MouseRightClick.RaiseIfWanted(this, args);
 			}
 			if (args.HasFlag(MouseFlags.Button1DoubleClicked))
 			{
-				MouseDoubleClick?.Invoke(this, args);
-				return true;
+				return MouseDoubleClick.RaiseIfWanted(this, args);
 			}
 			if (args.HasFlag(MouseFlags.Button1Clicked))
 			{
-				MouseClick?.Invoke(this, args);
-				return true;
+				return MouseClick.RaiseIfWanted(this, args);
 			}
 
 			return false;
@@ -416,6 +415,11 @@ namespace SharpConsoleUI.Controls
 		{
 			var result = new List<IFocusableControl>();
 			var cells = OrderedCells;
+			var docked = DockedChildren;
+
+			foreach (var child in docked)
+				if (child.Dock is Layout.Dock.Top or Layout.Dock.Left)
+					CollectFocusableChild(child, result);
 
 			// Track which column splitters have already been emitted in the row-0 pass (each appears once).
 			var emittedColumnSplitters = new HashSet<int>();
@@ -454,6 +458,10 @@ namespace SharpConsoleUI.Controls
 			if (currentRow.HasValue)
 				AppendRowSplitterAfter(result, currentRow.Value);
 
+			foreach (var child in docked)
+				if (child.Dock is Layout.Dock.Right or Layout.Dock.Bottom)
+					CollectFocusableChild(child, result);
+
 			return result;
 		}
 
@@ -467,7 +475,19 @@ namespace SharpConsoleUI.Controls
 		/// this so those splitters — including a column splitter that sorts first in Tab order — are reachable
 		/// as ordinary Tab stops instead of being skipped when the root scope recurses into DOM children.
 		/// </remarks>
-		List<IFocusableControl> IFlattenableFocusScope.GetOrderedTabStops() => GetFocusableChildren();
+		List<IFocusableControl> IFlattenableFocusScope.GetOrderedTabStops()
+		{
+			var stops = new List<IFocusableControl>();
+			foreach (var stop in GetFocusableChildren())
+			{
+				// A nested grid cannot take focus itself, so it is replaced by its own stops.
+				if (stop is IFlattenableFocusScope nested && !stop.CanReceiveFocus)
+					stops.AddRange(nested.GetOrderedTabStops());
+				else
+					stops.Add(stop);
+			}
+			return stops;
+		}
 
 		/// <summary>
 		/// Collects focusable Tab stops from a child control, handling

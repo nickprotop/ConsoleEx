@@ -42,7 +42,7 @@ namespace SharpConsoleUI.Controls
 		public event EventHandler<MouseEventArgs>? MouseMove;
 
 		/// <inheritdoc/>
-		public bool WantsMouseEvents => _enableHover || _enableSelection || _enableZoom;
+		public bool WantsMouseEvents => _enabled && (_enableHover || _enableSelection || _enableZoom);
 
 		/// <inheritdoc/>
 		public bool CanFocusWithMouse => _enableSelection;

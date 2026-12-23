@@ -273,7 +273,10 @@ namespace SharpConsoleUI.Controls
 			control.Dock = edge;
 
 			lock (_cellsLock)
+			{
 				_docked.Add(control);
+				_orderedChildrenCache = null;
+			}
 
 			control.Container = this;
 			RebuildAndInvalidate();
@@ -291,9 +294,12 @@ namespace SharpConsoleUI.Controls
 			{
 				if (!_docked.Remove(control))
 					return false;
+				_orderedChildrenCache = null;
 			}
 
+			this.ReleaseFocusFrom(control);
 			control.Dock = Layout.Dock.None;
+			control.Container = null;
 			RebuildAndInvalidate();
 			return true;
 		}
@@ -417,7 +423,10 @@ namespace SharpConsoleUI.Controls
 			}
 
 			if (removed)
+			{
+				this.ReleaseFocusFrom(control);
 				control.Container = null;
+			}
 			RebuildAndInvalidate();
 		}
 
@@ -434,7 +443,10 @@ namespace SharpConsoleUI.Controls
 			}
 			foreach (var (control, _) in snapshot)
 				if (control != null)
+				{
+					this.ReleaseFocusFrom(control);
 					control.Container = null;
+				}
 			RebuildAndInvalidate();
 		}
 
@@ -493,14 +505,17 @@ namespace SharpConsoleUI.Controls
 			}
 
 			if (removed != null)
+			{
+				this.ReleaseFocusFrom(removed);
 				removed.Container = null;
+			}
 			RebuildAndInvalidate();
 		}
 
 		/// <inheritdoc/>
 		public IReadOnlyList<IWindowControl> Children
 		{
-			get { lock (_cellsLock) { return _cells.Where(c => c.Control != null).Select(c => c.Control!).ToList(); } }
+			get { lock (_cellsLock) { return _cells.Where(c => c.Control != null).Select(c => c.Control!).Concat(_docked).ToList(); } }
 		}
 
 		#endregion
@@ -509,7 +524,7 @@ namespace SharpConsoleUI.Controls
 
 		/// <inheritdoc/>
 		public IReadOnlyList<IWindowControl> GetChildren() =>
-			OrderedCells.Select(c => c.Control).ToList();
+			OrderedCells.Select(c => c.Control).Concat(DockedChildren).ToList();
 
 		#endregion
 
@@ -713,9 +728,7 @@ namespace SharpConsoleUI.Controls
 			set
 			{
 				base.Container = value;
-				List<IWindowControl> snapshot;
-				lock (_cellsLock) { snapshot = _cells.Where(c => c.Control != null).Select(c => c.Control!).ToList(); }
-				foreach (var control in snapshot)
+				foreach (var control in Children)
 					control.Container = this;
 			}
 		}
@@ -731,9 +744,10 @@ namespace SharpConsoleUI.Controls
 		/// </summary>
 		protected override void OnDisposing()
 		{
-			List<IWindowControl> snapshot;
-			lock (_cellsLock) { snapshot = _cells.Where(c => c.Control != null).Select(c => c.Control!).ToList(); }
-			foreach (var control in snapshot)
+			CancelTrackAnimations();
+			EndSplitterDrag();
+
+			foreach (var control in Children)
 				control.Dispose();
 		}
 
@@ -811,7 +825,7 @@ namespace SharpConsoleUI.Controls
 		internal GridLayout LayoutAlgorithm => _layoutAlgorithm ??= new GridLayout(this);
 
 		/// <summary>
-		/// Returns a cached, row-major list of the cell controls for the hot focus paths. The projection
+		/// Returns a cached list of the children, cells in row-major order and then docked ones, for the hot focus paths. The projection
 		/// is rebuilt only when the ordered-cell set changes (keyed on <see cref="_orderedCellsCache"/>'s
 		/// reference identity), so per-frame/per-keystroke focus reads do not allocate a fresh list
 		/// (CLAUDE.md rule 3). Unlike the public <see cref="GetChildren"/>, the returned list is shared
@@ -825,7 +839,7 @@ namespace SharpConsoleUI.Controls
 				if (_orderedChildrenCache == null || !ReferenceEquals(_orderedChildrenSource, ordered))
 				{
 					_orderedChildrenSource = ordered;
-					_orderedChildrenCache = ordered.Select(c => c.Control).ToList();
+					_orderedChildrenCache = ordered.Select(c => c.Control).Concat(_docked).ToList();
 				}
 				return _orderedChildrenCache;
 			}

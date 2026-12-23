@@ -558,6 +558,9 @@ namespace SharpConsoleUI.Configuration
 		/// </summary>
 		public const int CalendarGridColumns = 7;
 
+		/// <summary>Columns a day name takes above the calendar grid, the same as a day number.</summary>
+		public const int CalendarDayNameColumns = 2;
+
 		/// <summary>
 		/// Width of each day column in the calendar grid (3 chars: space + 2 digits).
 		/// </summary>
@@ -1199,6 +1202,9 @@ namespace SharpConsoleUI.Configuration
 		/// only applies in genuinely unbounded contexts.
 		/// </summary>
 		public const int ScrollablePanelDefaultUnboundedHeight = 10;
+
+		/// <summary>The track length a scrollbar asks for when nothing limits it and it has no length of its own.</summary>
+		public const int ScrollbarDefaultUnboundedLength = 10;
 
 		#endregion
 

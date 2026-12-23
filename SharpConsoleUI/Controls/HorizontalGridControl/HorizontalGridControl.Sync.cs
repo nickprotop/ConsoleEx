@@ -60,7 +60,7 @@ namespace SharpConsoleUI.Controls
 		/// <summary>
 		/// Rewrites the track definitions for a sizing-only change, leaving the placed cells alone.
 		/// The track list interleaves column and splitter tracks in the order <see cref="Sync"/>
-		/// built them, so each visible column maps to a known index without re-Placing anything.
+		/// built them, so each column maps to a known index without re-Placing anything.
 		/// </summary>
 		/// <param name="columns">The grid's columns, in order.</param>
 		/// <param name="splitters">The splitters between them.</param>
@@ -70,10 +70,8 @@ namespace SharpConsoleUI.Controls
 
 			for (int i = 0; i < columns.Count; i++)
 			{
+				// A hidden column has a track too, of no width, so it is counted like the rest.
 				ColumnContainer col = columns[i];
-				if (!col.Visible)
-					continue;
-
 				if (track >= ColumnDefinitions.Count)
 					return;   // track list out of step with the model; the next structural Sync fixes it
 
@@ -254,7 +252,10 @@ namespace SharpConsoleUI.Controls
 		private static GridLength ToGridLength(ColumnContainer col)
 		{
 			if (!col.Visible) return GridLength.Cells(0);
-			if (col.Width != null) return GridLength.Cells(col.Width.Value, col.MinWidth, col.MaxWidth);
+
+			// Content raises MinWidth, so it can pass a MaxWidth the app asked for. The maximum holds.
+			int? minWidth = col.MinWidth > col.MaxWidth ? col.MaxWidth : col.MinWidth;
+			if (col.Width != null) return GridLength.Cells(col.Width.Value, minWidth, col.MaxWidth);
 			if (col.FlexFactor > 0)
 			{
 				// A flex column is ALWAYS a Star track — its arrange behaviour is uniform: it fans out into
@@ -277,7 +278,7 @@ namespace SharpConsoleUI.Controls
 				int? min = col.MinWidth.HasValue ? Math.Max(col.MinWidth.Value, contentFloor) : contentFloor;
 				return GridLength.Star(col.FlexFactor, min, null);
 			}
-			return GridLength.Auto(col.MinWidth, col.MaxWidth);
+			return GridLength.Auto(minWidth, col.MaxWidth);
 		}
 
 		/// <summary>

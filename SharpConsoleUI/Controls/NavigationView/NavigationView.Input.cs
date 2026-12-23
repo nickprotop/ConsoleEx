@@ -143,7 +143,7 @@ namespace SharpConsoleUI.Controls
 		private bool ProcessContentPanelKey(ConsoleKeyInfo key)
 		{
 			// Let the content panel process the key first
-			if (_contentPanel.ProcessKey(key))
+			if (_contentColumnBody is IInteractiveControl body && body.ProcessKey(key))
 				return true;
 
 			// If content didn't handle it, check for nav-return keys
@@ -419,11 +419,11 @@ namespace SharpConsoleUI.Controls
 			// scroll mode and does NOT immediately delegate to the first child via
 			// GetInitialFocus.  The next Tab keypress will then tab into children.
 			var window = (this as IWindowControl).GetParentWindow();
-			if (_contentPanel is IFocusableControl fc)
+			if (ContentStop(backward: false) is { } fc)
 			{
 				if (window != null)
 				{
-					_contentPanel.SavedFocus = _contentPanel;
+					if (ShowsContentPanel) _contentPanel.SavedFocus = _contentPanel;
 					window.FocusManager.SetFocus(fc, FocusReason.Keyboard);
 				}
 				else

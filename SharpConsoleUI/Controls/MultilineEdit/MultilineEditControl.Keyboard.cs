@@ -220,7 +220,7 @@ namespace SharpConsoleUI.Controls
 						{
 							if (_cursorX > 0)
 							{
-								_cursorX--;
+								_cursorX = CaretStep.Back(_lines[_cursorY], _cursorX);
 							}
 							else if (_cursorY > 0)
 							{
@@ -245,7 +245,7 @@ namespace SharpConsoleUI.Controls
 						{
 							if (_cursorX < _lines[_cursorY].Length)
 							{
-								_cursorX++;
+								_cursorX = CaretStep.Forward(_lines[_cursorY], _cursorX);
 							}
 							else if (_cursorY < _lines.Count - 1)
 							{
@@ -479,8 +479,9 @@ namespace SharpConsoleUI.Controls
 						}
 						else if (_cursorX > 0)
 						{
-							_lines[_cursorY] = _lines[_cursorY].Remove(_cursorX - 1, 1);
-							_cursorX--;
+							int previous = CaretStep.Back(_lines[_cursorY], _cursorX);
+							_lines[_cursorY] = _lines[_cursorY].Remove(previous, _cursorX - previous);
+							_cursorX = previous;
 							contentChanged = true;
 						}
 						else if (_cursorY > 0)
@@ -520,7 +521,7 @@ namespace SharpConsoleUI.Controls
 						}
 						else if (_cursorX < _lines[_cursorY].Length)
 						{
-							_lines[_cursorY] = _lines[_cursorY].Remove(_cursorX, 1);
+							_lines[_cursorY] = _lines[_cursorY].Remove(_cursorX, CaretStep.Forward(_lines[_cursorY], _cursorX) - _cursorX);
 							contentChanged = true;
 						}
 						else if (_cursorY < _lines.Count - 1)
@@ -616,7 +617,10 @@ namespace SharpConsoleUI.Controls
 									while (spaces < _tabSize && spaces < _lines[ln].Length && _lines[ln][spaces] == ' ')
 										spaces++;
 									if (spaces > 0)
+									{
 										_lines[ln] = _lines[ln].Substring(spaces);
+										ShiftSelectionOnLine(ln, -spaces);
+									}
 								}
 								contentChanged = true;
 							}
@@ -644,7 +648,10 @@ namespace SharpConsoleUI.Controls
 								if (GetRemainingCapacity() >= totalNeeded)
 								{
 									for (int ln = sY; ln <= eY; ln++)
+									{
 										_lines[ln] = indent + _lines[ln];
+										ShiftSelectionOnLine(ln, _tabSize);
+									}
 									contentChanged = true;
 								}
 							}
@@ -758,7 +765,8 @@ namespace SharpConsoleUI.Controls
 											}
 										}
 									}
-									return true;
+									keyWasHandled = true;
+									break;
 
 								case ConsoleKey.Y:
 									if (_redoStack.Count > 0)
@@ -798,12 +806,13 @@ namespace SharpConsoleUI.Controls
 							}
 
 							// MaxLength enforcement for single character
-							if (_overwriteMode && _cursorX < _lines[_cursorY].Length)
+							if (_overwriteMode && _cursorX < _lines[_cursorY].Length
+								&& !CaretStep.Completes(_lines[_cursorY], _cursorX, key.KeyChar))
 							{
 								// Overwrite: replace character at cursor position
-								var sb = new StringBuilder(_lines[_cursorY]);
-								sb[_cursorX] = key.KeyChar;
-								_lines[_cursorY] = sb.ToString();
+								string line = _lines[_cursorY];
+								_lines[_cursorY] = string.Concat(line.AsSpan(0, _cursorX), key.KeyChar.ToString(),
+									line.AsSpan(CaretStep.Forward(line, _cursorX)));
 								_cursorX++;
 								contentChanged = true;
 							}

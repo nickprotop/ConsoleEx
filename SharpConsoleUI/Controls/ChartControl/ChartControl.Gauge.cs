@@ -33,14 +33,19 @@ namespace SharpConsoleUI.Controls
 		private void PaintGauges(CharacterBuffer buffer, LayoutRect bounds, LayoutRect clipRect,
 			Color fg, Color bg, double yMin, double yMax)
 		{
-			List<ChartSeries> series;
-			lock (_dataLock) { series = _series.Where(s => s.IsVisible).ToList(); }
+			// The readings are taken once: a feed may add or clear points while this draws.
+			List<(ChartSeries Series, double? Value)> series;
+			lock (_dataLock)
+			{
+				series = _series.Where(s => s.IsVisible).Select(s => (s, s.LastPoint?.Y)).ToList();
+			}
 			if (series.Count == 0) return;
 
-			int titleRows = string.IsNullOrEmpty(_title) ? 0 : 1;
-			int top = bounds.Y + Margin.Top + titleRows;
-			int left = bounds.X + Margin.Left;
-			int width = bounds.Width - Margin.Left - Margin.Right;
+			int border = _borderStyle != BorderStyle.None ? 1 : 0;
+			int top = bounds.Y + Margin.Top + border + HeaderRows();
+			int bottom = bounds.Bottom - Margin.Bottom - border;
+			int left = bounds.X + Margin.Left + border;
+			int width = bounds.Width - Margin.Left - Margin.Right - (border * 2);
 			if (width <= 0) return;
 
 			// One column for every label, so the bars line up down the stack. A zero
@@ -48,7 +53,7 @@ namespace SharpConsoleUI.Controls
 			int labelWidth = 0;
 			if (_showGaugeLabel)
 			{
-				foreach (var s in series)
+				foreach (var (s, _) in series)
 				{
 					labelWidth = Math.Max(labelWidth, UnicodeWidth.GetStringWidth(s.Name));
 				}
@@ -58,10 +63,10 @@ namespace SharpConsoleUI.Controls
 			int valueWidth = 0;
 			if (_showGaugeValue)
 			{
-				foreach (var s in series)
+				foreach (var (_, value) in series)
 				{
-					if (s.Points.Count == 0) continue;
-					string text = YAxis.FormatValue(s.Points[^1].Y);
+					if (value == null) continue;
+					string text = YAxis.FormatValue(value.Value);
 					valueWidth = Math.Max(valueWidth, UnicodeWidth.GetStringWidth(text));
 				}
 				if (valueWidth > 0) valueWidth += ControlDefaults.ChartGaugeLabelGap;
@@ -73,16 +78,16 @@ namespace SharpConsoleUI.Controls
 			for (int i = 0; i < series.Count; i++)
 			{
 				int row = top + i;
-				if (row < clipRect.Y || row >= clipRect.Bottom) break;
-				if (row >= bounds.Bottom) break;
+				if (row >= bottom || row >= clipRect.Bottom) break;
+				if (row < clipRect.Y) continue; // scrolled away, the ones below may not be
 
-				PaintOneGauge(buffer, clipRect, fg, bg, series[i], row,
+				PaintOneGauge(buffer, clipRect, fg, bg, series[i].Series, series[i].Value, row,
 					left, labelWidth, barWidth, yMin, yMax);
 			}
 		}
 
 		private void PaintOneGauge(CharacterBuffer buffer, LayoutRect clipRect, Color fg, Color bg,
-			ChartSeries series, int row, int left, int labelWidth, int barWidth,
+			ChartSeries series, double? reading, int row, int left, int labelWidth, int barWidth,
 			double yMin, double yMax)
 		{
 			if (labelWidth > 0)
@@ -92,7 +97,7 @@ namespace SharpConsoleUI.Controls
 			}
 
 			int barLeft = left + labelWidth;
-			double value = series.Points.Count > 0 ? series.Points[^1].Y : yMin;
+			double value = reading ?? yMin;
 
 			double range = yMax - yMin;
 			double fraction = range > 0 ? Math.Clamp((value - yMin) / range, 0, 1) : 0;
@@ -119,7 +124,7 @@ namespace SharpConsoleUI.Controls
 				}
 			}
 
-			if (_showGaugeValue && series.Points.Count > 0)
+			if (_showGaugeValue && reading != null)
 			{
 				string text = YAxis.FormatValue(value);
 				var cells = MarkupParser.Parse(text, fg, bg);

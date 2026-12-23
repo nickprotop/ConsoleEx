@@ -670,6 +670,7 @@ namespace SharpConsoleUI.Controls
 
 			if (removed)
 			{
+				this.ReleaseFocusFrom(content);
 				content.Container = null;
 				content.Dispose();
 
@@ -694,6 +695,7 @@ namespace SharpConsoleUI.Controls
 
 			foreach (var content in snapshot)
 			{
+				this.ReleaseFocusFrom(content);
 				content.Container = null;
 				content.Dispose();
 			}
@@ -1028,7 +1030,7 @@ namespace SharpConsoleUI.Controls
 			for (int y = fillTop; y < fillBottom; y++)
 			{
 				var lineRect = new LayoutRect(bounds.X, y, bounds.Width, 1);
-				buffer.FillRect(lineRect, ' ', fgColor, effectiveBg);
+				ControlRenderingHelpers.FillRect(buffer, lineRect, fgColor, effectiveBg);
 			}
 		}
 
@@ -1085,8 +1087,9 @@ namespace SharpConsoleUI.Controls
 				// Check if the mouse position is within this control's bounds
 				if (args.Position.Y >= currentY && args.Position.Y < currentY + contentHeight)
 				{
-					// Forward to IMouseAwareControl if applicable
-					if (content is IMouseAwareControl mouseAware)
+					// Forward to IMouseAwareControl if applicable. An event on its way up has
+					// already been offered to everything below this column.
+					if (args.BubbleOriginControl == null && content is IMouseAwareControl mouseAware)
 					{
 						// Adjust position relative to the child control
 						var childPosition = new Point(args.Position.X - _margin.Left, args.Position.Y - currentY);
@@ -1118,8 +1121,7 @@ namespace SharpConsoleUI.Controls
 					// Handle right-click
 					if (args.HasFlag(MouseFlags.Button3Clicked))
 					{
-						MouseRightClick?.Invoke(this, contentArgs);
-						return true;
+						return MouseRightClick.RaiseIfWanted(this, contentArgs);
 					}
 
 					// Handle double-click detection (two methods like ListControl)
@@ -1127,10 +1129,7 @@ namespace SharpConsoleUI.Controls
 					// Method 1: Direct flag detection from driver (preferred method)
 					if (args.HasFlag(MouseFlags.Button1DoubleClicked) && _doubleClickEnabled)
 					{
-						// Reset tracking state since driver handled the gesture
-
-						MouseDoubleClick?.Invoke(this, contentArgs);
-						return true;
+						return MouseDoubleClick.RaiseIfWanted(this, contentArgs);
 					}
 
 					// A click is a click. MouseDoubleClick belongs to the
@@ -1139,8 +1138,7 @@ namespace SharpConsoleUI.Controls
 					// was a second opinion that agreed only by accident.
 					if (args.HasFlag(MouseFlags.Button1Clicked))
 					{
-						MouseClick?.Invoke(this, contentArgs);
-						return true;
+						return MouseClick.RaiseIfWanted(this, contentArgs);
 					}
 				}
 			}

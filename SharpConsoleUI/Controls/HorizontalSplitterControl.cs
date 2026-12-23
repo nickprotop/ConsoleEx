@@ -425,6 +425,12 @@ namespace SharpConsoleUI.Controls
 		}
 
 		/// <summary>
+		/// How many rows a neighbor can give up. One already under its minimum gives none, and is not
+		/// grown to it either: that would move the splitter against the way it was asked to go.
+		/// </summary>
+		private static int RoomToShrink(int height, int minimum) => Math.Max(0, height - minimum);
+
+		/// <summary>
 		/// Moves the splitter by the specified delta, adjusting neighbor heights.
 		/// Positive delta moves the splitter down (above grows, below shrinks).
 		/// </summary>
@@ -448,19 +454,9 @@ namespace SharpConsoleUI.Controls
 				int aboveHeight = GetCurrentHeight(above!);
 				int belowHeight = GetCurrentHeight(below!);
 
-				int newAboveHeight = aboveHeight + delta;
-				int newBelowHeight = belowHeight - delta;
-
-				// Clamp
-				newAboveHeight = Math.Max(_minHeightAbove, newAboveHeight);
-				newBelowHeight = Math.Max(_minHeightBelow, newBelowHeight);
-
-				// Recalculate if clamping changed the delta
-				int actualDelta = newAboveHeight - aboveHeight;
-				if (belowHeight - actualDelta < _minHeightBelow)
-					actualDelta = belowHeight - _minHeightBelow;
-				newAboveHeight = aboveHeight + actualDelta;
-				newBelowHeight = belowHeight - actualDelta;
+				int actualDelta = Math.Clamp(delta, -RoomToShrink(aboveHeight, _minHeightAbove), RoomToShrink(belowHeight, _minHeightBelow));
+				int newAboveHeight = aboveHeight + actualDelta;
+				int newBelowHeight = belowHeight - actualDelta;
 
 				if (actualDelta == 0) return;
 
@@ -493,8 +489,8 @@ namespace SharpConsoleUI.Controls
 			{
 				// Only above can be resized
 				int aboveHeight = GetCurrentHeight(above!);
-				int newAboveHeight = Math.Max(_minHeightAbove, aboveHeight + delta);
-				int actualDelta = newAboveHeight - aboveHeight;
+				int actualDelta = Math.Max(delta, -RoomToShrink(aboveHeight, _minHeightAbove));
+				int newAboveHeight = aboveHeight + actualDelta;
 				if (actualDelta == 0) return;
 
 				above!.Height = newAboveHeight;
@@ -504,12 +500,12 @@ namespace SharpConsoleUI.Controls
 			{
 				// Only below can be resized (delta is negated since moving splitter down means below shrinks)
 				int belowHeight = GetCurrentHeight(below!);
-				int newBelowHeight = Math.Max(_minHeightBelow, belowHeight - delta);
-				int actualDelta = belowHeight - newBelowHeight;
+				int actualDelta = Math.Min(delta, RoomToShrink(belowHeight, _minHeightBelow));
+				int newBelowHeight = belowHeight - actualDelta;
 				if (actualDelta == 0) return;
 
 				below!.Height = newBelowHeight;
-				Core.AsyncEvent.Raise(SplitterMoved, SplitterMovedAsync, this, new HorizontalSplitterMovedEventArgs(delta, 0, newBelowHeight), Container?.GetConsoleWindowSystem?.LogService);
+				Core.AsyncEvent.Raise(SplitterMoved, SplitterMovedAsync, this, new HorizontalSplitterMovedEventArgs(actualDelta, 0, newBelowHeight), Container?.GetConsoleWindowSystem?.LogService);
 			}
 
 			Invalidate(Invalidation.Relayout);
@@ -522,7 +518,8 @@ namespace SharpConsoleUI.Controls
 		/// <inheritdoc/>
 		public override LayoutSize MeasureDOM(LayoutConstraints constraints)
 		{
-			int width = constraints.MaxWidth;
+			// With no limit there is nothing to fill yet; it stretches when it is arranged.
+			int width = constraints.IsWidthEffectivelyUnbounded ? 1 + Margin.Left + Margin.Right : constraints.MaxWidth;
 			int height = 1 + Margin.Top + Margin.Bottom;
 
 			return new LayoutSize(

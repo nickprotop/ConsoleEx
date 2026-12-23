@@ -37,7 +37,22 @@ namespace SharpConsoleUI.Controls
 		public bool AnimateValue
 		{
 			get => _animateValue;
-			set => SetProperty(ref _animateValue, value);
+			set { if (SetProperty(ref _animateValue, value) && !value) StopValueAnimation(); }
+		}
+
+		/// <summary>Drops a running transition, so the bar is drawn straight from Value.</summary>
+		private void StopValueAnimation()
+		{
+			_valueAnim?.Cancel();
+			_valueAnim = null;
+			_displayValue = null;
+		}
+
+		/// <inheritdoc/>
+		protected override void OnDisposing()
+		{
+			StopValueAnimation();
+			base.OnDisposing();
 		}
 
 		/// <summary>Duration of a value transition when <see cref="AnimateValue"/> is enabled.</summary>
@@ -59,11 +74,11 @@ namespace SharpConsoleUI.Controls
 
 		/// <summary>
 		/// Called by the Value setter after the field changes. Starts (or retargets) a tween from the
-		/// current display value to <paramref name="target"/>. If animation is off or no manager is
+		/// current display value, or <paramref name="previous"/> when none is running, to <paramref name="target"/>. If animation is off or no manager is
 		/// available, the display value snaps to the target. Re-invoking cancels any in-flight tween so
 		/// rapid updates retarget smoothly instead of restarting from zero.
 		/// </summary>
-		private void OnValueChanged(double target)
+		private void OnValueChanged(double previous, double target)
 		{
 			if (!_animateValue)
 			{
@@ -72,7 +87,7 @@ namespace SharpConsoleUI.Controls
 			}
 
 			var manager = GetAnimationManager();
-			double from = _displayValue ?? target;
+			double from = _displayValue ?? previous;
 
 			_valueAnim?.Cancel();
 

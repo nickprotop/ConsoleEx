@@ -35,9 +35,8 @@ namespace SharpConsoleUI.Controls
 			if (width <= 0) width = 80;
 			if (string.IsNullOrEmpty(_rawHtml))
 			{
-				_layoutResult = new LayoutResult(Array.Empty<LayoutLine>(), 0);
+				CommitLayout(new LayoutResult(Array.Empty<LayoutLine>(), 0));
 				_lastLayoutWidth = width;
-				InvalidateLinkCache();
 				return;
 			}
 
@@ -47,11 +46,11 @@ namespace SharpConsoleUI.Controls
 
 			try
 			{
-				_layoutResult = _layoutEngine.Layout(
+				CommitLayout(_layoutEngine.Layout(
 					_rawHtml, width, fg, bg, _blockSpacing,
 					LinkColor, VisitedLinkColor, _baseUrl,
 					showImages: false,
-					usePageBackground: _usePageBackground);
+					usePageBackground: _usePageBackground));
 			}
 			catch (Exception ex)
 			{
@@ -59,12 +58,11 @@ namespace SharpConsoleUI.Controls
 					<h1 style="color: red">Rendering Error</h1>
 					<p><b>Error:</b> {System.Net.WebUtility.HtmlEncode(ex.Message)}</p>
 					""";
-				try { _layoutResult = _layoutEngine.Layout(errorHtml, width, fg, bg, _blockSpacing, showImages: false); }
-				catch { _layoutResult = new LayoutResult(Array.Empty<LayoutLine>(), 0); }
+				try { CommitLayout(_layoutEngine.Layout(errorHtml, width, fg, bg, _blockSpacing, showImages: false)); }
+				catch { CommitLayout(new LayoutResult(Array.Empty<LayoutLine>(), 0)); }
 			}
 
 			_lastLayoutWidth = width;
-			InvalidateLinkCache();
 		}
 
 		/// <summary>
@@ -105,7 +103,6 @@ namespace SharpConsoleUI.Controls
 				RunLayout(width);
 			}
 
-			InvalidateLinkCache();
 			Invalidate(Invalidation.Relayout);
 		}
 
@@ -114,7 +111,7 @@ namespace SharpConsoleUI.Controls
 			if (width <= 0) width = 80;
 			if (string.IsNullOrEmpty(_rawHtml))
 			{
-				_layoutResult = new LayoutResult(Array.Empty<LayoutLine>(), 0);
+				CommitLayout(new LayoutResult(Array.Empty<LayoutLine>(), 0));
 				_lastLayoutWidth = width;
 				return;
 			}
@@ -126,7 +123,7 @@ namespace SharpConsoleUI.Controls
 			try
 			{
 				var gp = Container?.GetConsoleWindowSystem?.ConsoleDriver as Drivers.IGraphicsProtocol;
-				_layoutResult = _layoutEngine.Layout(
+				CommitLayout(_layoutEngine.Layout(
 					_rawHtml,
 					width,
 					fg,
@@ -140,7 +137,7 @@ namespace SharpConsoleUI.Controls
 					// synchronously on a resize, theme switch or CSS reload.
 					imageCache: _imageCache,
 					graphicsProtocol: gp,
-					usePageBackground: _usePageBackground);
+					usePageBackground: _usePageBackground));
 			}
 			catch (Exception ex)
 			{
@@ -154,17 +151,16 @@ namespace SharpConsoleUI.Controls
 				try
 				{
 					// Layout the error page (without images to avoid recursion)
-					_layoutResult = _layoutEngine.Layout(errorHtml, width, fg, bg, _blockSpacing, showImages: false);
+					CommitLayout(_layoutEngine.Layout(errorHtml, width, fg, bg, _blockSpacing, showImages: false));
 				}
 				catch
 				{
 					// Last resort — truly can't render anything
-					_layoutResult = new LayoutResult(Array.Empty<LayoutLine>(), 0);
+					CommitLayout(new LayoutResult(Array.Empty<LayoutLine>(), 0));
 				}
 			}
 
 			_lastLayoutWidth = width;
-			InvalidateLinkCache();
 		}
 
 		private int GetViewportHeight()
@@ -190,45 +186,71 @@ namespace SharpConsoleUI.Controls
 			return contentWidth - 1;
 		}
 
-		/// <summary>
-		/// Returns a flattened list of all links across all layout lines, cached and
-		/// invalidated when layout changes. Each entry contains the line index, link
-		/// index within that line, the LinkRegion data, and the line's Y position.
-		/// </summary>
-		/// <summary>
-		/// Returns a deduplicated list of links (one entry per LinkId, using the first segment).
-		/// Used for Tab navigation — multi-line links are a single Tab stop.
-		/// </summary>
-		internal List<(int lineIndex, int linkIndex, LinkRegion link, int lineY)> GetAllLinks()
+		/// <summary>One layout of the page, with the list of its links. Never changed once made.</summary>
+		private sealed class LaidOutPage
 		{
-			if (!_flattenedLinksDirty && _flattenedLinks != null)
-				return _flattenedLinks;
+			public static readonly LaidOutPage Empty = new(new LayoutResult(Array.Empty<LayoutLine>(), 0));
 
-			_flattenedLinks ??= new List<(int, int, LinkRegion, int)>();
-			_flattenedLinks.Clear();
-
-			var seenLinkIds = new HashSet<int>();
-
-			if (_layoutResult.Lines != null)
+			public LaidOutPage(LayoutResult layout)
 			{
-				for (int i = 0; i < _layoutResult.Lines.Length; i++)
-				{
-					var line = _layoutResult.Lines[i];
-					if (line.Links == null) continue;
-					for (int j = 0; j < line.Links.Length; j++)
-					{
-						// Only add the first segment of each LinkId
-						if (seenLinkIds.Add(line.Links[j].LinkId))
-						{
-							_flattenedLinks.Add((i, j, line.Links[j], line.Y));
-						}
-					}
-				}
+				Layout = layout;
+				Links = CollectLinks(layout);
 			}
 
-			_flattenedLinksDirty = false;
-			return _flattenedLinks;
+			public LayoutResult Layout { get; }
+
+			/// <summary>One entry per link, at its first segment.</summary>
+			public List<(int lineIndex, int linkIndex, LinkRegion link, int lineY)> Links { get; }
+
+			private static List<(int, int, LinkRegion, int)> CollectLinks(LayoutResult layout)
+			{
+				var links = new List<(int, int, LinkRegion, int)>();
+				var seen = new HashSet<int>();
+				var lines = layout.Lines ?? Array.Empty<LayoutLine>();
+				for (int i = 0; i < lines.Length; i++)
+				{
+					var regions = lines[i].Links;
+					if (regions == null) continue;
+					for (int j = 0; j < regions.Length; j++)
+						if (seen.Add(regions[j].LinkId))
+							links.Add((i, j, regions[j], lines[i].Y));
+				}
+				return links;
+			}
 		}
+
+		/// <summary>
+		/// Puts a new layout in place of the old one: the only way the page changes.
+		/// </summary>
+		/// <remarks>
+		/// What is addressed by line has to follow. The focused link is found again by its identity,
+		/// and a selection stays only when the same lines and columns still hold the same text, which
+		/// is so after a change of colour and not after a change of width.
+		/// </remarks>
+		private void CommitLayout(LayoutResult layout)
+		{
+			int focusedLinkId = GetFocusedLinkId();
+			string? selected = HasSelection ? GetSelectedText() : null;
+
+			var page = new LaidOutPage(layout);
+			_page = page;
+
+			if (_focusedLinkIndex >= 0)
+			{
+				_focusedLinkIndex = focusedLinkId >= 0
+					? page.Links.FindIndex(l => l.link.LinkId == focusedLinkId)
+					: page.Links.Count > 0 ? Math.Min(_focusedLinkIndex, page.Links.Count - 1) : -1;
+			}
+
+			if (selected != null && GetSelectedText() != selected)
+				InvalidateSelectionForNewLayout();
+		}
+
+		/// <summary>
+		/// Returns the page's links, one entry per LinkId at its first segment. Used for Tab
+		/// navigation: a link that spans lines is a single Tab stop.
+		/// </summary>
+		internal List<(int lineIndex, int linkIndex, LinkRegion link, int lineY)> GetAllLinks() => _page.Links;
 
 		/// <summary>
 		/// Returns the LinkId of the currently focused link, or -1 if none.
@@ -239,42 +261,6 @@ namespace SharpConsoleUI.Controls
 			var links = GetAllLinks();
 			if (_focusedLinkIndex >= links.Count) return -1;
 			return links[_focusedLinkIndex].link.LinkId;
-		}
-
-		/// <summary>
-		/// Invalidates the cached flattened link list. Called when layout changes.
-		/// </summary>
-		internal void InvalidateLinkCache()
-		{
-			// Save the focused link's identity before invalidating
-			int savedLinkId = -1;
-			if (_focusedLinkIndex >= 0 && _flattenedLinks != null && _focusedLinkIndex < _flattenedLinks.Count)
-			{
-				savedLinkId = _flattenedLinks[_focusedLinkIndex].link.LinkId;
-			}
-
-			_flattenedLinksDirty = true;
-
-			if (savedLinkId >= 0)
-			{
-				// Rebuild and try to restore focus to the same logical link
-				var links = GetAllLinks();
-				_focusedLinkIndex = -1;
-				for (int i = 0; i < links.Count; i++)
-				{
-					if (links[i].link.LinkId == savedLinkId)
-					{
-						_focusedLinkIndex = i;
-						break;
-					}
-				}
-			}
-			else if (_focusedLinkIndex >= 0)
-			{
-				var links = GetAllLinks();
-				if (_focusedLinkIndex >= links.Count)
-					_focusedLinkIndex = links.Count > 0 ? 0 : -1;
-			}
 		}
 
 		/// <summary>
@@ -317,9 +303,9 @@ namespace SharpConsoleUI.Controls
 		/// <inheritdoc/>
 		protected override void OnDisposing()
 		{
-			_loadCts?.Cancel();
-			_loadCts?.Dispose();
-			_loadCts = null;
+			lock (_loadLock)
+				_loadsEnded = true;
+			RestartLoad(CancellationToken.None); // cancels what is running and starts nothing
 			_resizeDebounceTimer?.Stop();
 			_resizeDebounceTimer?.Dispose();
 			_resizeDebounceTimer = null;

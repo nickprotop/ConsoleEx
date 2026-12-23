@@ -169,6 +169,40 @@ namespace SharpConsoleUI.Controls
 			}
 		}
 
+		/// <summary>What replacing every item needs, whichever property replaced them.</summary>
+		private void OnItemsReplaced(int itemCount, [System.Runtime.CompilerServices.CallerMemberName] string? property = null)
+		{
+			SyncItemOwners();
+			OnPropertyChanged(property);
+			_textMeasurementCache.InvalidateCache(); // Clear cache when items change
+													 // Adjust selection if out of bounds
+			int currentSel = CurrentSelectedIndex;
+			if (currentSel >= itemCount)
+			{
+				int newSel = itemCount > 0 ? 0 : -1;
+				int oldIndex = _selectedIndex;
+				_selectedIndex = newSel;
+				if (oldIndex != _selectedIndex)
+				{
+					var log = Container?.GetConsoleWindowSystem?.LogService;
+					Core.AsyncEvent.Raise(SelectedIndexChanged, SelectedIndexChangedAsync, this, _selectedIndex, log);
+					Core.AsyncEvent.Raise(SelectedItemChanged, SelectedItemChangedAsync, this, SelectedItem, log);
+					Core.AsyncEvent.Raise(SelectedValueChanged, SelectedValueChangedAsync, this, SelectedValue, log);
+				}
+			}
+			// The old rows' scroll position and hover mean nothing in the new list.
+			_hoveredIndex = -1;
+			SetScrollOffset(_scrollOffset);
+			EnsureSelectedItemVisible();
+			Invalidate(Invalidation.Relayout);
+		}
+
+		private void RaiseItemActivated(ListItem item) =>
+			Core.AsyncEvent.Raise(ItemActivated, ItemActivatedAsync, this, item, Container?.GetConsoleWindowSystem?.LogService);
+
+		private void RaiseCheckedItemsChanged() =>
+			Core.AsyncEvent.Raise(CheckedItemsChanged, CheckedItemsChangedAsync, this, EventArgs.Empty, Container?.GetConsoleWindowSystem?.LogService);
+
 		// Helper to get cached text length (expensive operation)
 		private int GetCachedTextLength(string text)
 		{
@@ -517,25 +551,7 @@ namespace SharpConsoleUI.Controls
 					_items = value;
 					itemCount = _items.Count;
 				}
-				SyncItemOwners();
-				OnPropertyChanged();
-				_textMeasurementCache.InvalidateCache(); // Clear cache when items change
-														 // Adjust selection if out of bounds
-				int currentSel = CurrentSelectedIndex;
-				if (currentSel >= itemCount)
-				{
-					int newSel = itemCount > 0 ? 0 : -1;
-					int oldIndex = _selectedIndex;
-					_selectedIndex = newSel;
-					if (oldIndex != _selectedIndex)
-					{
-						var log = Container?.GetConsoleWindowSystem?.LogService;
-						Core.AsyncEvent.Raise(SelectedIndexChanged, SelectedIndexChangedAsync, this, _selectedIndex, log);
-						Core.AsyncEvent.Raise(SelectedItemChanged, SelectedItemChangedAsync, this, SelectedItem, log);
-						Core.AsyncEvent.Raise(SelectedValueChanged, SelectedValueChangedAsync, this, SelectedValue, log);
-					}
-				}
-				Invalidate(Invalidation.Relayout);
+				OnItemsReplaced(itemCount);
 			}
 		}
 
@@ -643,7 +659,7 @@ namespace SharpConsoleUI.Controls
 				foreach (var item in _items)
 					item.IsChecked = value;
 			}
-			Core.AsyncEvent.Raise(CheckedItemsChanged, CheckedItemsChangedAsync, this, EventArgs.Empty, Container?.GetConsoleWindowSystem?.LogService);
+			RaiseCheckedItemsChanged();
 			Invalidate(Invalidation.Relayout);
 		}
 
@@ -734,24 +750,7 @@ namespace SharpConsoleUI.Controls
 					_items = value.Select(text => new ListItem(text)).ToList();
 					itemCount = _items.Count;
 				}
-				SyncItemOwners();
-				OnPropertyChanged();
-				_textMeasurementCache.InvalidateCache(); // Clear cache when items change
-				int currentSel = CurrentSelectedIndex;
-				if (currentSel >= itemCount)
-				{
-					int newSel = itemCount > 0 ? 0 : -1;
-					int oldIndex = _selectedIndex;
-					_selectedIndex = newSel;
-					if (oldIndex != _selectedIndex)
-					{
-						var log = Container?.GetConsoleWindowSystem?.LogService;
-						Core.AsyncEvent.Raise(SelectedIndexChanged, SelectedIndexChangedAsync, this, _selectedIndex, log);
-						Core.AsyncEvent.Raise(SelectedItemChanged, SelectedItemChangedAsync, this, SelectedItem, log);
-						Core.AsyncEvent.Raise(SelectedValueChanged, SelectedValueChangedAsync, this, SelectedValue, log);
-					}
-				}
-				Invalidate(Invalidation.Relayout);
+				OnItemsReplaced(itemCount);
 			}
 		}
 

@@ -22,8 +22,8 @@ namespace SharpConsoleUI.Controls
 		{
 			if (args.Handled || !_isEnabled) return false;
 
-			int trackLength = _orientation == ScrollbarOrientation.Vertical ? ActualHeight : ActualWidth;
-			if (trackLength <= 0) return false;
+			int trackLength = TrackLength(ActualWidth, ActualHeight);
+			if (trackLength <= 0 || IsHidden) return false;
 
 			bool isWheel = args.HasFlag(Drivers.MouseFlags.WheeledUp) || args.HasFlag(Drivers.MouseFlags.WheeledDown);
 			if (isWheel)
@@ -47,10 +47,10 @@ namespace SharpConsoleUI.Controls
 			if (args.HasAnyFlag(Drivers.MouseFlags.Button1Pressed, Drivers.MouseFlags.Button1Dragged,
 				Drivers.MouseFlags.Button1Released, Drivers.MouseFlags.Button1Clicked))
 			{
-				var route = _gesture.Route(args, _ => ScrollbarGestureRegion.Track);
+				var route = _gesture.Route(args, press => RegionAt(press, trackLength));
 
 				if (route.Phase == GesturePhase.None && args.HasFlag(Drivers.MouseFlags.Button1Clicked))
-					route = new GestureRoute<ScrollbarGestureRegion>(GesturePhase.Down, ScrollbarGestureRegion.Track);
+					route = new GestureRoute<ScrollbarGestureRegion>(GesturePhase.Down, RegionAt(args, trackLength));
 
 				if (route.Phase != GesturePhase.None && route.Region == ScrollbarGestureRegion.Track)
 					return HandleTrackGesture(route.Phase, args, trackLength);
@@ -59,9 +59,20 @@ namespace SharpConsoleUI.Controls
 			return false;
 		}
 
+		/// <summary>Where an event falls along the track, whose first cell comes after the margin.</summary>
+		private int PositionOnTrack(MouseEventArgs args) => _orientation == ScrollbarOrientation.Vertical
+			? args.Position.Y - Margin.Top
+			: args.Position.X - Margin.Left;
+
+		private ScrollbarGestureRegion RegionAt(MouseEventArgs args, int trackLength)
+		{
+			int position = PositionOnTrack(args);
+			return position >= 0 && position < trackLength ? ScrollbarGestureRegion.Track : ScrollbarGestureRegion.None;
+		}
+
 		private bool HandleTrackGesture(GesturePhase phase, MouseEventArgs args, int trackLength)
 		{
-			int relativePos = _orientation == ScrollbarOrientation.Vertical ? args.Position.Y : args.Position.X;
+			int relativePos = PositionOnTrack(args);
 			var metrics = TrackMetrics(trackLength);
 
 			switch (phase)

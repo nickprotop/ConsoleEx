@@ -100,7 +100,7 @@ namespace SharpConsoleUI.Controls
 			if (node.Children.Count == 0) return -1;
 
 			var guideChars = GetGuideChars();
-			int depth = GetNodeDepth(node);
+			int depth = node.Depth;
 			bool[] ancestorIsLast = GetAncestorIsLastArray(node);
 			string prefix = BuildTreePrefix(depth, ancestorIsLast, guideChars);
 			return Margin.Left + GetCachedTextLength(prefix);
@@ -125,7 +125,7 @@ namespace SharpConsoleUI.Controls
 			var guideChars = GetGuideChars();
 			foreach (var node in snapshot)
 			{
-				int depth = GetNodeDepth(node);
+				int depth = node.Depth;
 				bool[] ancestorIsLast = GetAncestorIsLastArray(node);
 				string prefix = BuildTreePrefix(depth, ancestorIsLast, guideChars);
 				string displayText = node.Text ?? string.Empty;
@@ -151,11 +151,11 @@ namespace SharpConsoleUI.Controls
 			}
 			else if (_height.HasValue)
 			{
-				effectiveMaxVisibleItems = _height.Value - Margin.Top - Margin.Bottom;
+				effectiveMaxVisibleItems = Math.Max(0, _height.Value - Margin.Top - Margin.Bottom);
 			}
 			else
 			{
-				effectiveMaxVisibleItems = Math.Min(snapshot.Count, constraints.MaxHeight - Margin.Top - Margin.Bottom - 1);
+				effectiveMaxVisibleItems = Math.Clamp(constraints.MaxHeight - Margin.Top - Margin.Bottom, 0, snapshot.Count);
 			}
 
 			_calculatedMaxVisibleItems = effectiveMaxVisibleItems;
@@ -247,7 +247,7 @@ namespace SharpConsoleUI.Controls
 					continue;
 
 				// Calculate node depth and build prefix
-				int depth = GetNodeDepth(node);
+				int depth = node.Depth;
 				bool[] ancestorIsLast = GetAncestorIsLastArray(node);
 				string prefix = BuildTreePrefix(depth, ancestorIsLast, guideChars);
 

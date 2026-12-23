@@ -46,7 +46,7 @@ namespace SharpConsoleUI.Controls
 		private void SetContentCore(string html, string? baseUrl)
 		{
 			// The new content replaces whatever a URL load or an earlier image load was producing
-			var ct = RestartLoad(CancellationToken.None);
+			var ct = RestartLoadForLocalContent();
 
 			lock (_contentLock)
 			{
@@ -75,11 +75,56 @@ namespace SharpConsoleUI.Controls
 		/// </summary>
 		private CancellationToken RestartLoad(CancellationToken external)
 		{
-			_loadCts?.Cancel();
-			_loadCts?.Dispose();
-			_loadCts = CancellationTokenSource.CreateLinkedTokenSource(external);
-			return _loadCts.Token;
+			CancellationTokenSource? replaced;
+			CancellationToken load;
+			lock (_loadLock)
+			{
+				replaced = _loadCts;
+				_loadCts = _loadsEnded ? null : CancellationTokenSource.CreateLinkedTokenSource(external);
+				load = _currentLoad = _loadCts?.Token ?? new CancellationToken(canceled: true);
+			}
+
+			// Last, and outside the lock: cancelling can run the end of the old load right here, and
+			// by then it must find that it is no longer the current one.
+			replaced?.Cancel();
+			replaced?.Dispose();
+			return load;
 		}
+
+		/// <summary>
+		/// Starts a load for content that is already here, ending a page load it cuts short.
+		/// </summary>
+		private CancellationToken RestartLoadForLocalContent()
+		{
+			bool cutShort = _isLoading;
+			var load = RestartLoad(CancellationToken.None);
+			EndLoad(load);
+			if (cutShort)
+				Core.AsyncEvent.Raise(LoadingCompleted, LoadingCompletedAsync, this, EventArgs.Empty, Container?.GetConsoleWindowSystem?.LogService);
+			return load;
+		}
+
+		/// <summary>
+		/// Changes the loading state on behalf of a load, unless another load has taken over.
+		/// </summary>
+		/// <returns>Whether the load is still the wanted one.</returns>
+		private bool UpdateLoad(CancellationToken load, Action change)
+		{
+			lock (_loadLock)
+			{
+				if (_currentLoad != load || _loadsEnded) return false;
+				change();
+				return true;
+			}
+		}
+
+		/// <summary>Clears the loading state at the end of a load that is still the wanted one.</summary>
+		private bool EndLoad(CancellationToken load) => UpdateLoad(load, () =>
+		{
+			_isLoading = false;
+			_isNavigating = false;
+			_loadingStatus = null;
+		});
 
 		/// <summary>
 		/// Downloads the current content's remote images in the background (for content set
@@ -101,7 +146,7 @@ namespace SharpConsoleUI.Controls
 			if (_rawHtml == null)
 				return;
 
-			var ct = RestartLoad(CancellationToken.None);
+			var ct = RestartLoadForLocalContent();
 			lock (_contentLock)
 			{
 				_imageCache = _showImages ? new Dictionary<string, Imaging.PixelBuffer?>() : null;
@@ -163,7 +208,7 @@ namespace SharpConsoleUI.Controls
 					: await _httpClient.GetStringAsync(url, linkedToken);
 				linkedToken.ThrowIfCancellationRequested();
 
-				_loadingStatus = "Rendering...";
+				UpdateLoad(linkedToken, () => _loadingStatus = "Rendering...");
 				Invalidate(Invalidation.Relayout);
 
 				// Phase 2: Render text immediately (no images) — progressive rendering.
@@ -172,6 +217,8 @@ namespace SharpConsoleUI.Controls
 				{
 					lock (_contentLock)
 					{
+						// Whatever replaced this load may already have put its own content here.
+						linkedToken.ThrowIfCancellationRequested();
 						_rawHtml = html;
 						_baseUrl = url;
 						InvalidateSelectionForNewLayout();
@@ -181,15 +228,13 @@ namespace SharpConsoleUI.Controls
 					}
 				}, linkedToken);
 
-				_isLoading = false;
-				_isNavigating = false;
 				// Cleared either way, including when Phase 3 follows, which also lets the spinner
 				// animation loop exit. A status makes the paint show the spinner INSTEAD of the
 				// content, so holding one here to bridge the gap to the image load hid the page
 				// we had just laid out. Phase 3 raises its own once it knows there are remote
 				// images worth waiting for.
 				bool handingOffToImages = _showImages;
-				_loadingStatus = null;
+				if (!EndLoad(linkedToken)) return;
 				Invalidate(Invalidation.Relayout);
 				Core.AsyncEvent.Raise(ContentLoaded, ContentLoadedAsync, this, EventArgs.Empty, Container?.GetConsoleWindowSystem?.LogService);
 
@@ -198,8 +243,11 @@ namespace SharpConsoleUI.Controls
 				if (url.StartsWith("http", StringComparison.OrdinalIgnoreCase))
 					_ = Task.Run(() => _layoutEngine.LoadCssAsync(html, url)).ContinueWith(_ =>
 					{
-						_lastLayoutWidth = -1; // force re-layout on next measure
-						InvalidateLinkCache();
+						lock (_contentLock)
+						{
+							if (linkedToken.IsCancellationRequested) return; // the styles of a page that is gone
+							_lastLayoutWidth = -1; // force re-layout on next measure
+						}
 						Invalidate(Invalidation.Relayout);
 					}, TaskScheduler.Default);
 
@@ -218,11 +266,10 @@ namespace SharpConsoleUI.Controls
 			}
 			catch (OperationCanceledException) when (linkedToken.IsCancellationRequested)
 			{
-				// A real cancellation: something replaced this load. Nothing to
-				// report - the navigation that superseded it will report itself.
-				_isLoading = false;
-				_isNavigating = false;
-				_loadingStatus = null;
+				// Replaced by another load: nothing to clear and nothing to report,
+				// the one that took over does both for itself. Cancelled by the app:
+				// this is still the current load, and its end is reported here.
+				if (!EndLoad(linkedToken)) return;
 				Core.AsyncEvent.Raise(LoadingCompleted, LoadingCompletedAsync, this, EventArgs.Empty, Container?.GetConsoleWindowSystem?.LogService);
 			}
 			catch (OperationCanceledException ex)
@@ -245,9 +292,7 @@ namespace SharpConsoleUI.Controls
 			// quiet one reported a failed load as a success.
 			void HandleLoadFailure(Exception ex, string message)
 			{
-				_isLoading = false;
-				_isNavigating = false;
-				_loadingStatus = null;
+				if (!EndLoad(linkedToken)) return;
 
 				// Show error as HTML content
 				var errorHtml = $"""
@@ -259,6 +304,7 @@ namespace SharpConsoleUI.Controls
 					""";
 				lock (_contentLock)
 				{
+					if (linkedToken.IsCancellationRequested) return;
 					_rawHtml = errorHtml;
 					_baseUrl = null;
 					_scrollOffset = 0;
@@ -317,7 +363,7 @@ namespace SharpConsoleUI.Controls
 			{
 				if (string.IsNullOrEmpty(_rawHtml))
 				{
-					_loadingStatus = null;
+					UpdateLoad(ct, () => _loadingStatus = null);
 					return;
 				}
 
@@ -337,7 +383,7 @@ namespace SharpConsoleUI.Controls
 				// because laying out directly never comes through here.
 				if (imageUrls.Count == 0)
 				{
-					_loadingStatus = null;
+					UpdateLoad(ct, () => _loadingStatus = null);
 					if (allImages.Count > 0)
 						RelayoutWithImages();
 					Invalidate(Invalidation.Relayout);
@@ -366,7 +412,7 @@ namespace SharpConsoleUI.Controls
 				}
 				if (capturedHtml == null)
 				{
-					_loadingStatus = null;
+					UpdateLoad(ct, () => _loadingStatus = null);
 					return;
 				}
 
@@ -379,7 +425,7 @@ namespace SharpConsoleUI.Controls
 
 				// First point at which a spinner is justified: there are remote images and they
 				// will take time. Restart the animation, since nothing is driving it now.
-				_loadingStatus = $"Loading images (0/{_imageLoadTotal})...";
+				UpdateLoad(ct, () => _loadingStatus = $"Loading images (0/{_imageLoadTotal})...");
 				_ = AnimateLoadingSpinnerAsync(ct);
 				Invalidate(Invalidation.Relayout);
 
@@ -404,7 +450,7 @@ namespace SharpConsoleUI.Controls
 					_imagesChangedSinceLayout = true;
 
 					_imageLoadCompleted++;
-					_loadingStatus = $"Loading images ({_imageLoadCompleted}/{_imageLoadTotal})...";
+					UpdateLoad(ct, () => _loadingStatus = $"Loading images ({_imageLoadCompleted}/{_imageLoadTotal})...");
 					Invalidate(Invalidation.Relayout);
 
 					// Throttled commit — only re-layout if ThrottleMs elapsed since last commit
@@ -428,14 +474,14 @@ namespace SharpConsoleUI.Controls
 				if (!htmlChanged)
 				{
 					ct.ThrowIfCancellationRequested();
-					_loadingStatus = "Rendering images...";
+					UpdateLoad(ct, () => _loadingStatus = "Rendering images...");
 					Invalidate(Invalidation.Relayout);
 
 					if (!TryCommitPartialImageLayout(capturedHtml, capturedWidth, capturedBaseUrl, imageCache))
 						htmlChanged = true;
 				}
 
-				_loadingStatus = null;
+				UpdateLoad(ct, () => _loadingStatus = null);
 				Invalidate(Invalidation.Relayout);
 				if (htmlChanged)
 				{
@@ -446,14 +492,14 @@ namespace SharpConsoleUI.Controls
 			}
 			catch (OperationCanceledException)
 			{
-				_loadingStatus = null;
-				// A new LoadUrlAsync() cancels the previous one and will fire its own
-				// LoadingCompleted on its terminal state. Don't double-fire here.
-				raiseCompleted = false;
+				UpdateLoad(ct, () => _loadingStatus = null);
+				// A load that took over fires its own LoadingCompleted, so this one must not.
+				// Cancelled by the app, it is still the current load and reports its end.
+				raiseCompleted &= UpdateLoad(ct, static () => { });
 			}
 			catch
 			{
-				_loadingStatus = null;
+				UpdateLoad(ct, () => _loadingStatus = null);
 			}
 			finally
 			{
@@ -504,7 +550,7 @@ namespace SharpConsoleUI.Controls
 
 		/// <summary>
 		/// Re-lays out the captured HTML with the current (possibly partial) image cache,
-		/// committing the result atomically to <c>_layoutResult</c>. Returns <c>false</c> if
+		/// committing the result atomically to the current page. Returns <c>false</c> if
 		/// the page was replaced under us (caller should abort the image-load loop).
 		/// </summary>
 		private bool TryCommitPartialImageLayout(
@@ -536,21 +582,20 @@ namespace SharpConsoleUI.Controls
 				try
 				{
 					var gp = Container?.GetConsoleWindowSystem?.ConsoleDriver as Drivers.IGraphicsProtocol;
-					_layoutResult = _layoutEngine.Layout(
+					CommitLayout(_layoutEngine.Layout(
 						capturedHtml,
 						capturedWidth, fg, bg,
 						_blockSpacing, LinkColor, VisitedLinkColor,
 						capturedBaseUrl,
 						showImages: true,
 						imageCache: imageCache,
-						graphicsProtocol: gp);
+						graphicsProtocol: gp,
+						usePageBackground: _usePageBackground));
 				}
 				catch
 				{
 					// Layout failed — keep the previous result rather than blanking the view.
 				}
-
-				InvalidateLinkCache();
 			}
 			return true;
 		}

@@ -57,17 +57,22 @@ public partial class TableControl
 		/// <summary>Current overlay intensity, updated as the animation runs.</summary>
 		public float Intensity { get; set; }
 
+		/// <summary>The animation that drives this overlay.</summary>
+		public IAnimation? Animation { get; set; }
+
 		/// <summary>Whether only one cell is overlaid.</summary>
 		public bool CellOnly => ColumnIndex >= 0;
 	}
 
+	// Its own lock: a data source reports its changes on whatever thread made them, while a paint reads this.
+	private readonly object _rowAnimationLock = new();
 	private readonly List<RowAnimationEntry> _rowAnimationEntries = new();
 	private AnimationManager? _testAnimationManager;
 
 	/// <summary>
 	/// Whether any row-level animations are currently active.
 	/// </summary>
-	public bool HasActiveRowAnimations => _rowAnimationEntries.Count > 0;
+	public bool HasActiveRowAnimations { get { lock (_rowAnimationLock) return _rowAnimationEntries.Count > 0; } }
 
 	/// <summary>
 	/// Sets the animation manager for testing purposes (bypasses window lookup).
@@ -175,32 +180,61 @@ public partial class TableControl
 		if (manager == null) return null;
 
 		var entries = rows.Select(row => new RowAnimationEntry(row, -1, -1, Color.Black, 0f)).ToList();
-		_rowAnimationEntries.AddRange(entries);
+		return RunRowAnimation(manager, entries, 0f, 1f, duration, easing ?? EasingFunctions.EaseOut, () =>
+		{
+			// Each row is found again now, by reference, so whatever moved meanwhile, only the
+			// rows that faded are removed; highest index first, so the others stay where found.
+			var indices = entries.Select(FindDataIndex).Where(index => index >= 0).OrderByDescending(index => index);
+			foreach (int index in indices)
+				RemoveRow(index);
 
-		return manager.Animate(
-			from: 0f,
-			to: 1f,
+			Invalidate(Invalidation.Relayout);
+		});
+	}
+
+	/// <summary>
+	/// Runs one animation over a set of row overlays and takes them away at the end. When the manager has
+	/// no room for it, the end comes at once: the overlay must not stay, and a row to remove still goes.
+	/// </summary>
+	private IAnimation RunRowAnimation(AnimationManager manager, List<RowAnimationEntry> entries,
+		float from, float to, TimeSpan duration, EasingFunction easing, Action onEnd)
+	{
+		lock (_rowAnimationLock) _rowAnimationEntries.AddRange(entries);
+
+		bool ended = false;
+		void End()
+		{
+			ended = true;
+			lock (_rowAnimationLock) _rowAnimationEntries.RemoveAll(entries.Contains);
+			onEnd();
+		}
+
+		var animation = manager.Animate(
+			from: from,
+			to: to,
 			duration: duration,
-			easing: easing ?? EasingFunctions.EaseOut,
+			easing: easing,
 			onUpdate: intensity =>
 			{
 				foreach (var entry in entries)
 					entry.Intensity = intensity;
 				Invalidate(Invalidation.Repaint);
 			},
-			onComplete: () =>
-			{
-				foreach (var entry in entries)
-					_rowAnimationEntries.Remove(entry);
+			onComplete: End);
 
-				// Each row is found again now, by reference, so whatever moved meanwhile, only the
-				// rows that faded are removed; highest index first, so the others stay where found.
-				var indices = entries.Select(FindDataIndex).Where(index => index >= 0).OrderByDescending(index => index);
-				foreach (int index in indices)
-					RemoveRow(index);
+		foreach (var entry in entries) entry.Animation = animation;
+		if (animation.IsComplete && !ended) End();
+		return animation;
+	}
 
-				Invalidate(Invalidation.Relayout);
-			});
+	/// <summary>Stops every row animation where it is. A row that was fading out stays.</summary>
+	private void CancelRowAnimations()
+	{
+		lock (_rowAnimationLock)
+		{
+			foreach (var entry in _rowAnimationEntries) entry.Animation?.Cancel();
+			_rowAnimationEntries.Clear();
+		}
 	}
 
 	/// <summary>
@@ -210,10 +244,12 @@ public partial class TableControl
 	/// <param name="buffer">The character buffer to apply overlays to.</param>
 	public void ApplyRowAnimationOverlays(CharacterBuffer buffer)
 	{
-		if (_rowAnimationEntries.Count == 0) return;
+		RowAnimationEntry[] entries;
+		lock (_rowAnimationLock) entries = _rowAnimationEntries.ToArray();
+		if (entries.Length == 0) return;
 
 		int visibleRows = GetVisibleRowCount();
-		foreach (var entry in _rowAnimationEntries)
+		foreach (var entry in entries)
 		{
 			if (entry.Intensity <= 0f) continue;
 
@@ -262,23 +298,8 @@ public partial class TableControl
 		if (_dataSource == null && row == null) return null;
 
 		var entry = new RowAnimationEntry(row, dataIndex, columnIndex, color, from);
-		_rowAnimationEntries.Add(entry);
-
-		return manager.Animate(
-			from: from,
-			to: to,
-			duration: duration,
-			easing: easing,
-			onUpdate: intensity =>
-			{
-				entry.Intensity = intensity;
-				Invalidate(Invalidation.Repaint);
-			},
-			onComplete: () =>
-			{
-				_rowAnimationEntries.Remove(entry);
-				Invalidate(Invalidation.Repaint);
-			});
+		return RunRowAnimation(manager, new List<RowAnimationEntry> { entry }, from, to, duration, easing,
+			() => Invalidate(Invalidation.Repaint));
 	}
 
 	/// <summary>The table's own row displayed at a position, or null.</summary>
@@ -325,18 +346,19 @@ public partial class TableControl
 	/// </summary>
 	private void FollowSourceAnimations(NotifyCollectionChangedEventArgs e)
 	{
-		if (_rowAnimationEntries.Count == 0) return;
-
-		for (int i = _rowAnimationEntries.Count - 1; i >= 0; i--)
+		lock (_rowAnimationLock)
 		{
-			var entry = _rowAnimationEntries[i];
-			if (entry.Row != null) continue;
+			for (int i = _rowAnimationEntries.Count - 1; i >= 0; i--)
+			{
+				var entry = _rowAnimationEntries[i];
+				if (entry.Row != null) continue;
 
-			int index = ShiftDataIndex(entry.DataIndex, e);
-			if (index < 0)
-				_rowAnimationEntries.RemoveAt(i);
-			else
-				entry.DataIndex = index;
+				int index = ShiftDataIndex(entry.DataIndex, e);
+				if (index < 0)
+					_rowAnimationEntries.RemoveAt(i);
+				else
+					entry.DataIndex = index;
+			}
 		}
 	}
 

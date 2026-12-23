@@ -52,7 +52,10 @@ namespace SharpConsoleUI.Controls
 			}
 
 			return new LayoutSize(
-				Math.Clamp(width + Margin.Left + Margin.Right, constraints.MinWidth, constraints.MaxWidth),
+				// Without a width of its own the panel takes the whole limit, which has the margin in it.
+				Width.HasValue
+					? Math.Clamp(width + Margin.Left + Margin.Right, constraints.MinWidth, constraints.MaxWidth)
+					: constraints.MaxWidth,
 				Math.Clamp(height, constraints.MinHeight, constraints.MaxHeight)
 			);
 		}
@@ -278,7 +281,7 @@ namespace SharpConsoleUI.Controls
 		private (int scrollbarRelX, int scrollbarRelY, int trackWidth, int thumbX, int thumbWidth) GetHScrollbarGeometry()
 		{
 			var metrics = HorizontalScrollbarMetrics;
-			int scrollbarRelX = Margin.Left + ContentInsetLeft;
+			int scrollbarRelX = Margin.Left + ContentOriginLeft;
 			// Overlay: paint on the bottom border row (no reserved row). Non-overlay: the reserved row
 			// directly below the content viewport.
 			int scrollbarRelY = OverlayActive
@@ -523,7 +526,9 @@ namespace SharpConsoleUI.Controls
 		/// </summary>
 		/// <param name="viewportWidth">The width, in cells, to lay the content out against.</param>
 		/// <returns>The content's natural height in rows.</returns>
-		public int MeasureContentHeight(int viewportWidth) => CalculateContentHeight(viewportWidth);
+		public int MeasureContentHeight(int viewportWidth) => _viewportHeight > 0
+			? CalculateContentHeight(viewportWidth)
+			: MeasureChildrenHeight(viewportWidth, maxHeight: 0); // not laid out yet, so no viewport to overflow
 
 		private int CalculateContentHeight(int viewportWidth, int maxHeight = 0)
 		{
@@ -534,7 +539,7 @@ namespace SharpConsoleUI.Controls
 			int viewportH = maxHeight > 0 ? maxHeight : _viewportHeight;
 			if (_showScrollbar && _verticalScrollMode == ScrollMode.Scroll)
 			{
-				int narrowWidth = Math.Max(1, viewportWidth - 2);
+				int narrowWidth = Math.Max(1, viewportWidth - EffectiveScrollbarColumns);
 				if (narrowWidth != viewportWidth)
 				{
 					int narrowHeight = MeasureChildrenHeight(narrowWidth, maxHeight);

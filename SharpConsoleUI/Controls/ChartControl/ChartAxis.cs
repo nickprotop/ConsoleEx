@@ -227,10 +227,15 @@ namespace SharpConsoleUI.Controls
 			double first = Math.Ceiling(min / step) * step;
 			double limit = max + step * ControlDefaults.ChartTickEpsilon;
 
-			for (double v = first; v <= limit; v += step)
+			// Each tick is counted from the first, not added to the one before: at the size of a
+			// timestamp a small step is lost in the addition, and the ticks would never reach the end.
+			double previous = double.NaN;
+			for (long i = 0; first + i * step is var v && v <= limit; i++)
 			{
 				if (v < min) continue;
 				double clamped = Math.Min(v, max);
+				if (clamped == previous) continue;
+				previous = clamped;
 				ticks.Add(new ChartTick(clamped, FormatValue(clamped)));
 				if (MaxTicks.HasValue && ticks.Count >= MaxTicks.Value) break;
 			}

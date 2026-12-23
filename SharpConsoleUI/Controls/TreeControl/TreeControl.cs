@@ -86,6 +86,9 @@ namespace SharpConsoleUI.Controls
 		// Thread-safety: _rootNodes and _flattenedNodes may be modified from background threads
 		// while the render loop reads from the main thread.
 		private readonly object _treeLock = new();
+
+		/// <summary>Held by a node while it changes its children, which this control walks to draw.</summary>
+		internal object SyncRoot => _treeLock;
 		private Color? _foregroundColorValue;
 		private TreeGuide _guide = TreeGuide.Line;
 		private int? _height;
@@ -165,7 +168,7 @@ namespace SharpConsoleUI.Controls
 				var guideChars = GetGuideChars();
 				foreach (var node in snapshot)
 				{
-					int depth = GetNodeDepth(node);
+					int depth = node.Depth;
 					bool[] ancestorIsLast = GetAncestorIsLastArray(node);
 					string prefix = BuildTreePrefix(depth, ancestorIsLast, guideChars);
 					string displayText = node.Text ?? string.Empty;

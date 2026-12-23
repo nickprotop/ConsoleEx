@@ -111,7 +111,7 @@ namespace SharpConsoleUI.Controls
 					{
 						var item = _items[_selectedIndex];
 						if (item.IsEnabled)
-							ItemActivated?.Invoke(this, item);
+							RaiseItemActivated(item);
 						return true;
 					}
 					else if (_items.Count > 0)
@@ -126,7 +126,7 @@ namespace SharpConsoleUI.Controls
 					if (_selectedIndex >= 0 && _selectedIndex < _items.Count && _items[_selectedIndex].IsEnabled)
 					{
 						_items[_selectedIndex].IsChecked = !_items[_selectedIndex].IsChecked;
-						CheckedItemsChanged?.Invoke(this, EventArgs.Empty);
+						RaiseCheckedItemsChanged();
 						Invalidate(Invalidation.Relayout);
 						return true;
 					}

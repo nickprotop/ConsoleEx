@@ -332,13 +332,23 @@ namespace SharpConsoleUI.Controls
 			{
 				int dow = ((int)firstDow + i) % ControlDefaults.CalendarGridColumns;
 				string name = abbrevNames[dow];
-				// Take first 2 chars for display
-				string shortName = name.Length >= 2 ? name[..2] : name.PadRight(2);
 				sb.Append(' ');
-				sb.Append(shortName);
+				sb.Append(ShortDayName(name));
 			}
 
 			return sb.ToString();
+		}
+
+		/// <summary>A day name in exactly the columns a day number takes.</summary>
+		private static string ShortDayName(string name)
+		{
+			// One wide character fills both columns, and the days differ in their last one
+			var runes = name.EnumerateRunes().ToList();
+			if (runes.Count > 0 && UnicodeWidth.GetRuneWidth(runes[^1]) == ControlDefaults.CalendarDayNameColumns)
+				return runes[^1].ToString();
+
+			var (end, width) = UnicodeWidth.TakeColumns(name, 0, ControlDefaults.CalendarDayNameColumns);
+			return name[..end] + new string(' ', Math.Max(0, ControlDefaults.CalendarDayNameColumns - width));
 		}
 
 		#endregion

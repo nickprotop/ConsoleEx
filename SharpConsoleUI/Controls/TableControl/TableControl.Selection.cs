@@ -169,6 +169,7 @@ public partial class TableControl
 		set
 		{
 			_cellNavigationEnabled = value;
+			if (!value) CancelEdit();
 			OnPropertyChanged();
 			if (!value) _selectedColumnIndex = -1;
 			Invalidate(Invalidation.Relayout);
@@ -434,9 +435,9 @@ public partial class TableControl
 	{
 		if (_multiSelectEnabled && _rightClickExtendsSelection)
 		{
-			int anchor = _selectionAnchorRowIndex >= 0 ? _selectionAnchorRowIndex : _selectedRowIndex;
+			int anchor = RangeAnchor(rowIndex);
 			_selectionAnchorRowIndex = anchor;
-			_selectedRowIndices.Clear();
+			ResetSelectedRows();
 			SelectRange(anchor, rowIndex);
 		}
 		SetSelectedRow(rowIndex);
@@ -486,7 +487,7 @@ public partial class TableControl
 	/// </summary>
 	public void ToggleRowSelection(int displayIndex)
 	{
-		if (!_multiSelectEnabled) return;
+		if (!_multiSelectEnabled || displayIndex < 0 || displayIndex >= RowCount) return;
 		if (_selectedRowIndices.Contains(displayIndex))
 			_selectedRowIndices.Remove(displayIndex);
 		else
@@ -501,13 +502,41 @@ public partial class TableControl
 	}
 
 	/// <summary>
+	/// The row a range is extended from: the anchor, else the selected row, else the row being extended to.
+	/// </summary>
+	private int RangeAnchor(int target)
+	{
+		if (_selectionAnchorRowIndex >= 0) return _selectionAnchorRowIndex;
+		return _selectedRowIndex >= 0 ? _selectedRowIndex : target;
+	}
+
+	/// <summary>Empties the multi-selection before a new one is made, and unchecks the rows that were in it.</summary>
+	private void ResetSelectedRows()
+	{
+		var previous = _selectedRowIndices.ToList();
+		_selectedRowIndices.Clear();
+		if (!_checkboxMode) return;
+		foreach (int row in previous)
+			SyncCheckboxState(row);
+	}
+
+	private void RestoreSelectedRows(IEnumerable<int> rows)
+	{
+		foreach (int row in rows)
+		{
+			_selectedRowIndices.Add(row);
+			if (_checkboxMode) SyncCheckboxState(row);
+		}
+	}
+
+	/// <summary>
 	/// Selects a range of rows in multi-select mode (Shift+Click).
 	/// </summary>
 	internal void SelectRange(int fromDisplayIndex, int toDisplayIndex)
 	{
 		if (!_multiSelectEnabled) return;
-		int start = Math.Min(fromDisplayIndex, toDisplayIndex);
-		int end = Math.Max(fromDisplayIndex, toDisplayIndex);
+		int start = Math.Max(0, Math.Min(fromDisplayIndex, toDisplayIndex));
+		int end = Math.Min(RowCount - 1, Math.Max(fromDisplayIndex, toDisplayIndex));
 		for (int i = start; i <= end; i++)
 		{
 			_selectedRowIndices.Add(i);

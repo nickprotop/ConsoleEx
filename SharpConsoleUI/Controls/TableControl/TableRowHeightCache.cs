@@ -105,6 +105,15 @@ internal sealed class TableRowHeightCache
 		_widths = null;
 	}
 
+	/// <summary>
+	/// Forgets the heights a row inserted or removed at <paramref name="dataRow"/> puts out of step. An
+	/// append moves no row, so it forgets nothing and a log that grows is not measured again each time.
+	/// </summary>
+	internal void InvalidateFrom(int dataRow)
+	{
+		if (_heights.Keys.Any(row => row >= dataRow)) InvalidateAll();
+	}
+
 	/// <summary>The tallest wrapped cell in the row, which is the row's height.</summary>
 	private static int Measure(int dataRow, int[] colWidths,
 		Func<int, IList<string>> cellsForRow, IReadOnlyList<TableColumn> cols)

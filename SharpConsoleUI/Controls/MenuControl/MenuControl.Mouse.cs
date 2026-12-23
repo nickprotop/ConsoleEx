@@ -181,7 +181,7 @@ public partial class MenuControl
 			if (IsTopLevelItem(hitItem) && hitItem.HasChildren && hitItem.IsEnabled && !hitItem.IsSeparator)
 			{
 				bool alreadyOpen = _openDropdowns.Any(d => d.ParentItem == hitItem);
-				if (!wasFocused && !alreadyOpen)
+				if (!wasFocused && !alreadyOpen && hitItem != _itemClosedByPress)
 				{
 					CloseAllMenus();
 					OpenDropdownInternal(hitItem);
@@ -199,6 +199,8 @@ public partial class MenuControl
 		{
 			var hitItem = HitTest(args.Position.X, args.Position.Y);
 			var pressedItem = _pressedItem; // Save before clearing
+			var closedItem = _itemClosedByPress;
+			_itemClosedByPress = null;
 
 			// Only process if we have a pressedItem - prevents duplicate processing
 			if (pressedItem == null)
@@ -232,6 +234,10 @@ public partial class MenuControl
 				if (justOpenedInMouseDown)
 				{
 					// Skip - already opened in mouse down, don't toggle it closed
+				}
+				else if (hitItem == closedItem)
+				{
+					// Skip - it was open, and the press that began this click has closed it
 				}
 				else if (hitItem.IsOpen)
 				{
@@ -509,6 +515,10 @@ public partial class MenuControl
 
 	private void OnWindowUnhandledMouseClick(object? sender, MouseEventArgs args)
 	{
+		// A press on the menu itself closes too, and its release must then not open the same item again.
+		bool pressedHere = ReferenceEquals((sender as Window)?.EventDispatcher?.LeftPressTarget, this);
+		_itemClosedByPress = pressedHere && _openDropdowns.Count > 0 ? _openDropdowns[0].ParentItem : null;
+
 		if (_openDropdowns.Count > 0)
 			CloseAllMenus();
 	}

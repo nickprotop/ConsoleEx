@@ -67,14 +67,36 @@ namespace SharpConsoleUI.Controls
 
 		/// <summary>Removes the column splitter after <paramref name="afterIndex"/>, if present.</summary>
 		/// <returns>This grid, to allow fluent chaining.</returns>
-		public GridControl RemoveColumnSplitterAfter(int afterIndex) { _splitters.RemoveAll(s => s.Matches(GridSplitterOrientation.Column, afterIndex)); Invalidate(Invalidation.Relayout); return this; }
+		public GridControl RemoveColumnSplitterAfter(int afterIndex) => RemoveSplitters(s => s.Matches(GridSplitterOrientation.Column, afterIndex));
 
 		/// <summary>Removes the row splitter after <paramref name="afterIndex"/>, if present.</summary>
 		/// <returns>This grid, to allow fluent chaining.</returns>
-		public GridControl RemoveRowSplitterAfter(int afterIndex) { _splitters.RemoveAll(s => s.Matches(GridSplitterOrientation.Row, afterIndex)); Invalidate(Invalidation.Relayout); return this; }
+		public GridControl RemoveRowSplitterAfter(int afterIndex) => RemoveSplitters(s => s.Matches(GridSplitterOrientation.Row, afterIndex));
 
 		/// <summary>Removes every declared splitter from this grid.</summary>
-		public void ClearSplitters() { _splitters.Clear(); Invalidate(Invalidation.Relayout); }
+		public void ClearSplitters() => RemoveSplitters(_ => true);
+
+		private GridControl RemoveSplitters(Predicate<GridSplitter> match)
+		{
+			foreach (var splitter in _splitters.FindAll(match))
+			{
+				// A removed splitter gets no release, and cannot keep the keyboard.
+				if (ReferenceEquals(_activeDragSplitter, splitter)) EndSplitterDrag();
+				if (IsSplitterFocused(splitter)) ClearActiveSplitter();
+				_splitters.Remove(splitter);
+				splitter.OwnerGrid = null;
+			}
+
+			Invalidate(Invalidation.Relayout);
+			return this;
+		}
+
+		private void EndSplitterDrag()
+		{
+			if (_activeDragSplitter == null) return;
+			_activeDragSplitter.IsDragging = false;
+			_activeDragSplitter = null;
+		}
 
 		// ---- Keyboard nudge + real splitter focus (via FocusManager) ----
 
@@ -509,12 +531,20 @@ namespace SharpConsoleUI.Controls
 			int WinCoordFor(GridSplitter s) =>
 				s.Orientation == GridSplitterOrientation.Column ? args.WindowPosition.X : args.WindowPosition.Y;
 
+			// A press that is not motion starts something new: the release of the last drag went elsewhere,
+			// to a dialog that opened over it for one.
+			if (args.HasFlag(MouseFlags.Button1Pressed)
+				&& !args.HasAnyFlag(MouseFlags.ReportMousePosition, MouseFlags.Button1Dragged)
+				&& _activeDragSplitter != null)
+			{
+				EndSplitterDrag();
+			}
+
 			if (_activeDragSplitter != null)
 			{
 				if (args.HasFlag(MouseFlags.Button1Released))
 				{
-					_activeDragSplitter.IsDragging = false;
-					_activeDragSplitter = null;
+					EndSplitterDrag();
 					Invalidate(Invalidation.Repaint);
 					args.Handled = true;
 					return true;
@@ -573,8 +603,7 @@ namespace SharpConsoleUI.Controls
 				if (i < 0 || i >= ColumnDefinitions.Count - 1 || i >= colSizes.Length - 1) return false;
 				var (a, b) = GridSplitterResize.ApplyResize(
 					ColumnDefinitions[i], ColumnDefinitions[i + 1], deltaCells, colSizes[i], colSizes[i + 1]);
-				ColumnDefinitions[i] = a;
-				ColumnDefinitions[i + 1] = b;
+				ApplySplit(ColumnDefinitions, colSizes, i, a, b);
 			}
 			else
 			{
@@ -582,10 +611,40 @@ namespace SharpConsoleUI.Controls
 				if (i < 0 || i >= RowDefinitions.Count - 1 || i >= rowSizes.Length - 1) return false;
 				var (a, b) = GridSplitterResize.ApplyResize(
 					RowDefinitions[i], RowDefinitions[i + 1], deltaCells, rowSizes[i], rowSizes[i + 1]);
-				RowDefinitions[i] = a;
-				RowDefinitions[i + 1] = b;
+				ApplySplit(RowDefinitions, rowSizes, i, a, b);
 			}
 			return true;
+		}
+
+		/// <summary>
+		/// Stores a resized pair. A star track shares its space with every other star track, so when the
+		/// pair's fixed track changes, its star is reweighted to take the whole difference: the others keep
+		/// their size and the edge lands where it was dragged.
+		/// </summary>
+		private static void ApplySplit(IList<GridLength> tracks, IReadOnlyList<int> sizes, int first, GridLength a, GridLength b)
+		{
+			int star = a.Type == GridUnitType.Star ? first : first + 1;
+			int other = star == first ? first + 1 : first;
+			var (starTrack, fixedTrack) = star == first ? (a, b) : (b, a);
+
+			if (starTrack.Type == GridUnitType.Star && fixedTrack.Type == GridUnitType.Fixed)
+			{
+				double otherWeight = 0;
+				int otherSize = 0;
+				for (int i = 0; i < tracks.Count && i < sizes.Count; i++)
+				{
+					if (i == star || tracks[i].Type != GridUnitType.Star) continue;
+					otherWeight += tracks[i].Weight;
+					otherSize += sizes[i];
+				}
+
+				double size = sizes[star] + sizes[other] - fixedTrack.Value;
+				if (otherSize > 0 && otherWeight > 0 && size > 0)
+					starTrack = GridLength.Star(otherWeight * size / otherSize, starTrack.Min, starTrack.Max);
+			}
+
+			tracks[star] = starTrack;
+			tracks[other] = fixedTrack;
 		}
 
 		/// <summary>Test-only: absolute screen X of a column splitter handle (window border + grid origin + handle).</summary>

@@ -538,8 +538,9 @@ public partial class TableControl
 				// and Esc is already the key for leaving. On an empty buffer it now does nothing.
 				if (_filterCursorPosition > 0)
 				{
-					_filterBuffer = _filterBuffer.Remove(_filterCursorPosition - 1, 1);
-					_filterCursorPosition--;
+					int previous = CaretStep.Back(_filterBuffer, _filterCursorPosition);
+					_filterBuffer = _filterBuffer.Remove(previous, _filterCursorPosition - previous);
+					_filterCursorPosition = previous;
 					ApplyFilterLive();
 				}
 				return true;
@@ -547,7 +548,7 @@ public partial class TableControl
 			case ConsoleKey.Delete:
 				if (_filterCursorPosition < _filterBuffer.Length)
 				{
-					_filterBuffer = _filterBuffer.Remove(_filterCursorPosition, 1);
+					_filterBuffer = _filterBuffer.Remove(_filterCursorPosition, CaretStep.Forward(_filterBuffer, _filterCursorPosition) - _filterCursorPosition);
 					ApplyFilterLive();
 				}
 				return true;
@@ -555,7 +556,7 @@ public partial class TableControl
 			case ConsoleKey.LeftArrow:
 				if (_filterCursorPosition > 0)
 				{
-					_filterCursorPosition--;
+					_filterCursorPosition = CaretStep.Back(_filterBuffer, _filterCursorPosition);
 					Invalidate(Invalidation.Repaint);
 				}
 				return true;
@@ -563,7 +564,7 @@ public partial class TableControl
 			case ConsoleKey.RightArrow:
 				if (_filterCursorPosition < _filterBuffer.Length)
 				{
-					_filterCursorPosition++;
+					_filterCursorPosition = CaretStep.Forward(_filterBuffer, _filterCursorPosition);
 					Invalidate(Invalidation.Repaint);
 				}
 				return true;
@@ -1293,6 +1294,26 @@ public partial class TableControl
 		return positions;
 	}
 
+	/// <summary>
+	/// The matches of <c>FindMatchPositions</c> in drawn cells instead of characters: a wide
+	/// character is one of the first and two of the second.
+	/// </summary>
+	private List<(int Column, int Start, int Length)>? FindDrawnMatches(int dataIndex, CompoundFilterExpression filter)
+	{
+		var matches = FindMatchPositions(dataIndex, filter);
+		if (matches == null) return null;
+
+		int drawn = Math.Max(1, ActualWidth);
+		for (int i = 0; i < matches.Count; i++)
+		{
+			var (column, start, length) = matches[i];
+			string value = MarkupParser.Remove(RawCellText(dataIndex, column), drawn);
+			int from = UnicodeWidth.CharOffsetToColumn(value, start);
+			matches[i] = (column, from, UnicodeWidth.CharOffsetToColumn(value, start + length) - from);
+		}
+		return matches;
+	}
+
 	private void FindMatchesInCell(int dataIndex, int colIndex, string filterValue, FilterOperator op,
 		List<(int Column, int Start, int Length)> positions)
 	{
@@ -1334,7 +1355,7 @@ public partial class TableControl
 		var status = new TableFilterStatus(
 			Mode: _filterMode,
 			Buffer: _filterBuffer,
-			CursorPosition: _filterCursorPosition,
+			CursorPosition: UnicodeWidth.CharOffsetToColumn(_filterBuffer, _filterCursorPosition),
 			FilterText: _activeFilter?.RawText ?? _filterBuffer,
 			RowCount: RowCount,
 			TotalRows: _unfilteredRowCount > 0 ? _unfilteredRowCount : GetUnfilteredRowCount(),

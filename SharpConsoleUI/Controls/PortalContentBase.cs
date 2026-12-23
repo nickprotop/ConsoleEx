@@ -264,6 +264,15 @@ namespace SharpConsoleUI.Controls
 		public void Dispose()
 		{
 			PortalFocusedControl = null;
+			DisposeChildren();
+		}
+
+		/// <summary>Disposes what the portal holds: like any container, it owns its children.</summary>
+		private protected virtual void DisposeChildren()
+		{
+			var content = _content;
+			Content = null;
+			content?.Dispose();
 		}
 
 		#endregion

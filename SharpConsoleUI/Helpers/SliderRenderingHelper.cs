@@ -19,6 +19,24 @@ namespace SharpConsoleUI.Helpers
 	public static class SliderRenderingHelper
 	{
 		/// <summary>
+		/// Sets both ends of a slider's range. Each end refuses to cross the other, so the one
+		/// that has to move out of the way goes first.
+		/// </summary>
+		internal static void ApplyRange(double min, double max, double currentMax, Action<double> setMin, Action<double> setMax)
+		{
+			if (min < currentMax)
+			{
+				setMin(min);
+				setMax(max);
+			}
+			else
+			{
+				setMax(max);
+				setMin(min);
+			}
+		}
+
+		/// <summary>
 		/// Converts a value in [min, max] to a track position in [0, trackLength - 1].
 		/// </summary>
 		/// <param name="value">The current value.</param>

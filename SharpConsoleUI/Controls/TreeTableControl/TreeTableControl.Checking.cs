@@ -114,6 +114,7 @@ public partial class TreeTableControl
 	public TableCheckState GetCheckState(TableRow row)
 	{
 		if (row is null) throw new ArgumentNullException(nameof(row));
+		if (row is not TreeTableRow) return PlainState(row);
 
 		lock (_checkStates)
 		{
@@ -259,6 +260,7 @@ public partial class TreeTableControl
 				return _checkStates
 					.Where(entry => entry.Value == TableCheckState.Checked && IsLeaf(entry.Key))
 					.Select(entry => entry.Key)
+					.Concat(GetCheckedRows().Where(row => row is not TreeTableRow))
 					.ToList();
 			}
 	}
@@ -290,9 +292,24 @@ public partial class TreeTableControl
 	internal string CheckboxMarkupFor(TableRow row) =>
 		GetCheckboxMarkup(row, GetCheckState(row) == TableCheckState.Checked);
 
+	/// <summary>
+	/// A plain row's state. It has no rows under it, so it keeps its own, as in a flat table, and every
+	/// reader sees the same answer.
+	/// </summary>
+	private static TableCheckState PlainState(TableRow row) =>
+		row.IsChecked ? TableCheckState.Checked : TableCheckState.Unchecked;
+
 	/// <summary>Writes one row's state and repaints it.</summary>
 	private void Store(TableRow row, TableCheckState state)
 	{
+		if (row is not TreeTableRow)
+		{
+			if (PlainState(row) == state) return;
+			row.IsChecked = state == TableCheckState.Checked;
+			CheckChanged?.Invoke(this, row);
+			return;
+		}
+
 		bool changed;
 
 		lock (_checkStates)
@@ -315,6 +332,8 @@ public partial class TreeTableControl
 	/// <summary>Forgets a row's state, for a row leaving the tree.</summary>
 	private void ForgetCheckState(TableRow row)
 	{
+		if (row is not TreeTableRow) row.IsChecked = false;
+
 		lock (_checkStates)
 		{
 			_checkStates.Remove(row);

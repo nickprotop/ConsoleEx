@@ -91,13 +91,15 @@ namespace SharpConsoleUI.Controls
 			// Handle mouse down
 			if (args.HasAnyFlag(MouseFlags.Button1Pressed))
 			{
+				bool dismissedByThisPress = _dismissedByOutsideClick;
+				_dismissedByOutsideClick = false;
+
 				if (isOnHeader)
 				{
 					// If the dropdown was just dismissed by an outside-click on this
 					// same mouse-down, suppress so the release doesn't reopen it.
-					if (_dismissedByOutsideClick)
+					if (dismissedByThisPress)
 					{
-						_dismissedByOutsideClick = false;
 						_isHeaderPressed = false;
 
 						if (!HasFocus)

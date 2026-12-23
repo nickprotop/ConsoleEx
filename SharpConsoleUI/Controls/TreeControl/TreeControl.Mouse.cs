@@ -175,6 +175,12 @@ namespace SharpConsoleUI.Controls
 				return true;
 			}
 
+			if (_gesture.IsMultiClickTail(args))
+			{
+				args.Handled = true;
+				return true;
+			}
+
 			// Scrollbar gesture capture: once a press lands on the scrollbar, subsequent resent
 			// press/drag events route to it without re-hit-testing, even if the pointer wanders off
 			// the bar into the node area - this is what stops a thumb drag from leaking into node
@@ -333,6 +339,8 @@ namespace SharpConsoleUI.Controls
 				{
 					if (nodeIndex >= 0 && nodeIndex < _flattenedNodes.Count)
 					{
+						_gesture.HoldMultiClick(args);
+
 						// Select without scrolling — item is already visible
 						SelectNodeNoScroll(nodeIndex);
 
@@ -383,10 +391,6 @@ namespace SharpConsoleUI.Controls
 							node.IsExpanded = !node.IsExpanded;
 							_deferredExpandCollapse = new TreeNodeEventArgs(node);
 							UpdateFlattenedNodes();
-							// Reset double-click tracking so next click isn't misdetected
-							lock (_clickLock)
-							{
-							}
 						}
 						else
 						{

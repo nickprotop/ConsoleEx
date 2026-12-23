@@ -154,6 +154,7 @@ namespace SharpConsoleUI.Controls
 		/// </remarks>
 		public void SetSurface(IReadOnlyList<IReadOnlyList<Cell>> rows)
 		{
+			int oldWidth = SurfaceWidth, oldHeight = SurfaceHeight;
 			_rows = rows ?? [];
 
 			int widest = 0;
@@ -163,7 +164,9 @@ namespace SharpConsoleUI.Controls
 			_scrollX = Math.Clamp(_scrollX, 0, Math.Max(0, SurfaceWidth - 1));
 			_scrollY = Math.Clamp(_scrollY, 0, Math.Max(0, SurfaceHeight - 1));
 
-			Invalidate(Invalidation.Repaint);
+			// The surface is this control's natural size, so only one of the same size is a repaint.
+			bool sameSize = SurfaceWidth == oldWidth && SurfaceHeight == oldHeight;
+			Invalidate(sameSize ? Invalidation.Repaint : Invalidation.Relayout);
 		}
 
 		/// <inheritdoc/>
@@ -251,9 +254,18 @@ namespace SharpConsoleUI.Controls
 						continue;
 					}
 
+					// Half of a wide glyph at either edge of the view has lost its other half.
+					var cell = cells[sourceCol];
+					bool nextIsItsHalf = sourceCol + 1 < cells.Count && cells[sourceCol + 1].IsWideContinuation;
+					if ((col == 0 && cell.IsWideContinuation) || (col == availW - 1 && nextIsItsHalf))
+					{
+						buffer.SetNarrowCell(x, y, ' ', cell.Foreground, cell.Background);
+						continue;
+					}
+
 					// The whole cell, so the flags survive - SetNarrowCell here
 					// would drop IsWideContinuation and Combiners.
-					buffer.SetCell(x, y, cells[sourceCol]);
+					buffer.SetCell(x, y, cell);
 				}
 			}
 		}

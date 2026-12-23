@@ -30,7 +30,6 @@ namespace SharpConsoleUI.Controls
 				tabPage = _tabPages[index];
 				_tabPages.RemoveAt(index);
 				tabPage.Owner = null; // detached — in-place mutations no longer invalidate this control
-				tabPage.Content.Dispose();
 
 				// Adjust active tab index
 				if (_tabPages.Count == 0)
@@ -54,6 +53,9 @@ namespace SharpConsoleUI.Controls
 					_activeTabIndex--;
 				}
 			}
+
+			DetachContent(tabPage.Content);
+			tabPage.Content.Dispose();
 
 			Core.AsyncEvent.Raise(TabRemoved, TabRemovedAsync, this, new TabEventArgs(tabPage, index), Container?.GetConsoleWindowSystem?.LogService);
 			this.GetParentWindow()?.ForceRebuildLayout();
@@ -100,6 +102,8 @@ namespace SharpConsoleUI.Controls
 					_activeTabIndex--;
 				}
 			}
+
+			DetachContent(tabPage.Content);
 
 			Core.AsyncEvent.Raise(TabRemoved, TabRemovedAsync, this, new TabEventArgs(tabPage, index), Container?.GetConsoleWindowSystem?.LogService);
 			this.GetParentWindow()?.ForceRebuildLayout();
@@ -168,30 +172,37 @@ namespace SharpConsoleUI.Controls
 		/// <summary>
 		/// Switches to the next tab (wraps around to first tab).
 		/// </summary>
-		public void NextTab()
-		{
-			lock (_tabLock)
-			{
-				if (_tabPages.Count > 0)
-				{
-					ActiveTabIndex = (_activeTabIndex + 1) % _tabPages.Count;
-				}
-			}
-		}
+		public void NextTab() => StepTab(1);
 
 		/// <summary>
 		/// Switches to the previous tab (wraps around to last tab).
 		/// </summary>
-		public void PreviousTab()
+		public void PreviousTab() => StepTab(-1);
+
+		/// <summary>Lets go of a page's content: focus comes back to the tabs, and the content has no container.</summary>
+		private void DetachContent(IWindowControl content)
 		{
+			this.ReleaseFocusFrom(content);
+			content.Container = null;
+		}
+
+		/// <summary>
+		/// Moves the active tab, wrapping round. The change is made outside the lock because it raises the
+		/// tab events, and a handler may wait for a thread that needs the tabs.
+		/// </summary>
+		/// <returns>False when there are no tabs.</returns>
+		private bool StepTab(int step)
+		{
+			int target;
 			lock (_tabLock)
 			{
-				if (_tabPages.Count > 0)
-				{
-					ActiveTabIndex = (_activeTabIndex - 1 + _tabPages.Count) % _tabPages.Count;
-				}
+				if (_tabPages.Count == 0) return false;
+				target = (_activeTabIndex + step + _tabPages.Count) % _tabPages.Count;
 			}
+			ActiveTabIndex = target;
+			return true;
 		}
+
 
 		/// <summary>
 		/// Switches to a tab by title.
@@ -238,12 +249,13 @@ namespace SharpConsoleUI.Controls
 		/// <param name="newContent">The new content control.</param>
 		public void SetTabContent(int index, IWindowControl newContent)
 		{
+			IWindowControl oldContent;
 			lock (_tabLock)
 			{
 				if (index >= 0 && index < _tabPages.Count)
 				{
-					var oldContent = _tabPages[index].Content;
-					oldContent.Dispose();
+					oldContent = _tabPages[index].Content;
+					if (ReferenceEquals(oldContent, newContent)) return;
 					_tabPages[index].Content = newContent;
 					newContent.Container = this;
 					// NOTE: do NOT touch newContent.Visible — caller owns it. The active page
@@ -254,6 +266,8 @@ namespace SharpConsoleUI.Controls
 					return;
 				}
 			}
+			DetachContent(oldContent);
+			oldContent.Dispose();
 			this.GetParentWindow()?.ForceRebuildLayout();
 			Invalidate(Invalidation.Relayout);
 		}

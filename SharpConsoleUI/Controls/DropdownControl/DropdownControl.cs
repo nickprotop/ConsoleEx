@@ -443,25 +443,7 @@ namespace SharpConsoleUI.Controls
 			get { lock (_dropdownLock) { return _items; } }
 			set
 			{
-				lock (_dropdownLock) { _items = value; }
-				SyncItemOwners();
-				OnPropertyChanged();
-				int currentSel = CurrentSelectedIndex;
-				if (currentSel >= _items.Count)
-				{
-					int oldIndex = currentSel;
-					int newSel = _items.Count > 0 ? 0 : -1;
-					_selectedIndex = newSel;
-					_highlightedIndex = newSel;
-					if (oldIndex != newSel)
-					{
-						var log = Container?.GetConsoleWindowSystem?.LogService;
-						Core.AsyncEvent.Raise(SelectedIndexChanged, SelectedIndexChangedAsync, this, newSel, log);
-						Core.AsyncEvent.Raise(SelectedItemChanged, SelectedItemChangedAsync, this, newSel >= 0 && newSel < _items.Count ? _items[newSel] : null, log);
-						Core.AsyncEvent.Raise(SelectedValueChanged, SelectedValueChangedAsync, this, newSel >= 0 && newSel < _items.Count ? GetItemValue(_items[newSel]) : null, log);
-					}
-				}
-				Invalidate(Invalidation.Relayout);
+				ReplaceItems(value);
 			}
 		}
 
@@ -589,26 +571,35 @@ namespace SharpConsoleUI.Controls
 			get { lock (_dropdownLock) { return _items.Select(i => i.Text).ToList(); } }
 			set
 			{
-				lock (_dropdownLock) { _items = value.Select(text => new DropdownItem(text)).ToList(); }
-				SyncItemOwners();
-				OnPropertyChanged();
-				int currentSel = CurrentSelectedIndex;
-				if (currentSel >= _items.Count)
-				{
-					int oldIndex = currentSel;
-					int newSel = _items.Count > 0 ? 0 : -1;
-					_selectedIndex = newSel;
-					_highlightedIndex = newSel;
-					if (oldIndex != newSel)
-					{
-						var log = Container?.GetConsoleWindowSystem?.LogService;
-						Core.AsyncEvent.Raise(SelectedIndexChanged, SelectedIndexChangedAsync, this, newSel, log);
-						Core.AsyncEvent.Raise(SelectedItemChanged, SelectedItemChangedAsync, this, newSel >= 0 && newSel < _items.Count ? _items[newSel] : null, log);
-						Core.AsyncEvent.Raise(SelectedValueChanged, SelectedValueChangedAsync, this, newSel >= 0 && newSel < _items.Count ? GetItemValue(_items[newSel]) : null, log);
-					}
-				}
-				Invalidate(Invalidation.Relayout);
+				ReplaceItems(value.Select(text => new DropdownItem(text)).ToList());
 			}
+		}
+
+		private void ReplaceItems(List<DropdownItem> items, [System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
+		{
+			lock (_dropdownLock) { _items = items; }
+			SyncItemOwners();
+			OnPropertyChanged(propertyName);
+			int currentSel = CurrentSelectedIndex;
+			if (currentSel >= _items.Count)
+			{
+				int oldIndex = currentSel;
+				int newSel = _items.Count > 0 ? 0 : -1;
+				_selectedIndex = newSel;
+				_highlightedIndex = newSel;
+				if (oldIndex != newSel)
+				{
+					var log = Container?.GetConsoleWindowSystem?.LogService;
+					Core.AsyncEvent.Raise(SelectedIndexChanged, SelectedIndexChangedAsync, this, newSel, log);
+					Core.AsyncEvent.Raise(SelectedItemChanged, SelectedItemChangedAsync, this, newSel >= 0 && newSel < _items.Count ? _items[newSel] : null, log);
+					Core.AsyncEvent.Raise(SelectedValueChanged, SelectedValueChangedAsync, this, newSel >= 0 && newSel < _items.Count ? GetItemValue(_items[newSel]) : null, log);
+				}
+			}
+
+			// An open list keeps its place only as far as the new items reach
+			_highlightedIndex = Math.Min(_highlightedIndex, _items.Count - 1);
+			_dropdownScrollOffset = Math.Min(_dropdownScrollOffset, Math.Max(0, _items.Count - _maxVisibleItems));
+			Invalidate(Invalidation.Relayout);
 		}
 
 		// Name, Tag, Visible, Width inherited from BaseControl
@@ -711,6 +702,13 @@ namespace SharpConsoleUI.Controls
 						_subscribedWindow.FocusManager.FocusChanged += OnFocusChanged;
 				}
 			}
+		}
+
+		/// <inheritdoc/>
+		protected override void OnDisposing()
+		{
+			CloseDropdown();
+			base.OnDisposing();
 		}
 
 		private void OnFocusChanged(object? sender, Core.FocusChangedEventArgs e)

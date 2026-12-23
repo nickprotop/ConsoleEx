@@ -121,9 +121,14 @@ namespace SharpConsoleUI.Controls
 
 			// Calculate graph area
 			int yAxisWidth = _showYAxisLabels ? GetYAxisLabelWidth() + ControlDefaults.LineGraphYAxisLabelPadding : 0;
-			int graphStartY = _titlePosition == TitlePosition.Top
-				? startY + borderSize + titleHeight
-				: startY + borderSize;
+			int baselineAbove = _baselinePosition == TitlePosition.Top ? baselineHeight : 0;
+			int graphStartY = startY + borderSize + baselineAbove
+				+ (_titlePosition == TitlePosition.Top ? titleHeight : 0);
+
+			// The row of the title, or without one the row nearest to where it would be
+			int titleRow = _titlePosition == TitlePosition.Top
+				? startY + borderSize
+				: graphStartY + _graphHeight + (baselineHeight - baselineAbove) + titleHeight - 1;
 
 			// Auto-fit (uses preliminary graphWidth before overlay widths are known)
 			{
@@ -139,12 +144,10 @@ namespace SharpConsoleUI.Controls
 				}
 			}
 
-			// Draw title
-			if (!string.IsNullOrEmpty(_title))
+			// Draw title. One that shares the baseline's row is drawn with it.
+			if (!string.IsNullOrEmpty(_title) && !titleAndBaselineInline)
 			{
-				int titleY = _titlePosition == TitlePosition.Top
-					? startY + borderSize
-					: graphStartY + _graphHeight + baselineHeight;
+				int titleY = titleRow;
 				int titlePadding = borderSize > 0 ? 1 : 0;
 				int titleX = startX + borderSize + titlePadding;
 				int maxTitleWidth = contentWidth - (borderSize * 2) - (titlePadding * 2);
@@ -160,18 +163,6 @@ namespace SharpConsoleUI.Controls
 
 					var cells = MarkupParser.Parse(processedTitle, fgColor, effectiveBg);
 					buffer.WriteCellsClipped(titleX, titleY, cells, clipRect);
-				}
-			}
-
-			// Draw legend (right-aligned on title row)
-			if (_showLegend && _series.Count > 0)
-			{
-				int legendY = _titlePosition == TitlePosition.Top
-					? startY + borderSize
-					: graphStartY + _graphHeight + baselineHeight;
-				if (legendY >= clipRect.Y && legendY < clipRect.Bottom)
-				{
-					PaintLegend(buffer, legendY, startX + borderSize, contentWidth - (borderSize * 2), clipRect, fgColor, bgColor);
 				}
 			}
 
@@ -264,6 +255,10 @@ namespace SharpConsoleUI.Controls
 					}
 				}
 			}
+
+			// Draw legend (right-aligned on title row)
+			if (_showLegend && seriesSnapshots.Count > 0 && titleRow >= clipRect.Y && titleRow < clipRect.Bottom)
+				PaintLegend(buffer, titleRow, startX + borderSize, contentWidth - (borderSize * 2), clipRect, fgColor, bgColor);
 
 			// Paint graph data
 			if (graphWidth <= 0 || _graphHeight <= 0)
@@ -361,7 +356,8 @@ namespace SharpConsoleUI.Controls
 				entries.Add((s.Name, s.LineColor));
 			}
 
-			int legendX = areaX + areaWidth - totalWidth;
+			int legendX = Math.Max(areaX, areaX + areaWidth - totalWidth);
+			clipRect = clipRect.Intersect(new LayoutRect(areaX, y, Math.Max(0, areaWidth), 1));
 			int writeX = legendX;
 
 			for (int i = 0; i < entries.Count; i++)

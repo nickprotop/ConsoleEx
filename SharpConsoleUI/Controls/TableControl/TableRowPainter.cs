@@ -636,7 +636,7 @@ internal static class TableRowPainter
 			{
 				int runeWidth = UnicodeWidth.GetRuneWidth(rune);
 				if (runeWidth == 0) continue; // skip zero-width characters
-				if (charPos >= contentWidth) break;
+				if (charPos + runeWidth > contentWidth) break; // no room for all of it
 				if (writeX >= clipRect.X && writeX < clipRect.Right)
 				{
 					Color cellFg = fg;
@@ -652,17 +652,15 @@ internal static class TableRowPainter
 					buffer.SetNarrowCell(writeX, y, rune, cellFg, cellBg);
 
 					// Wide character: mark continuation cell
-					if (runeWidth == 2 && charPos + 1 < contentWidth)
+					if (runeWidth == 2)
 					{
 						var cont = new Cell(' ', cellFg, cellBg) { IsWideContinuation = true };
 						if (writeX + 1 >= clipRect.X && writeX + 1 < clipRect.Right)
 							buffer.SetCell(writeX + 1, y, cont);
-						writeX++;
-						charPos++;
 					}
 				}
-				writeX++;
-				charPos++;
+				writeX += runeWidth;
+				charPos += runeWidth;
 			}
 			if (charPos >= contentWidth) break;
 		}

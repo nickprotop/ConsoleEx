@@ -17,6 +17,10 @@ namespace SharpConsoleUI.Controls
 	public partial class RangeSliderControl
 	{
 		/// <inheritdoc/>
+		/// <remarks>Tab goes through the parts of the control, and leaves it after the last one.</remarks>
+		public bool WantsTabKey => true;
+
+		/// <inheritdoc/>
 		public bool ProcessKey(ConsoleKeyInfo key)
 		{
 			if (!_isEnabled || !HasFocus)
@@ -86,12 +90,12 @@ namespace SharpConsoleUI.Controls
 					if (_activeThumb == ActiveThumb.Low)
 						LowValue = _minValue;
 					else
-						HighValue = _lowValue + _minRange;
+						HighValue = _lowValue + EffectiveMinRange;
 					return true;
 
 				case ConsoleKey.End:
 					if (_activeThumb == ActiveThumb.Low)
-						LowValue = _highValue - _minRange;
+						LowValue = _highValue - EffectiveMinRange;
 					else
 						HighValue = _maxValue;
 					return true;

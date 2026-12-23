@@ -25,6 +25,7 @@ namespace SharpConsoleUI.Controls.Terminal;
 internal sealed class WindowsPtyBackend : IPtyBackend
 {
 	private IntPtr _hPcon = IntPtr.Zero;
+	private readonly object _hPconLock = new();
 	private IntPtr _hProcess = IntPtr.Zero;
 	private int _processId;
 	private Stream? _inputStream;   // parent writes keyboard input here
@@ -157,10 +158,15 @@ internal sealed class WindowsPtyBackend : IPtyBackend
 
 	public void Resize(int rows, int cols)
 	{
-		if (_hPcon == IntPtr.Zero) return;
-		WinPtyNative.ResizePseudoConsole(
-			_hPcon,
-			new WinPtyNative.COORD { X = (short)cols, Y = (short)rows });
+		// The read thread closes the console when the child ends. Whoever takes the handle out under
+		// this lock knows that no resize is still using it.
+		lock (_hPconLock)
+		{
+			if (_hPcon == IntPtr.Zero) return;
+			WinPtyNative.ResizePseudoConsole(
+				_hPcon,
+				new WinPtyNative.COORD { X = (short)cols, Y = (short)rows });
+		}
 	}
 
 	/// <inheritdoc/>
@@ -180,7 +186,13 @@ internal sealed class WindowsPtyBackend : IPtyBackend
 
 		// Close the ConPTY — this closes its internal outWrite handle, which causes
 		// the output pipe to deliver EOF to our Read loop.
-		var hPcon = Interlocked.Exchange(ref _hPcon, IntPtr.Zero);
+		// Closed outside the lock: closing can wait for the output to drain.
+		IntPtr hPcon;
+		lock (_hPconLock)
+		{
+			hPcon = _hPcon;
+			_hPcon = IntPtr.Zero;
+		}
 		if (hPcon != IntPtr.Zero)
 			WinPtyNative.ClosePseudoConsole(hPcon);
 

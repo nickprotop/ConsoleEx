@@ -51,6 +51,9 @@ namespace SharpConsoleUI.Layout
 		private readonly Color _defaultBackground;
 		private LayoutRect _dirtyRegion = LayoutRect.Empty;
 
+		// Where writes land. The whole buffer, except while a control is painting.
+		private LayoutRect _writeClip;
+
 		// Diagnostics support (optional, for testing and debugging)
 		private Diagnostics.RenderingDiagnostics? _diagnostics;
 
@@ -91,6 +94,7 @@ namespace SharpConsoleUI.Layout
 			Width = width;
 			Height = height;
 			_defaultBackground = defaultBackground ?? Color.Black;
+			_writeClip = Bounds;
 			_cells = new Cell[width, height];
 			Clear(_defaultBackground);
 		}
@@ -136,7 +140,32 @@ namespace SharpConsoleUI.Layout
 			_cells = newCells;
 			_previousCells = null; // Force full redraw
 			_dirtyRegion = Bounds;
+			_writeClip = Bounds;
 		}
+
+		/// <summary>
+		/// Narrows where writes land to the part of <paramref name="area"/> inside the current
+		/// limit, and returns the previous limit for <see cref="RestoreWriteClip"/>.
+		/// </summary>
+		internal LayoutRect NarrowWriteClip(LayoutRect area)
+		{
+			var previous = _writeClip;
+			_writeClip = previous.Intersect(area);
+			return previous;
+		}
+
+		/// <summary>Puts back a limit returned by <see cref="NarrowWriteClip"/>.</summary>
+		internal void RestoreWriteClip(LayoutRect previous) => _writeClip = previous.Intersect(Bounds);
+
+		private bool CanWrite(int x, int y) =>
+			x >= _writeClip.X && x < _writeClip.Right && y >= _writeClip.Y && y < _writeClip.Bottom;
+
+		/// <summary>
+		/// True for half of a wide glyph whose other half falls outside the area being painted.
+		/// </summary>
+		private bool IsCutByWriteClip(int x, Cell cell) =>
+			(cell.IsWideContinuation && x == _writeClip.X && x > 0)
+			|| (x == _writeClip.Right - 1 && x < Width - 1 && IsWideLead(cell));
 
 		/// <summary>
 		/// Gets the cell at the specified position.
@@ -213,7 +242,7 @@ namespace SharpConsoleUI.Layout
 			System.Diagnostics.Debug.Assert(!TextSanitizer.IsUnsafeRune(character),
 				$"Unsafe rune U+{character.Value:X4} passed to SetNarrowCell");
 
-			if (x < 0 || x >= Width || y < 0 || y >= Height)
+			if (!CanWrite(x, y))
 				return;
 
 			CleanupWideCharAt(x, y);
@@ -247,8 +276,11 @@ namespace SharpConsoleUI.Layout
 		/// </summary>
 		public void SetCell(int x, int y, Cell cell)
 		{
-			if (x < 0 || x >= Width || y < 0 || y >= Height)
+			if (!CanWrite(x, y))
 				return;
+
+			if (IsCutByWriteClip(x, cell))
+				cell = Blanked(cell);
 
 			CleanupWideCharAt(x, y);
 
@@ -280,7 +312,7 @@ namespace SharpConsoleUI.Layout
 		/// </summary>
 		public void SetCellDirect(int x, int y, Cell cell)
 		{
-			if (x < 0 || x >= Width || y < 0 || y >= Height)
+			if (!CanWrite(x, y))
 				return;
 
 			ref var existing = ref _cells[x, y];
@@ -302,7 +334,7 @@ namespace SharpConsoleUI.Layout
 		/// </summary>
 		public void SetCellColors(int x, int y, Color foreground, Color background)
 		{
-			if (x < 0 || x >= Width || y < 0 || y >= Height)
+			if (!CanWrite(x, y))
 				return;
 
 			ref var existing = ref _cells[x, y];
@@ -430,8 +462,11 @@ namespace SharpConsoleUI.Layout
 				AppendCombinerAt(baseX, y, rune);
 		}
 
-		private void AppendCombinerAt(int x, int y, Rune rune)
+		internal void AppendCombinerAt(int x, int y, Rune rune)
 		{
+			if (!CanWrite(x, y))
+				return;
+
 			ref var cell = ref _cells[x, y];
 			cell.AppendCombiner(rune);
 			cell.Dirty = true;

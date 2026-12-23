@@ -504,7 +504,9 @@ namespace SharpConsoleUI.Controls
 		/// <returns>This form, for fluent chaining. The value is the number's string form.</returns>
 		public FormControl AddSlider(string name, string label, double min, double max, double initial, string? hint = null, int? width = null, HorizontalAlignment? align = null)
 		{
-			var slider = new SliderControl { MinValue = min, MaxValue = max, Value = initial };
+			var slider = new SliderControl();
+			Helpers.SliderRenderingHelper.ApplyRange(min, max, slider.MaxValue, v => slider.MinValue = v, v => slider.MaxValue = v);
+			slider.Value = initial;
 			// SliderControl defaults to Stretch, so an explicit width must also switch off stretch (to Left)
 			// for the fixed width to win; otherwise the slider keeps its stretch-to-fill behaviour.
 			if (width.HasValue)

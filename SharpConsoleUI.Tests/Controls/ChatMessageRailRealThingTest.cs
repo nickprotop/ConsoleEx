@@ -43,6 +43,8 @@ namespace SharpConsoleUI.Tests.Controls
 
 			// --- Expand: rail now spans body + footer (more rows), header still railless. ---
 			chat.PanelForTest(id).IsExpanded = true;
+			for (int tick = 0; tick < 60; tick++)
+				system.Animations.Update(TimeSpan.FromMilliseconds(16)); // the body opens over an animation
 			system.Render.UpdateDisplay();
 			system.Render.UpdateDisplay();
 

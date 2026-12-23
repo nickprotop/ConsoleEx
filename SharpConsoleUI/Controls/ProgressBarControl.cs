@@ -122,7 +122,7 @@ namespace SharpConsoleUI.Controls
 				_isIndeterminate = value;
 				OnPropertyChanged();
 
-				if (value)
+				if (value && Visible)
 					StartAnimation();
 				else
 					StopAnimation();
@@ -268,11 +268,28 @@ namespace SharpConsoleUI.Controls
 				// And START it here rather than in IsIndeterminate's setter: a control
 				// is usually configured before it is added to a window, and until then
 				// there is no system to schedule the pulse against.
-				if (value != null && _isIndeterminate)
+				if (value != null && _isIndeterminate && Visible)
 					StartAnimation();
 
 				OnPropertyChanged();
 				Invalidate(Invalidation.Relayout);
+			}
+		}
+
+		/// <summary>
+		/// Gets or sets whether the bar is shown. The pulse of an indeterminate bar asks for
+		/// frames, so it stops while nobody can see it.
+		/// </summary>
+		public override bool Visible
+		{
+			get => base.Visible;
+			set
+			{
+				bool changed = base.Visible != value;
+				base.Visible = value;
+				if (!changed) return;
+				if (!value) StopAnimation();
+				else if (_isIndeterminate) StartAnimation();
 			}
 		}
 
@@ -343,6 +360,11 @@ namespace SharpConsoleUI.Controls
 		{
 			SetActualBounds(bounds);
 
+			// In nested containers there is no system to schedule the pulse against
+			// until the whole tree is in a window.
+			if (_isIndeterminate && _animationSchedule == null && Visible)
+				StartAnimation();
+
 			// Resolve colors
 			Color bgColor = _backgroundColorValue ?? Container?.BackgroundColor ?? defaultBg;
 			Color filledColor = FilledColor ?? Color.Cyan1;
@@ -382,16 +404,9 @@ namespace SharpConsoleUI.Controls
 
 			// Calculate bar width
 			int availableWidth = bounds.Width - Margin.Left - Margin.Right;
-			int barWidth = _barWidth ?? availableWidth;
-
-			// Subtract percentage text width if showing percentage
-			if (_showPercentage && !_isIndeterminate)
-			{
-				string percentText = GetPercentageText();
-				barWidth = Math.Max(1, barWidth - UnicodeWidth.GetStringWidth(percentText) - 1); // -1 for space
-			}
-
-			barWidth = Math.Max(1, Math.Min(barWidth, availableWidth));
+			int textWidth = CalculateContentWidth(0); // the percentage and the space before it
+			int barWidth = Math.Max(1, Math.Min(_barWidth ?? int.MaxValue, availableWidth - textWidth));
+			var contentClip = clipRect.Intersect(new LayoutRect(startX, bounds.Y, Math.Max(0, availableWidth), bounds.Height));
 
 			// Paint bar line
 			if (currentY >= clipRect.Y && currentY < clipRect.Bottom && currentY < bounds.Bottom)
@@ -404,32 +419,19 @@ namespace SharpConsoleUI.Controls
 				if (_isIndeterminate)
 				{
 					// Indeterminate mode: paint pulsing bar
-					PaintIndeterminateBar(buffer, clipRect, bounds, currentX, currentY, barWidth, filledColor, unfilledColor, effectiveBg);
+					PaintIndeterminateBar(buffer, contentClip, bounds, currentX, currentY, barWidth, filledColor, unfilledColor, effectiveBg);
 				}
 				else
 				{
 					// Determinate mode: paint filled/unfilled portions
-					PaintDeterminateBar(buffer, clipRect, bounds, currentX, currentY, barWidth, filledColor, unfilledColor, effectiveBg);
+					PaintDeterminateBar(buffer, contentClip, bounds, currentX, currentY, barWidth, filledColor, unfilledColor, effectiveBg);
 					currentX = startX + barWidth;
 
 					// Paint percentage if showing
 					if (_showPercentage)
 					{
 						currentX++; // Space before percentage
-						string percentText = GetPercentageText();
-						// Percentage text is always ASCII, no VS16 handling needed
-						foreach (var rune in percentText.EnumerateRunes())
-						{
-							int rw = Helpers.UnicodeWidth.GetRuneWidth(rune);
-							if (currentX >= clipRect.X && currentX < clipRect.Right && currentX < bounds.Right)
-							{
-								Color cellBg = bgColor;
-								buffer.SetCell(currentX, currentY, new Cell(rune, percentageColor, cellBg));
-								if (rw == 2 && currentX + 1 < bounds.Right)
-									buffer.SetCell(currentX + 1, currentY, new Cell(' ', percentageColor, cellBg) { IsWideContinuation = true });
-							}
-							currentX += rw;
-						}
+						buffer.WriteStringClipped(currentX, currentY, GetPercentageText(), percentageColor, bgColor, contentClip);
 					}
 				}
 			}

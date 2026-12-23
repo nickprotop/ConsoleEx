@@ -63,8 +63,7 @@ namespace SharpConsoleUI.Builders
 		/// </summary>
 		public RangeSliderBuilder WithRange(double min, double max)
 		{
-			_control.MinValue = min;
-			_control.MaxValue = max;
+			Helpers.SliderRenderingHelper.ApplyRange(min, max, _control.MaxValue, v => _control.MinValue = v, v => _control.MaxValue = v);
 			return this;
 		}
 

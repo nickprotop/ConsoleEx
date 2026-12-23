@@ -208,7 +208,7 @@ namespace SharpConsoleUI.Controls
 				// Reserve arrow positions so thumb never overlaps them
 				int arrowSlots = effectiveViewport >= 3 ? 2 : 0;
 				int thumbTrackHeight = effectiveViewport - arrowSlots;
-				vThumbHeight = Math.Clamp((int)(thumbTrackHeight * ((double)effectiveViewport / Math.Max(1, totalWrappedLineCount))), 1, thumbTrackHeight);
+				vThumbHeight = Math.Clamp((int)(thumbTrackHeight * ((double)effectiveViewport / Math.Max(1, totalWrappedLineCount))), 1, Math.Max(1, thumbTrackHeight));
 				vThumbPos = arrowSlots > 0 ? 1 : 0; // start after top arrow
 				if (totalWrappedLineCount > effectiveViewport)
 				{
@@ -339,14 +339,7 @@ namespace SharpConsoleUI.Controls
 							// Rendering it there would shift content right by one column, so we advance
 							// past the straddled wide char to keep columns aligned. The half-clipped wide
 							// char is simply dropped; the first visible column is the next char's start.
-							int hStartChar = UnicodeWidth.ColumnToCharOffset(line, _horizontalScrollOffset);
-							int startCol = UnicodeWidth.CharOffsetToColumn(line, hStartChar);
-							if (startCol < _horizontalScrollOffset && hStartChar < line.Length)
-							{
-								// Straddled wide char: skip it so the slice starts on a column boundary.
-								var (nextChar, _) = UnicodeWidth.TakeColumns(line, hStartChar, 1);
-								hStartChar = nextChar;
-							}
+							int hStartChar = FirstVisibleChar(line);
 
 							hSliceChar = hStartChar;
 							if (hStartChar < line.Length)
@@ -438,11 +431,17 @@ namespace SharpConsoleUI.Controls
 									{
 										// Regular combining mark — attach to previous cell
 										int prevCellX = contentStartX + col - 1;
+										// The mark belongs to the character, not to the second column of a wide one.
+										if (prevCellX > contentStartX && prevCellX < clipRect.Right
+											&& buffer.GetCell(prevCellX, paintY).IsWideContinuation)
+											prevCellX--;
 										if (prevCellX >= clipRect.X && prevCellX < clipRect.Right)
 										{
 											var prev = buffer.GetCell(prevCellX, paintY);
 											prev.AppendCombiner(rune);
 											buffer.SetCell(prevCellX, paintY, prev);
+											if (UnicodeWidth.IsWideRune(prev.Character) && prevCellX + 1 < clipRect.Right)
+												buffer.SetCell(prevCellX + 1, paintY, new Cell(' ', prev.Foreground, prev.Background) { IsWideContinuation = true });
 										}
 									}
 									// Don't advance col for zero-width chars (except VS16 widening above)
@@ -689,7 +688,7 @@ namespace SharpConsoleUI.Controls
 					// Reserve arrow positions so thumb never overlaps them
 					int hArrowSlots = effectiveWidth >= 3 ? 2 : 0;
 					int hThumbTrackWidth = effectiveWidth - hArrowSlots;
-					int thumbWidth = Math.Clamp((hThumbTrackWidth * hThumbTrackWidth) / Math.Max(1, maxLineLength), 1, hThumbTrackWidth);
+					int thumbWidth = Math.Clamp((hThumbTrackWidth * hThumbTrackWidth) / Math.Max(1, maxLineLength), 1, Math.Max(1, hThumbTrackWidth));
 					int thumbPos = hArrowSlots > 0 ? 1 : 0;
 					if (maxLineLength > effectiveWidth)
 					{
@@ -798,7 +797,7 @@ namespace SharpConsoleUI.Controls
 			// Reserve arrow positions so thumb never overlaps them
 			int arrowSlots = effectiveViewport >= 3 ? 2 : 0;
 			int thumbTrackHeight = effectiveViewport - arrowSlots;
-			int thumbHeight = Math.Clamp((int)(thumbTrackHeight * ((double)effectiveViewport / Math.Max(1, totalLines))), 1, thumbTrackHeight);
+			int thumbHeight = Math.Clamp((int)(thumbTrackHeight * ((double)effectiveViewport / Math.Max(1, totalLines))), 1, Math.Max(1, thumbTrackHeight));
 			int thumbY = arrowSlots > 0 ? 1 : 0;
 			if (totalLines > effectiveViewport)
 			{
@@ -818,7 +817,7 @@ namespace SharpConsoleUI.Controls
 			// Reserve arrow positions so thumb never overlaps them
 			int arrowSlots = _effectiveWidth >= 3 ? 2 : 0;
 			int thumbTrackWidth = _effectiveWidth - arrowSlots;
-			int thumbWidth = Math.Clamp((thumbTrackWidth * thumbTrackWidth) / Math.Max(1, maxLineLength), 1, thumbTrackWidth);
+			int thumbWidth = Math.Clamp((thumbTrackWidth * thumbTrackWidth) / Math.Max(1, maxLineLength), 1, Math.Max(1, thumbTrackWidth));
 			int thumbX = arrowSlots > 0 ? 1 : 0;
 			if (maxLineLength > _effectiveWidth)
 			{

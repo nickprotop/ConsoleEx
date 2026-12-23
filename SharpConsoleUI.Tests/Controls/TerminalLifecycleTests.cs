@@ -89,6 +89,54 @@ public class TerminalLifecycleTests : IDisposable
 	}
 
 	/// <summary>
+	/// A child may ignore the hang-up, or leave something behind that still holds the terminal open. Neither
+	/// may keep the reader waiting for ever: it is the reader that ends the child and closes the terminal.
+	/// </summary>
+	[LinuxPtyTheory]
+	[InlineData("trap '' HUP; echo hello; while :; do sleep 1; done")]
+	[InlineData("setsid sleep 8 & echo hello; exec sleep 30")]
+	public void DisposingATerminal_EndsAChildThatDoesNotLetGo(string command)
+	{
+		var terminal = SharpConsoleUI.Builders.Controls.Terminal("/bin/sh").WithArgs("-c", command).Build();
+		Assert.True(SpinUntil(() => terminal.GetTranscript().Any(l => l.Contains("hello"))));
+		int pid = terminal.ProcessId;
+
+		var watch = Stopwatch.StartNew();
+		terminal.Dispose();
+		Assert.True(watch.ElapsedMilliseconds < DisposeBudgetMs, $"Dispose took {watch.ElapsedMilliseconds} ms");
+		Assert.True(terminal.WaitForExit(TeardownTimeoutMs), "the read thread never finished");
+		Assert.True(SpinUntil(() => !IsAlive(pid)), $"child process {pid} survived disposal");
+	}
+
+	/// <summary>
+	/// The handler touches controls, so it runs on the UI thread however deep the terminal sits. A nested
+	/// terminal does not close the window: it shares that window with other things.
+	/// </summary>
+	[LinuxPtyFact]
+	public void ANestedTerminal_ReportsItsExitOnTheUiThread()
+	{
+		var system = new ConsoleWindowSystem(new HeadlessConsoleDriver(80, 25), ConsoleWindowSystemOptions.Create() with
+		{
+			PipedInput = new PipedInputOptions(Enabled: false)
+		});
+		var terminal = StartLongRunningTerminal();
+		int handledOn = 0;
+		terminal.ProcessExited += (_, _) => handledOn = Environment.CurrentManagedThreadId;
+		var panel = new SharpConsoleUI.Controls.ScrollablePanelControl();
+		panel.AddControl(terminal);
+		var window = new Window(system) { Width = 60, Height = 20 };
+		window.AddControl(panel);
+		system.AddWindow(window);
+
+		terminal.Dispose();
+		Assert.True(terminal.WaitForExit(TeardownTimeoutMs));
+		Assert.Equal(0, handledOn);
+		system.DrainPendingUIActionsForTest();
+		Assert.Equal(Environment.CurrentManagedThreadId, handledOn);
+		Assert.Contains(window, system.Windows.Values);
+	}
+
+	/// <summary>
 	/// <c>ProcessExited</c> is raised from the read loop, so a read that never wakes means an event
 	/// that never fires. This is the symptom the reporter saw as "the terminal just hangs".
 	/// </summary>

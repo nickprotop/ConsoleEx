@@ -203,6 +203,10 @@ namespace SharpConsoleUI.Controls
 			var links = FlattenLinks();
 			if (links.Count == 0) return false;
 
+			// The content may have changed since the index was set. One past the end, so that Left goes
+			// to the last link there is now.
+			_focusedLinkIndex = Math.Min(_focusedLinkIndex, links.Count);
+
 			switch (key.Key)
 			{
 				case ConsoleKey.RightArrow:

@@ -69,10 +69,7 @@ namespace SharpConsoleUI.Controls
 			int radius = ControlDefaults.ChartHoverRadiusCells;
 			if (bestDistance > radius * radius) return null;
 
-			var points = bestSeries.Points;
-			if ((uint)bestIndex >= (uint)points.Count) return null;
-
-			return (bestSeries, points[bestIndex]);
+			return bestSeries.PointAt(bestIndex) is { } point ? (bestSeries, point) : null;
 		}
 
 		/// <summary>Clears any hover and repaints if something changed.</summary>
@@ -111,17 +108,16 @@ namespace SharpConsoleUI.Controls
 			{
 				if (HandleDrag(args)) return true;
 			}
-			else
+			else if (_enableZoom && args.HasFlag(MouseFlags.Button1Pressed)
+				&& !(_enableSelection && args.HasFlag(MouseFlags.Button1Clicked)))
 			{
-				if (_enableSelection && args.HasFlag(MouseFlags.Button1Clicked))
-				{
-					return HandleClick(args);
-				}
+				if (HandleDrag(args)) return true;
+			}
 
-				if (_enableZoom && args.HasFlag(MouseFlags.Button1Pressed))
-				{
-					if (HandleDrag(args)) return true;
-				}
+			// Reached by a drag too short to be one, which is a click.
+			if (_enableSelection && args.HasFlag(MouseFlags.Button1Clicked))
+			{
+				return HandleClick(args);
 			}
 
 			if (_enableHover && args.HasFlag(MouseFlags.ReportMousePosition))
@@ -132,6 +128,19 @@ namespace SharpConsoleUI.Controls
 			return false;
 		}
 
+		/// <summary>
+		/// Where an event falls in the buffer. The plot, the points and the legend are recorded as they are
+		/// drawn, in buffer cells, while the event counts from this control's corner.
+		/// </summary>
+		private (int X, int Y) BufferCell(MouseEventArgs args) => (args.Position.X + ActualX, args.Position.Y + ActualY);
+
+		/// <summary>Abandons a drag whose release will not arrive.</summary>
+		private void CancelDrag()
+		{
+			_drag.Reset();
+			_dragStartX = _dragCurrentX = -1;
+		}
+
 		/// <summary>Zooms about the pointer.</summary>
 		private bool HandleWheel(MouseEventArgs args)
 		{
@@ -139,7 +148,7 @@ namespace SharpConsoleUI.Controls
 				? ControlDefaults.ChartWheelZoomFactor
 				: 1 / ControlDefaults.ChartWheelZoomFactor;
 
-			ZoomAbout(ColumnToValue(args.Position.X), factor);
+			ZoomAbout(ColumnToValue(BufferCell(args).X), factor);
 			args.Handled = true;
 			return true;
 		}
@@ -160,19 +169,19 @@ namespace SharpConsoleUI.Controls
 			switch (route.Phase)
 			{
 				case Helpers.GesturePhase.Down:
-					_dragStartX = args.Position.X;
+					_dragStartX = BufferCell(args).X;
 					_dragCurrentX = _dragStartX;
 					args.Handled = true;
 					return true;
 
 				case Helpers.GesturePhase.Move:
-					_dragCurrentX = args.Position.X;
+					_dragCurrentX = BufferCell(args).X;
 					Invalidate(Invalidation.Repaint);
 					args.Handled = true;
 					return true;
 
 				case Helpers.GesturePhase.Up:
-					int from = _dragStartX, to = args.Position.X;
+					int from = _dragStartX, to = BufferCell(args).X;
 					_dragStartX = _dragCurrentX = -1;
 					Invalidate(Invalidation.Repaint);
 
@@ -203,7 +212,7 @@ namespace SharpConsoleUI.Controls
 		/// </summary>
 		private bool HandleClick(MouseEventArgs args)
 		{
-			int x = args.Position.X, y = args.Position.Y;
+			var (x, y) = BufferCell(args);
 
 			// The legend is checked first: a click there is never a plot click.
 			foreach (var (series, rect) in _legendRegions)
@@ -282,7 +291,8 @@ namespace SharpConsoleUI.Controls
 		/// <summary>Tracks the nearest point under the pointer.</summary>
 		private bool HandleHover(MouseEventArgs args)
 		{
-			var found = NearestPoint(args.Position.X, args.Position.Y);
+			var (x, y) = BufferCell(args);
+			var found = NearestPoint(x, y);
 
 			if (found == null)
 			{

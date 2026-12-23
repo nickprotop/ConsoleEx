@@ -87,8 +87,10 @@ namespace SharpConsoleUI.Controls
 
 			int titleHeight = !string.IsNullOrEmpty(_title) && !titleAndBaselineInline ? 1 : 0;
 
-			// Baseline height will be determined after we know if bidirectional mode
-			int baselineHeight = 0;  // Will be set later
+			// In bidirectional mode the baseline runs through the middle of the graph
+			bool isBidirectional = _mode == SparklineMode.Bidirectional || _mode == SparklineMode.BidirectionalBraille;
+			int baselineHeight = _showBaseline && !isBidirectional ? 1 : 0;
+			int baselineAbove = _baselinePosition == TitlePosition.Top ? baselineHeight : 0;
 
 			int startX = bounds.X + Margin.Left;
 			int startY = bounds.Y + Margin.Top;
@@ -126,9 +128,8 @@ namespace SharpConsoleUI.Controls
 			// Calculate graph area (inside border if present)
 			// Title position affects whether graph or title comes first vertically
 			int graphStartX = startX + borderSize;
-			int graphStartY = _titlePosition == TitlePosition.Top
-				? startY + borderSize + titleHeight  // Graph below title
-				: startY + borderSize;               // Graph at top, title below
+			int graphStartY = startY + borderSize + baselineAbove
+				+ (_titlePosition == TitlePosition.Top ? titleHeight : 0);
 			int graphWidth = contentWidth - (borderSize * 2);
 			int graphBottom = graphStartY + _graphHeight - 1;
 
@@ -142,12 +143,22 @@ namespace SharpConsoleUI.Controls
 				}
 			}
 
-			// Draw title if present (position depends on TitlePosition setting)
-			if (!string.IsNullOrEmpty(_title))
+			// Snapshot data points under lock for thread safety
+			List<double> dataPointsSnapshot;
+			List<double> secondaryDataPointsSnapshot;
+			lock (_dataLock)
+			{
+				dataPointsSnapshot = new List<double>(_dataPoints);
+				secondaryDataPointsSnapshot = new List<double>(_secondaryDataPoints);
+			}
+			bool hasData = dataPointsSnapshot.Count > 0 || secondaryDataPointsSnapshot.Count > 0;
+
+			// Draw title if present. One that shares the baseline's row is drawn with it.
+			if (!string.IsNullOrEmpty(_title) && !(titleAndBaselineInline && hasData))
 			{
 				int titleY = _titlePosition == TitlePosition.Top
 					? startY + borderSize                    // Title above graph
-					: graphStartY + _graphHeight;            // Title below graph
+					: graphBottom + 1 + (titleAndBaselineInline ? 0 : baselineHeight - baselineAbove) + axisHeight; // Title below graph
 				int titlePadding = borderSize > 0 ? 1 : 0; // Only pad when border is present
 				int titleX = startX + borderSize + titlePadding;
 				int maxTitleWidth = contentWidth - (borderSize * 2) - (titlePadding * 2);
@@ -168,26 +179,10 @@ namespace SharpConsoleUI.Controls
 				}
 			}
 
-			// Snapshot data points under lock for thread safety
-			List<double> dataPointsSnapshot;
-			List<double> secondaryDataPointsSnapshot;
-			lock (_dataLock)
-			{
-				dataPointsSnapshot = new List<double>(_dataPoints);
-				secondaryDataPointsSnapshot = new List<double>(_secondaryDataPoints);
-			}
-
-			if (dataPointsSnapshot.Count == 0 && secondaryDataPointsSnapshot.Count == 0)
+			if (!hasData)
 				return;
 
-			// Check if we're in bidirectional mode
-			bool isBidirectional = _mode == SparklineMode.Bidirectional || _mode == SparklineMode.BidirectionalBraille;
 			bool useBraille = _mode == SparklineMode.Braille || _mode == SparklineMode.BidirectionalBraille;
-
-			// Now that we know if bidirectional, set baseline height
-			// In bidirectional mode, baseline is in the middle (doesn't add height)
-			// In standard mode, baseline adds height if not inline with title
-			baselineHeight = _showBaseline && !isBidirectional ? 1 : 0;
 
 			// Draw baseline BEFORE graph data so data can draw over it
 			if (_showBaseline)
@@ -213,11 +208,6 @@ namespace SharpConsoleUI.Controls
 				{
 					// Standard mode: Baseline at bottom (after graph, before title if title is also at bottom)
 					baselineY = graphBottom + 1;
-					// If title is at bottom and not inline, baseline comes first
-					if (_titlePosition == TitlePosition.Bottom && !string.IsNullOrEmpty(_title) && !titleAndBaselineInline)
-					{
-						baselineY = graphBottom + 1;
-					}
 				}
 
 				if (baselineY >= clipRect.Y && baselineY < clipRect.Bottom)

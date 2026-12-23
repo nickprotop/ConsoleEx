@@ -6,6 +6,8 @@
 // License: MIT
 // -----------------------------------------------------------------------
 
+using SharpConsoleUI.Helpers;
+
 namespace SharpConsoleUI.Controls;
 
 public partial class TableControl
@@ -42,6 +44,7 @@ public partial class TableControl
 		set
 		{
 			_inlineEditingEnabled = value;
+			if (!value) CancelEdit();
 			OnPropertyChanged();
 			if (value) _cellNavigationEnabled = true;
 		}
@@ -328,8 +331,9 @@ public partial class TableControl
 			case ConsoleKey.Backspace:
 				if (_editCursorPosition > 0)
 				{
-					_editBuffer = _editBuffer.Remove(_editCursorPosition - 1, 1);
-					_editCursorPosition--;
+					int previous = CaretStep.Back(_editBuffer, _editCursorPosition);
+					_editBuffer = _editBuffer.Remove(previous, _editCursorPosition - previous);
+					_editCursorPosition = previous;
 					Invalidate(Invalidation.Relayout);
 				}
 				return true;
@@ -337,7 +341,7 @@ public partial class TableControl
 			case ConsoleKey.Delete:
 				if (_editCursorPosition < _editBuffer.Length)
 				{
-					_editBuffer = _editBuffer.Remove(_editCursorPosition, 1);
+					_editBuffer = _editBuffer.Remove(_editCursorPosition, CaretStep.Forward(_editBuffer, _editCursorPosition) - _editCursorPosition);
 					Invalidate(Invalidation.Relayout);
 				}
 				return true;
@@ -345,7 +349,7 @@ public partial class TableControl
 			case ConsoleKey.LeftArrow:
 				if (_editCursorPosition > 0)
 				{
-					_editCursorPosition--;
+					_editCursorPosition = CaretStep.Back(_editBuffer, _editCursorPosition);
 					Invalidate(Invalidation.Repaint);
 				}
 				return true;
@@ -353,7 +357,7 @@ public partial class TableControl
 			case ConsoleKey.RightArrow:
 				if (_editCursorPosition < _editBuffer.Length)
 				{
-					_editCursorPosition++;
+					_editCursorPosition = CaretStep.Forward(_editBuffer, _editCursorPosition);
 					Invalidate(Invalidation.Repaint);
 				}
 				return true;

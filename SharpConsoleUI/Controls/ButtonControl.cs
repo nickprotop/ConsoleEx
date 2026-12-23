@@ -310,7 +310,9 @@ namespace SharpConsoleUI.Controls
 				// Bounds check: only trigger if click is within the button's visual area
 				int btnLeft = Margin.Left;
 				int btnTop = Margin.Top;
-				int btnWidth = GetButtonWidth();
+				int btnWidth = HorizontalAlignment == HorizontalAlignment.Stretch && !Width.HasValue
+					? ActualWidth - Margin.Left - Margin.Right
+					: GetButtonWidth();
 				int btnHeight = GetButtonHeight();
 				if (args.Position.X >= btnLeft && args.Position.X < btnLeft + btnWidth
 					&& args.Position.Y >= btnTop && args.Position.Y < btnTop + btnHeight)

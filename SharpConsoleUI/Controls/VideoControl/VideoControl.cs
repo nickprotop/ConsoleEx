@@ -309,7 +309,15 @@ namespace SharpConsoleUI.Controls
 		/// </summary>
 		private IVideoFrameSink ResolveSink()
 		{
-			if (_sink != null) return _sink;
+			// Called by the paint and by the playback loop, on their own threads.
+			lock (_frameLock)
+			{
+				return _sink ??= CreateSink();
+			}
+		}
+
+		private IVideoFrameSink CreateSink()
+		{
 
 			var gp = Container?.GetConsoleWindowSystem?.ConsoleDriver as IGraphicsProtocol;
 			bool kittySupported = gp != null && gp.SupportsKittyGraphics;
@@ -319,37 +327,43 @@ namespace SharpConsoleUI.Controls
 				case VideoRenderMode.Auto:
 					if (kittySupported)
 					{
-						_sink = new KittyVideoFrameSink(gp!);
 						_effectiveRenderMode = VideoRenderMode.Kitty;
+						return new KittyVideoFrameSink(gp!);
 					}
 					else
 					{
-						_sink = new CellVideoFrameSink(VideoRenderMode.HalfBlock);
 						_effectiveRenderMode = VideoRenderMode.HalfBlock;
+						return new CellVideoFrameSink(VideoRenderMode.HalfBlock);
 					}
-					break;
 
 				case VideoRenderMode.Kitty:
 					if (kittySupported)
 					{
-						_sink = new KittyVideoFrameSink(gp!);
 						_effectiveRenderMode = VideoRenderMode.Kitty;
+						return new KittyVideoFrameSink(gp!);
 					}
 					else
 					{
-						_sink = new CellVideoFrameSink(VideoRenderMode.HalfBlock);
 						_effectiveRenderMode = VideoRenderMode.HalfBlock;
-						ErrorMessage = "Kitty graphics not supported by this terminal —\nfalling back to HalfBlock rendering.";
+						ReportKittyFallback();
+						return new CellVideoFrameSink(VideoRenderMode.HalfBlock);
 					}
-					break;
 
 				default:
-					_sink = new CellVideoFrameSink(_renderMode);
 					_effectiveRenderMode = _renderMode;
-					break;
+					return new CellVideoFrameSink(_renderMode);
 			}
+		}
 
-			return _sink;
+		private void ReportKittyFallback()
+		{
+			var system = Container?.GetConsoleWindowSystem;
+			if (system is { MustMarshalToUIThread: true })
+				system.EnqueueOnUIThread(Report, "videoControl.ReportKittyFallback");
+			else
+				Report();
+
+			void Report() => ErrorMessage = "Kitty graphics not supported by this terminal,\nfalling back to HalfBlock rendering.";
 		}
 
 		private void DisposeSink()

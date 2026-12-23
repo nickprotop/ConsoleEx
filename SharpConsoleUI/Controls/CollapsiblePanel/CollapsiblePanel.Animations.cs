@@ -15,6 +15,7 @@ namespace SharpConsoleUI.Controls
 	public partial class CollapsiblePanel
 	{
 		private AnimationManager? _testAnimationManager;
+		private IAnimation? _heightAnimation;
 		private int? _animatedBodyHeight; // null = not animating (layout uses natural/full height)
 
 		/// <summary>
@@ -27,7 +28,11 @@ namespace SharpConsoleUI.Controls
 		public CollapsibleAnimationMode AnimationMode
 		{
 			get => _animationMode;
-			set => SetProperty(ref _animationMode, value);
+			set
+			{
+				if (value == CollapsibleAnimationMode.None) StopHeightAnimation();
+				SetProperty(ref _animationMode, value);
+			}
 		}
 
 		/// <summary>
@@ -36,6 +41,21 @@ namespace SharpConsoleUI.Controls
 		/// Exposed for the layout engine and tests.
 		/// </summary>
 		internal int? AnimatedBodyHeight => _animatedBodyHeight;
+
+		/// <summary>Whether body rows are on screen: open, or still closing.</summary>
+		internal bool ShowsBody => _isExpanded || _animatedBodyHeight > 0;
+
+		/// <summary>Ends a running height animation and returns the body to its natural height.</summary>
+		private void StopHeightAnimation()
+		{
+			if (_heightAnimation != null)
+			{
+				_heightAnimation.Cancel(); // the manager cannot be reached once the panel is off its window
+				GetAnimationManager()?.Cancel(_heightAnimation);
+			}
+			_heightAnimation = null;
+			_animatedBodyHeight = null;
+		}
 
 		/// <summary>
 		/// Injects an <see cref="AnimationManager"/> for deterministic tests, bypassing the
@@ -63,7 +83,7 @@ namespace SharpConsoleUI.Controls
 			var mgr = GetAnimationManager();
 			if (mgr == null)
 			{
-				_animatedBodyHeight = null; // headless -> instant
+				StopHeightAnimation(); // headless -> instant
 				return;
 			}
 
@@ -71,7 +91,10 @@ namespace SharpConsoleUI.Controls
 			int target = _isExpanded ? measured : 0;
 			int from = _animatedBodyHeight ?? (_isExpanded ? 0 : measured);
 
-			mgr.Animate(
+			StopHeightAnimation();
+			_animatedBodyHeight = from; // the first frame is drawn before the first tick
+
+			var animation = mgr.Animate(
 				from: from,
 				to: target,
 				duration: TimeSpan.FromMilliseconds(ControlDefaults.CollapsiblePanelAnimationDurationMs),
@@ -83,9 +106,14 @@ namespace SharpConsoleUI.Controls
 				onComplete: () =>
 				{
 					// Settled: expanded -> release clamp (null = natural height); collapsed -> pinned at 0.
+					_heightAnimation = null;
 					_animatedBodyHeight = _isExpanded ? null : 0;
 					Invalidate(Invalidation.Relayout);
 				});
+
+			// Complete already means the manager would not run it: turned off, or full.
+			if (animation.IsComplete) StopHeightAnimation();
+			else _heightAnimation = animation;
 		}
 
 		/// <summary>

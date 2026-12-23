@@ -340,6 +340,7 @@ public partial class TableControl : BaseControl, IInteractiveControl, IFocusable
 			if (_readOnly != value)
 			{
 				_readOnly = value;
+				if (value) CancelEdit();
 				OnPropertyChanged();
 				Invalidate(Invalidation.Repaint);
 			}
@@ -496,6 +497,9 @@ public partial class TableControl : BaseControl, IInteractiveControl, IFocusable
 		get => _dataSource;
 		set
 		{
+			// The cell being edited belongs to the source that is going away.
+			CancelEdit();
+
 			if (_dataSource != null)
 				_dataSource.CollectionChanged -= OnDataSourceCollectionChanged;
 
@@ -521,7 +525,9 @@ public partial class TableControl : BaseControl, IInteractiveControl, IFocusable
 			EndRowGestures();
 			_filterMode = FilterMode.None;
 			_filterBuffer = string.Empty;
+			_filterCursorPosition = 0;
 			_activeFilter = null;
+			_unfilteredRowCount = 0;
 
 			// Back to the table's own rows: ComputeDisplayRows decides which are displayed, as after
 			// any other change to what is shown, so a derived table hiding rows of its own is asked.
@@ -573,23 +579,42 @@ public partial class TableControl : BaseControl, IInteractiveControl, IFocusable
 			// must not, because an evicting buffer rebuilds through this same path on every append.
 			if (_selectedRowIndex >= 0)
 				ResetSelectionToFirstRow(resetScroll: false);
-			_scrollOffset = Math.Clamp(_scrollOffset, 0, Math.Max(0, RowCount - GetVisibleRowCount()));
+			ClampScrollOffset();
 		}
 		else
 		{
+			if (e.Action == NotifyCollectionChangedAction.Add)
+				ShiftSelectionForInsertedRows(e.NewStartingIndex, e.NewItems?.Count ?? 0);
 			int rowCount = RowCount;
 			int oldIndex = _selectedRowIndex;
 			if (_selectedRowIndex >= rowCount)
 				_selectedRowIndex = rowCount - 1;
 			_selectedRowIndices.RemoveWhere(index => index >= rowCount);
-			_scrollOffset = Math.Clamp(_scrollOffset, 0, Math.Max(0, rowCount - GetVisibleRowCount()));
+			ClampScrollOffset();
 			// Rows removed off the end can drag the cursor onto a different row.
 			if (_selectedRowIndex != oldIndex)
 				RaiseSelectedRowChanged();
 		}
 		InvalidateColumnWidths();
 		_measurementCache.InvalidateCache();
+		_rowHeights.InvalidateAll();
 		Invalidate(Invalidation.Relayout);
+	}
+
+	/// <summary>Keeps the cursor and the selection on their rows when others are inserted above them.</summary>
+	/// <remarks>Under a filter map the source's index is not the displayed one, so nothing is moved.</remarks>
+	private void ShiftSelectionForInsertedRows(int index, int count)
+	{
+		if (index < 0 || count <= 0 || _rowView.Map != null) return;
+
+		if (_selectedRowIndex >= index)
+			_selectedRowIndex += count;
+		if (_selectedRowIndices.Any(row => row >= index))
+		{
+			var moved = _selectedRowIndices.Select(row => row >= index ? row + count : row).ToList();
+			_selectedRowIndices.Clear();
+			_selectedRowIndices.UnionWith(moved);
+		}
 	}
 
 	#endregion
@@ -660,6 +685,7 @@ public partial class TableControl : BaseControl, IInteractiveControl, IFocusable
 		}
 		InvalidateColumnWidths();
 		_measurementCache.InvalidateCache();
+		_rowHeights.InvalidateAll();
 		Invalidate(Invalidation.Relayout);
 	}
 
@@ -673,6 +699,7 @@ public partial class TableControl : BaseControl, IInteractiveControl, IFocusable
 		lock (_tableLock) { column.Owner = this; _columns.Add(column); _rowView.RecordReset(); }
 		InvalidateColumnWidths();
 		_measurementCache.InvalidateCache();
+		_rowHeights.InvalidateAll();
 		Invalidate(Invalidation.Relayout);
 	}
 
@@ -694,6 +721,7 @@ public partial class TableControl : BaseControl, IInteractiveControl, IFocusable
 		}
 		InvalidateColumnWidths();
 		_measurementCache.InvalidateCache();
+		_rowHeights.InvalidateAll();
 		Invalidate(Invalidation.Relayout);
 	}
 
@@ -711,6 +739,7 @@ public partial class TableControl : BaseControl, IInteractiveControl, IFocusable
 		}
 		InvalidateColumnWidths();
 		_measurementCache.InvalidateCache();
+		_rowHeights.InvalidateAll();
 		Invalidate(Invalidation.Relayout);
 	}
 
@@ -1177,6 +1206,7 @@ public partial class TableControl : BaseControl, IInteractiveControl, IFocusable
 			bool hasBorder = _borderStyle != BorderStyle.None;
 			if (hasBorder) total += geometry.ColumnCount + 1;
 			else if (_columnSeparator.HasValue) total += Math.Max(0, geometry.ColumnCount - 1) * SeparatorWidth;
+			if (geometry.CheckboxWidth > 0) total += geometry.CheckboxWidth + (hasBorder ? 1 : 0);
 			return total;
 		}
 
@@ -1273,6 +1303,7 @@ public partial class TableControl : BaseControl, IInteractiveControl, IFocusable
 		_hThumbDragging = false;
 		_isRowDragSelecting = false;
 		_ctrlDragBaseSelection = null;
+		CancelRowAnimations();
 
 		if (_dataSource != null)
 			_dataSource.CollectionChanged -= OnDataSourceCollectionChanged;

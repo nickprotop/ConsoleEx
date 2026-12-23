@@ -121,105 +121,20 @@ namespace SharpConsoleUI.Controls
 		}
 
 		/// <summary>
-		/// Find the parent node of a given node in the tree with caching.
-		/// Uses cached parent when available to avoid tree traversal.
+		/// Lists the nodes that are shown, top to bottom, recording where each one sits.
 		/// </summary>
-		/// <param name="node">The node to find parent for</param>
-		/// <returns>Parent node or null if node is a root node</returns>
-		private TreeNode? FindParentNode(TreeNode node)
+		private void FlattenNodes(IReadOnlyList<TreeNode> nodes, int depth)
 		{
-			if (node == null || _rootNodes.Contains(node))
-				return null;
-
-			// Use cache if available
-			if (node.CachedParent != null)
-				return node.CachedParent;
-
-			// Fall back to search and cache result
-			var parent = FindParentNodeRecursive(node, _rootNodes);
-			node.CachedParent = parent;
-			return parent;
-		}
-
-		/// <summary>
-		/// Recursively searches for the parent of a node
-		/// </summary>
-		/// <param name="targetNode">The node to find parent for</param>
-		/// <param name="currentNodes">Current level of nodes to search</param>
-		/// <returns>Parent node or null if not found</returns>
-		private TreeNode? FindParentNodeRecursive(TreeNode targetNode, List<TreeNode> currentNodes)
-		{
-			foreach (var node in currentNodes)
+			for (int i = 0; i < nodes.Count; i++)
 			{
-				// Check if this node is the parent
-				if (node.Children.Contains(targetNode))
-					return node;
-
-				// Recursively check children
-				if (node.Children.Count > 0)
-				{
-					var found = FindParentNodeRecursive(targetNode, node.Children.ToList());
-					if (found != null)
-						return found;
-				}
-			}
-
-			return null;
-		}
-
-		/// <summary>
-		/// Helper method to flatten the tree structure into a list for keyboard navigation
-		/// </summary>
-		/// <param name="nodes">Collection of nodes to flatten</param>
-		private void FlattenNodes(List<TreeNode> nodes)
-		{
-			if (nodes == null || nodes.Count == 0)
-				return;
-
-			foreach (var node in nodes)
-			{
+				var node = nodes[i];
+				node.Depth = depth;
+				node.IsLastSibling = i == nodes.Count - 1;
 				_flattenedNodes.Add(node);
 
-				if (node.IsExpanded && node.Children.Count > 0)
-				{
-					FlattenNodes(node.Children.ToList());
-				}
+				if (node.IsExpanded)
+					FlattenNodes(node.Children, depth + 1);
 			}
-		}
-
-		/// <summary>
-		/// Calculates the depth of a node in the tree with memoization.
-		/// Uses cached depth when available to avoid repeated traversals.
-		/// </summary>
-		/// <param name="node">The node to calculate depth for</param>
-		/// <returns>The depth of the node (0 for root nodes)</returns>
-		private int GetNodeDepth(TreeNode node)
-		{
-			if (node == null)
-				return -1;
-
-			// Return cached depth if available
-			if (node.CachedDepth.HasValue)
-				return node.CachedDepth.Value;
-
-			if (_rootNodes.Contains(node))
-			{
-				node.CachedDepth = 0;
-				return 0;
-			}
-
-			TreeNode? parent = FindParentNode(node);
-			if (parent == null)
-			{
-				node.CachedDepth = 0;
-				return 0;
-			}
-
-			// Recursive calculation with memoization
-			int depth = GetNodeDepth(parent) + 1;
-			node.CachedDepth = depth;
-			node.CachedParent = parent;
-			return depth;
 		}
 
 		/// <summary>
@@ -229,62 +144,17 @@ namespace SharpConsoleUI.Controls
 		/// </summary>
 		private bool[] GetAncestorIsLastArray(TreeNode node)
 		{
-			int depth = GetNodeDepth(node);
+			int depth = node.Depth;
 			if (depth == 0) return Array.Empty<bool>();
 
 			bool[] result = new bool[depth];
 			TreeNode? current = node;
-			for (int i = depth - 1; i >= 0; i--)
+			for (int i = depth - 1; i >= 0 && current != null; i--)
 			{
-				result[i] = IsLastChildInParent(current!);
-				current = FindParentNode(current!);
+				result[i] = current.IsLastSibling;
+				current = current.ParentNode;
 			}
 			return result;
-		}
-
-		/// <summary>
-		/// Determines if a node is the last child within its parent
-		/// </summary>
-		/// <param name="node">The node to check</param>
-		/// <returns>True if the node is the last child in its parent's children</returns>
-		private bool IsLastChildInParent(TreeNode node)
-		{
-			if (node == null)
-				return false;
-
-			TreeNode? parent = FindParentNode(node);
-
-			// If it's a root node, check if it's the last root node
-			if (parent == null)
-			{
-				int index = _rootNodes.IndexOf(node);
-				return index == _rootNodes.Count - 1;
-			}
-
-			// If it has a parent, check if it's the last child
-			var children = parent.Children;
-			int lastIndex = children.Count - 1;
-
-			for (int i = 0; i < children.Count; i++)
-			{
-				if (children[i] == node)
-					return i == lastIndex;
-			}
-
-			return false;
-		}
-
-		/// <summary>
-		/// Invalidates the depth cache for all nodes in the tree.
-		/// Should be called when the tree structure changes.
-		/// </summary>
-		private void InvalidateDepthCache()
-		{
-			foreach (var node in _flattenedNodes)
-			{
-				node.CachedDepth = null;
-				node.CachedParent = null;
-			}
 		}
 
 		/// <summary>
@@ -297,8 +167,7 @@ namespace SharpConsoleUI.Controls
 		{
 			_flattenedNodes.Clear();
 			_textMeasurementCache.InvalidateCache(); // Clear cache when tree structure changes
-			InvalidateDepthCache(); // Clear depth cache when tree structure changes
-			FlattenNodes(_rootNodes);
+			FlattenNodes(_rootNodes, 0);
 
 			// Ensure selected index is valid
 			int selectedIndex = CurrentSelectedIndex;

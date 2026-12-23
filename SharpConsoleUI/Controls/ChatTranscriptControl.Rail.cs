@@ -168,7 +168,8 @@ namespace SharpConsoleUI.Controls
 			// (between the body/header and the footer/peek). When the message has a footer or peek, collapse
 			// the panel's bottom margin to 0 so the unit is contiguous; the between-message gap is then
 			// provided by the footer's own bottom spacer. Restore the role default when neither is present.
-			bool hasUnit = entry.HasFooter || entry.PeekRow != null;
+			InsetAttachment(entry, g);
+			bool hasUnit = entry.HasFooter || entry.PeekRow != null || entry.AttachmentShown;
 			int panelBottom = hasUnit ? 0 : GetRoleStyle(entry.Role).Margin.Bottom;
 			entry.Panel.Margin = WithBottom(entry.Panel.Margin, panelBottom);
 		}
@@ -204,7 +205,16 @@ namespace SharpConsoleUI.Controls
 
 			if (_messageRailEnabled)
 				PaintMessageRails(buffer, clipRect, defaultBg);
+
+			// Previews are cut to the width, which is not known before the first paint
+			if (_previewWidth != ContentViewportWidth)
+			{
+				_previewWidth = ContentViewportWidth;
+				foreach (var entry in _order) RefreshPeek(entry);
+			}
 		}
+
+		private int _previewWidth;
 
 		/// <summary>
 		/// Draws the vertical rail glyph in the reserved gutter column of every footered message, spanning
@@ -266,6 +276,7 @@ namespace SharpConsoleUI.Controls
 						if (b > bottom) bottom = b;
 					}
 					else if (ReferenceEquals(slot.Control, entry.PeekRow)
+						|| (entry.AttachmentShown && ReferenceEquals(slot.Control, entry.Attachment))
 						|| ReferenceEquals(slot.Control, entry.ActionsToolbar)
 						|| ReferenceEquals(slot.Control, entry.StatusBar))
 					{

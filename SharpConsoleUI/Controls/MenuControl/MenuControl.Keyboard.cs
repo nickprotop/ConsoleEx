@@ -123,7 +123,10 @@ public partial class MenuControl
 				if (hasOpenDropdown)
 				{
 					if (isInSubmenu)
+					{
 						CloseLastOpenMenu();
+						UpdateFocusToLastDropdown();
+					}
 					else
 						CloseAllMenus();
 					return true;
@@ -210,7 +213,10 @@ public partial class MenuControl
 				if (hasOpenDropdown)
 				{
 					if (isInSubmenu)
+					{
 						CloseLastOpenMenu();
+						UpdateFocusToLastDropdown();
+					}
 					else
 						CloseAllMenus();
 					return true;
@@ -296,9 +302,7 @@ public partial class MenuControl
 			currentIndex = 0;
 		}
 
-		int startIndex = currentIndex;
-
-		do
+		for (int visited = 0; visited < snapshot.Count; visited++)
 		{
 			currentIndex--;
 			if (currentIndex < 0)
@@ -321,7 +325,6 @@ public partial class MenuControl
 				return;
 			}
 		}
-		while (currentIndex != startIndex);
 	}
 
 	private void MoveToNextTopLevel()
@@ -354,9 +357,7 @@ public partial class MenuControl
 			currentIndex = -1;
 		}
 
-		int startIndex = currentIndex;
-
-		do
+		for (int visited = 0; visited < snapshot.Count; visited++)
 		{
 			currentIndex++;
 			if (currentIndex >= snapshot.Count)
@@ -379,7 +380,6 @@ public partial class MenuControl
 				return;
 			}
 		}
-		while (currentIndex != startIndex);
 	}
 
 	private void MoveToNextItem()
@@ -394,9 +394,7 @@ public partial class MenuControl
 		var items = currentDropdown.VisibleItems;
 
 		int currentIndex = _focusedItem != null ? items.IndexOf(_focusedItem) : -1;
-		int startIndex = currentIndex;
-
-		do
+		for (int visited = 0; visited < items.Count; visited++)
 		{
 			currentIndex++;
 			if (currentIndex >= items.Count)
@@ -411,7 +409,6 @@ public partial class MenuControl
 				return;
 			}
 		}
-		while (currentIndex != startIndex);
 	}
 
 	private void MoveToPreviousItem()
@@ -426,9 +423,7 @@ public partial class MenuControl
 		var items = currentDropdown.VisibleItems;
 
 		int currentIndex = _focusedItem != null ? items.IndexOf(_focusedItem) : 0;
-		int startIndex = currentIndex;
-
-		do
+		for (int visited = 0; visited < items.Count; visited++)
 		{
 			currentIndex--;
 			if (currentIndex < 0)
@@ -443,7 +438,6 @@ public partial class MenuControl
 				return;
 			}
 		}
-		while (currentIndex != startIndex);
 	}
 
 	private void MoveToFirstItem()

@@ -472,6 +472,7 @@ public partial class TableControl
 
 		int totalColumnsWidth = GetTotalColumnsWidth(colWidths);
 		bool showHScrollbar = ShouldShowHorizontalScrollbar(totalColumnsWidth, contentWidth);
+		RecordHorizontalScrollbar(showHScrollbar);
 
 		// Clamp locally rather than mutating _horizontalScrollOffset here - the field is authoritatively
 		// clamped by the mouse drag/wheel handlers; this just guards against a stale offset from before
@@ -480,6 +481,9 @@ public partial class TableControl
 		int effectiveHScroll = Math.Min(_horizontalScrollOffset, maxHScroll);
 
 		int startX = bounds.X + Margin.Left;
+
+		// Rows end where the table's own content does, short of its scrollbar and margin
+		var rowClip = clipRect.Intersect(new LayoutRect(startX, bounds.Y, contentWidth, bounds.Height));
 		int currentY = bounds.Y + Margin.Top;
 		int maxY = bounds.Bottom - Margin.Bottom;
 		if (showHScrollbar) maxY--; // reserve row for horizontal scrollbar
@@ -581,7 +585,7 @@ public partial class TableControl
 		if (hasBorder && currentY < maxY)
 		{
 			FillSideMargins(currentY);
-			TableRowPainter.DrawHorizontalLine(buffer, style, startX, currentY, colWidths, clipRect,
+			TableRowPainter.DrawHorizontalLine(buffer, style, startX, currentY, colWidths, rowClip,
 				box.TopLeft, box.TopTee, box.TopRight, box.Horizontal, hScrollOffset: effectiveHScroll);
 			currentY++;
 		}
@@ -624,7 +628,7 @@ public partial class TableControl
 			if (_checkboxMode)
 				headerCells.Insert(0, "");
 
-			TableRowPainter.DrawDataRow(buffer, style, startX, currentY, colWidths, clipRect,
+			TableRowPainter.DrawDataRow(buffer, style, startX, currentY, colWidths, rowClip,
 				headerCells, renderCols, headerFg, headerBg,
 				hScrollOffset: effectiveHScroll, trailingFillWidth: scrollbarGutter);
 
@@ -635,7 +639,7 @@ public partial class TableControl
 			if (hasBorder && currentY < maxY)
 			{
 				FillSideMargins(currentY);
-				TableRowPainter.DrawHorizontalLine(buffer, style, startX, currentY, colWidths, clipRect,
+				TableRowPainter.DrawHorizontalLine(buffer, style, startX, currentY, colWidths, rowClip,
 					box.LeftTee, box.Cross, box.RightTee, box.Horizontal, hScrollOffset: effectiveHScroll);
 				currentY++;
 			}
@@ -678,7 +682,7 @@ public partial class TableControl
 			if (displayR > startRow && _showRowSeparators && hasBorder && currentY < maxY)
 			{
 				FillSideMargins(currentY);
-				TableRowPainter.DrawHorizontalLine(buffer, style, startX, currentY, colWidths, clipRect,
+				TableRowPainter.DrawHorizontalLine(buffer, style, startX, currentY, colWidths, rowClip,
 					box.LeftTee, box.Cross, box.RightTee, box.Horizontal, hScrollOffset: effectiveHScroll);
 				currentY++;
 			}
@@ -776,7 +780,7 @@ public partial class TableControl
 			if (_isEditing && displayR == _selectedRowIndex && _selectedColumnIndex >= 0)
 			{
 				editCellIndex = _selectedColumnIndex;
-				editCursorPos = _editCursorPosition;
+				editCursorPos = UnicodeWidth.CharOffsetToColumn(_editBuffer, _editCursorPosition);
 				rowCells = new List<string>(rowCells);
 				if (_selectedColumnIndex < rowCells.Count)
 					rowCells[_selectedColumnIndex] = _editBuffer;
@@ -793,7 +797,7 @@ public partial class TableControl
 			// a keystroke late, on Enter, once the question had been settled.
 			List<(int Column, int Start, int Length)>? filterMatches = null;
 			if (_filterMode != FilterMode.None && _activeFilter != null)
-				filterMatches = FindMatchPositions(dataR, _activeFilter);
+				filterMatches = FindDrawnMatches(dataR, _activeFilter);
 
 			// Prepend checkbox cell and offset indices for silent column
 			if (_checkboxMode)
@@ -824,7 +828,7 @@ public partial class TableControl
 			for (int line = 0; line < rowHeight && currentY < maxY; line++)
 			{
 				FillSideMargins(currentY);
-				TableRowPainter.DrawDataRow(buffer, style, startX, currentY, colWidths, clipRect,
+				TableRowPainter.DrawDataRow(buffer, style, startX, currentY, colWidths, rowClip,
 					wrapped == null ? rowCells : wrapped.LineCells(line, rowHeight),
 					renderCols, effectiveRowFg, effectiveRowBg,
 					hScrollOffset: effectiveHScroll,
@@ -862,7 +866,7 @@ public partial class TableControl
 		while (currentY < paddingStopY)
 		{
 			FillSideMargins(currentY);
-			TableRowPainter.DrawDataRow(buffer, style, startX, currentY, colWidths, clipRect,
+			TableRowPainter.DrawDataRow(buffer, style, startX, currentY, colWidths, rowClip,
 				new List<string>(), renderCols, fgColor, bgColor,
 				hScrollOffset: effectiveHScroll, trailingFillWidth: scrollbarGutter);
 			currentY++;
@@ -877,7 +881,7 @@ public partial class TableControl
 			{
 				filterBarTop = currentY - bounds.Y;
 				FillSideMargins(currentY);
-				TableRowPainter.DrawMergedHorizontalLine(buffer, style, startX, currentY, colWidths, clipRect,
+				TableRowPainter.DrawMergedHorizontalLine(buffer, style, startX, currentY, colWidths, rowClip,
 					box.LeftTee, box.RightTee, box.Horizontal);
 				currentY++;
 			}
@@ -890,7 +894,7 @@ public partial class TableControl
 				statusWidth += colWidths.Length + 1; // border overhead
 
 				FillSideMargins(currentY);
-				DrawFilterStatusBar(buffer, startX, currentY, statusWidth, clipRect,
+				DrawFilterStatusBar(buffer, startX, currentY, Math.Min(statusWidth, contentWidth), rowClip,
 					fgColor, effectiveBg, box, borderColor, hasBorder);
 				currentY++;
 				filterBarBottom = currentY - bounds.Y;
@@ -900,7 +904,7 @@ public partial class TableControl
 			if (currentY < maxY)
 			{
 				FillSideMargins(currentY);
-				TableRowPainter.DrawMergedHorizontalLine(buffer, style, startX, currentY, colWidths, clipRect,
+				TableRowPainter.DrawMergedHorizontalLine(buffer, style, startX, currentY, colWidths, rowClip,
 					box.BottomLeft, box.BottomRight, box.Horizontal);
 				currentY++;
 			}
@@ -909,7 +913,7 @@ public partial class TableControl
 		{
 			// Standard bottom border with column tees
 			FillSideMargins(currentY);
-			TableRowPainter.DrawHorizontalLine(buffer, style, startX, currentY, colWidths, clipRect,
+			TableRowPainter.DrawHorizontalLine(buffer, style, startX, currentY, colWidths, rowClip,
 				box.BottomLeft, box.BottomTee, box.BottomRight, box.Horizontal, hScrollOffset: effectiveHScroll);
 			currentY++;
 		}
@@ -924,22 +928,20 @@ public partial class TableControl
 
 		// Draw vertical scrollbar. GetVerticalScrollbarRect() is the single source of truth for this
 		// bar's rectangle, shared with hit testing in TableControl.Mouse.cs.
-		int vScrollbarX = bounds.X + GetVerticalScrollbarRect().x;
-		if (showVScrollbar)
-		{
-			int dataRowsHeight = currentY - dataStartY;
-			if (dataRowsHeight > 0)
-				DrawVerticalScrollbar(buffer, vScrollbarX, dataStartY, dataRowsHeight, bgColor);
-		}
+		var vScrollbar = GetVerticalScrollbarRect();
+		int vScrollbarX = bounds.X + vScrollbar.x;
+		if (showVScrollbar && vScrollbar.height > 0)
+			DrawVerticalScrollbar(buffer, vScrollbarX, bounds.Y + vScrollbar.y, vScrollbar.height, bgColor);
 
 		// Draw horizontal scrollbar
 		if (showHScrollbar && currentY < bounds.Bottom - Margin.Bottom)
 		{
 			FillSideMargins(currentY);
-			int hScrollWidth = contentWidth;
-			if (showVScrollbar) hScrollWidth--; // don't overlap vertical scrollbar
+			var (hScrollX, _, hScrollWidth) = GetHorizontalScrollbarRect();
+			if (currentY >= clipRect.Y && currentY < clipRect.Bottom)
+				ControlRenderingHelpers.FillRect(buffer, new LayoutRect(startX, currentY, contentWidth, 1), fgColor, effectiveBg);
 
-			DrawHorizontalScrollbar(buffer, startX, currentY, hScrollWidth, totalColumnsWidth, bgColor);
+			DrawHorizontalScrollbar(buffer, bounds.X + hScrollX, currentY, hScrollWidth, totalColumnsWidth, bgColor);
 
 			// Corner cell when both scrollbars visible
 			if (showVScrollbar)

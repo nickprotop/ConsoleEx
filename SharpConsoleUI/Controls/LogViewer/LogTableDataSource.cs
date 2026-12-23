@@ -40,6 +40,7 @@ internal sealed class LogTableDataSource : ITableDataSource, IDisposable
 	private string? _viewFilterCategory;
 	private string? _searchText;
 	private bool _subscribed;
+	private bool _disposed;
 
 	// Sort state. null = the buffer's own order (oldest first), which is what a log reader
 	// wants by default and what tail-follow assumes.
@@ -200,16 +201,7 @@ internal sealed class LogTableDataSource : ITableDataSource, IDisposable
 	/// </remarks>
 	private void ApplySortLocked()
 	{
-		if (_sortColumn < 0 || _sortDirection == SortDirection.None) return;
-
-		Comparison<LogEntry> compare = _sortColumn switch
-		{
-			ColTime => (a, b) => a.Timestamp.CompareTo(b.Timestamp),
-			ColLevel => (a, b) => ((int)a.Level).CompareTo((int)b.Level),
-			ColCategory => (a, b) => string.Compare(a.Category, b.Category, StringComparison.OrdinalIgnoreCase),
-			ColMessage => (a, b) => string.Compare(a.Message, b.Message, StringComparison.OrdinalIgnoreCase),
-			_ => (_, _) => 0
-		};
+		if (SortOrderLocked() is not { } compare) return;
 
 		// Stable within equal keys: List.Sort is not stable, so ties fall back to arrival order,
 		// which for a log is the meaningful secondary key (every Error at the same second stays
@@ -219,20 +211,54 @@ internal sealed class LogTableDataSource : ITableDataSource, IDisposable
 		// record, so two identical lines (same timestamp, level, category and message, which a
 		// log produces all the time) are EQUAL by value and would share one dictionary slot,
 		// corrupting the tie-break. The index travels beside the entry instead.
-		int descending = _sortDirection == SortDirection.Descending ? -1 : 1;
-
 		var indexed = new (LogEntry Entry, int Arrival)[_displayed.Count];
 		for (int i = 0; i < _displayed.Count; i++) indexed[i] = (_displayed[i], i);
 
 		Array.Sort(indexed, (x, y) =>
 		{
 			int primary = compare(x.Entry, y.Entry);
-			if (primary != 0) return descending * primary;
+			if (primary != 0) return primary;
 			return x.Arrival.CompareTo(y.Arrival);
 		});
 
 		_displayed.Clear();
 		foreach (var item in indexed) _displayed.Add(item.Entry);
+	}
+
+	/// <summary>
+	/// How the active sort orders two entries, or null when nothing is sorted. Caller holds <c>_lock</c>.
+	/// </summary>
+	private Comparison<LogEntry>? SortOrderLocked()
+	{
+		if (_sortColumn < 0 || _sortDirection == SortDirection.None) return null;
+
+		Comparison<LogEntry> ascending = _sortColumn switch
+		{
+			ColTime => (a, b) => a.Timestamp.CompareTo(b.Timestamp),
+			ColLevel => (a, b) => ((int)a.Level).CompareTo((int)b.Level),
+			ColCategory => (a, b) => string.Compare(a.Category, b.Category, StringComparison.OrdinalIgnoreCase),
+			ColMessage => (a, b) => string.Compare(a.Message, b.Message, StringComparison.OrdinalIgnoreCase),
+			_ => (_, _) => 0
+		};
+		return _sortDirection == SortDirection.Descending ? (a, b) => ascending(b, a) : ascending;
+	}
+
+	/// <summary>
+	/// Where a new entry belongs: at the end, or behind the last one the sort does not put after it,
+	/// which keeps equal entries in the order they arrived. Caller holds <c>_lock</c>.
+	/// </summary>
+	private int InsertionIndexLocked(LogEntry entry)
+	{
+		if (SortOrderLocked() is not { } compare) return _displayed.Count;
+
+		int low = 0, high = _displayed.Count;
+		while (low < high)
+		{
+			int middle = low + (high - low) / 2;
+			if (compare(_displayed[middle], entry) <= 0) low = middle + 1;
+			else high = middle;
+		}
+		return low;
 	}
 
 	private bool PassesFilter(LogEntry e)
@@ -351,8 +377,14 @@ internal sealed class LogTableDataSource : ITableDataSource, IDisposable
 	private void Marshal(Action action)
 	{
 		var system = _system;
-		if (system != null) system.EnqueueOnUIThread(action, "logTableDataSource.Marshal");
-		else action(); // not attached yet: apply directly (creation-thread path)
+		if (system != null) system.EnqueueOnUIThread(Apply, "logTableDataSource.Marshal");
+		else Apply(); // not attached yet: apply directly (creation-thread path)
+
+		// Dispose may come between a log line and its turn on the UI thread.
+		void Apply()
+		{
+			if (!_disposed) action();
+		}
 	}
 
 	private void ApplyAdded(LogEntry entry)
@@ -376,8 +408,8 @@ internal sealed class LogTableDataSource : ITableDataSource, IDisposable
 		lock (_lock)
 		{
 			if (!PassesFilter(entry)) return;
-			_displayed.Add(entry);
-			newIndex = _displayed.Count - 1;
+			newIndex = InsertionIndexLocked(entry);
+			_displayed.Insert(newIndex, entry);
 		}
 		CollectionChanged?.Invoke(this,
 			new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, entry, newIndex));
@@ -386,6 +418,7 @@ internal sealed class LogTableDataSource : ITableDataSource, IDisposable
 	/// <inheritdoc/>
 	public void Dispose()
 	{
+		_disposed = true;
 		if (!_subscribed) return;
 		_logService.LogAdded -= OnLogAdded;
 		_logService.LogsCleared -= OnLogsCleared;

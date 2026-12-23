@@ -41,7 +41,7 @@ namespace SharpConsoleUI.Layout
 			int paddingW = padding.Left + padding.Right;
 			int paddingH = padding.Top + padding.Bottom;
 			// Collapsed, only the header is drawn: no bottom border and no padding to make room for.
-			bool expanded = panel?.IsExpanded ?? true;
+			bool expanded = panel?.ShowsBody ?? true;
 			int overhead = headerH + marginH + (expanded ? bottomBorderRows + paddingH : 0);
 			int chromeW = marginW + (sideInset * 2) + paddingW;
 
@@ -132,7 +132,7 @@ namespace SharpConsoleUI.Layout
 
 			// Collapsed → arrange every body child to nothing (panel hides the body without touching
 			// each child's own Visible). Expanded → a child's own Visible=false still hides just it.
-			bool expanded = panel?.IsExpanded ?? true;
+			bool expanded = panel?.ShowsBody ?? true;
 
 			// Share the leftover body height among Fill children, as VerticalStackLayout does (#83).
 			// This has to happen at ARRANGE time: a grid measures its cells a second time with an

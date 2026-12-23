@@ -202,8 +202,9 @@ namespace SharpConsoleUI.Controls
 			set
 			{
 				var clamped = Math.Max(0, value);
+				double previous = _value;
 				if (SetProperty(ref _value, clamped))
-					OnValueChanged(clamped);
+					OnValueChanged(previous, clamped);
 			}
 		}
 
@@ -408,21 +409,8 @@ namespace SharpConsoleUI.Controls
 				}
 
 				// Write suffix ": "
-				foreach (var rune in suffix.EnumerateRunes())
-				{
-					int rw = UnicodeWidth.GetRuneWidth(rune);
-					if (rw == 0) continue;
-					if (currentX >= clipRect.X && currentX < clipRect.Right && currentX < bounds.Right)
-					{
-						buffer.SetNarrowCell(currentX, paintY, rune, Color.Grey70, bgColor);
-						if (rw == 2 && currentX + 1 < bounds.Right)
-						{
-							buffer.SetCell(currentX + 1, paintY, new Cell(' ', Color.Grey70, bgColor) { IsWideContinuation = true });
-							currentX++;
-						}
-					}
-					currentX++;
-				}
+				buffer.WriteStringClipped(currentX, paintY, suffix, Color.Grey70, bgColor, clipRect);
+				currentX += UnicodeWidth.GetStringWidth(suffix);
 			}
 
 			// Paint bar - auto-expand bar width when stretched
@@ -510,7 +498,7 @@ namespace SharpConsoleUI.Controls
 
 			if (_showLabel && !string.IsNullOrEmpty(_label))
 			{
-				width += Parsing.MarkupParser.StripLength(_label) + Parsing.MarkupParser.StripLength(_labelSeparator); // Label + separator
+				width += (_labelWidth ?? Parsing.MarkupParser.StripLength(_label)) + Parsing.MarkupParser.StripLength(_labelSeparator); // Label + separator
 			}
 
 			if (_showValue)

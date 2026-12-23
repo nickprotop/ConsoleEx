@@ -201,12 +201,19 @@ namespace SharpConsoleUI.Controls
 		/// </summary>
 		internal readonly struct ChildSlot
 		{
-			public ChildSlot(IWindowControl control, int top, int height)
+			public ChildSlot(IWindowControl control, int top, int height, bool pinned = false)
 			{
 				Control = control;
 				Top = top;
 				Height = height;
+				Pinned = pinned;
 			}
+
+			/// <summary>
+			/// Whether the child is docked to the top or bottom edge. It does not scroll, so its
+			/// <see cref="Top"/> is its row in the viewport.
+			/// </summary>
+			public bool Pinned { get; }
 
 			/// <summary>The child control.</summary>
 			public IWindowControl Control { get; }
@@ -305,21 +312,76 @@ namespace SharpConsoleUI.Controls
 			List<IWindowControl> snapshot;
 			lock (_childrenLock) { snapshot = new List<IWindowControl>(_children); }
 
-			var (_, _, perFillHeight) = ComputeFillMetrics(snapshot, contentWidth);
+			var result = new List<ChildSlot>();
+			var body = snapshot;
+			int bodyViewport = -1;
+			int currentY = 0;
+
+			if (snapshot.Any(IsDockedToEdge))
+			{
+				// The same split ScrollLayout arranges: the top band from the first row down, the bottom band
+				// ending on the last, and the body scrolling between them.
+				body = snapshot.Where(child => !IsDockedToEdge(child)).ToList();
+				currentY = AddBand(result, snapshot, Dock.Top, contentWidth, 0);
+
+				int bottomRows = AddBand(new List<ChildSlot>(), snapshot, Dock.Bottom, contentWidth, 0);
+				AddBand(result, snapshot, Dock.Bottom, contentWidth, Math.Max(currentY, VisibleContentHeight - bottomRows));
+				bodyViewport = Math.Max(0, VisibleContentHeight - currentY - bottomRows);
+			}
+
+			var (_, _, perFillHeight) = ComputeFillMetrics(body, contentWidth, bodyViewport);
 
 			// Assign each visible child its slot.
-			var result = new List<ChildSlot>();
-			int currentY = 0;
-			foreach (var child in snapshot)
+			foreach (var child in body)
 			{
 				if (!child.Visible) continue;
 
-				int childHeight = ComputeChildHeight(child, contentWidth, perFillHeight);
+				int childHeight = ComputeChildHeight(child, contentWidth, perFillHeight, bodyViewport);
 				result.Add(new ChildSlot(child, currentY, childHeight));
 				currentY += childHeight;
 			}
 
 			return result;
+		}
+
+		private static bool IsDockedToEdge(IWindowControl child) => child.Dock is Dock.Top or Dock.Bottom;
+
+		/// <summary>Adds the slots of one docked band from a row down, and returns the row after it.</summary>
+		private int AddBand(List<ChildSlot> slots, List<IWindowControl> children, Dock edge, int contentWidth, int top)
+		{
+			foreach (var child in children)
+			{
+				if (!child.Visible || child.Dock != edge) continue;
+
+				int height = MeasureChildHeight(child, new LayoutConstraints(1, contentWidth, 1, int.MaxValue));
+				slots.Add(new ChildSlot(child, top, height, pinned: true));
+				top += height;
+			}
+			return top;
+		}
+
+		/// <summary>The slot drawn at a viewport row, or null for none.</summary>
+		private static ChildSlot? SlotAtRow(List<ChildSlot> slots, int row, int scrollOffset)
+		{
+			// The bands are drawn over the body, so a row in one never reaches what is scrolled beneath.
+			foreach (var slot in slots)
+				if (slot.Pinned && row >= slot.Top && row < slot.Top + slot.Height) return slot;
+			foreach (var slot in slots)
+				if (!slot.Pinned && row + scrollOffset >= slot.Top && row + scrollOffset < slot.Top + slot.Height) return slot;
+			return null;
+		}
+
+		/// <summary>The rows the docked bands take from the top and the bottom of the viewport.</summary>
+		private static (int Top, int Bottom) BandRows(List<ChildSlot> slots)
+		{
+			int top = 0, bottom = 0;
+			foreach (var slot in slots)
+			{
+				if (!slot.Pinned) continue;
+				if (slot.Control.Dock == Dock.Top) top += slot.Height;
+				else bottom += slot.Height;
+			}
+			return (top, bottom);
 		}
 
 		#endregion

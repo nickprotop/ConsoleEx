@@ -659,6 +659,13 @@ namespace SharpConsoleUI.Controls
 			return (_selEndRow, _selEndCol, _selAnchorRow, _selAnchorCol);
 		}
 
+		/// <inheritdoc/>
+		protected override void OnDisposing()
+		{
+			Container?.GetConsoleWindowSystem?.UnregisterDragAutoScroll(this);
+			base.OnDisposing();
+		}
+
 		#endregion
 	}
 }

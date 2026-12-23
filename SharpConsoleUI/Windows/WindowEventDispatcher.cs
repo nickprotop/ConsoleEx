@@ -161,6 +161,13 @@ namespace SharpConsoleUI.Windows
 		}
 
 		/// <summary>
+		/// The control a left press is about to reach, while open portals are being told it landed outside
+		/// them; null at any other time. The owner of a portal needs it to tell a press on itself, which
+		/// closes what it opened, from a press elsewhere.
+		/// </summary>
+		internal IWindowControl? LeftPressTarget { get; private set; }
+
+		/// <summary>
 		/// Handles mouse events for this window and propagates them to controls
 		/// </summary>
 		/// <param name="args">Mouse event arguments with window-relative coordinates</param>
@@ -344,6 +351,7 @@ namespace SharpConsoleUI.Windows
 								: null;
 
 						// === DISMISS PORTALS ON OUTSIDE CLICK ===
+						LeftPressTarget = args.HasFlag(MouseFlags.Button1Pressed) ? targetControl : null;
 						DismissOutsideClickPortals(args);
 
 						// === EXISTING: NON-SCROLL EVENTS (clicks, etc.) ===
@@ -375,6 +383,7 @@ namespace SharpConsoleUI.Windows
 						{
 							DismissPortalOwnersOnOutsideClick(args);
 						}
+						LeftPressTarget = null;
 
 						// Centralized focus handling on click (left-click and right-click)
 						if (args.HasAnyFlag(MouseFlags.Button1Pressed, MouseFlags.Button1Clicked,
@@ -815,11 +824,19 @@ namespace SharpConsoleUI.Windows
 					if (!contentKeyHandled && activeInteractiveContent is IWindowControl leafWc)
 					{
 						IWindowControl? ancestor = Core.FocusManager.ResolveParentWindowControl(leafWc);
-						while (ancestor != null && !contentKeyHandled)
+						_window.IsBubblingKey = true;
+						try
 						{
-							if (ancestor is Controls.IInteractiveControl parentIc && parentIc.IsEnabled)
-								contentKeyHandled = parentIc.ProcessKey(key);
-							ancestor = Core.FocusManager.ResolveParentWindowControl(ancestor);
+							while (ancestor != null && !contentKeyHandled)
+							{
+								if (ancestor is Controls.IInteractiveControl parentIc && parentIc.IsEnabled)
+									contentKeyHandled = parentIc.ProcessKey(key);
+								ancestor = Core.FocusManager.ResolveParentWindowControl(ancestor);
+							}
+						}
+						finally
+						{
+							_window.IsBubblingKey = false;
 						}
 					}
 				}

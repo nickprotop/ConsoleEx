@@ -15,7 +15,7 @@ namespace SharpConsoleUI.Controls
 	/// Pure resize logic for a GridControl splitter: given the two adjacent track definitions, their
 	/// current arranged sizes (in cells), and a cell delta (positive = track A grows / track B shrinks),
 	/// returns the two NEW <see cref="GridLength"/> values per WinUI GridSplitter semantics.
-	/// Preserve track type and edit its value; Star|Star conserves the weight sum; an Auto track bakes
+	/// Star beside a fixed track resizes the fixed one, and the star fills the rest; Star|Star conserves the weight sum; an Auto track bakes
 	/// to Fixed(currentSize) on resize; min/max are respected and the delta is clamped so neither track
 	/// crosses its minimum.
 	/// </summary>
@@ -33,18 +33,15 @@ namespace SharpConsoleUI.Controls
 			int maxB = b.Max ?? int.MaxValue;
 
 			int total = sizeA + sizeB;
-			int targetA = sizeA + deltaCells;
-			targetA = Math.Clamp(targetA, minA, Math.Min(maxA, total - minB));
-			int targetB = total - targetA;
-			if (targetB > maxB)
-			{
-				targetB = maxB;
-				targetA = total - targetB;
-			}
-			if (targetA < minA) { targetA = minA; targetB = total - targetA; }
+			int lowest = Math.Max(minA, total - maxB);
+			int highest = Math.Min(maxA, total - minB);
+			if (lowest > highest)
+				return (a, b); // the limits leave no room for both tracks
 
-			int newSizeA = targetA;
-			int newSizeB = targetB;
+			int newSizeA = Math.Clamp(sizeA + deltaCells, lowest, highest);
+			if (newSizeA == sizeA || newSizeA > sizeA != deltaCells > 0)
+				return (a, b);
+			int newSizeB = total - newSizeA;
 
 			GridLength ea = a.Type == GridUnitType.Auto ? GridLength.Cells(sizeA, a.Min, a.Max) : a;
 			GridLength eb = b.Type == GridUnitType.Auto ? GridLength.Cells(sizeB, b.Min, b.Max) : b;
@@ -62,19 +59,11 @@ namespace SharpConsoleUI.Controls
 						GridLength.Star(wB <= 0 ? 0.0001 : wB, eb.Min, eb.Max));
 			}
 
-			if (aStar && !bStar)
-			{
-				double scale = sizeA > 0 ? (double)newSizeA / sizeA : 1.0;
-				double wA = ea.Weight * (scale <= 0 ? 0.0001 : scale);
-				return (GridLength.Star(wA, ea.Min, ea.Max), eb);
-			}
-
-			if (!aStar && bStar)
-			{
-				double scale = sizeB > 0 ? (double)newSizeB / sizeB : 1.0;
-				double wB = eb.Weight * (scale <= 0 ? 0.0001 : scale);
-				return (ea, GridLength.Star(wB, eb.Min, eb.Max));
-			}
+			// The star track fills whatever the other one leaves, so it is the other one that is resized.
+			if (aStar)
+				return (ea, GridLength.Cells(newSizeB, eb.Min, eb.Max));
+			if (bStar)
+				return (GridLength.Cells(newSizeA, ea.Min, ea.Max), eb);
 
 			return (GridLength.Cells(newSizeA, ea.Min, ea.Max),
 					GridLength.Cells(newSizeB, eb.Min, eb.Max));

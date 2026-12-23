@@ -368,6 +368,9 @@ namespace SharpConsoleUI.Controls
 			set => SetProperty(ref _maxRows, value, v => Math.Max(1, v));
 		}
 
+		/// <summary>The rows shown for this many rows of text. A minimum above the maximum wins.</summary>
+		private int ClampRows(int rows) => Math.Clamp(rows, _minRows, Math.Max(_minRows, _maxRows));
+
 		private EnterBehavior _enterBehavior = EnterBehavior.Submit;
 		/// <summary>
 		/// Gets or sets what the Enter key does. Defaults to <see cref="EnterBehavior.Submit"/>, so

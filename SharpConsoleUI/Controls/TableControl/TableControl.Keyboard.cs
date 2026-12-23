@@ -310,9 +310,9 @@ public partial class TableControl
 	{
 		if (_multiSelectEnabled && modifiers.HasFlag(ConsoleModifiers.Shift))
 		{
-			int anchor = _selectionAnchorRowIndex >= 0 ? _selectionAnchorRowIndex : _selectedRowIndex;
+			int anchor = RangeAnchor(newIndex);
 			_selectionAnchorRowIndex = anchor;
-			_selectedRowIndices.Clear();
+			ResetSelectedRows();
 			SelectRange(anchor, newIndex);
 		}
 		else

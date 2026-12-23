@@ -455,6 +455,7 @@ public partial class TableControl
 			index = Math.Clamp(index, 0, _rows.Count);
 			foreach (var row in rows) row.Owner = this;
 			_rows.InsertRange(index, rows);
+			_rowHeights.InvalidateFrom(index);
 			_rowView.RecordInsert(index, rows.Count);
 		}
 
@@ -491,6 +492,7 @@ public partial class TableControl
 			for (int i = index; i < index + count; i++)
 				_rows[i].Owner = null;
 			_rows.RemoveRange(index, count);
+			_rowHeights.InvalidateFrom(index);
 			_rowView.RecordRemove(index, count);
 		}
 
@@ -523,6 +525,7 @@ public partial class TableControl
 			foreach (var oldRow in oldRows) oldRow.Owner = null;
 			_rows = new List<TableRow>(rows);
 			foreach (var row in _rows) row.Owner = this;
+			_rowHeights.InvalidateAll();
 			_rowView.RecordReset();
 		}
 
@@ -766,7 +769,7 @@ public partial class TableControl
 			_selectionAnchorRowIndex = anchor >= 0 && anchor < rowCount ? anchor : _selectedRowIndex;
 		}
 
-		_scrollOffset = Math.Clamp(_scrollOffset, 0, Math.Max(0, rowCount - GetVisibleRowCount()));
+		ClampScrollOffset();
 		if (before.CursorWasVisible)
 			EnsureSelectedRowVisible();
 

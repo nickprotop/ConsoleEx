@@ -27,7 +27,7 @@ namespace SharpConsoleUI.Controls
 			var focusedContent = GetFocusedChildFromCoordinator();
 
 			// Delegate to the focused child first (for non-Tab keys it wants).
-			if (focusedContent != null && focusedContent.ProcessKey(key))
+			if (focusedContent != null && !this.IsKeyBubbling() && focusedContent.ProcessKey(key))
 				return true;
 
 			// Tab / Shift+Tab: advance across columns using HGC's column-ordered focus traversal.

@@ -192,15 +192,7 @@ namespace SharpConsoleUI.Controls
 
 			if (key.Key == ConsoleKey.LeftArrow || key.Key == ConsoleKey.RightArrow)
 			{
-				lock (_tabLock)
-				{
-					if (_tabPages.Count == 0) return false;
-					if (key.Key == ConsoleKey.RightArrow)
-						ActiveTabIndex = (_activeTabIndex + 1) % _tabPages.Count;
-					else
-						ActiveTabIndex = (_activeTabIndex - 1 + _tabPages.Count) % _tabPages.Count;
-				}
-				return true;
+				return StepTab(key.Key == ConsoleKey.RightArrow ? 1 : -1);
 			}
 
 			return false;

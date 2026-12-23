@@ -565,7 +565,7 @@ namespace SharpConsoleUI.Controls
 			{
 				var temp = _undoStack.ToArray();
 				_undoStack.Clear();
-				for (int i = 0; i < _undoLimit; i++)
+				for (int i = _undoLimit - 1; i >= 0; i--) // newest first in the array, so it goes back last
 					_undoStack.Push(temp[i]);
 			}
 

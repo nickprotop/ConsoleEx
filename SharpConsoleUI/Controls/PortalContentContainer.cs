@@ -84,7 +84,10 @@ namespace SharpConsoleUI.Controls
 
 				if (_focusedChild == child as IInteractiveControl)
 					_focusedChild = null;
+				if (ReferenceEquals(_mouseCaptureChild, child))
+					_mouseCaptureChild = null;
 			}
+			ForgetFocusIn(child);
 
 			child.Container = null;
 			Invalidate(Invalidation.Relayout);
@@ -99,15 +102,35 @@ namespace SharpConsoleUI.Controls
 			lock (_childrenLock)
 			{
 				_focusedChild = null;
+				_mouseCaptureChild = null;
 				snapshot = new List<IWindowControl>(_children);
 				_children.Clear();
 			}
 			foreach (var child in snapshot)
 			{
+				ForgetFocusIn(child);
 				child.Container = null;
 				child.Dispose();
 			}
 			Invalidate(Invalidation.Relayout);
+		}
+
+		/// <summary>Clears the portal's focus when it is on a child that is going away, or inside it.</summary>
+		private void ForgetFocusIn(IWindowControl child)
+		{
+			for (object? at = PortalFocusedControl; at is IWindowControl control; at = control.Container)
+			{
+				if (!ReferenceEquals(control, child)) continue;
+				PortalFocusedControl = null;
+				return;
+			}
+		}
+
+		/// <inheritdoc/>
+		private protected override void DisposeChildren()
+		{
+			ClearChildren();
+			base.DisposeChildren();
 		}
 
 		/// <summary>
@@ -295,7 +318,7 @@ namespace SharpConsoleUI.Controls
 				var hitResult = HitTestChild(args.Position);
 				if (hitResult.Child is IMouseAwareControl hitMouse && hitMouse.WantsMouseEvents)
 				{
-					if (hitMouse.ProcessMouseEvent(args))
+					if (hitMouse.ProcessMouseEvent(args.WithPosition(hitResult.ChildRelativePosition)))
 						return true;
 				}
 
@@ -303,7 +326,8 @@ namespace SharpConsoleUI.Controls
 				if (_focusedChild is IMouseAwareControl wheelTarget && wheelTarget.WantsMouseEvents
 					&& wheelTarget != hitResult.Child as IMouseAwareControl)
 				{
-					if (wheelTarget.ProcessMouseEvent(args))
+					var wheelPosition = GetChildRelativePosition(_focusedChild as IWindowControl, args.Position);
+					if (wheelTarget.ProcessMouseEvent(args.WithPosition(wheelPosition)))
 						return true;
 				}
 			}
@@ -324,6 +348,20 @@ namespace SharpConsoleUI.Controls
 						return true;
 					}
 				}
+			}
+
+			// The release goes to the child that took the press, wherever the pointer is by now, and ends the
+			// capture whatever that child makes of it.
+			if (args.HasFlag(Drivers.MouseFlags.Button1Released) && _mouseCaptureChild is { } releasedChild)
+			{
+				_mouseCaptureChild = null;
+				if (!releasedChild.WantsMouseEvents) return false;
+
+				var releasePosition = GetChildRelativePosition(releasedChild as IWindowControl, args.Position);
+				if (!releasedChild.ProcessMouseEvent(args.WithPosition(releasePosition))) return false;
+
+				args.Handled = true;
+				return true;
 			}
 
 			// Handle click events
@@ -373,10 +411,6 @@ namespace SharpConsoleUI.Controls
 					Invalidate(Invalidation.Relayout);
 					return true;
 				}
-
-				// Release mouse capture on button release
-				if (args.HasFlag(Drivers.MouseFlags.Button1Released))
-					_mouseCaptureChild = null;
 			}
 
 			return false;

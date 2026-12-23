@@ -68,19 +68,12 @@ namespace SharpConsoleUI.Controls
 		{
 			int contentWidth = VisibleContentWidth;
 
-			int viewportX = mousePosition.X - Margin.Left - ContentInsetLeft;
+			int viewportX = mousePosition.X - Margin.Left - ContentOriginLeft;
 			if (viewportX < 0 || viewportX >= contentWidth || mousePosition.Y < Margin.Top + ContentInsetTop)
 				return null;
 
-			int contentY = mousePosition.Y - Margin.Top - ContentInsetTop + _verticalScrollOffset;
-
-			foreach (var slot in GetVisibleChildLayout(contentWidth))
-			{
-				if (contentY >= slot.Top && contentY < slot.Top + slot.Height)
-					return slot.Control;
-			}
-
-			return null;
+			int row = mousePosition.Y - Margin.Top - ContentInsetTop;
+			return SlotAtRow(GetVisibleChildLayout(contentWidth), row, _verticalScrollOffset)?.Control;
 		}
 
 		/// <summary>
@@ -92,20 +85,26 @@ namespace SharpConsoleUI.Controls
 
 			// Content-space X/Y: undo the panel's scroll offsets so coordinates are child-relative
 			// regardless of how far the panel is scrolled (Bug C — horizontal term).
-			int contentX = args.Position.X - Margin.Left - ContentInsetLeft + _horizontalScrollOffset;
-			int contentY = args.Position.Y - Margin.Top - ContentInsetTop + _verticalScrollOffset;
+			int contentX = args.Position.X - Margin.Left - ContentOriginLeft;
+			int contentY = args.Position.Y - Margin.Top - ContentInsetTop;
 
 			foreach (var slot in GetVisibleChildLayout(contentWidth))
 			{
 				if (slot.Control == child)
 				{
-					var childPosition = new System.Drawing.Point(contentX, contentY - slot.Top);
+					// A docked child does not scroll.
+					var childPosition = slot.Pinned
+						? new System.Drawing.Point(contentX, contentY - slot.Top)
+						: new System.Drawing.Point(contentX + _horizontalScrollOffset, contentY + _verticalScrollOffset - slot.Top);
 					return args.WithPosition(childPosition);
 				}
 			}
 
 			return null;
 		}
+
+		/// <summary>The child the current press landed on, whether or not it took the press.</summary>
+		private IWindowControl? _pressedChild;
 
 		private IWindowControl? GetClickTargetChild(MouseEventArgs args, int contentWidth)
 		{
@@ -128,25 +127,12 @@ namespace SharpConsoleUI.Controls
 			}
 
 			// New click sequence - perform fresh hit test using current scroll offset
-			int contentY = args.Position.Y - Margin.Top - ContentInsetTop + _verticalScrollOffset;
+			int row = args.Position.Y - Margin.Top - ContentInsetTop;
 
-			foreach (var slot in GetVisibleChildLayout(contentWidth))
-			{
-				if (contentY >= slot.Top && contentY < slot.Top + slot.Height)
-				{
-					// Found the clicked child
-					_lastClickTarget = slot.Control;
-					_lastClickTime = DateTime.Now;
-					_lastClickPosition = args.Position;
-					return slot.Control;
-				}
-			}
-
-			// No child found at this position
-			_lastClickTarget = null;
+			_lastClickTarget = SlotAtRow(GetVisibleChildLayout(contentWidth), row, _verticalScrollOffset)?.Control;
 			_lastClickTime = DateTime.Now;
 			_lastClickPosition = args.Position;
-			return null;
+			return _lastClickTarget;
 		}
 
 		/// <inheritdoc />
@@ -277,9 +263,10 @@ namespace SharpConsoleUI.Controls
 			if (NeedsVerticalScrollbar)
 			{
 				var (_, _, sbHeight, _, _) = GetScrollbarGeometry();
-				int viewportX = args.Position.X - Margin.Left - ContentInsetLeft;
+				int viewportX = args.Position.X - Margin.Left - ContentOriginLeft;
 				int relY = args.Position.Y - Margin.Top - ContentInsetTop;
-				if (viewportX >= VisibleContentWidth && relY >= 0 && relY < sbHeight)
+				bool besideContent = _scrollbarPosition == ScrollbarPosition.Left ? viewportX < 0 : viewportX >= VisibleContentWidth;
+				if (besideContent && relY >= 0 && relY < sbHeight)
 					return SpcGestureRegion.VScrollbar;
 			}
 
@@ -287,7 +274,7 @@ namespace SharpConsoleUI.Controls
 			{
 				var (_, hRelY, hTrackWidth, _, _) = GetHScrollbarGeometry();
 				int relY = args.Position.Y - Margin.Top - ContentInsetTop;
-				int relX = args.Position.X - Margin.Left - ContentInsetLeft;
+				int relX = args.Position.X - Margin.Left - ContentOriginLeft;
 				if (relY == (hRelY - Margin.Top - ContentInsetTop) &&
 					ScrollbarInput.HitTest(HorizontalScrollbarMetrics, relX) != ScrollbarHitZone.None)
 					return SpcGestureRegion.HScrollbar;
@@ -393,7 +380,7 @@ namespace SharpConsoleUI.Controls
 					{
 						var metrics = HorizontalScrollbarMetrics;
 						var (_, _, _, hThumbX, _) = GetHScrollbarGeometry();
-						int relX = args.Position.X - Margin.Left - ContentInsetLeft;
+						int relX = args.Position.X - Margin.Left - ContentOriginLeft;
 
 						var zone = ScrollbarInput.HitTest(metrics, relX);
 						if (zone == ScrollbarHitZone.Thumb)
@@ -486,7 +473,21 @@ namespace SharpConsoleUI.Controls
 			// cursor. Returns the pre-capture result directly (unhandled presses fell through to `return
 			// false`). A Move/Up with no captured child had nothing to forward — treat as unhandled.
 			if (phase == GesturePhase.Down)
-				return ForwardClickToChildForFocus(args);
+			{
+				bool taken = ForwardClickToChildForFocus(args);
+				_pressedChild = _lastClickTarget;
+				return taken;
+			}
+
+			// A child that acts on the click declines the press, so it was never captured. It still gets its
+			// release and click, as long as the pointer is still on it.
+			if (phase == GesturePhase.Up)
+			{
+				var pressed = _pressedChild;
+				_pressedChild = null;
+				if (pressed != null && ReferenceEquals(pressed, GetChildAtContentPosition(args.Position)))
+					return ForwardClickToChildForFocus(args);
+			}
 
 			return false;
 		}
@@ -503,7 +504,7 @@ namespace SharpConsoleUI.Controls
 			int contentWidth = VisibleContentWidth;
 
 			// Translate mouse position to viewport coordinates
-			int viewportX = args.Position.X - Margin.Left - ContentInsetLeft;
+			int viewportX = args.Position.X - Margin.Left - ContentOriginLeft;
 
 			// Check if click is within content area (not in scrollbar, border, or margins)
 			if (viewportX >= 0 && viewportX < contentWidth && args.Position.Y >= Margin.Top + ContentInsetTop)

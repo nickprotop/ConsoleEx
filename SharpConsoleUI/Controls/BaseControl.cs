@@ -334,7 +334,14 @@ namespace SharpConsoleUI.Controls
 		}
 
 		/// <inheritdoc/>
-		public void Invalidate(Invalidation work) => Container?.Invalidate(work, this);
+		public void Invalidate(Invalidation work)
+		{
+			OnSelfInvalidated();
+			Container?.Invalidate(work, this);
+		}
+
+		/// <summary>Called before this control reports its own change, to drop anything it worked out from the old state.</summary>
+		private protected virtual void OnSelfInvalidated() { }
 
 		/// <summary>
 		/// Compatibility overload preserving the previous parameterless signature; equivalent to

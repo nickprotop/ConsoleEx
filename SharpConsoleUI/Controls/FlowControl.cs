@@ -41,7 +41,10 @@ namespace SharpConsoleUI.Controls
 	public class FlowControl : GridControl
 	{
 		private InlineFlowHost? _host;
-		private bool _running;
+		private volatile bool _running;
+
+		// Whether the current run has shown a step yet.
+		private bool _stepShown;
 		private IWindowControl? _placeholder;
 
 		// The cancellation source for the currently running flow. Created per Run and cancelled when the
@@ -148,8 +151,7 @@ namespace SharpConsoleUI.Controls
 			}
 			finally
 			{
-				ClearRunning();
-				ws.EnqueueOnUIThread(() => ShowPlaceholder(), "flowControl.action");
+				EndRun(ws);
 			}
 		}
 
@@ -180,8 +182,7 @@ namespace SharpConsoleUI.Controls
 			}
 			finally
 			{
-				ClearRunning();
-				ws.EnqueueOnUIThread(() => ShowPlaceholder(), "flowControl.RunCoreAsync");
+				EndRun(ws);
 			}
 		}
 
@@ -215,8 +216,7 @@ namespace SharpConsoleUI.Controls
 			}
 			finally
 			{
-				ClearRunning();
-				ws.EnqueueOnUIThread(() => ShowPlaceholder(), "flowControl.action");
+				EndRun(ws);
 			}
 		}
 
@@ -244,7 +244,8 @@ namespace SharpConsoleUI.Controls
 					// The token cancel is what makes Flow.Run/Wizard.Run return Cancelled (ctx.Show now
 					// returns default on a Cancel verdict rather than throwing). CancelCurrent additionally
 					// resolves the in-flight step right away so the await does not wait for the next one.
-					_runCts?.Cancel();
+					try { _runCts?.Cancel(); }
+					catch (ObjectDisposedException) { } // the flow ended by itself in this very moment
 					_host?.CancelCurrent();
 				}
 			}
@@ -272,19 +273,27 @@ namespace SharpConsoleUI.Controls
 			if (_running)
 				throw new InvalidOperationException(
 					"A flow is already running on this FlowControl. Await or cancel it before starting another.");
-			_running = true;
+			_stepShown = false;
 			_runCts = new CancellationTokenSource();
+			_running = true;
 		}
 
 		/// <summary>
-		/// Clears the running state and disposes the per-run cancellation source. Called from each
-		/// <c>Run</c> overload's <c>finally</c>.
+		/// Ends a run: clears the running state and goes back to the placeholder. Called from each
+		/// <c>Run</c> overload's <c>finally</c>, on whatever thread the flow ended.
 		/// </summary>
-		private void ClearRunning()
+		private void EndRun(ConsoleWindowSystem ws)
 		{
+			// Before _running, so that a run started the moment it clears keeps its own source.
+			Interlocked.Exchange(ref _runCts, null)?.Dispose();
 			_running = false;
-			_runCts?.Dispose();
-			_runCts = null;
+
+			ws.EnqueueOnUIThread(() =>
+			{
+				// The next run may have put its first step here by now.
+				if (!_running || !_stepShown)
+					ShowPlaceholder();
+			}, "flowControl.EndRun");
 		}
 
 		/// <summary>
@@ -313,6 +322,7 @@ namespace SharpConsoleUI.Controls
 			IReadOnlyList<IWindowControl> bottom,
 			string title)
 		{
+			_stepShown = true;
 			_ = title; // Reserved: a future task may render the title as a header band.
 
 			// Swap: drop the previous step's controls, then place this step's three bands.

@@ -112,8 +112,8 @@ internal sealed class TableGeometry
 		return (0, 0);
 	}
 
-	/// <summary>The logical position drawn at a control-relative x, or -1 left of the content.</summary>
-	internal int ToLogical(int x) => x < ContentLeft ? -1 : x - ContentLeft + HorizontalScroll;
+	/// <summary>The logical position drawn at a control-relative x, or -1 on either side of the content.</summary>
+	internal int ToLogical(int x) => x < ContentLeft || x >= ContentRight ? -1 : x - ContentLeft + HorizontalScroll;
 
 	/// <summary>The control-relative x where a logical position is drawn.</summary>
 	internal int ToScreen(int logical) => logical - HorizontalScroll + ContentLeft;

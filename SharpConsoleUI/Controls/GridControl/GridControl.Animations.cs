@@ -53,6 +53,15 @@ namespace SharpConsoleUI.Controls
 		public IAnimation? AnimateRowHeight(int rowIndex, int targetCells, TimeSpan duration, EasingFunction? easing = null)
 			=> AnimateTrack(RowDefinitions, LayoutAlgorithm.LastArrangeMetrics.RowSizes, _rowAnims, rowIndex, targetCells, duration, easing);
 
+		/// <summary>Stops every track animation where it is.</summary>
+		private void CancelTrackAnimations()
+		{
+			foreach (var animation in _colAnims.Values.Concat(_rowAnims.Values))
+				animation.Cancel();
+			_colAnims.Clear();
+			_rowAnims.Clear();
+		}
+
 		/// <summary>
 		/// Shared animate-a-track core. Tweens the arranged cell-size, holding the track as Fixed during the
 		/// animation, and restores the original sizing type on completion.
@@ -114,21 +123,44 @@ namespace SharpConsoleUI.Controls
 				return null;
 			}
 
-			var anim = manager.Animate(
+			// What the animation last left in the track. Anything else there means the track was removed,
+			// moved or set by the app meanwhile, and is no longer this animation's to write.
+			GridLength held = original;
+			bool TrackIsStillOurs() => index < defs.Count && defs[index].Equals(held);
+
+			IAnimation? anim = null;
+			void Stop()
+			{
+				anim?.Cancel();
+				if (inFlight.TryGetValue(index, out var current) && ReferenceEquals(current, anim))
+					inFlight.Remove(index);
+			}
+
+			anim = manager.Animate(
 				from: currentCells,
 				to: targetCells,
 				duration: duration,
 				easing: easing ?? EasingFunctions.EaseOut,
 				onUpdate: cells =>
 				{
+					if (!TrackIsStillOurs())
+					{
+						Stop();
+						return;
+					}
+
 					// Hold the track as Fixed for the duration of the tween.
-					defs[index] = GridLength.Cells(cells, original.Min, original.Max);
+					held = GridLength.Cells(cells, original.Min, original.Max);
+					defs[index] = held;
 					Invalidate(Invalidation.Relayout);
 				},
 				onComplete: () =>
 				{
+					bool ours = TrackIsStillOurs();
+					Stop();
+					if (!ours) return;
+
 					defs[index] = RestoredEndState();
-					inFlight.Remove(index);
 					Invalidate(Invalidation.Relayout);
 				});
 

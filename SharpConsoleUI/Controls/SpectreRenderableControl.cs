@@ -276,7 +276,7 @@ namespace SharpConsoleUI.Controls
 			}
 
 			var bgColor = BackgroundColor;
-			int targetWidth = Width ?? constraints.MaxWidth - Margin.Left - Margin.Right;
+			int targetWidth = Math.Max(1, Width ?? constraints.MaxWidth - Margin.Left - Margin.Right);
 
 			var content = RenderToAnsi(_renderable, targetWidth, null, bgColor);
 
@@ -482,7 +482,7 @@ namespace SharpConsoleUI.Controls
 		// in the framework needs ANSI parsing — all other controls use MarkupParser.
 
 		private static readonly Regex AnsiEscapePattern =
-			new(@"\x1B\[[0-9;]*[a-zA-Z]", RegexOptions.Compiled);
+			new(@"\x1B\[[0-9;]*[a-zA-Z]|\x1B\][^\x07\x1B]*(?:\x07|\x1B\\)", RegexOptions.Compiled);
 
 		private static readonly NativeColor[] StandardAnsiColors =
 		[
@@ -556,6 +556,13 @@ namespace SharpConsoleUI.Controls
 							}
 						}
 					}
+				}
+				else if (ansiString[i] == '\x1b' && i + 1 < ansiString.Length && ansiString[i + 1] == ']')
+				{
+					// An operating system command, such as the address of a link: ends at BEL or ESC \
+					i += 2;
+					while (i < ansiString.Length && ansiString[i] != '\a' && ansiString[i] != '\x1b') i++;
+					i += i < ansiString.Length && ansiString[i] == '\x1b' ? 2 : 1;
 				}
 				else
 				{

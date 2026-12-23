@@ -121,7 +121,7 @@ namespace SharpConsoleUI.Controls
 					case ChartPlotType.Bar:
 						if (_orientation == ChartOrientation.Horizontal)
 						{
-							DrawHorizontalBars(surface, series, points, xMin, xMax, seriesMin, seriesMax,
+							DrawHorizontalBars(surface, series, points, plot, xMin, xMax, seriesMin, seriesMax,
 								barIndex++, barSeriesCount);
 						}
 						else
@@ -352,7 +352,8 @@ namespace SharpConsoleUI.Controls
 		/// is an inline gauge, where length is the only dimension the reading has.
 		/// </remarks>
 		private void DrawHorizontalBars(PixelSurface surface, ChartSeries series,
-			List<ChartPoint> points, double xMin, double xMax, double yMin, double yMax,
+			List<ChartPoint> points, (int X, int Y, int Width, int Height) plot,
+			double xMin, double xMax, double yMin, double yMax,
 			int seriesIndex, int seriesCount)
 		{
 			if (points.Count == 0) return;
@@ -402,7 +403,7 @@ namespace SharpConsoleUI.Controls
 					}
 				}
 
-				RecordPoint(series, i, tip, (from + to) / 4);
+				RecordPoint(series, i, plot.X + tip, plot.Y + (from + to) / 4);
 			}
 		}
 
@@ -665,7 +666,7 @@ namespace SharpConsoleUI.Controls
 
 		/// <summary>Notes where a point was drawn so hit-testing and drawing cannot disagree.</summary>
 		private void RecordPoint(ChartSeries series, int index, int cellX, int cellY) =>
-			_pointPositions.Add((series, index, cellX, cellY));
+			_pointPositions.Add((series, _resampledFrom.TryGetValue(series, out var from) ? from[index] : index, cellX, cellY));
 
 		/// <summary>Maps a value to a surface pixel column.</summary>
 		private static int PixelX(double value, double min, double max, int pixelWidth)

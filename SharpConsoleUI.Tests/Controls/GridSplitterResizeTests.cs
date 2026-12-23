@@ -39,25 +39,25 @@ public class GridSplitterResizeTests
 	}
 
 	[Fact]
-	public void StarFixed_StarAbsorbs_FixedHeld()
+	public void StarFixed_FixedResized_StarFillsTheRest()
 	{
 		var (a, b) = GridSplitterResize.ApplyResize(
 			GridLength.Star(1), GridLength.Cells(20), deltaCells: 5, sizeA: 20, sizeB: 20);
 		Assert.Equal(GridUnitType.Star, a.Type);
 		Assert.Equal(GridUnitType.Fixed, b.Type);
-		Assert.Equal(20, b.Value);
-		Assert.Equal(1.25, a.Weight, 3);
+		Assert.Equal(15, b.Value);
+		Assert.Equal(1, a.Weight, 3);
 	}
 
 	[Fact]
-	public void FixedStar_StarAbsorbs_FixedHeld()
+	public void FixedStar_FixedResized_StarFillsTheRest()
 	{
 		var (a, b) = GridSplitterResize.ApplyResize(
 			GridLength.Cells(20), GridLength.Star(1), deltaCells: 5, sizeA: 20, sizeB: 20);
 		Assert.Equal(GridUnitType.Fixed, a.Type);
 		Assert.Equal(GridUnitType.Star, b.Type);
-		Assert.Equal(20, a.Value);
-		Assert.Equal(0.75, b.Weight, 3);
+		Assert.Equal(25, a.Value);
+		Assert.Equal(1, b.Weight, 3);
 	}
 
 	[Fact]

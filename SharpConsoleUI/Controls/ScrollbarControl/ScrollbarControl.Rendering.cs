@@ -24,11 +24,15 @@ namespace SharpConsoleUI.Controls
 			if (_orientation == ScrollbarOrientation.Vertical)
 			{
 				width = 1 + Margin.Left + Margin.Right;
-				height = (Height ?? Math.Max(1, constraints.MaxHeight - Margin.Top - Margin.Bottom)) + Margin.Top + Margin.Bottom;
+				height = (Height ?? (constraints.IsHeightEffectivelyUnbounded
+					? Configuration.ControlDefaults.ScrollbarDefaultUnboundedLength
+					: Math.Max(1, constraints.MaxHeight - Margin.Top - Margin.Bottom))) + Margin.Top + Margin.Bottom;
 			}
 			else
 			{
-				width = (Width ?? Math.Max(1, constraints.MaxWidth - Margin.Left - Margin.Right)) + Margin.Left + Margin.Right;
+				width = (Width ?? (constraints.IsWidthEffectivelyUnbounded
+					? Configuration.ControlDefaults.ScrollbarDefaultUnboundedLength
+					: Math.Max(1, constraints.MaxWidth - Margin.Left - Margin.Right))) + Margin.Left + Margin.Right;
 				height = 1 + Margin.Top + Margin.Bottom;
 			}
 
@@ -44,13 +48,8 @@ namespace SharpConsoleUI.Controls
 
 			var bgColor = ColorResolver.ResolveBackground(null, Container);
 
-			int trackLength = _orientation == ScrollbarOrientation.Vertical
-				? bounds.Height - Margin.Top - Margin.Bottom
-				: bounds.Width - Margin.Left - Margin.Right;
-			if (trackLength <= 0) return;
-
-			// Opt-in: draw nothing while everything fits, the way the embedded scrollbars behave.
-			if (_autoHideWhenContentFits && _maximum <= _viewportLength) return;
+			int trackLength = TrackLength(bounds.Width, bounds.Height);
+			if (trackLength <= 0 || IsHidden) return;
 
 			int x = bounds.X + Margin.Left;
 			int y = bounds.Y + Margin.Top;
@@ -64,6 +63,14 @@ namespace SharpConsoleUI.Controls
 		#endregion
 
 		#region Private Rendering Helpers
+
+		/// <summary>Opt-in: nothing is drawn while everything fits, the way the embedded scrollbars behave.</summary>
+		private bool IsHidden => _autoHideWhenContentFits && _maximum <= _viewportLength;
+
+		/// <summary>The cells the track has inside the margin, for a bar of the given size.</summary>
+		private int TrackLength(int width, int height) => _orientation == ScrollbarOrientation.Vertical
+			? height - Margin.Top - Margin.Bottom
+			: width - Margin.Left - Margin.Right;
 
 		/// <summary>The shared engine's view of this bar's geometry inputs, for the given track length.</summary>
 		private ScrollbarMetrics TrackMetrics(int trackLength) =>

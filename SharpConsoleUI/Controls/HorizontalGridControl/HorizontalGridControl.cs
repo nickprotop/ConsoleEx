@@ -833,6 +833,7 @@ namespace SharpConsoleUI.Controls
 			{
 				splitter.SplitterMoved -= OnSplitterMoved;
 			}
+			base.OnDisposing(); // the columns and splitters are the grid's children
 		}
 
 		private void OnSplitterMoved(object? sender, SplitterMovedEventArgs e)

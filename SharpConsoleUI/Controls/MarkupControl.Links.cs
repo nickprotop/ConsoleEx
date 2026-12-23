@@ -102,25 +102,12 @@ namespace SharpConsoleUI.Controls
 		{
 			lock (_selectionLock)
 			{
-				// Intentionally re-walks _cachedRowLinks inline rather than calling the lock-taking
-				// FlattenLinks(): this runs inside TryRaiseLinkClick's existing _selectionLock scope, so
-				// reusing the helper would churn the lock and break the atomicity of the hit + sync. Do not
-				// "simplify" this into a FlattenLinks() call (it would re-enter the lock).
-				int flatIndex = 0;
-				for (int row = 0; row < _cachedRowLinks.Count; row++)
-				{
-					var spans = _cachedRowLinks[row];
-					if (spans == null) continue;
-					for (int s = 0; s < spans.Count; s++)
-					{
-						if (row == hitRow && spans[s].StartCol == hitSpan.StartCol && spans[s].EndCol == hitSpan.EndCol)
-						{
-							_focusedLinkIndex = flatIndex;
-							return;
-						}
-						flatIndex++;
-					}
-				}
+				// The same stops the arrow keys walk, where a link that wraps is one stop and not one per
+				// row. FlattenLinks takes the lock again, which the same thread may.
+				var stops = FlattenLinks();
+				_focusedLinkIndex = stops.FindIndex(stop =>
+					ResolveFocusedLinkRows(stop).TryGetValue(hitRow, out var span)
+					&& span.StartCol == hitSpan.StartCol && span.EndCol == hitSpan.EndCol);
 			}
 		}
 

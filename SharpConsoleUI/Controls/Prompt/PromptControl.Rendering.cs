@@ -222,7 +222,7 @@ namespace SharpConsoleUI.Controls
 			if (rows.Count == 0) { _verticalScrollOffset = 0; return; }
 
 			int rowIndex = RowIndexFor(rows, _cursorPosition);
-			int visibleRows = Math.Clamp(rows.Count, _minRows, _maxRows);
+			int visibleRows = ClampRows(rows.Count);
 
 			if (rowIndex < _verticalScrollOffset)
 				_verticalScrollOffset = rowIndex;
@@ -275,7 +275,7 @@ namespace SharpConsoleUI.Controls
 				// is the row count the paint produces rather than an estimate.
 				int available = (Width ?? constraints.MaxWidth) - Margin.Left - Margin.Right - promptLength;
 				_lastWrapWidth = Math.Max(1, available);
-				rows = Math.Clamp(GetWrappedRows(_lastWrapWidth).Count, _minRows, _maxRows);
+				rows = ClampRows(GetWrappedRows(_lastWrapWidth).Count);
 			}
 
 			int height = rows + Margin.Top + Margin.Bottom;
@@ -330,7 +330,7 @@ namespace SharpConsoleUI.Controls
 				PaintSingleLine(buffer, bounds, clipRect, fgColor, bgColor, effectiveBg, inputForegroundColor, inputBackgroundColor, startX, startY, targetWidth);
 
 			// Fill bottom margin
-			int rowsPainted = _multiline ? Math.Clamp(GetWrappedRows(LastWrapWidth).Count, _minRows, _maxRows) : 1;
+			int rowsPainted = _multiline ? ClampRows(GetWrappedRows(LastWrapWidth).Count) : 1;
 			ControlRenderingHelpers.FillBottomMargin(buffer, bounds, clipRect, startY + rowsPainted, fgColor, effectiveBg);
 		}
 
@@ -466,8 +466,8 @@ namespace SharpConsoleUI.Controls
 			{
 				int selStart = Math.Min(_selectionAnchor, _cursorPosition);
 				int selEnd = Math.Max(_selectionAnchor, _cursorPosition);
-				int visStart = Math.Max(selStart - scrollOffset, 0);
-				int visEnd = Math.Min(selEnd - scrollOffset, cellsToWrite);
+				int visStart = UnicodeWidth.CharOffsetToColumn(visibleInput, selStart - scrollOffset);
+				int visEnd = Math.Min(UnicodeWidth.CharOffsetToColumn(visibleInput, selEnd - scrollOffset), cellsToWrite);
 				for (int i = visStart; i < visEnd; i++)
 				{
 					int x = currentX + i;
@@ -525,7 +525,7 @@ namespace SharpConsoleUI.Controls
 			var rows = GetWrappedRows(_lastWrapWidth);
 			EnsureCaretRowVisible();
 
-			int visibleRows = Math.Clamp(rows.Count, _minRows, _maxRows);
+			int visibleRows = ClampRows(rows.Count);
 			bool showPlaceholder = DisplayText.Length == 0 && !string.IsNullOrEmpty(_placeholder);
 
 			int selStart = HasSelection ? Math.Min(_selectionAnchor, _cursorPosition) : -1;
@@ -615,8 +615,8 @@ namespace SharpConsoleUI.Controls
 				// Selection highlight, in the row's own coordinates.
 				if (rowOffset >= 0 && selStart >= 0)
 				{
-					int visStart = Math.Max(selStart - rowOffset, 0);
-					int visEnd = Math.Min(selEnd - rowOffset, cellsToWrite);
+					int visStart = UnicodeWidth.CharOffsetToColumn(rowText, selStart - rowOffset);
+					int visEnd = Math.Min(UnicodeWidth.CharOffsetToColumn(rowText, selEnd - rowOffset), cellsToWrite);
 					for (int i = visStart; i < visEnd; i++)
 					{
 						int x = currentX + i;

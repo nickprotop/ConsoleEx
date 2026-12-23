@@ -39,7 +39,23 @@ public partial class TreeTableControl
 
 		int position = SelectedRowIndex;
 		int dataIndex = position >= 0 ? GetDataRowIndex(position) : -1;
-		if (!TryGetView(dataIndex, out var view) || view.Shape.Rows[dataIndex] is not TreeTableRow row)
+		if (!TryGetView(dataIndex, out var view)) return false;
+
+		// Space checks. One key, one meaning, at every depth, and for a plain root row too: a Space that
+		// expanded a parent and checked a leaf would change meaning as the cursor moved. Expanding stays on
+		// the arrows, which already do it.
+		//
+		// Handled before the table's own Space case, which would otherwise multi-select: CheckboxMode forces
+		// MultiSelectEnabled, so expand-on-Space below is unreachable in checkbox mode to begin with.
+		if (key.Key == ConsoleKey.Spacebar && CheckboxMode)
+		{
+			var target = view.Shape.Rows[dataIndex];
+			if (IsCheckboxVisible(target))
+				SetCheckState(target, GetCheckState(target) != TableCheckState.Checked);
+			return true;
+		}
+
+		if (view.Shape.Rows[dataIndex] is not TreeTableRow row)
 			return false;
 
 		bool expandable = view.HasChildren[dataIndex];
@@ -71,18 +87,6 @@ public partial class TreeTableControl
 				int parent = view.Shape.Parents[dataIndex];
 				if (parent < 0) return false;
 				SelectedRowIndex = GetDisplayRowIndex(parent);
-				return true;
-
-			// Space checks. One key, one meaning, at every depth: a Space that expanded a parent
-			// and checked a leaf would change meaning as the cursor moved. Expanding stays on the
-			// arrows, which already do it.
-			//
-			// Handled before the table's own Space case, which would otherwise multi-select:
-			// CheckboxMode forces MultiSelectEnabled, so the guard below can never fire in
-			// checkbox mode and expand-on-Space is unreachable there to begin with.
-			case ConsoleKey.Spacebar when CheckboxMode:
-				if (!IsCheckboxVisible(row)) return true;
-				SetCheckState(row, GetCheckState(row) != TableCheckState.Checked);
 				return true;
 
 			case ConsoleKey.Spacebar when !MultiSelectEnabled:

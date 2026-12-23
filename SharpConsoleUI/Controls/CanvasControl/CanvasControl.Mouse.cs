@@ -46,9 +46,8 @@ namespace SharpConsoleUI.Controls
 			bool inBounds = canvasX >= 0 && canvasX < _canvasWidth
 				&& canvasY >= 0 && canvasY < _canvasHeight;
 
-			// Press and release come before the click check. They are separate flags
-			// arriving on separate frames, not components of a click, so none of the
-			// three swallows another.
+			// Press and release come before the click check. The click arrives on the
+			// same frame as the release, so the release must not end the handling.
 			//
 			// Each is consumed ONLY when something is listening. An unsubscribed
 			// press must fall through untouched or it would silently break dragging
@@ -71,11 +70,14 @@ namespace SharpConsoleUI.Controls
 
 			if (args.HasFlag(MouseFlags.Button1Released))
 			{
-				if (!inBounds || CanvasMouseUp == null) return false;
+				bool taken = inBounds && CanvasMouseUp != null;
+				if (taken)
+				{
+					CanvasMouseUp?.Invoke(this, new CanvasMouseEventArgs(canvasX, canvasY, args));
+					args.Handled = true;
+				}
 
-				CanvasMouseUp.Invoke(this, new CanvasMouseEventArgs(canvasX, canvasY, args));
-				args.Handled = true;
-				return true;
+				if (!args.HasFlag(MouseFlags.Button1Clicked)) return taken;
 			}
 
 			if (args.HasFlag(MouseFlags.Button1Clicked))

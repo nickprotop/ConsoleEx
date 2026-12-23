@@ -152,7 +152,7 @@ namespace SharpConsoleUI.Controls
 			set
 			{
 				double snapped = SliderRenderingHelper.SnapToStep(value, _minValue, _maxValue, _step);
-				snapped = Math.Clamp(snapped, _minValue, _maxValue - _minRange);
+				snapped = Math.Clamp(snapped, _minValue, _maxValue - EffectiveMinRange);
 
 				if (Math.Abs(_lowValue - snapped) < ControlDefaults.SliderMinStep / 2)
 					return;
@@ -160,9 +160,9 @@ namespace SharpConsoleUI.Controls
 				_lowValue = snapped;
 
 				// Push high value if needed
-				if (_highValue < _lowValue + _minRange)
+				if (_highValue < _lowValue + EffectiveMinRange)
 				{
-					_highValue = Math.Min(_lowValue + _minRange, _maxValue);
+					_highValue = Math.Min(_lowValue + EffectiveMinRange, _maxValue);
 					HighValueChanged?.Invoke(this, _highValue);
 				}
 
@@ -183,7 +183,7 @@ namespace SharpConsoleUI.Controls
 			set
 			{
 				double snapped = SliderRenderingHelper.SnapToStep(value, _minValue, _maxValue, _step);
-				snapped = Math.Clamp(snapped, _minValue + _minRange, _maxValue);
+				snapped = Math.Clamp(snapped, _minValue + EffectiveMinRange, _maxValue);
 
 				if (Math.Abs(_highValue - snapped) < ControlDefaults.SliderMinStep / 2)
 					return;
@@ -191,9 +191,9 @@ namespace SharpConsoleUI.Controls
 				_highValue = snapped;
 
 				// Push low value if needed
-				if (_lowValue > _highValue - _minRange)
+				if (_lowValue > _highValue - EffectiveMinRange)
 				{
-					_lowValue = Math.Max(_highValue - _minRange, _minValue);
+					_lowValue = Math.Max(_highValue - EffectiveMinRange, _minValue);
 					LowValueChanged?.Invoke(this, _lowValue);
 				}
 
@@ -265,13 +265,16 @@ namespace SharpConsoleUI.Controls
 				_minRange = Math.Max(0, value);
 				OnPropertyChanged();
 				// Enforce constraint
-				if (_highValue - _lowValue < _minRange)
+				if (_highValue - _lowValue < EffectiveMinRange)
 				{
-					HighValue = _lowValue + _minRange;
+					HighValue = _lowValue + EffectiveMinRange;
 				}
 				Invalidate(Invalidation.Relayout);
 			}
 		}
+
+		/// <summary>The gap that can be kept: no wider than the scale itself.</summary>
+		private double EffectiveMinRange => Math.Min(_minRange, _maxValue - _minValue);
 
 		/// <summary>
 		/// Gets or sets which thumb is currently active (receives keyboard input).

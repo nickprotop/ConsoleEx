@@ -305,6 +305,28 @@ namespace SharpConsoleUI.Controls
 		}
 
 		/// <summary>
+		/// The char index a line is drawn from when scrolled sideways. A wide character the edge cuts in half
+		/// is dropped, so the line starts at the one after it.
+		/// </summary>
+		private int FirstVisibleChar(string line)
+		{
+			int start = UnicodeWidth.ColumnToCharOffset(line, _horizontalScrollOffset);
+			if (start < line.Length && UnicodeWidth.CharOffsetToColumn(line, start) < _horizontalScrollOffset)
+				(start, _) = UnicodeWidth.TakeColumns(line, start, 1);
+			return start;
+		}
+
+		/// <summary>The display column drawn at the left edge of a line in no-wrap mode.</summary>
+		private int FirstVisibleColumn(int lineIndex)
+		{
+			string line = lineIndex >= 0 && lineIndex < _lines.Count ? _lines[lineIndex] : string.Empty;
+			int start = FirstVisibleChar(line);
+
+			// Scrolled past the end of a short line: nothing of it is drawn, and columns still count from the edge.
+			return start >= line.Length ? _horizontalScrollOffset : UnicodeWidth.CharOffsetToColumn(line, start);
+		}
+
+		/// <summary>
 		/// Moves the cursor to the specified line number (1-based).
 		/// Clamps to valid range. Clears any active selection.
 		/// </summary>
@@ -430,6 +452,19 @@ namespace SharpConsoleUI.Controls
 			Invalidate(Invalidation.Repaint);
 		}
 
+		/// <summary>
+		/// Keeps the caret and the selection on the same text after a line gained or lost characters at
+		/// its start. A selection that began at the start of the line still does.
+		/// </summary>
+		private void ShiftSelectionOnLine(int line, int by)
+		{
+			int Shifted(int column) => column == 0 ? 0 : Math.Clamp(column + by, 0, _lines[line].Length);
+
+			if (_selectionStartY == line) _selectionStartX = Shifted(_selectionStartX);
+			if (_selectionEndY == line) _selectionEndX = Shifted(_selectionEndX);
+			if (_cursorY == line) _cursorX = Shifted(_cursorX);
+		}
+
 		private (int startX, int startY, int endX, int endY) GetOrderedSelectionBounds()
 		{
 			if (_selectionStartY < _selectionEndY || (_selectionStartY == _selectionEndY && _selectionStartX <= _selectionEndX))
@@ -463,7 +498,7 @@ namespace SharpConsoleUI.Controls
 				// characters — which the renderer draws 2 columns wide — don't shift
 				// the cursor. See GitHub issue #23.
 				int cursorColumn = GetDisplayColumn(_cursorY, _cursorX);
-				int scrollColumn = GetDisplayColumn(_cursorY, _horizontalScrollOffset);
+				int scrollColumn = FirstVisibleColumn(_cursorY);
 				return new Point(
 					Margin.Left + gutterWidth + cursorColumn - scrollColumn,
 					Margin.Top + _cursorY - _verticalScrollOffset);

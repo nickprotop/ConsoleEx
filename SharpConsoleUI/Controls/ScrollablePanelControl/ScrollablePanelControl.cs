@@ -539,8 +539,8 @@ namespace SharpConsoleUI.Controls
 		/// <summary>The total measured content width (may exceed the content viewport width).</summary>
 		internal int TotalContentWidthInternal => _contentWidth;
 
-		/// <summary>Left inset (border + padding) of the content area within the panel's outer box.</summary>
-		internal int ContentInsetLeftInternal => ContentInsetLeft;
+		/// <summary>Left inset (border + padding + a left scrollbar) of the content area within the panel's outer box.</summary>
+		internal int ContentInsetLeftInternal => ContentOriginLeft;
 
 		/// <summary>Top inset (border + padding) of the content area within the panel's outer box.</summary>
 		internal int ContentInsetTopInternal => ContentInsetTop;
@@ -634,7 +634,7 @@ namespace SharpConsoleUI.Controls
 
 			// Content origin relative to outerBounds (PaintDOM: startX = bounds.X + Margin.Left,
 			// contentOriginX = startX + ContentInsetLeft; here we return the relative offset).
-			int contentOriginXRel = Margin.Left + ContentInsetLeft;
+			int contentOriginXRel = Margin.Left + ContentOriginLeft;
 			int contentOriginYRel = Margin.Top + ContentInsetTop;
 
 			var result = new LayoutRect(contentOriginXRel, contentOriginYRel, VisibleContentWidth, contentViewportHeight);
@@ -773,6 +773,11 @@ namespace SharpConsoleUI.Controls
 		private int BorderWidth => _borderStyle == BorderStyle.None ? 0 : 2;
 		private int BorderHeight => _borderStyle == BorderStyle.None ? 0 : 2;
 		private int ContentInsetLeft => (_borderStyle != BorderStyle.None ? 1 : 0) + _padding.Left;
+		/// <summary>
+		/// The content's left edge: the inset, past the scrollbar columns when the bar is on the left.
+		/// </summary>
+		private int ContentOriginLeft => ContentInsetLeft
+			+ (_scrollbarPosition == ScrollbarPosition.Left && NeedsVerticalScrollbar ? EffectiveScrollbarColumns : 0);
 		private int ContentInsetTop => (_borderStyle != BorderStyle.None ? 1 : 0) + _padding.Top;
 
 		#endregion
@@ -892,14 +897,16 @@ namespace SharpConsoleUI.Controls
 		/// Locates the focused child's vertical slot via the shared layout. Unlike the child's own
 		/// <c>ActualY</c> — which the paint pass only refreshes for in-viewport children and so goes
 		/// stale once a child scrolls out of view — this is always current. Returns the child's
-		/// content-space top, or null if it is not a visible child.
+		/// slot, or null if it is not a visible child, with the rows the docked bands take.
 		/// </summary>
-		private int? FocusedChildContentTop(IWindowControl child)
+		private ChildSlot? FocusedChildSlot(IWindowControl child, out (int Top, int Bottom) bands)
 		{
-			foreach (var slot in GetVisibleChildLayout(CursorContentWidth()))
+			var slots = GetVisibleChildLayout(CursorContentWidth());
+			bands = BandRows(slots);
+			foreach (var slot in slots)
 			{
 				if (slot.Control == child)
-					return slot.Top;
+					return slot;
 			}
 			return null;
 		}
@@ -911,18 +918,19 @@ namespace SharpConsoleUI.Controls
 			if (focused is ILogicalCursorProvider cursorProvider && focused is IWindowControl wc)
 			{
 				var childPos = cursorProvider.GetLogicalCursorPosition();
-				int? childTop = FocusedChildContentTop(wc);
-				if (childPos.HasValue && childTop.HasValue)
+				if (childPos.HasValue && FocusedChildSlot(wc, out var bands) is { } slot)
 				{
 					// Panel-relative SCREEN row of the cursor (content-Y minus scroll). Derived from
 					// the shared layout, not the child's ActualY, so it stays correct when the child
 					// is scrolled out of view.
-					int panelRelativeY = childPos.Value.Y + childTop.Value - _verticalScrollOffset;
+					int panelRelativeY = childPos.Value.Y + slot.Top - (slot.Pinned ? 0 : _verticalScrollOffset);
+					int firstRow = slot.Pinned ? 0 : bands.Top;
+					int endRow = VisibleContentHeight - (slot.Pinned ? 0 : bands.Bottom);
 
 					// Hide the cursor when its row is outside the panel viewport — the focused child
 					// has been scrolled out of view. (The window-level visibility check is unaware of
 					// the panel's internal scroll, so the panel must report this itself.)
-					if (_viewportHeight > 0 && (panelRelativeY < 0 || panelRelativeY >= VisibleContentHeight))
+					if (_viewportHeight > 0 && (panelRelativeY < firstRow || panelRelativeY >= endRow))
 						return null;
 
 					// Apply the horizontal scroll offset so the cursor tracks a horizontally-scrolled child.
@@ -932,7 +940,7 @@ namespace SharpConsoleUI.Controls
 					// as many words), so a cursor that counted only the inset landed one column
 					// short of its own text for every panel given a margin. Same for the row.
 					return new System.Drawing.Point(
-						childPos.Value.X + Margin.Left + ContentInsetLeft - _horizontalScrollOffset,
+						childPos.Value.X + Margin.Left + ContentOriginLeft - (slot.Pinned ? 0 : _horizontalScrollOffset),
 						panelRelativeY + Margin.Top + ContentInsetTop);
 				}
 			}
@@ -945,13 +953,12 @@ namespace SharpConsoleUI.Controls
 			var focused = GetFocusedChildFromCoordinator();
 			if (focused is ILogicalCursorProvider cursorProvider && focused is IWindowControl wc)
 			{
-				int? childTop = FocusedChildContentTop(wc);
-				if (childTop.HasValue)
+				if (FocusedChildSlot(wc, out _) is { } slot)
 				{
 					// Inverse of GetLogicalCursorPosition, margin included.
 					var childPos = new System.Drawing.Point(
-						position.X - Margin.Left - ContentInsetLeft + _horizontalScrollOffset,
-						position.Y - childTop.Value + _verticalScrollOffset - Margin.Top - ContentInsetTop);
+						position.X - Margin.Left - ContentOriginLeft + (slot.Pinned ? 0 : _horizontalScrollOffset),
+						position.Y - slot.Top + (slot.Pinned ? 0 : _verticalScrollOffset) - Margin.Top - ContentInsetTop);
 					cursorProvider.SetLogicalCursorPosition(childPos);
 				}
 			}
@@ -988,6 +995,9 @@ namespace SharpConsoleUI.Controls
 			_metricsCacheValid = false;
 			Container?.Invalidate(work, callerControl ?? this);
 		}
+
+		/// <inheritdoc/>
+		private protected override void OnSelfInvalidated() => _metricsCacheValid = false;
 
 		/// <inheritdoc/>
 		public int? GetVisibleHeightForControl(IWindowControl control)

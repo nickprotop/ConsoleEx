@@ -122,7 +122,7 @@ namespace SharpConsoleUI.Controls
 			if (Paint != null)
 			{
 				var graphics = new CanvasGraphics(buffer, contentX, contentY,
-					_canvasWidth, _canvasHeight, clipRect);
+					_canvasWidth, _canvasHeight, visibleRect);
 				var args = new CanvasPaintEventArgs(graphics, _canvasWidth, _canvasHeight);
 				Paint.Invoke(this, args);
 			}

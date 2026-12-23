@@ -281,7 +281,7 @@ namespace SharpConsoleUI.Controls
 					// child its chance and it declined), do NOT re-dispatch to it — that would double-fire
 					// the child's click/double-click tracking. Treat it as unconsumed so the panel raises
 					// its own body mouse event below.
-					if (ReferenceEquals(args.BubbleOriginControl, child))
+					if (args.BubbleOriginControl != null)
 						return false;
 
 					// Click: focus the child (or its focusable descendant) before forwarding, so

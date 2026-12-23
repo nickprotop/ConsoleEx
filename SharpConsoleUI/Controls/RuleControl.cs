@@ -220,6 +220,17 @@ namespace SharpConsoleUI.Controls
 				});
 		}
 
+		/// <inheritdoc/>
+		protected override void OnDisposing()
+		{
+			_isIndeterminate = false; // or the shimmer starts its next cycle
+			_shimmerAnimation?.Cancel();
+			_shimmerAnimation = null;
+			_clearAnimation?.Cancel();
+			_clearAnimation = null;
+			base.OnDisposing();
+		}
+
 		/// <summary>
 		/// Sets the animation manager for testing purposes (bypasses window lookup).
 		/// </summary>

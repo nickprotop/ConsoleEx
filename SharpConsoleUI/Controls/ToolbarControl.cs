@@ -323,9 +323,11 @@ namespace SharpConsoleUI.Controls
 			}
 			foreach (var item in snapshot)
 			{
+				this.ReleaseFocusFrom(item);
 				item.Container = null;
 			}
 			_focusedItem = null;
+			SavedFocus = null;
 			Invalidate(Invalidation.Relayout);
 		}
 
@@ -431,7 +433,7 @@ namespace SharpConsoleUI.Controls
 
 			// Let focused item handle the key first (Enter/Space for buttons,
 			// arrows for PromptControl cursor movement, etc.)
-			if (_focusedItem != null && _focusedItem.ProcessKey(key))
+			if (_focusedItem != null && !this.IsKeyBubbling() && _focusedItem.ProcessKey(key))
 				return true;
 
 			// Arrow keys: navigate between toolbar items
@@ -511,6 +513,7 @@ namespace SharpConsoleUI.Controls
 			lock (_toolbarLock) { removed = _items.Remove(item); }
 			if (removed)
 			{
+				this.ReleaseFocusFrom(item);
 				item.Container = null;
 				if (_focusedItem == item as IInteractiveControl)
 				{
@@ -714,13 +717,11 @@ namespace SharpConsoleUI.Controls
 		/// <inheritdoc/>
 		public IFocusableControl? GetInitialFocus(bool backward)
 		{
-			if (SavedFocus != null)
-			{
-				var saved = SavedFocus;
-				SavedFocus = null;
-				return saved;
-			}
 			var focusable = GetScopeFocusableItems();
+			var saved = SavedFocus;
+			SavedFocus = null;
+			if (saved != null && focusable.Contains(saved)) // it may have been removed, hidden or disabled since
+				return saved;
 			return backward ? focusable.LastOrDefault() : focusable.FirstOrDefault();
 		}
 

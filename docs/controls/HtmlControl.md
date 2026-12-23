@@ -42,7 +42,7 @@ HtmlControl parses and renders HTML content using the AngleSharp HTML parser, di
 | `LinkClicked` | `LinkClickedEventArgs(Url, Text, Mouse?)` | A link was activated (click or Enter) |
 | `LinkHover` | `LinkHoverEventArgs` | Mouse moved over a link |
 | `ContentLoaded` | `EventArgs` | HTML content was parsed and laid out |
-| `LoadingCompleted` | `EventArgs` | URL loading and image loading finished |
+| `LoadingCompleted` | `EventArgs` | URL loading and image loading finished, or the load was cancelled. Not raised for a load that another `LoadUrlAsync` replaced: the new one reports its own end |
 | `LoadError` | `LoadErrorEventArgs` | An error occurred during URL loading |
 | `MouseClick` | `MouseEventArgs` | Non-link area was clicked |
 | `MouseRightClick` | `MouseEventArgs` | Right-click on the control |
@@ -190,6 +190,10 @@ application, `EnableSelection = false` restores the previous handling exactly.
 `HtmlControl` implements `ISelectableControl`, so the window's `SelectionManager`
 coordinates it with any other selectable control: starting a selection in one
 clears the others.
+
+A selection is kept across a new layout only while it still covers the same text.
+A change of colours keeps it; a change of width that wraps the lines differently
+clears it.
 
 ```csharp
 var html = HtmlBuilder.Create()

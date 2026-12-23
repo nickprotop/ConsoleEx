@@ -690,11 +690,16 @@ public class StatusBarControl : BaseControl, IMouseAwareControl, IColorRoleableC
 		if (!args.HasAnyFlag(Drivers.MouseFlags.Button1Clicked))
 			return false;
 
-		int absX = args.Position.X + ActualX;
-		int absY = args.Position.Y + ActualY;
+		if (args.Position.Y != Margin.Top + (_showAboveLine ? 1 : 0))
+			return false;
 
-		foreach (var rendered in _cachedLayout)
+		int absX = args.Position.X + ActualX;
+
+		// Where items overlap, the one drawn last is the one shown.
+		var layout = _cachedLayout;
+		for (int i = layout.Count - 1; i >= 0; i--)
 		{
+			var rendered = layout[i];
 			if (absX >= rendered.StartX && absX < rendered.EndX)
 			{
 				if (rendered.Item.IsSeparator) return false;
@@ -806,7 +811,7 @@ public class StatusBarControl : BaseControl, IMouseAwareControl, IColorRoleableC
 				}
 			}
 
-			layout.Add(new RenderedItem(item, itemStartX, writeX));
+			layout.Add(new RenderedItem(item, Math.Max(itemStartX, clipLeft), Math.Min(writeX, clipRight)));
 		}
 
 		return writeX;

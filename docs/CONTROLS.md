@@ -303,6 +303,10 @@ instead: same removal, no disposal, so the control is still usable afterwards.
 Removing a page with `RemoveContent` and re-adding it later gives you a disposed
 control that renders blank.
 
+**Disposing a container disposes the controls inside it**, all the way down, and
+closing a window does the same. A control you want to keep has to be taken out
+first.
+
 ## Quick Reference
 
 ### Creating Controls

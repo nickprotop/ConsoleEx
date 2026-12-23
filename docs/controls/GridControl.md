@@ -253,7 +253,7 @@ Dragging a splitter resizes **only the two adjacent tracks**; the total grid siz
 |-----------------|----------|
 | `Star` \| `Star` | Weight is redistributed keeping the sum constant — both stay responsive and continue to reflow on window resize |
 | `Fixed` \| `Fixed` | The boundary moves cells from one track to the other |
-| `Star` \| `Fixed` | The `Star` side absorbs the change; the `Fixed` side is held |
+| `Star` \| `Fixed` | The `Fixed` side takes the new size; the `Star` side fills what is left and keeps reflowing on window resize |
 | `Auto` | An `Auto` track bakes to `Fixed(currentSize)` on its first drag, then behaves as fixed |
 
 Min/max clamps are respected, and the boundary stops at a neighbor's minimum so a track can never be dragged below its `min`.

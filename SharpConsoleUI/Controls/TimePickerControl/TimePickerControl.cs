@@ -179,6 +179,7 @@ namespace SharpConsoleUI.Controls
 					_timeSeparator = _culture.DateTimeFormat.TimeSeparator;
 					_amDesignator = _culture.DateTimeFormat.AMDesignator;
 					_pmDesignator = _culture.DateTimeFormat.PMDesignator;
+					KeepFocusOnAPart();
 				}
 			}
 		}
@@ -189,7 +190,7 @@ namespace SharpConsoleUI.Controls
 		public bool ShowSeconds
 		{
 			get => _showSeconds;
-			set => SetProperty(ref _showSeconds, value);
+			set { if (SetProperty(ref _showSeconds, value)) KeepFocusOnAPart(); }
 		}
 
 		/// <summary>
@@ -198,8 +199,11 @@ namespace SharpConsoleUI.Controls
 		public bool? Use24HourFormat
 		{
 			get => _use24HourFormatOverride;
-			set => SetProperty(ref _use24HourFormatOverride, value);
+			set { if (SetProperty(ref _use24HourFormatOverride, value)) KeepFocusOnAPart(); }
 		}
+
+		/// <summary>A change of format can take away the part that had the focus.</summary>
+		private void KeepFocusOnAPart() => _focusedSegment = Math.Min(_focusedSegment, SegmentCount - 1);
 
 		/// <summary>
 		/// Gets or sets the prompt text displayed in the header.

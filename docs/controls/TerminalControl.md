@@ -92,6 +92,15 @@ var terminal = new TerminalBuilder()
     .Build();
 ```
 
+### When the Process Exits
+
+`ProcessExited` is raised on the UI thread. With `CloseWindowOnExit` (the default)
+the window then closes, but only when the terminal was added straight to it. A
+terminal inside another container, such as a tab or a grid cell, shares its window
+with other controls and leaves it open.
+
+Disposing a terminal asks its process to end and stops it if it does not.
+
 ## TerminalBuilder Methods
 
 | Method | Description |

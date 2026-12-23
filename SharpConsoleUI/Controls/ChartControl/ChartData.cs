@@ -296,6 +296,8 @@ namespace SharpConsoleUI.Controls
 	/// </remarks>
 	public sealed class ChartSeries
 	{
+		// Held only to touch the list: a feed appends on its own thread while the chart is drawn.
+		private readonly object _pointsLock = new();
 		private readonly List<ChartPoint> _points = new();
 
 		/// <summary>The name shown in the legend and in hover readouts.</summary>
@@ -370,11 +372,7 @@ namespace SharpConsoleUI.Controls
 		public void SetPoints(IEnumerable<ChartPoint> points)
 		{
 			ArgumentNullException.ThrowIfNull(points);
-			_points.Clear();
-			foreach (var p in points)
-			{
-				if (IsFinite(p.X) && IsFinite(p.Y)) _points.Add(p);
-			}
+			ReplacePoints(points.Where(p => IsFinite(p.X) && IsFinite(p.Y)));
 		}
 
 		/// <summary>Replaces the points with evenly spaced values, X running 0, 1, 2…</summary>
@@ -382,14 +380,9 @@ namespace SharpConsoleUI.Controls
 		public void SetValues(IEnumerable<double> yValues)
 		{
 			ArgumentNullException.ThrowIfNull(yValues);
-			_points.Clear();
-			int i = 0;
-			foreach (double y in yValues)
-			{
-				// The index advances only for points that are kept, so a dropped
-				// value closes the gap rather than leaving a hole in the X run.
-				if (IsFinite(y)) _points.Add(new ChartPoint(i++, y));
-			}
+			// Numbered after the filter, so a dropped value closes the gap rather than leaving a hole
+			// in the X run.
+			ReplacePoints(yValues.Where(IsFinite).Select((y, i) => new ChartPoint(i, y)));
 		}
 
 		/// <summary>Replaces the points with labelled categories, X being the index.</summary>
@@ -397,12 +390,7 @@ namespace SharpConsoleUI.Controls
 		public void SetCategories(IEnumerable<(string Category, double Value)> data)
 		{
 			ArgumentNullException.ThrowIfNull(data);
-			_points.Clear();
-			int i = 0;
-			foreach (var (category, value) in data)
-			{
-				if (IsFinite(value)) _points.Add(new ChartPoint(i++, value, category));
-			}
+			ReplacePoints(data.Where(d => IsFinite(d.Value)).Select((d, i) => new ChartPoint(i, d.Value, d.Category)));
 		}
 
 		/// <summary>Replaces the points with a time series; X carries <see cref="DateTime.Ticks"/>.</summary>
@@ -410,18 +398,15 @@ namespace SharpConsoleUI.Controls
 		public void SetTimeSeries(IEnumerable<(DateTime When, double Value)> data)
 		{
 			ArgumentNullException.ThrowIfNull(data);
-			_points.Clear();
-			foreach (var (when, value) in data)
-			{
-				if (IsFinite(value)) _points.Add(new ChartPoint(when.Ticks, value));
-			}
+			ReplacePoints(data.Where(d => IsFinite(d.Value)).Select(d => new ChartPoint(d.When.Ticks, d.Value)));
 		}
 
 		/// <summary>Appends one point, for streaming data.</summary>
 		/// <param name="point">The point. Ignored when either coordinate is non-finite.</param>
 		public void AddPoint(ChartPoint point)
 		{
-			if (IsFinite(point.X) && IsFinite(point.Y)) _points.Add(point);
+			if (!IsFinite(point.X) || !IsFinite(point.Y)) return;
+			lock (_pointsLock) { _points.Add(point); }
 		}
 
 		/// <summary>The grid a heatmap draws, or null when this is not one.</summary>
@@ -450,10 +435,11 @@ namespace SharpConsoleUI.Controls
 		/// <param name="y">Row, from the top.</param>
 		public double? GridValue(int x, int y)
 		{
-			if (_grid == null) return null;
-			if ((uint)y >= (uint)_grid.GetLength(0)) return null;
-			if ((uint)x >= (uint)_grid.GetLength(1)) return null;
-			return _grid[y, x];
+			var grid = _grid;
+			if (grid == null) return null;
+			if ((uint)y >= (uint)grid.GetLength(0)) return null;
+			if ((uint)x >= (uint)grid.GetLength(1)) return null;
+			return grid[y, x];
 		}
 
 		/// <summary>Replaces the grid with a dense block of values.</summary>
@@ -499,7 +485,39 @@ namespace SharpConsoleUI.Controls
 		public void ClearGrid() => _grid = null;
 
 		/// <summary>Removes every point.</summary>
-		public void Clear() => _points.Clear();
+		public void Clear()
+		{
+			lock (_pointsLock) { _points.Clear(); }
+		}
+
+		/// <summary>Swaps in new points at once, so a chart drawn meanwhile never shows half of them.</summary>
+		private void ReplacePoints(IEnumerable<ChartPoint> points)
+		{
+			var kept = points.ToList();
+			lock (_pointsLock)
+			{
+				_points.Clear();
+				_points.AddRange(kept);
+			}
+		}
+
+		/// <summary>A copy of the points, safe to walk while a feed adds more.</summary>
+		internal List<ChartPoint> SnapshotPoints()
+		{
+			lock (_pointsLock) { return _points.ToList(); }
+		}
+
+		/// <summary>The newest point, or null when there is none.</summary>
+		internal ChartPoint? LastPoint
+		{
+			get { lock (_pointsLock) { return _points.Count > 0 ? _points[^1] : null; } }
+		}
+
+		/// <summary>The point at an index, or null when there is none any more.</summary>
+		internal ChartPoint? PointAt(int index)
+		{
+			lock (_pointsLock) { return (uint)index < (uint)_points.Count ? _points[index] : null; }
+		}
 
 		/// <summary>
 		/// Keeps only the most recent <paramref name="max"/> points.
@@ -509,7 +527,10 @@ namespace SharpConsoleUI.Controls
 		public void TrimTo(int max)
 		{
 			if (max < 0) max = 0;
-			if (_points.Count > max) _points.RemoveRange(0, _points.Count - max);
+			lock (_pointsLock)
+			{
+				if (_points.Count > max) _points.RemoveRange(0, _points.Count - max);
+			}
 		}
 
 		/// <summary>

@@ -265,7 +265,14 @@ namespace SharpConsoleUI.Controls
 		public bool IsEnabled
 		{
 			get => _isEnabled;
-			set => PropertySetterHelper.SetBoolProperty(ref _isEnabled, value, Container);
+			set
+			{
+				if (!SetProperty(ref _isEnabled, value)) return;
+
+				// A disabled bar hears no release, so a drag in progress ends here.
+				_gesture.Reset();
+				_thumbDragging = false;
+			}
 		}
 
 		/// <summary>

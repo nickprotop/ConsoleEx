@@ -49,21 +49,22 @@ namespace SharpConsoleUI.Controls
 				// The cached DOM parse means re-flow is cheaper, but for large documents
 				// even the flow pass can be expensive. Schedule relayout after 150ms idle.
 				_pendingLayoutWidth = layoutWidth;
-				if (_resizeDebounceTimer == null)
+				if (_resizeDebounceTimer == null && !_loadsEnded)
 				{
 					_resizeDebounceTimer = new System.Timers.Timer(150) { AutoReset = false };
 					_resizeDebounceTimer.Elapsed += (_, _) =>
 					{
 						lock (_contentLock)
 						{
+							if (_loadsEnded) return;
 							if (_pendingLayoutWidth > 0 && _pendingLayoutWidth != _lastLayoutWidth)
 								RunLayout(_pendingLayoutWidth);
 						}
 						Invalidate(Invalidation.Relayout);
 					};
 				}
-				_resizeDebounceTimer.Stop();
-				_resizeDebounceTimer.Start();
+				_resizeDebounceTimer?.Stop();
+				_resizeDebounceTimer?.Start();
 			}
 
 			int measuredWidth = targetWidth;
@@ -75,7 +76,7 @@ namespace SharpConsoleUI.Controls
 			}
 			else
 			{
-				measuredHeight = _layoutResult.TotalHeight + Margin.Top + Margin.Bottom;
+				measuredHeight = _page.Layout.TotalHeight + Margin.Top + Margin.Bottom;
 			}
 
 			return new LayoutSize(
@@ -126,19 +127,17 @@ namespace SharpConsoleUI.Controls
 
 			// Read layout result (struct read — no lock needed for performance; background
 			// image loader uses atomic struct assignment so at worst we render an old snapshot)
-			var linesSnapshot = _layoutResult.Lines;
-			int totalHeight = _layoutResult.TotalHeight;
+			var linesSnapshot = _page.Layout.Lines;
+			int totalHeight = _page.Layout.TotalHeight;
 
 			// Render loading state
 			if (_isLoading && totalHeight == 0)
 			{
 				string text = _loadingStatus ?? _loadingText;
-				int textX = contentAreaX + Math.Max(0, (contentWidth - text.Length) / 2);
+				int textX = contentAreaX + Math.Max(0, (contentWidth - UnicodeWidth.GetStringWidth(text)) / 2);
 				int textY = contentAreaY + viewportHeight / 2;
-				for (int i = 0; i < text.Length && textX + i < contentAreaX + contentWidth; i++)
-				{
-					buffer.SetNarrowCell(textX + i, textY, text[i], fg, bg);
-				}
+				var contentArea = new LayoutRect(contentAreaX, contentAreaY, contentWidth, viewportHeight);
+				buffer.WriteStringClipped(textX, textY, text, fg, bg, clipRect.Intersect(contentArea));
 				return;
 			}
 

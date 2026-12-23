@@ -18,6 +18,20 @@ namespace SharpConsoleUI.Extensions;
 public static class WindowControlExtensions
 {
 	/// <summary>
+	/// True while a key nobody took is on its way up from the focused control. Everything below
+	/// this container has already been offered it.
+	/// </summary>
+	internal static bool IsKeyBubbling(this IWindowControl control) => control.GetParentWindow()?.IsBubblingKey == true;
+
+	/// <summary>Raises a container's own mouse event, and says whether anyone was listening.</summary>
+	internal static bool RaiseIfWanted(this EventHandler<Events.MouseEventArgs>? handler, object sender, Events.MouseEventArgs args)
+	{
+		if (handler == null) return false;
+		handler(sender, args);
+		return true;
+	}
+
+	/// <summary>
 	/// Gets the parent Window by walking up the container hierarchy.
 	/// Returns null if the control is not attached to a window.
 	/// </summary>
@@ -94,6 +108,21 @@ public static class WindowControlExtensions
 			return wc.GetParentWindow()?.FocusManager.IsFocused(control) ?? false;
 		}
 		return false;
+	}
+
+	/// <summary>
+	/// Moves focus off <paramref name="child"/> and everything in it, before its container hides or removes
+	/// it. Focus goes to the container when it can take it, and otherwise nowhere. Must be called while the
+	/// child is still attached.
+	/// </summary>
+	/// <param name="container">The container the child is leaving.</param>
+	/// <param name="child">The child that is going away.</param>
+	internal static void ReleaseFocusFrom(this IWindowControl container, IWindowControl child)
+	{
+		var focus = container.GetParentWindow()?.FocusManager;
+		if (focus?.IsInFocusPath(child) != true) return;
+
+		focus.SetFocus(container is IFocusableControl { CanReceiveFocus: true } target ? target : null, FocusReason.Programmatic);
 	}
 
 	/// <summary>

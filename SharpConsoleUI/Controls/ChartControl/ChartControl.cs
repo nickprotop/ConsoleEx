@@ -89,6 +89,8 @@ namespace SharpConsoleUI.Controls
 		/// two can never disagree about where a point is. Cleared at the start of
 		/// every paint.
 		/// </remarks>
+		// Where in the series each point of a squeezed trace came from
+		private readonly Dictionary<ChartSeries, List<int>> _resampledFrom = new();
 		private readonly List<(ChartSeries Series, int Index, int CellX, int CellY)> _pointPositions = new();
 
 		/// <summary>
@@ -579,7 +581,9 @@ namespace SharpConsoleUI.Controls
 			set
 			{
 				if (!SetProperty(ref _enableZoom, value)) return;
-				if (!value) ResetZoom();
+				if (value) return;
+				CancelDrag();
+				ResetZoom();
 			}
 		}
 
@@ -587,7 +591,10 @@ namespace SharpConsoleUI.Controls
 		public bool IsEnabled
 		{
 			get => _enabled;
-			set => SetProperty(ref _enabled, value);
+			set
+			{
+				if (SetProperty(ref _enabled, value)) CancelDrag();
+			}
 		}
 
 		/// <inheritdoc/>
@@ -742,7 +749,7 @@ namespace SharpConsoleUI.Controls
 			lock (_dataLock)
 			{
 				return _series
-					.Select(s => (s, s.Points.ToList()))
+					.Select(s => (s, s.SnapshotPoints()))
 					.ToList();
 			}
 		}

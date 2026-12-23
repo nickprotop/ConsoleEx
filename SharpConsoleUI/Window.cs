@@ -793,6 +793,9 @@ namespace SharpConsoleUI
 		/// </summary>
 		public FrameWork PendingWork => (FrameWork)Volatile.Read(ref _pendingWork);
 
+		/// <summary>True while an unhandled key is being offered to the focused control's containers.</summary>
+		internal bool IsBubblingKey { get; set; }
+
 		/// <summary>
 		/// The number of invalidation requests that folded into the most recently consumed frame (the
 		/// coalescing metric, §5). A high value with a <see cref="FrameWork.Repaint"/> frame is cheap coalesced

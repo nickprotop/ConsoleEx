@@ -30,7 +30,7 @@ namespace SharpConsoleUI.Controls
 				return;
 			}
 
-			if (!TryGetChildSlotBounds(child, out int top, out int height))
+			if (FocusedChildSlot(child, out var bands) is not { } slot)
 			{
 				// Not a direct child. It may still live INSIDE one, which is what a caller normally has
 				// - they hold the control they want seen, not the panel's immediate child. Walk up to
@@ -43,7 +43,7 @@ namespace SharpConsoleUI.Controls
 				return;
 			}
 
-			ScrollRangeIntoView(top, height);
+			if (!slot.Pinned) ScrollRangeIntoView(slot.Top, slot.Height, bands);
 		}
 
 		/// <summary>
@@ -65,11 +65,11 @@ namespace SharpConsoleUI.Controls
 				return;
 			}
 
-			if (!TryGetChildSlotBounds(child, out int top, out int _))
-				return; // Not our child (or not visible)
+			if (FocusedChildSlot(child, out var bands) is not { Pinned: false } slot)
+				return; // Not our child, not visible, or docked and always in view
 
 
-			ScrollRangeIntoView(top + Math.Max(0, childRelativeTop), Math.Max(1, regionHeight));
+			ScrollRangeIntoView(slot.Top + Math.Max(0, childRelativeTop), Math.Max(1, regionHeight), bands);
 		}
 
 		/// <summary>
@@ -96,34 +96,16 @@ namespace SharpConsoleUI.Controls
 		}
 
 		/// <summary>
-		/// Finds the content-space top and height of a direct child in the current layout.
-		/// Uses the shared layout so the Y/height agree with paint. Returns false if not present.
-		/// </summary>
-		private bool TryGetChildSlotBounds(IWindowControl child, out int top, out int height)
-		{
-			top = 0;
-			height = 0;
-			foreach (var slot in GetVisibleChildLayout(VisibleContentWidth))
-			{
-				if (slot.Control == child)
-				{
-					top = slot.Top;
-					height = slot.Height;
-					return true;
-				}
-			}
-			return false;
-		}
-
-		/// <summary>
 		/// Scrolls vertically so the content-space range [regionTop, regionTop+regionHeight) is visible.
 		/// A region taller than the viewport aligns to its top (aligning its bottom would jump past content
 		/// the user hasn't seen yet). Focus-driven scrolling detaches <see cref="AutoScroll"/>.
 		/// </summary>
-		private void ScrollRangeIntoView(int regionTop, int regionHeight)
+		private void ScrollRangeIntoView(int regionTop, int regionHeight, (int Top, int Bottom) bands)
 		{
-			int viewTop = _verticalScrollOffset;
-			int viewBottom = _verticalScrollOffset + VisibleContentHeight;
+			// The docked bands cover the first and last rows, so the body is seen between them.
+			int viewHeight = Math.Max(1, VisibleContentHeight - bands.Top - bands.Bottom);
+			int viewTop = _verticalScrollOffset + bands.Top;
+			int viewBottom = viewTop + viewHeight;
 			bool intersectsViewport = regionTop < viewBottom && regionTop + regionHeight > viewTop;
 
 
@@ -131,21 +113,21 @@ namespace SharpConsoleUI.Controls
 			// scrolling to reveal its top would only push its bottom (and the focused element within it)
 			// off-screen. Its own content / inner scroll viewport reveals whatever is focused inside it.
 			// Leaving it put fixes the nested-scroll "jump to top on focus" bug (#67).
-			if (regionHeight >= VisibleContentHeight && intersectsViewport)
+			if (regionHeight >= viewHeight && intersectsViewport)
 				return;
 
-			if (regionTop < _verticalScrollOffset)
+			if (regionTop < viewTop)
 			{
 				_autoScroll = false; // Detach: focus-driven scroll overrides autoScroll
-				ScrollVerticalTo(regionTop);
+				ScrollVerticalTo(regionTop - bands.Top);
 			}
-			else if (regionTop + regionHeight > _verticalScrollOffset + VisibleContentHeight)
+			else if (regionTop + regionHeight > viewBottom)
 			{
 				_autoScroll = false; // Detach: focus-driven scroll overrides autoScroll
-				int target = regionHeight > VisibleContentHeight
+				int target = regionHeight > viewHeight
 					? regionTop
-					: regionTop + regionHeight - VisibleContentHeight;
-				ScrollVerticalTo(target);
+					: regionTop + regionHeight - viewHeight;
+				ScrollVerticalTo(target - bands.Top);
 			}
 			// If the range is already visible, don't scroll.
 		}

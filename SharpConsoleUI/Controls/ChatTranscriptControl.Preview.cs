@@ -171,7 +171,7 @@ namespace SharpConsoleUI.Controls
 			{
 				if (cell.IsWideContinuation)
 					continue;
-				sb.Append(cell.Character.ToString());
+				sb.Append(cell.Character.ToString()).Append(cell.Combiners);
 			}
 			return sb.ToString();
 		}

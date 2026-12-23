@@ -239,7 +239,7 @@ namespace SharpConsoleUI.Controls
 		/// <inheritdoc/>
 		public IFocusableControl? GetInitialFocus(bool backward) =>
 			backward
-				? _contentPanel.GetInitialFocus(true)
+				? (ShowsContentPanel ? _contentPanel.GetInitialFocus(true) : ContentStop(backward: true) ?? _navScrollPanel)
 				: _navScrollPanel; // Forward: enter nav pane (scroll mode) first
 
 		/// <inheritdoc/>
@@ -250,15 +250,15 @@ namespace SharpConsoleUI.Controls
 			if (!backward)
 			{
 				if (ReferenceEquals(current, _navScrollPanel))
-					return hasToolbar ? _contentToolbar : _contentPanel;
+					return hasToolbar ? _contentToolbar : ContentStop(backward: false);
 				if (hasToolbar && ReferenceEquals(current, _contentToolbar))
-					return _contentPanel;
-				if (ReferenceEquals(current, _contentPanel))
+					return ContentStop(backward: false);
+				if (IsContentBody(current))
 					return _navScrollPanel; // wrap back to nav pane
 			}
 			else
 			{
-				if (ReferenceEquals(current, _contentPanel))
+				if (IsContentBody(current))
 					return hasToolbar ? _contentToolbar : _navScrollPanel;
 				if (hasToolbar && ReferenceEquals(current, _contentToolbar))
 					return _navScrollPanel;
@@ -278,7 +278,24 @@ namespace SharpConsoleUI.Controls
 		/// Returns true if the given control lives anywhere inside the content pane (recursive).
 		/// </summary>
 		internal bool IsInContentPane(IFocusableControl control) =>
-			ReferenceEquals(control, _contentPanel) || ContainsDescendant(_contentPanel, control);
+			ReferenceEquals(control, _contentColumnBody)
+			|| (_contentColumnBody is IContainerControl body && ContainsDescendant(body, control));
+
+		/// <summary>Whether the built-in panel is mounted, rather than a control an item supplied.</summary>
+		private bool ShowsContentPanel => ReferenceEquals(_contentColumnBody, _contentPanel);
+
+		/// <summary>Whether focus on <paramref name="control"/> leaves the content pane when it moves on.</summary>
+		private bool IsContentBody(IFocusableControl control) =>
+			ShowsContentPanel ? ReferenceEquals(control, _contentPanel) : IsInContentPane(control);
+
+		/// <summary>What focus lands on when it enters the content pane, or null when the page takes none.</summary>
+		private IFocusableControl? ContentStop(bool backward) => _contentColumnBody switch
+		{
+			_ when ShowsContentPanel => _contentPanel,
+			IFocusableControl { CanReceiveFocus: true } page => page,
+			IFocusScope page => page.GetInitialFocus(backward),
+			_ => null
+		};
 
 		private static bool ContainsDescendant(IContainerControl container, IWindowControl target)
 		{
@@ -634,7 +651,17 @@ namespace SharpConsoleUI.Controls
 		/// <inheritdoc/>
 		protected override void OnDisposing()
 		{
+			_widthAnimation?.Cancel();
+			_widthAnimation = null;
+			_portalPreviousFocus = null; // it is going away with the view
+			CloseNavigationPortal();
+
 			_grid.Dispose();
+
+			// Whatever is not mounted at the moment is not in the grid. Disposing twice is harmless.
+			_contentPanel.Dispose();
+			foreach (var page in _directContent.Values)
+				page.Dispose();
 		}
 
 		#endregion

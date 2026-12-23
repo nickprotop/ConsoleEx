@@ -118,9 +118,17 @@ namespace SharpConsoleUI.Controls
 
 			// --- Double/triple-click: word/line select in the text area ---
 			// These arrive as their own flags (not Button1Pressed), so they are handled before the gesture
-			// router (which only recognises press/drag/release). They act on the text area only; a captured
-			// scrollbar/gutter gesture never produces these.
-			if (args.HasFlag(MouseFlags.Button1TripleClicked))
+			// router (which only recognises press/drag/release). They act on the text area only: on a scrollbar
+			// or the gutter the extra press is one more press, routed below.
+			if (_gesture.IsMultiClickTail(args))
+				return true;
+
+			bool multiClickOnText = args.HasAnyFlag(MouseFlags.Button1DoubleClicked, MouseFlags.Button1TripleClicked)
+				&& HitTestRegion(args) == MleGestureRegion.Text;
+			if (multiClickOnText)
+				_gesture.HoldMultiClick(args);
+
+			if (multiClickOnText && args.HasFlag(MouseFlags.Button1TripleClicked))
 			{
 				if (HasFocus)
 				{
@@ -142,7 +150,7 @@ namespace SharpConsoleUI.Controls
 				return true;
 			}
 
-			if (args.HasFlag(MouseFlags.Button1DoubleClicked))
+			if (multiClickOnText && args.HasFlag(MouseFlags.Button1DoubleClicked))
 			{
 				if (HasFocus)
 				{
@@ -505,7 +513,7 @@ namespace SharpConsoleUI.Controls
 					_cursorY = Math.Min(_lines.Count - 1, relY + _verticalScrollOffset);
 					// relX is a display column; convert to a logical char index so wide
 					// (e.g. CJK) characters map correctly. See GitHub issue #23.
-					int targetColumn = GetDisplayColumn(_cursorY, _horizontalScrollOffset) + relX;
+					int targetColumn = FirstVisibleColumn(_cursorY) + relX;
 					_cursorX = GetCharOffsetFromColumn(_cursorY, targetColumn);
 				}
 				else

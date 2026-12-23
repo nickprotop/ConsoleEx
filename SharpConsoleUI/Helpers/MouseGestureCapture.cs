@@ -52,6 +52,9 @@ namespace SharpConsoleUI.Helpers
 	{
 		private TRegion? _captured;
 
+		/// <summary>Whether a double or triple click has been acted on and its button is still down.</summary>
+		private bool _multiClickHeld;
+
 		/// <summary>
 		/// Whether a gesture is currently captured.
 		/// </summary>
@@ -96,8 +99,52 @@ namespace SharpConsoleUI.Helpers
 		}
 
 		/// <summary>
+		/// Records that the control acted on a double or triple click, so the rest of that press is not
+		/// taken as a new click. The gesture arrives on the PRESS, and its release still carries
+		/// <see cref="MouseFlags.Button1Clicked"/>: routed as usual, that release would click again and
+		/// undo what the double click did (drop the selected word, close the editor it opened).
+		/// </summary>
+		/// <param name="args">The event that carried the double or triple click.</param>
+		internal void HoldMultiClick(MouseEventArgs args)
+		{
+			_captured = null;
+			// A client that reports the gesture without its press sends no release to wait for.
+			_multiClickHeld = args.HasFlag(MouseFlags.Button1Pressed);
+		}
+
+		/// <summary>
+		/// Whether an event is the tail of a double or triple click already acted on: motion with the button
+		/// still down, or its release. The control should take such an event and do nothing.
+		/// </summary>
+		/// <param name="args">The mouse event arguments.</param>
+		internal bool IsMultiClickTail(MouseEventArgs args)
+		{
+			if (!_multiClickHeld) return false;
+
+			if (args.HasAnyFlag(MouseFlags.Button1Released, MouseFlags.Button1Clicked))
+			{
+				_multiClickHeld = false;
+				return true;
+			}
+
+			if (args.HasFlag(MouseFlags.Button1Pressed)
+				&& !args.HasAnyFlag(MouseFlags.ReportMousePosition, MouseFlags.Button1Dragged))
+			{
+				// A new press: the release never arrived, or this is the third click.
+				_multiClickHeld = false;
+				return false;
+			}
+
+			return args.HasAnyFlag(MouseFlags.Button1Pressed, MouseFlags.Button1Dragged);
+		}
+
+		/// <summary>
 		/// Clears any active capture, abandoning the current gesture.
 		/// </summary>
-		public void Reset() => _captured = null;
+		public void Reset()
+		{
+			_captured = null;
+			_multiClickHeld = false;
+		}
 	}
 }

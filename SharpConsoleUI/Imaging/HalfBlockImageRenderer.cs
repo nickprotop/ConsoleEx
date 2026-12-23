@@ -6,6 +6,7 @@
 // License: MIT
 // -----------------------------------------------------------------------
 
+using SharpConsoleUI.Configuration;
 using SharpConsoleUI.Layout;
 
 namespace SharpConsoleUI.Imaging
@@ -33,6 +34,16 @@ namespace SharpConsoleUI.Imaging
 			Cell[,] cells;
 			if (scaleMode == ImageScaleMode.None)
 				cells = HalfBlockRenderer.Render(source, windowBackground);
+			else if (renderCols > PixelBuffer.MaxPixelBufferDimension
+				|| renderRows > PixelBuffer.MaxPixelBufferDimension / ImagingDefaults.PixelsPerCell)
+			{
+				// An image much longer than the area it fills, scaled whole, is larger than a buffer may
+				// be, and nearly all of it is cropped away. Only the part that shows is scaled.
+				var shown = source.Crop(cropOffsetX, cropOffsetY, destRect.Width, destRect.Height, renderCols, renderRows);
+				cells = HalfBlockRenderer.RenderScaled(shown, destRect.Width, destRect.Height, windowBackground);
+				cropOffsetX = 0;
+				cropOffsetY = 0;
+			}
 			else
 				cells = HalfBlockRenderer.RenderScaled(source, renderCols, renderRows, windowBackground);
 

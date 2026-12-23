@@ -35,7 +35,7 @@ namespace SharpConsoleUI.Controls
 			// Route the change to the owning control so it can self-invalidate without the
 			// consumer having to call tree.Invalidate() manually. Uses the Owner back-ref
 			// (set when the node is attached) rather than per-node event subscriptions,
-			// mirroring the existing CachedParent pattern.
+			// mirroring ParentNode.
 			Owner?.OnNodePropertyChanged(propertyName);
 		}
 
@@ -109,15 +109,14 @@ namespace SharpConsoleUI.Controls
 			}
 		}
 
-		/// <summary>
-		/// Internal cache for node depth calculation. Invalidated when tree structure changes.
-		/// </summary>
-		internal int? CachedDepth { get; set; }
+		/// <summary>The node this one is a child of, or null for a root or a detached node.</summary>
+		internal TreeNode? ParentNode { get; set; }
 
-		/// <summary>
-		/// Internal cache for parent node lookup. Invalidated when tree structure changes.
-		/// </summary>
-		internal TreeNode? CachedParent { get; set; }
+		/// <summary>How deep the node is shown, 0 for a root. Set each time the owning tree is flattened.</summary>
+		internal int Depth { get; set; }
+
+		/// <summary>Whether no sibling follows the node. Set each time the owning tree is flattened.</summary>
+		internal bool IsLastSibling { get; set; }
 
 		/// <summary>
 		/// Back-reference to the <see cref="TreeControl"/> that owns this node's tree, or null
@@ -150,10 +149,15 @@ namespace SharpConsoleUI.Controls
 		/// <returns>The added child node.</returns>
 		public TreeNode AddChild(TreeNode node)
 		{
-			_children.Add(node);
 			// Propagate this node's owner onto the newly attached subtree, then notify the
-			// owner so it can rebuild its flattened cache and invalidate.
-			node.SetOwnerRecursive(Owner);
+			// owner so it can rebuild its flattened cache and invalidate. The notice goes out
+			// after the lock: under it, the owner takes the change for one of its own.
+			lock (ChildrenLock)
+			{
+				_children.Add(node);
+				node.ParentNode = this;
+				node.SetOwnerRecursive(Owner);
+			}
 			Owner?.OnNodeStructureChanged();
 			return node;
 		}
@@ -165,13 +169,11 @@ namespace SharpConsoleUI.Controls
 		/// <returns>The newly created and added child node.</returns>
 		public TreeNode AddChild(string text)
 		{
-			var node = new TreeNode(text);
-			_children.Add(node);
-			// New leaf inherits this node's owner; notify the owner to self-invalidate.
-			node.SetOwnerRecursive(Owner);
-			Owner?.OnNodeStructureChanged();
-			return node;
+			return AddChild(new TreeNode(text));
 		}
+
+		/// <summary>What guards the children: the owning control's lock, or this node while it has none.</summary>
+		private object ChildrenLock => Owner?.SyncRoot ?? this;
 
 		/// <summary>
 		/// Clears all child nodes.
@@ -183,11 +185,15 @@ namespace SharpConsoleUI.Controls
 
 			// Detach the removed subtrees (clear their owner), then notify the owner.
 			var owner = Owner;
-			foreach (var child in _children)
+			lock (ChildrenLock)
 			{
-				child.SetOwnerRecursive(null);
+				foreach (var child in _children)
+				{
+					child.ParentNode = null;
+					child.SetOwnerRecursive(null);
+				}
+				_children.Clear();
 			}
-			_children.Clear();
 			owner?.OnNodeStructureChanged();
 		}
 
@@ -198,11 +204,19 @@ namespace SharpConsoleUI.Controls
 		/// <returns>True if the node was found and removed, false otherwise.</returns>
 		public bool RemoveChild(TreeNode node)
 		{
-			bool removed = _children.Remove(node);
+			bool removed;
+			lock (ChildrenLock)
+			{
+				removed = _children.Remove(node);
+				// Detach the removed subtree (clear its owner), then notify the owner.
+				if (removed)
+				{
+					node.ParentNode = null;
+					node.SetOwnerRecursive(null);
+				}
+			}
 			if (removed)
 			{
-				// Detach the removed subtree (clear its owner), then notify the owner.
-				node.SetOwnerRecursive(null);
 				Owner?.OnNodeStructureChanged();
 			}
 			return removed;

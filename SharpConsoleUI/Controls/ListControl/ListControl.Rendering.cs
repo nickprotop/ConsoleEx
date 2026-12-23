@@ -164,7 +164,7 @@ namespace SharpConsoleUI.Controls
 			if (_autoAdjustWidth)
 			{
 				int contentWidth = 0;
-				foreach (var item in _items)
+				foreach (var item in measureSnapshot)
 				{
 					int itemLength = GetCachedTextLength(item.Text + "    ");
 					contentWidth = Math.Max(contentWidth, itemLength);
@@ -194,7 +194,7 @@ namespace SharpConsoleUI.Controls
 					// With unbounded constraints and Fill alignment, return a reasonable default
 					// instead of trying to fit all items. The parent container should provide
 					// proper bounded constraints during the arrange phase.
-					effectiveMaxVisibleItems = Math.Min(10, _items.Count);
+					effectiveMaxVisibleItems = Math.Min(10, measureSnapshot.Count);
 				}
 				else
 				{
@@ -203,33 +203,33 @@ namespace SharpConsoleUI.Controls
 
 					// Check if ALL items fit
 					int totalItemsHeight = 0;
-					for (int j = 0; j < _items.Count; j++) totalItemsHeight += _items[j].Lines.Count;
+					for (int j = 0; j < measureSnapshot.Count; j++) totalItemsHeight += measureSnapshot[j].Lines.Count;
 
 					if (totalItemsHeight <= fullAvailableHeight)
 					{
-						effectiveMaxVisibleItems = _items.Count;
+						effectiveMaxVisibleItems = measureSnapshot.Count;
 					}
 					else
 					{
 						// Scrollbar takes a column, not a row — full height available for items
-						effectiveMaxVisibleItems = CountItemsFitting(_items, scrollOffset, 1, fullAvailableHeight);
+						effectiveMaxVisibleItems = CountItemsFitting(measureSnapshot, scrollOffset, 1, fullAvailableHeight);
 					}
 				}
 			}
 			else
 			{
-				effectiveMaxVisibleItems = Math.Min(10, _items.Count);
+				effectiveMaxVisibleItems = Math.Min(10, measureSnapshot.Count);
 			}
 
 			_calculatedMaxVisibleItems = effectiveMaxVisibleItems;
 
 			int itemsHeight = 0;
-			int itemsToShow = Math.Min(effectiveMaxVisibleItems, _items.Count - scrollOffset);
+			int itemsToShow = Math.Min(effectiveMaxVisibleItems, measureSnapshot.Count - scrollOffset);
 			for (int i = 0; i < itemsToShow; i++)
 			{
 				int itemIndex = i + scrollOffset;
-				if (itemIndex < _items.Count)
-					itemsHeight += _items[itemIndex].Lines.Count;
+				if (itemIndex < measureSnapshot.Count)
+					itemsHeight += measureSnapshot[itemIndex].Lines.Count;
 			}
 
 			int height = titleHeight + itemsHeight + Margin.Top + Margin.Bottom;
@@ -292,7 +292,7 @@ namespace SharpConsoleUI.Controls
 
 			// Reserve 1 column for scrollbar when shown
 			int visibleItems = GetEffectiveVisibleItems();
-			bool showScrollbar = ShouldShowScrollbar(_items.Count, visibleItems);
+			bool showScrollbar = ShouldShowScrollbar(items.Count, visibleItems);
 			int scrollbarWidth = showScrollbar ? 1 : 0;
 			int listWidth = fullListWidth - scrollbarWidth;
 			if (listWidth <= 0) return;

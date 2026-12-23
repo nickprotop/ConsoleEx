@@ -92,6 +92,12 @@ namespace SharpConsoleUI.Controls
 			/// <summary>Whether <see cref="Attachment"/> is currently in the transcript's children.</summary>
 			public bool AttachmentShown { get; set; }
 
+			/// <summary>The margin the host gave the attachment.</summary>
+			public Margin AttachmentMargin { get; set; }
+
+			/// <summary>The margin the transcript gave it instead, to sit beside the rail.</summary>
+			public Margin? AttachmentInset { get; set; }
+
 			/// <summary>The message's declared actions, in display order.</summary>
 			public List<ChatMessageAction> Actions { get; } = new();
 

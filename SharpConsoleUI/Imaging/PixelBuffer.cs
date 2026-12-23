@@ -57,6 +57,23 @@ namespace SharpConsoleUI.Imaging
 		}
 
 		/// <summary>
+		/// The pixels under a rectangle given in the units of a grid laid over the whole image.
+		/// </summary>
+		internal PixelBuffer Crop(int x, int y, int width, int height, int gridWidth, int gridHeight)
+		{
+			int left = Math.Clamp((int)((long)x * Width / gridWidth), 0, Width - 1);
+			int top = Math.Clamp((int)((long)y * Height / gridHeight), 0, Height - 1);
+			int right = Math.Clamp((int)(((long)x + width) * Width / gridWidth), left + 1, Width);
+			int bottom = Math.Clamp((int)(((long)y + height) * Height / gridHeight), top + 1, Height);
+
+			var result = new PixelBuffer(right - left, bottom - top);
+			for (int row = 0; row < result.Height; row++)
+				for (int column = 0; column < result.Width; column++)
+					result._pixels[column, row] = _pixels[left + column, top + row];
+			return result;
+		}
+
+		/// <summary>
 		/// Creates a new PixelBuffer at exactly the size asked for.
 		/// </summary>
 		/// <param name="targetWidth">Width in pixels. Must be positive.</param>

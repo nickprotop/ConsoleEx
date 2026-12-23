@@ -40,12 +40,8 @@ namespace SharpConsoleUI.Controls
 		/// </remarks>
 		private void SetSelection(ChartSeries? series, int index)
 		{
-			ChartPoint? point = null;
-			if (series != null && (uint)index < (uint)series.Points.Count)
-			{
-				point = series.Points[index];
-			}
-			else
+			ChartPoint? point = series?.PointAt(index);
+			if (point == null)
 			{
 				series = null;
 				index = -1;

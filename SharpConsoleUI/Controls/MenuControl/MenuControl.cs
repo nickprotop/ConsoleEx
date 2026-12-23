@@ -67,6 +67,7 @@ public partial class MenuControl : BaseControl, IInteractiveControl, IFocusableC
 	private MenuItem? _focusedItem;              // Keyboard focus
 	private MenuItem? _hoveredItem;              // Mouse hover
 	private MenuItem? _pressedItem;              // Mouse pressed (visual feedback)
+	private MenuItem? _itemClosedByPress;        // Open item the current press closed, so its release must not reopen it
 	private readonly List<MenuDropdown> _openDropdowns = new();
 	private readonly Dictionary<MenuDropdown, LayoutNode> _dropdownPortals = new();
 	private DateTime _hoverStartTime = DateTime.MinValue;
@@ -329,17 +330,6 @@ public partial class MenuControl : BaseControl, IInteractiveControl, IFocusableC
 	/// <inheritdoc/>
 	protected override void OnDisposing()
 	{
-		// Safety unsubscribe in case CloseAllMenus doesn't cover it
-		if (_openDropdowns.Count > 0)
-		{
-			var parentWindow = this.GetParentWindow();
-			if (parentWindow != null)
-			{
-				parentWindow.UnhandledMouseClick -= OnWindowUnhandledMouseClick;
-				parentWindow.Deactivated -= OnWindowDeactivated;
-			}
-		}
-
 		CloseAllMenus();
 		lock (_menuLock) { _items.Clear(); }
 	}
@@ -497,15 +487,9 @@ public partial class MenuControl : BaseControl, IInteractiveControl, IFocusableC
 	/// </summary>
 	public void CloseAllMenus()
 	{
-		var window = this.GetParentWindow();
 		var host = GetPortalHost();
 
-		// Unsubscribe from dismiss events (only when hosted in a window)
-		if (_openDropdowns.Count > 0 && window != null)
-		{
-			window.UnhandledMouseClick -= OnWindowUnhandledMouseClick;
-			window.Deactivated -= OnWindowDeactivated;
-		}
+		StopWatchingWindow();
 
 		foreach (var dropdown in _openDropdowns)
 		{

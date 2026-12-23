@@ -56,6 +56,47 @@ internal static class PtyNative
 	[DllImport("libc", SetLastError = true)]
 	public static extern int write(int fd, byte[] buf, int count);
 
+	[StructLayout(LayoutKind.Sequential)]
+	public struct PollFd
+	{
+		public int fd;
+		public short events, revents;
+	}
+
+	[DllImport("libc", SetLastError = true)]
+	private static extern int poll([In, Out] PollFd[] fds, ulong count, int timeoutMs);
+	[DllImport("libc", SetLastError = true)]
+	private static extern int eventfd(uint initial, int flags);
+
+	private const short POLLIN = 1;
+	private const int EINTR = 4;
+	private const int EFD_CLOEXEC = 0x80000; // Linux
+
+	/// <summary>Makes a descriptor that one thread signals to wake another out of <see cref="WaitReadable"/>.</summary>
+	/// <returns>The descriptor, or -1 when there is none to be had.</returns>
+	public static int CreateWakeFd() => eventfd(0, EFD_CLOEXEC);
+
+	/// <summary>Signals a descriptor made by <see cref="CreateWakeFd"/>. It stays signalled.</summary>
+	public static void Wake(int wakeFd) => write(wakeFd, BitConverter.GetBytes(1UL), sizeof(ulong));
+
+	/// <summary>
+	/// Waits until <paramref name="fd"/> has something to read, or has been hung up.
+	/// </summary>
+	/// <param name="fd">The descriptor to read.</param>
+	/// <param name="wakeFd">A second descriptor that also ends the wait, or -1 for none.</param>
+	/// <param name="timeoutMs">How long to wait, or -1 for as long as it takes.</param>
+	/// <returns>True when a read of <paramref name="fd"/> will not block.</returns>
+	public static bool WaitReadable(int fd, int wakeFd, int timeoutMs)
+	{
+		var fds = new[] { new PollFd { fd = fd, events = POLLIN }, new PollFd { fd = wakeFd, events = POLLIN } };
+		int ready;
+		do ready = poll(fds, (ulong)fds.Length, timeoutMs);
+		while (ready < 0 && Marshal.GetLastPInvokeError() == EINTR);
+
+		// A failed wait answers yes, so the read that follows reports the error itself.
+		return ready < 0 || fds[0].revents != 0;
+	}
+
 	// Signal delivery
 	[DllImport("libc", SetLastError = true)]
 	public static extern int kill(int pid, int sig);
