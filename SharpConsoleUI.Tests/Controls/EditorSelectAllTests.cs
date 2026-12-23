@@ -71,6 +71,6 @@ public class EditorSelectAllTests
 
 		editor.ProcessKey(CtrlA);
 
-		Assert.Equal("one\ntwo", said);
+		Assert.Equal($"one{Environment.NewLine}two", said);
 	}
 }

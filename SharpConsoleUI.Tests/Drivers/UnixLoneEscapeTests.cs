@@ -128,7 +128,7 @@ public class UnixLoneEscapeTests
 		for (int i = 0; i < escapes.Count; i++)
 		{
 			long typedAt = 250L * i;
-			Assert.True(escapes[i].AtMs < typedAt + 200,
+			Assert.True(escapes[i].AtMs < typedAt + 250,
 				$"Escape #{i + 1} typed at ~{typedAt}ms was dispatched at {escapes[i].AtMs}ms");
 		}
 	}

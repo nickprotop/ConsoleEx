@@ -272,7 +272,10 @@ namespace SharpConsoleUI.Helpers
 				// Begin replaces any repeat already running, so a press of a button
 				// already held - the terminal restating a drag - cannot stack a
 				// second loop on the first.
-				_press.Begin(buttonState, pos, continuousButtonPressedHandler);
+				//
+				// Without the modifiers, as on Unix: a release is matched by its button alone, so a
+				// repeat started as Ctrl+button was never ended by letting go.
+				_press.Begin(actionState, pos, continuousButtonPressedHandler);
 			}
 			else if (actionState == MouseFlags.Button1Released
 				|| actionState == MouseFlags.Button2Released

@@ -74,6 +74,26 @@ namespace SharpConsoleUI.Tests.Helpers
 			Assert.Equal(atRelease, Volatile.Read(ref calls));
 		}
 
+		/// <summary>SGR adds 4 for Shift, 8 for Alt and 16 for Ctrl to the button number.</summary>
+		[Theory]
+		[InlineData(4)]
+		[InlineData(8)]
+		[InlineData(16)]
+		public void ReleaseAfterAPressWithAModifier_StopsTheLoop(int button)
+		{
+			var repeated = new System.Collections.Concurrent.ConcurrentQueue<MouseFlags>();
+			SequenceHelper.GetMouse(ToCki($"[<{button};10;5M"), out _, out _, (flag, _) => repeated.Enqueue(flag));
+			Assert.True(SpinWait.SpinUntil(() => !repeated.IsEmpty, 5000), "the held button never repeated");
+
+			SequenceHelper.GetMouse(ToCki($"[<{button};10;5m"), out _, out _, (_, __) => { });
+			Thread.Sleep(150);            // a repeat already under way may still land
+			int atRelease = repeated.Count;
+			Thread.Sleep(350);
+
+			Assert.Equal(atRelease, repeated.Count);
+			Assert.All(repeated, flag => Assert.Equal(MouseFlags.Button1Pressed, flag));
+		}
+
 		[Fact]
 		public void Reset_ClearsClickState()
 		{

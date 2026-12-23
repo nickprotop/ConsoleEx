@@ -602,6 +602,10 @@ namespace SharpConsoleUI.Drivers
 			// Lock Console I/O to prevent concurrent input operations from being corrupted
 			lock (_consoleLock)
 			{
+				// Locked while this frame was waiting for its turn.
+				if (Lock)
+					return;
+
 				// Diagnostics: Begin metrics capture
 				var metrics = _diagnostics?.IsEnabled == true ? new Diagnostics.RenderingMetrics() : null;
 

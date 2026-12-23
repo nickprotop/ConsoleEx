@@ -28,6 +28,7 @@ internal sealed class WindowsPtyBackend : IPtyBackend
 	private readonly object _hPconLock = new();
 	private IntPtr _hProcess = IntPtr.Zero;
 	private int _processId;
+	private readonly Thread _exitWatch;
 	private Stream? _inputStream;   // parent writes keyboard input here
 	private Stream? _outputStream;  // parent reads terminal output from here
 	private readonly ILogService? _log;
@@ -119,6 +120,37 @@ internal sealed class WindowsPtyBackend : IPtyBackend
 			WinPtyNative.DeleteProcThreadAttributeList(attrList);
 			Marshal.FreeHGlobal(attrList);
 		}
+
+		_exitWatch = new Thread(CloseConsoleWhenChildEnds) { IsBackground = true, Name = "PTY-exit" };
+		_exitWatch.Start();
+	}
+
+	/// <summary>
+	/// Closes the ConPTY once the child has ended. Its output pipe stays open until then, so without
+	/// this the reader waits forever for the end of a session that is already over.
+	/// </summary>
+	/// <remarks>
+	/// Only the console is closed. The output stream stays, so the reader still receives what the child
+	/// wrote last, and then the end of the stream.
+	/// </remarks>
+	private void CloseConsoleWhenChildEnds()
+	{
+		WinPtyNative.WaitForSingleObject(_hProcess, WinPtyNative.INFINITE);
+		ClosePseudoConsole();
+	}
+
+	/// <summary>Closes the ConPTY, once, whoever asks first.</summary>
+	private void ClosePseudoConsole()
+	{
+		// Closed outside the lock: closing can wait for the output to drain.
+		IntPtr hPcon;
+		lock (_hPconLock)
+		{
+			hPcon = _hPcon;
+			_hPcon = IntPtr.Zero;
+		}
+		if (hPcon != IntPtr.Zero)
+			WinPtyNative.ClosePseudoConsole(hPcon);
 	}
 
 	// ── IPtyBackend ──────────────────────────────────────────────────────────
@@ -158,7 +190,7 @@ internal sealed class WindowsPtyBackend : IPtyBackend
 
 	public void Resize(int rows, int cols)
 	{
-		// The read thread closes the console when the child ends. Whoever takes the handle out under
+		// The exit watch closes the console when the child ends. Whoever takes the handle out under
 		// this lock knows that no resize is still using it.
 		lock (_hPconLock)
 		{
@@ -186,15 +218,7 @@ internal sealed class WindowsPtyBackend : IPtyBackend
 
 		// Close the ConPTY — this closes its internal outWrite handle, which causes
 		// the output pipe to deliver EOF to our Read loop.
-		// Closed outside the lock: closing can wait for the output to drain.
-		IntPtr hPcon;
-		lock (_hPconLock)
-		{
-			hPcon = _hPcon;
-			_hPcon = IntPtr.Zero;
-		}
-		if (hPcon != IntPtr.Zero)
-			WinPtyNative.ClosePseudoConsole(hPcon);
+		ClosePseudoConsole();
 
 		// Close the output stream — interrupts any blocked Read().
 		try { _outputStream?.Dispose(); } catch { }
@@ -229,7 +253,11 @@ internal sealed class WindowsPtyBackend : IPtyBackend
 				_exitCode = unchecked((int)exitCode);
 				Interlocked.Exchange(ref _exitCodeSet, 1);
 			}
-			WinPtyNative.CloseHandle(_hProcess);
+
+			// The exit watch waits on this handle. If the child would not die it still does, and a
+			// handle left open is better than one closed under it.
+			if (_exitWatch.Join((int)ForcedExitMs))
+				WinPtyNative.CloseHandle(_hProcess);
 			_hProcess = IntPtr.Zero;
 		}
 	}

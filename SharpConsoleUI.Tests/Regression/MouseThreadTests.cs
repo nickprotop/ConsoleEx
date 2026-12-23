@@ -142,6 +142,9 @@ public class MouseThreadTests
 	[Fact]
 	public void AHeldButton_DoesNotRepeatWhileEarlierMouseInputIsWaiting()
 	{
+		if (OperatingSystem.IsWindows() && (Console.IsInputRedirected || Console.IsOutputRedirected))
+			return; // the driver refuses to start under a test host there
+
 		var driver = new NetConsoleDriver(RenderMode.Buffer);
 		var system = new ConsoleWindowSystem(driver, ConsoleWindowSystemOptions.Create() with { PipedInput = new PipedInputOptions(Enabled: false) });
 		int raised = 0;

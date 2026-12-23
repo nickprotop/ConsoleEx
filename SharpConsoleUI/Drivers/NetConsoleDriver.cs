@@ -165,6 +165,10 @@ namespace SharpConsoleUI.Drivers
 		private int _lastConsoleWidth;
 		private bool _running = false;
 		private EventHandler? _processExitHandler;
+		private UnhandledExceptionEventHandler? _unhandledExceptionHandler;
+
+		/// <summary>Set once a dying process has begun putting the terminal back: nothing may draw after that.</summary>
+		private volatile bool _terminalHandedBack;
 
 		/// <summary>
 		/// Initializes a new instance of the <see cref="NetConsoleDriver"/> class with configuration options.
@@ -203,7 +207,6 @@ namespace SharpConsoleUI.Drivers
 				// #42). Wrapped in try/catch because some hosts (redirected stdin, certain
 				// terminals) reject setting InputEncoding — copy/paste of ASCII must still work.
 				try { Console.InputEncoding = Encoding.UTF8; } catch { /* best-effort */ }
-				Console.TreatControlCAsInput = true;
 			}
 			else
 			{
@@ -252,6 +255,20 @@ namespace SharpConsoleUI.Drivers
 					}
 				}
 
+				// After the mode is saved: this clears ENABLE_PROCESSED_INPUT, which the shell needs back.
+				Console.TreatControlCAsInput = true;
+
+				// stderr is only ever written to; it is never reopened against the console device,
+				// because a redirected stderr is a deliberate choice by the caller (2> log.txt).
+				// Read before stdout is changed: both are usually the same console, and the mode saved
+				// here is the one restored last.
+				_errorHandle = GetStdHandle(STD_ERROR_HANDLE);
+				if (GetConsoleMode(_errorHandle, out uint errorMode))
+				{
+					_originalErrorConsoleMode = errorMode;
+					_errorModeCaptured = true;
+				}
+
 				_outputHandle = ResolveWindowsConsoleHandle(
 					STD_OUTPUT_HANDLE, "CONOUT$", GENERIC_READ | GENERIC_WRITE, ref _ownedConOutHandle);
 
@@ -268,15 +285,8 @@ namespace SharpConsoleUI.Drivers
 					}
 				}
 
-				// stderr is only ever written to; it is never reopened against the console device,
-				// because a redirected stderr is a deliberate choice by the caller (2> log.txt).
-				_errorHandle = GetStdHandle(STD_ERROR_HANDLE);
-
-				if (GetConsoleMode(_errorHandle, out mode))
+				if (_errorModeCaptured && GetConsoleMode(_errorHandle, out mode))
 				{
-					_originalErrorConsoleMode = mode;
-					_errorModeCaptured = true;
-
 					if ((mode & DISABLE_NEWLINE_AUTO_RETURN) < DISABLE_NEWLINE_AUTO_RETURN)
 					{
 						mode |= DISABLE_NEWLINE_AUTO_RETURN;
@@ -288,6 +298,10 @@ namespace SharpConsoleUI.Drivers
 			// Register process exit handler for emergency cleanup
 			_processExitHandler = OnProcessExit;
 			AppDomain.CurrentDomain.ProcessExit += _processExitHandler;
+
+			// An unhandled exception ends the process without raising ProcessExit.
+			_unhandledExceptionHandler = OnUnhandledException;
+			AppDomain.CurrentDomain.UnhandledException += _unhandledExceptionHandler;
 		}
 
 		/// <summary>
@@ -649,6 +663,11 @@ namespace SharpConsoleUI.Drivers
 				AppDomain.CurrentDomain.ProcessExit -= _processExitHandler;
 				_processExitHandler = null;
 			}
+			if (_unhandledExceptionHandler != null)
+			{
+				AppDomain.CurrentDomain.UnhandledException -= _unhandledExceptionHandler;
+				_unhandledExceptionHandler = null;
+			}
 
 			// Post-restore cleanup via Console (now that Console.Out is back)
 			var mouseDisablePost =
@@ -709,8 +728,6 @@ namespace SharpConsoleUI.Drivers
 
 			Thread.Sleep(50);
 
-			Cleanup();
-
 			if (stdoutIsTerminal)
 				Console.Clear();
 
@@ -718,6 +735,9 @@ namespace SharpConsoleUI.Drivers
 			SetCursorVisible(true);
 			if (stdoutIsTerminal)
 				ResetCursorShape();
+
+			// Last: with its own modes back, a console that does not process escape codes prints them.
+			Cleanup();
 
 			// Unregister the OSC 52 emitter so a stopped driver doesn't keep a dangling delegate.
 			Helpers.ClipboardHelper.RegisterOsc52Emitter(null);
@@ -727,6 +747,7 @@ namespace SharpConsoleUI.Drivers
 		/// <inheritdoc/>
 		public void SetCursorPosition(int x, int y)
 		{
+			if (_terminalHandedBack) return;
 			int col = Math.Clamp(x + 1, 1, 9999);
 			int row = Math.Clamp(y + 1, 1, 9999);
 			if (_useDirectAnsi)
@@ -738,6 +759,7 @@ namespace SharpConsoleUI.Drivers
 		/// <inheritdoc/>
 		public void SetCursorVisible(bool visible)
 		{
+			if (_terminalHandedBack) return;
 			if (_useDirectAnsi)
 				WriteOutput(visible ? "\x1b[?25h" : "\x1b[?25l");
 			else
@@ -766,6 +788,7 @@ namespace SharpConsoleUI.Drivers
 		/// <inheritdoc/>
 		public void SetCursorShape(Core.CursorShape shape, Core.CursorBlink blink)
 		{
+			if (_terminalHandedBack) return;
 			int code = DecscusrCode(shape, blink);
 			WriteOutput($"\x1b[{code} q");
 		}
@@ -1109,10 +1132,31 @@ namespace SharpConsoleUI.Drivers
 		/// This handler ensures console cleanup even during forceful termination,
 		/// crashes, or abnormal exits. Errors are swallowed since process is exiting.
 		/// </remarks>
-		private void OnProcessExit(object? sender, EventArgs e)
+		private void OnProcessExit(object? sender, EventArgs e) => HandBackTerminal();
+
+		/// <summary>
+		/// Puts the terminal back when an exception nobody caught is about to end the process.
+		/// </summary>
+		private void OnUnhandledException(object sender, UnhandledExceptionEventArgs e)
 		{
+			if (e.IsTerminating) HandBackTerminal();
+		}
+
+		/// <summary>Runs the emergency cleanup once, with the painting stopped.</summary>
+		private void HandBackTerminal()
+		{
+			if (_terminalHandedBack) return;
+			_terminalHandedBack = true;
+
 			try
 			{
+				// The other threads are still running. A frame under way finishes first; the next one
+				// finds the buffer locked. Not waited for without end: the thread that is painting may
+				// be the one that is stuck.
+				if (_consoleBuffer is { } buffer) buffer.Lock = true;
+				if (Monitor.TryEnter(_consoleLock, Configuration.SystemDefaults.ExitPaintWaitMs))
+					Monitor.Exit(_consoleLock);
+
 				EmergencyCleanup();
 			}
 			catch
@@ -1134,6 +1178,7 @@ namespace SharpConsoleUI.Drivers
 			try
 			{
 				RestoreTitleAndPointer();
+				ResetCursorShape();
 
 				// Write cleanup via raw write BEFORE restoring terminal
 				if (TerminalRawMode.IsRawModeActive)

@@ -93,6 +93,12 @@ namespace SharpConsoleUI.Configuration
 		public const int DriverLoopRetryDelayMs = 50;
 
 		/// <summary>
+		/// How long a process that is ending waits for a frame being painted before it puts the terminal
+		/// back, in milliseconds (default: 250ms).
+		/// </summary>
+		public const int ExitPaintWaitMs = 250;
+
+		/// <summary>
 		/// Fast loop idle time when rendering without frame rate limit (default: 10ms)
 		/// </summary>
 		public const int FastLoopIdleMs = 10;
