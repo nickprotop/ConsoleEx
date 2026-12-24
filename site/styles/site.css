@@ -865,6 +865,9 @@ section { position: relative; z-index: 1; }
    the showcase page, and four full-width screenshots broke the scroll. */
 .mini-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
 
+/* Text cards hold a paragraph, not a tagline. */
+.mini-grid.wide { grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); margin-bottom: 48px; }
+
 .mini {
     display: block;
     text-decoration: none;

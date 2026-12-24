@@ -46,20 +46,14 @@ using SharpConsoleUI;
 using SharpConsoleUI.Drivers;
 using SharpConsoleUI.Themes;
 
-// Option 1: Use default theme (ModernGray)
-var windowSystem = new ConsoleWindowSystem(new NetConsoleDriver(RenderMode.Buffer));
+// The default theme, ModernGray
+var defaultTheme = new ConsoleWindowSystem(new NetConsoleDriver(RenderMode.Buffer));
 
-// Option 2: Specify theme by name
-var windowSystem = new ConsoleWindowSystem(
-    new NetConsoleDriver(RenderMode.Buffer),
-    themeName: "Ocean"
-);
+// Or a theme by name
+var byName = new ConsoleWindowSystem(new NetConsoleDriver(RenderMode.Buffer), themeName: "Ocean");
 
-// Option 3: Provide theme instance
-var windowSystem = new ConsoleWindowSystem(
-    new NetConsoleDriver(RenderMode.Buffer),
-    theme: new ModernGrayTheme()
-);
+// Or a theme of your own
+var byInstance = new ConsoleWindowSystem(new NetConsoleDriver(RenderMode.Buffer), theme: new ModernGrayTheme());
 ```
 
 ### Changing Theme at Runtime
@@ -180,6 +174,7 @@ color space the eye uses — relative luminance per WCAG, which linearizes the
 gamma-encoded channels first, rather than a weighted sum of the raw bytes:
 
 ```csharp
+using SharpConsoleUI;
 using SharpConsoleUI.Helpers;
 
 double ratio = PaletteColors.ContrastRatio(fg, surface);       // 1.0 to 21.0
@@ -311,41 +306,32 @@ role-consistent UI without setting anything.
 
 ## Creating Custom Themes from Scratch
 
-If you need a fully independent theme, implement the `ITheme` interface directly. (Most members
-have sensible interface defaults, so you only implement what differs.)
+For a fully independent theme, derive from `ThemeBase` and set the colors you care about. It has a default for
+every member of `ITheme`, so the theme keeps compiling when the library adds new ones:
 
 ```csharp
 using SharpConsoleUI;
 using SharpConsoleUI.Themes;
 
-public class MyCustomTheme : ITheme
-{
-    public Color WindowBackgroundColor => Color.DarkSlateGray;
-    public Color WindowForegroundColor => Color.White;
-    public Color ActiveBorderForegroundColor => Color.Cyan;
-    public Color InactiveBorderForegroundColor => Color.DarkGray;
-    public Color ActiveTitleForegroundColor => Color.Yellow;
-    public Color InactiveTitleForegroundColor => Color.Gray;
-    public Color DesktopBackgroundColor => Color.Black;
-    public Color DesktopForegroundColor => Color.DarkGray;
-    public char DesktopBackgroundChar => '░';
-}
-```
-
-> **Tip:** Prefer deriving from `ThemeBase` instead of implementing `ITheme` by hand. `ThemeBase`
-> provides settable `{ get; set; }` defaults for **all** members (blank/transparent where a value
-> isn't meaningful), so you `override` only the handful you care about and stay forward-compatible
-> when new members are added. The built-in `ModernGrayTheme` derives from it.
-
-```csharp
 public class MyCustomTheme : ThemeBase
 {
     public override string Name { get; set; } = "MyCustom";
-    public override Color WindowBackgroundColor { get; set; } = Color.DarkSlateGray;
-    public override Color ActiveBorderForegroundColor { get; set; } = Color.Cyan;
-    // ...override only what differs; everything else falls back to ThemeBase defaults
+    public override string Description { get; set; } = "My own colors";
+
+    public override Color WindowBackgroundColor { get; set; } = Color.Grey15;
+    public override Color WindowForegroundColor { get; set; } = Color.White;
+    public override Color? ActiveBorderForegroundColor { get; set; } = Color.Cyan;
+    public override Color? InactiveBorderForegroundColor { get; set; } = Color.Grey50;
+    public override Color? ActiveTitleForegroundColor { get; set; } = Color.Yellow;
+    public override Color? InactiveTitleForegroundColor { get; set; } = Color.Grey70;
+    public override Color? DesktopBackgroundColor { get; set; } = Color.Black;
+    public override Color? DesktopForegroundColor { get; set; } = Color.Grey30;
+    public override char DesktopBackgroundChar { get; set; } = '░';
 }
 ```
+
+> Do not implement `ITheme` by hand. It has more than a hundred members, most of them without a default, so you
+> would have to write every one. The built-in `ModernGrayTheme` derives from `ThemeBase` too.
 
 ### Per-control colors and transparency
 
@@ -388,24 +374,25 @@ using SharpConsoleUI;
 using SharpConsoleUI.Themes;
 using SharpConsoleUI.Drivers;
 
-public class SolarizedDarkTheme : ITheme
-{
-    // Base colors from Solarized Dark palette
-    public Color WindowBackgroundColor => new Color(0, 43, 54);      // base03
-    public Color WindowForegroundColor => new Color(131, 148, 150);  // base0
-    public Color ActiveBorderForegroundColor => new Color(38, 139, 210);   // blue
-    public Color InactiveBorderForegroundColor => new Color(88, 110, 117); // base01
-    public Color ActiveTitleForegroundColor => new Color(181, 137, 0);     // yellow
-    public Color InactiveTitleForegroundColor => new Color(88, 110, 117);  // base01
-    public Color DesktopBackgroundColor => new Color(7, 54, 66);      // base02
-    public Color DesktopForegroundColor => new Color(88, 110, 117);   // base01
-    public char DesktopBackgroundChar => '·';
-}
-
-// Usage
 var windowSystem = new ConsoleWindowSystem(new NetConsoleDriver(RenderMode.Buffer));
 windowSystem.ThemeRegistryService.RegisterTheme("SolarizedDark", "SolarizedDark theme", () => new SolarizedDarkTheme());
 windowSystem.ThemeStateService.SwitchTheme("SolarizedDark");
+
+public class SolarizedDarkTheme : ThemeBase
+{
+    public override string Name { get; set; } = "SolarizedDark";
+    public override string Description { get; set; } = "The Solarized Dark palette";
+
+    public override Color WindowBackgroundColor { get; set; } = new Color(0, 43, 54);
+    public override Color WindowForegroundColor { get; set; } = new Color(131, 148, 150);
+    public override Color? ActiveBorderForegroundColor { get; set; } = new Color(38, 139, 210);
+    public override Color? InactiveBorderForegroundColor { get; set; } = new Color(88, 110, 117);
+    public override Color? ActiveTitleForegroundColor { get; set; } = new Color(181, 137, 0);
+    public override Color? InactiveTitleForegroundColor { get; set; } = new Color(88, 110, 117);
+    public override Color? DesktopBackgroundColor { get; set; } = new Color(7, 54, 66);
+    public override Color? DesktopForegroundColor { get; set; } = new Color(88, 110, 117);
+    public override char DesktopBackgroundChar { get; set; } = '·';
+}
 ```
 
 ## Theme Registry
@@ -560,8 +547,9 @@ Color.Grey100 // White
 using SharpConsoleUI;
 using SharpConsoleUI.Builders;
 using SharpConsoleUI.Controls;
-using SharpConsoleUI.Themes;
+using SharpConsoleUI.Core;
 using SharpConsoleUI.Drivers;
+using SharpConsoleUI.Themes;
 
 var windowSystem = new ConsoleWindowSystem(new NetConsoleDriver(RenderMode.Buffer));
 

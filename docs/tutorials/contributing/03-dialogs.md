@@ -55,7 +55,7 @@ Background reading (skim, don't memorize): [Composable flows](../../FLOWS.md) fo
 
 Add a new class to `SharpConsoleUI/Flows/PrimitiveStepContents.cs`, next to `ConfirmContent` and `PromptContent`. Model it on `PromptContent` line for line — the only real difference is that the body is a selectable list and the list's activation event (not a text field's `Entered`) resolves the result.
 
-```csharp
+```csharp nocheck
 /// <summary>
 /// A picker-dialog body: displays a selectable list of items and completes with the
 /// item the user activates (Enter / double-click), or <c>default(T)</c> on Cancel or dismiss.
@@ -245,7 +245,7 @@ Drive the **real** `Dialogs.PickAsync` on a headless `MockConsoleDriver`-backed 
 
 The awaited `PickAsync` completes when the content's `TaskCompletionSource` is resolved. In a headless test the cleanest way to drive that is through the public surface the user sees — but you can also resolve directly through the content, exactly as the progress tests resolve by reporting progress and returning. Add `SharpConsoleUI.Tests/Dialogs/PickAsyncTests.cs`:
 
-```csharp
+```csharp nocheck
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using SharpConsoleUI;

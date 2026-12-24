@@ -499,7 +499,7 @@ var table = Controls.Table()
     .WithHorizontalAlignment(HorizontalAlignment.Stretch)
     .OnRowActivated((sender, rowIdx) =>
     {
-        var row = sender.GetRow(rowIdx);
+        var row = ((TableControl)sender!).GetRow(rowIdx);
         var path = row?.Tag as string;
         if (path != null && Directory.Exists(path))
             NavigateTo(path);
@@ -650,7 +650,7 @@ Everything after the hand-off — display map, selection, scroll position, the `
 stays with the control, so an override cannot skip it. Sorting a table whose source supplied display
 rows asks the source to sort, rather than rebuilding the map and discarding its choice.
 
-```csharp
+```csharp nocheck
 protected override TableFilterResult TryApplyFilterToDataSource(
     ITableDataSource dataSource, CompoundFilterExpression compound)
 {

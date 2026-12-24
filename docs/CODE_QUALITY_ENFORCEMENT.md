@@ -13,6 +13,7 @@ gates**. The phases are ordered so the build is never broken mid-migration.
 | License-header banner | ✅ **Blocking** | All 473 source files carry the banner. |
 | Analyzer/compiler warnings | ✅ **Blocking** | Library builds warning-clean (CA catalog disabled via `AnalysisMode=None`; the library enforces its own targeted rules, not the full MS set). |
 | Oversized files (>800 lines) | ⚠️ **Advisory** | 26 files remain over the limit; splitting is real refactoring (Phase 4). |
+| Examples in the docs | ✅ **Blocking** | `site/check` compiles every C# example in the README, the NuGet page and `docs/`. Run `dotnet run --project site/check -- .`; mark a deliberately partial one ` ```csharp nocheck `. |
 | Multi-TFM PR matrix | ⏳ Planned | Phase 5. |
 
 The first three were brought to a clean state and flipped to blocking. File size stays

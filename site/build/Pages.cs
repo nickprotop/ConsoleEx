@@ -369,6 +369,21 @@ internal static class Pages
 			foreach (var app in apps) sb.AppendLine(Entry(app, big: true));
 		}
 
+		var adopters = Examples.Adopters(root);
+
+		if (adopters.Count > 0)
+		{
+			sb.AppendLine("<h2 class=\"show-h2\" id=\"used-by\">Used by</h2>");
+			sb.AppendLine("<p class=\"group-summary\">Open source projects by other people, built with the library.</p>");
+			sb.AppendLine("<div class=\"mini-grid wide\">");
+
+			foreach (var a in adopters)
+				sb.AppendLine($"<a class=\"mini\" href=\"{Shell.Esc(a.Url)}\"><div class=\"mini-text\">"
+					+ $"<h3>{Shell.Esc(a.Name)}</h3><p>{Shell.Esc(a.About)}</p></div></a>");
+
+			sb.AppendLine("</div>");
+		}
+
 		if (demos.Count > 0)
 		{
 			sb.AppendLine("<h2 class=\"show-h2\">Examples in this repository</h2>");

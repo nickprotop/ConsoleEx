@@ -6,7 +6,7 @@
 // License: MIT
 // -----------------------------------------------------------------------
 
-using System.Text;
+using Markdig.Helpers;
 
 namespace SharpConsoleUI.SiteBuild;
 
@@ -21,25 +21,13 @@ namespace SharpConsoleUI.SiteBuild;
 /// EXAMPLES.html and so cannot read the id out of it.
 /// </para>
 /// <para>
-/// Matches Markdig's auto-identifier: lower case, runs of anything that is
-/// not a letter or digit collapsed to a single dash, no leading or trailing
-/// dash. Verified against the ids in the built page rather than against the
-/// documentation of the rule.
+/// Markdig's own function for GitHub's naming, which is what the pipeline is
+/// set to use: lower case, punctuation dropped, each space a dash. So a link
+/// to a heading works on GitHub and on the site.
 /// </para>
 /// </remarks>
 internal static class Heading
 {
 	/// <summary>The anchor for a heading's text.</summary>
-	internal static string Slug(string text)
-	{
-		var sb = new StringBuilder(text.Length);
-
-		foreach (char c in text)
-		{
-			if (char.IsLetterOrDigit(c)) sb.Append(char.ToLowerInvariant(c));
-			else if (sb.Length > 0 && sb[^1] != '-') sb.Append('-');
-		}
-
-		return sb.ToString().Trim('-');
-	}
+	internal static string Slug(string text) => LinkHelper.UrilizeAsGfm(text);
 }

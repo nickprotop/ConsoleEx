@@ -190,8 +190,8 @@ var animator = new SpinnerTextAnimator(
 
 ```csharp
 // Create a MarkupControl label for the status bar area
-var statusLabel = Controls.Markup("Connecting...").WithName("status").Build();
-window.AddControl(statusLabel.StickyBottom());
+var statusLabel = Controls.Markup("Connecting...").WithName("status").StickyBottom().Build();
+window.AddControl(statusLabel);
 
 // Animate it via SpinnerTextAnimator
 var spinner = new SpinnerTextAnimator(

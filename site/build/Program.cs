@@ -9,6 +9,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using Markdig;
+using Markdig.Extensions.AutoIdentifiers;
 using SharpConsoleUI.SiteBuild;
 
 // Builds the website into _site/. Run from the repository root, or pass it:
@@ -28,6 +29,9 @@ if (!Directory.Exists(Path.Combine(root, "docs")))
 }
 
 var pipeline = new MarkdownPipelineBuilder()
+	// The same names GitHub gives headings, so a link to one works in both places.
+	// Before the advanced extensions, which otherwise add their own naming.
+	.UseAutoIdentifiers(AutoIdentifierOptions.GitHub)
 	.UseAdvancedExtensions()
 	.UsePipeTables()
 	.UseAutoLinks()

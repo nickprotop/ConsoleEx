@@ -63,7 +63,7 @@ var button = new ButtonControl
     IsEnabled = true
 };
 
-button.OnClick += (sender, e) =>
+button.Click += (sender, e) =>
 {
     // Handle click
 };
@@ -138,7 +138,7 @@ window.AddControl(
         .OnClick((sender, e, window) =>
         {
             var input = window.FindControl<PromptControl>("nameInput");
-            var name = input?.Text ?? "stranger";
+            var name = input?.Input ?? "stranger";
 
             windowSystem.NotificationStateService.ShowNotification(
                 "Greeting",
@@ -211,7 +211,7 @@ var button = new ButtonControl
     ForegroundColor = Color.White
 };
 
-button.OnClick += (sender, e) =>
+button.Click += (sender, e) =>
 {
     // Show confirmation dialog
 };
@@ -269,7 +269,7 @@ window.AddControl(
         .WithName("submitBtn")
         .OnClick((sender, e, window) =>
         {
-            var email = window.FindControl<PromptControl>("email")?.Text;
+            var email = window.FindControl<PromptControl>("email")?.Input;
 
             if (string.IsNullOrWhiteSpace(email) || !email.Contains("@"))
             {

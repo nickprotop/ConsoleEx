@@ -9,6 +9,7 @@ SharpConsoleUI highlights code with [TextMate grammars](https://macromates.com/m
 Nothing to register — ask the registry for a language and use the result:
 
 ```csharp
+using SharpConsoleUI.Builders;
 using SharpConsoleUI.Highlighting;
 
 var editor = Controls.MultilineEdit()

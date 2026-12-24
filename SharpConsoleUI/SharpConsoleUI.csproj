@@ -42,7 +42,7 @@
 		<PackageId>SharpConsoleUI</PackageId>
 		<Version>0.0.1</Version>
 		<Authors>Nikolaos Protopapas</Authors>
-		<Description>Multi-window TUI framework for .NET with true overlapping windows, 30+ controls, embedded terminal emulator, canvas drawing, native markup rendering, and async per-window threads. Double-buffered rendering with dirty-region tracking. Cross-platform (Windows, Linux, macOS).</Description>
+		<Description>Multi-window TUI framework for .NET with true overlapping windows, 47 controls, embedded terminal emulator, canvas drawing, native markup rendering, and async per-window threads. Double-buffered rendering with dirty-region tracking. Cross-platform (Windows, Linux, macOS).</Description>
 		<PackageReleaseNotes>Bug fixes and performance improvements</PackageReleaseNotes>
 		<Copyright>Copyright © 2025-2026 Nikolaos Protopapas</Copyright>
 		<GeneratePackageOnBuild>true</GeneratePackageOnBuild>

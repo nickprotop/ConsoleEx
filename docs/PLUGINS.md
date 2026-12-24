@@ -43,6 +43,7 @@ All plugins implement the `IPlugin` interface or inherit from the `PluginBase` a
 ### Option 1: Inherit from PluginBase (Recommended)
 
 ```csharp
+using SharpConsoleUI;
 using SharpConsoleUI.Plugins;
 
 public class MyPlugin : PluginBase
@@ -94,6 +95,7 @@ public class MyPlugin : PluginBase
 ### Option 2: Implement IPlugin Interface
 
 ```csharp
+using SharpConsoleUI;
 using SharpConsoleUI.Plugins;
 
 public class MyPlugin : IPlugin
@@ -105,6 +107,10 @@ public class MyPlugin : IPlugin
     public IReadOnlyList<PluginControl> GetControls() => Array.Empty<PluginControl>();
     public IReadOnlyList<PluginWindow> GetWindows() => Array.Empty<PluginWindow>();
     public IReadOnlyList<IPluginService> GetServicePlugins() => Array.Empty<IPluginService>();
+    public IReadOnlyList<IPluginActionProvider> GetActionProviders() => Array.Empty<IPluginActionProvider>();
+
+    [Obsolete("Replaced by GetServicePlugins")]
+    public IReadOnlyList<PluginService> GetServices() => Array.Empty<PluginService>();
     public void Dispose() { }
 }
 ```
@@ -117,19 +123,23 @@ Create custom themes for your plugin:
 
 ```csharp
 using SharpConsoleUI;
+using SharpConsoleUI.Plugins;
 using SharpConsoleUI.Themes;
 
-public class MyTheme : ITheme
+public class MyTheme : ThemeBase
 {
-    public Color WindowBackgroundColor => Color.DarkSlateGray;
-    public Color WindowForegroundColor => Color.White;
-    public Color ActiveBorderForegroundColor => Color.Cyan;
-    public Color InactiveBorderForegroundColor => Color.DarkGray;
-    public Color ActiveTitleForegroundColor => Color.Yellow;
-    public Color InactiveTitleForegroundColor => Color.Gray;
-    public Color DesktopBackgroundColor => Color.Black;
-    public Color DesktopForegroundColor => Color.DarkGray;
-    public char DesktopBackgroundChar => '░';
+    public override string Name { get; set; } = "MyAwesomeTheme";
+    public override string Description { get; set; } = "A beautiful custom theme";
+
+    public override Color WindowBackgroundColor { get; set; } = Color.Grey15;
+    public override Color WindowForegroundColor { get; set; } = Color.White;
+    public override Color? ActiveBorderForegroundColor { get; set; } = Color.Cyan;
+    public override Color? InactiveBorderForegroundColor { get; set; } = Color.Grey50;
+    public override Color? ActiveTitleForegroundColor { get; set; } = Color.Yellow;
+    public override Color? InactiveTitleForegroundColor { get; set; } = Color.Grey70;
+    public override Color? DesktopBackgroundColor { get; set; } = Color.Black;
+    public override Color? DesktopForegroundColor { get; set; } = Color.Grey30;
+    public override char DesktopBackgroundChar { get; set; } = '░';
 }
 
 public class MyPlugin : PluginBase
@@ -152,7 +162,11 @@ public class MyPlugin : PluginBase
 Create reusable control factories:
 
 ```csharp
+using SharpConsoleUI;
 using SharpConsoleUI.Controls;
+using SharpConsoleUI.Helpers;
+using SharpConsoleUI.Layout;
+using SharpConsoleUI.Plugins;
 
 // Derive from BaseControl — it supplies Container/Name/Tag/Visible/Margin/Invalidate/Dispose
 // and leaves you the four layout members to override.
@@ -160,7 +174,7 @@ public class MyCustomControl : BaseControl
 {
     public override int? ContentWidth => 20;
 
-    public override Size GetLogicalContentSize() => new Size(20, 5);
+    public override System.Drawing.Size GetLogicalContentSize() => new System.Drawing.Size(20, 5);
 
     public override LayoutSize MeasureDOM(LayoutConstraints constraints) =>
         new LayoutSize(
@@ -194,6 +208,8 @@ Create window templates and dialogs:
 
 ```csharp
 using SharpConsoleUI.Builders;
+using SharpConsoleUI.Controls;
+using SharpConsoleUI.Plugins;
 
 public class MyPlugin : PluginBase
 {
@@ -242,6 +258,8 @@ public class MyPlugin : PluginBase
 Create application-level services using the **agnostic IPluginService pattern** - no shared interfaces required:
 
 ```csharp
+using SharpConsoleUI;
+using SharpConsoleUI.Core;
 using SharpConsoleUI.Plugins;
 
 public class MyDataService : IPluginService
@@ -630,22 +648,28 @@ Here's a complete example of a plugin that provides everything:
 using SharpConsoleUI;
 using SharpConsoleUI.Builders;
 using SharpConsoleUI.Controls;
-using SharpConsoleUI;
+using SharpConsoleUI.Drivers;
+using SharpConsoleUI.Helpers;
+using SharpConsoleUI.Layout;
+using SharpConsoleUI.Parsing;
 using SharpConsoleUI.Plugins;
 using SharpConsoleUI.Themes;
 
 // Custom theme
-public class CorporateTheme : ITheme
+public class CorporateTheme : ThemeBase
 {
-    public Color WindowBackgroundColor => new Color(0, 51, 102);  // Corporate blue
-    public Color WindowForegroundColor => Color.White;
-    public Color ActiveBorderForegroundColor => new Color(0, 153, 204);  // Light blue
-    public Color InactiveBorderForegroundColor => Color.Grey50;
-    public Color ActiveTitleForegroundColor => Color.Yellow;
-    public Color InactiveTitleForegroundColor => Color.Grey70;
-    public Color DesktopBackgroundColor => new Color(0, 26, 51);  // Dark blue
-    public Color DesktopForegroundColor => Color.Grey30;
-    public char DesktopBackgroundChar => '·';
+    public override string Name { get; set; } = "Corporate";
+    public override string Description { get; set; } = "Professional corporate theme";
+
+    public override Color WindowBackgroundColor { get; set; } = new Color(0, 51, 102);
+    public override Color WindowForegroundColor { get; set; } = Color.White;
+    public override Color? ActiveBorderForegroundColor { get; set; } = new Color(0, 153, 204);
+    public override Color? InactiveBorderForegroundColor { get; set; } = Color.Grey50;
+    public override Color? ActiveTitleForegroundColor { get; set; } = Color.Yellow;
+    public override Color? InactiveTitleForegroundColor { get; set; } = Color.Grey70;
+    public override Color? DesktopBackgroundColor { get; set; } = new Color(0, 26, 51);
+    public override Color? DesktopForegroundColor { get; set; } = Color.Grey30;
+    public override char DesktopBackgroundChar { get; set; } = '·';
 }
 
 // Custom control
@@ -661,8 +685,8 @@ public class StatusIndicatorControl : BaseControl
 
     public override int? ContentWidth => MarkupParser.StripLength(Markup);
 
-    public override Size GetLogicalContentSize() =>
-        new Size(MarkupParser.StripLength(Markup) + Margin.Left + Margin.Right,
+    public override System.Drawing.Size GetLogicalContentSize() =>
+        new System.Drawing.Size(MarkupParser.StripLength(Markup) + Margin.Left + Margin.Right,
                  1 + Margin.Top + Margin.Bottom);
 
     public override LayoutSize MeasureDOM(LayoutConstraints constraints)

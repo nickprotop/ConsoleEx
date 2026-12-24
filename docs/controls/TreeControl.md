@@ -28,7 +28,7 @@ var tree = Controls.Tree()
         if (args.Node != null)
         {
             var status = window.FindControl<MarkupControl>("status");
-            status?.SetContent($"Selected: {args.Node.Text}");
+            status?.SetContent([$"Selected: {args.Node.Text}"]);
         }
     })
     .Build();
@@ -380,7 +380,7 @@ var tree = Controls.Tree()
     .OnSelectedNodeChanged((sender, args, window) =>
     {
         var detail = window.FindControl<MarkupControl>("detail");
-        detail?.SetContent($"[bold]{args.Node?.Text}[/]");
+        detail?.SetContent([$"[bold]{args.Node?.Text}[/]"]);
     })
     .Build();
 

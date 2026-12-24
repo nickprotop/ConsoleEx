@@ -115,12 +115,13 @@ Always remove portals when they're no longer needed (dropdown closed, menu dismi
 ### Usage
 
 ```csharp
+using SharpConsoleUI.Helpers;
 using SharpConsoleUI.Layout;
 
 // Define the positioning request
 var request = new PortalPositionRequest(
     Anchor: new Rectangle(controlX, controlY, controlWidth, controlHeight),
-    ContentSize: new Size(desiredWidth, desiredHeight),
+    ContentSize: new System.Drawing.Size(desiredWidth, desiredHeight),
     ScreenBounds: new Rectangle(0, 0, screenWidth, screenHeight),
     Placement: PortalPlacement.BelowOrAbove
 );
@@ -228,14 +229,14 @@ var portal = new PortalContentContainer();
 // Position the portal (manually or with PortalPositioner)
 var result = PortalPositioner.Calculate(new PortalPositionRequest(
     Anchor: new Rectangle(anchorX, anchorY, anchorWidth, anchorHeight),
-    ContentSize: new Size(30, 10),
+    ContentSize: new System.Drawing.Size(30, 10),
     ScreenBounds: new Rectangle(0, 0, Console.WindowWidth, Console.WindowHeight),
     Placement: PortalPlacement.BelowOrAbove
 ));
 portal.PortalBounds = result.Bounds;
 
 // Add child controls
-portal.AddChild(new MarkupControl("[bold]Choose an option:[/]"));
+portal.AddChild(Controls.Markup("[bold]Choose an option:[/]").Build());
 
 var list = new ListControl();
 list.AddItem("Cut");
@@ -319,16 +320,16 @@ public class MyPopupControl : BaseControl, IInteractiveControl, IFocusableContro
         // Position below this control
         var result = PortalPositioner.Calculate(new PortalPositionRequest(
             Anchor: new Rectangle(ActualX, ActualY, ActualWidth, ActualHeight),
-            ContentSize: new Size(30, 8),
+            ContentSize: new System.Drawing.Size(30, 8),
             ScreenBounds: new Rectangle(0, 0,
-                window.WindowSystem.ScreenWidth,
-                window.WindowSystem.ScreenHeight),
+                window.Width,
+                window.Height),
             Placement: PortalPlacement.BelowOrAbove
         ));
         _portal.PortalBounds = result.Bounds;
 
         // Add controls
-        _portal.AddChild(new MarkupControl("[bold]Popup Title[/]"));
+        _portal.AddChild(Controls.Markup("[bold]Popup Title[/]").Build());
         _portal.AddChild(new ListControl { /* ... */ });
 
         _portalNode = window.CreatePortal(this, _portal);

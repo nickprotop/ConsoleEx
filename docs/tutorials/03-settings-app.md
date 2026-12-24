@@ -121,6 +121,7 @@ Alternatively, subscribe to `nav.SelectedItemChanged` and manipulate `nav.Conten
 Each slider's `ValueChanged` event fires on every drag tick — use it to update the window background gradient immediately.
 
 ```csharp
+using SharpConsoleUI;
 using SharpConsoleUI.Helpers;
 using SharpConsoleUI.Rendering;
 

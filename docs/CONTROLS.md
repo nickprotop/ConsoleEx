@@ -324,7 +324,7 @@ var button = new ButtonControl
     Text = "Click Me",
     Width = 20
 };
-button.OnClick += (s, e) => { };
+button.Click += (s, e) => { };
 
 // Using static helpers
 var label = Controls.Label("Simple text");

@@ -28,6 +28,12 @@ internal sealed record Example(
 	IReadOnlyList<string> More,
 	string Anchor);
 
+/// <summary>Someone else's project that uses the library.</summary>
+/// <param name="Name">Its heading: the name and a few words on what it is.</param>
+/// <param name="Url">Where it lives.</param>
+/// <param name="About">What it does.</param>
+internal sealed record Adopter(string Name, string Url, string About);
+
 /// <summary>
 /// Reads the showcase out of <c>docs/EXAMPLES.md</c>.
 /// </summary>
@@ -88,6 +94,47 @@ internal static partial class Examples
 			if (entry != null) found.Add(entry);
 
 			i = next - 1;
+		}
+
+		return found;
+	}
+
+	/// <summary>Other people's projects, from the README's "Used by" list.</summary>
+	/// <remarks>
+	/// The README is where the list is kept. Each entry is a level-4 heading, a
+	/// paragraph, and the project's address on a line of its own.
+	/// </remarks>
+	internal static List<Adopter> Adopters(string root)
+	{
+		var found = new List<Adopter>();
+		string[] lines = File.ReadAllLines(Path.Combine(root, "README.md"));
+
+		int i = Array.FindIndex(lines, l => l.Trim() == "### Used by") + 1;
+		if (i == 0) return found;
+
+		string? heading = null;
+		var body = new List<string>();
+
+		for (; i < lines.Length; i++)
+		{
+			string t = lines[i].Trim();
+
+			if (t == "---" || t.StartsWith("## ", StringComparison.Ordinal) || t.StartsWith("### ", StringComparison.Ordinal)) break;
+
+			if (t.StartsWith("#### ", StringComparison.Ordinal))
+			{
+				heading = t[5..];
+				body.Clear();
+			}
+			else if (heading != null && t.StartsWith("[github.com/", StringComparison.Ordinal))
+			{
+				found.Add(new Adopter(heading, Link().Match(t).Groups[2].Value, string.Join(' ', body)));
+				heading = null;
+			}
+			else if (t.Length > 0)
+			{
+				body.Add(Plain(t));
+			}
 		}
 
 		return found;

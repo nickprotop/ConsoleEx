@@ -234,7 +234,7 @@ Take a snapshot first. It is a deep copy, so it survives repaints and an `await`
 ```csharp
 var snapshot = window.Buffer!.CreateSnapshot();   // cheap, immutable, now
 
-var path = await FileDialogs.ShowSaveFileAsync(/* ... */);   // repaints the screen
+var path = await FileDialogs.ShowSaveFileAsync(windowSystem);   // repaints the screen
 
 File.WriteAllBytes(path, snapshot.AsSurface().ToImage());    // still the old screen
 ```

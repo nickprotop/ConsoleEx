@@ -163,13 +163,13 @@ static void Capture(ConsoleWindowSystem system, string socket, Shot shot, string
 	try
 	{
 		// The window is painted before anything is asked of it.
-		WaitForFrames(socket, 2);
+		WaitForFrames(system, 2);
 
 		// A control that starts a PROCESS cannot be timed by frames: the pty
 		// runs in another process and the window paints happily while it is
 		// still empty. Wait for the screen to actually say something instead,
 		// which is both faster when it is quick and safe when it is not.
-		if (shot.SettleMs > 0) WaitForSettled(socket, shot.SettleMs);
+		if (shot.SettleMs > 0) WaitForSettled(system, socket, shot.SettleMs);
 
 		// Cropped to the window: one screen is shared by every shot, so the
 		// picture has to say which part of it is this control.
@@ -187,7 +187,7 @@ static void Capture(ConsoleWindowSystem system, string socket, Shot shot, string
 				Ask(socket, new JsonObject { ["cmd"] = "key", ["spec"] = key });
 			}
 
-			WaitForFrames(socket, 3);
+			WaitForFrames(system, 3);
 
 			Shoot(socket, outDir,
 				shot.Suffix != null ? $"{shot.Control}-{shot.Suffix}" : shot.Control,
@@ -201,7 +201,7 @@ static void Capture(ConsoleWindowSystem system, string socket, Shot shot, string
 	finally
 	{
 		system.CloseWindow(window, force: true);
-		WaitForFrames(socket, 1);
+		WaitForFrames(system, 1);
 	}
 }
 
@@ -248,7 +248,7 @@ static void Shoot(string socket, string outDir, string name, (int X, int Y, int 
 /// that frame was rendered perfectly happily. The screen's own text is the
 /// only thing that says the process inside it has started.
 /// </remarks>
-static void WaitForSettled(string socket, int budgetMs)
+static void WaitForSettled(ConsoleWindowSystem system, string socket, int budgetMs)
 {
 	var until = DateTime.UtcNow.AddMilliseconds(budgetMs);
 
@@ -269,7 +269,7 @@ static void WaitForSettled(string socket, int budgetMs)
 
 			int ink = screen.Count(c => !char.IsWhiteSpace(c));
 
-			if (!busy && ink > 40) { WaitForFrames(socket, 4); return; }
+			if (!busy && ink > 40) { WaitForFrames(system, 4); return; }
 		}
 
 		Thread.Sleep(100);
@@ -285,37 +285,32 @@ static void WaitForSettled(string socket, int budgetMs)
 /// <summary>Waits until the application has painted n more frames.</summary>
 /// <remarks>
 /// Input is asynchronous: sending a key and photographing immediately catches
-/// the screen before the key has been acted on. The frame counter is the only
-/// honest way to know the result is on screen.
+/// the screen before the key has been acted on. An application with nothing to
+/// do paints nothing, so each frame is asked for rather than waited for.
 /// </remarks>
-static void WaitForFrames(string socket, int count)
+static void WaitForFrames(ConsoleWindowSystem system, int count)
 {
-	long From() => Ask(socket, new JsonObject { ["cmd"] = "frame" })["frame"]!.GetValue<long>();
-
 	const int budgetMs = 5000;
 
-	long start = From();
-	long target = start + count;
-	var until = DateTime.UtcNow.AddMilliseconds(budgetMs);
+	using var budget = new CancellationTokenSource(budgetMs);
 
-	while (DateTime.UtcNow < until)
+	for (int arrived = 0; arrived < count; arrived++)
 	{
-		if (From() >= target) return;
-		Thread.Sleep(30);
+		try
+		{
+			system.WaitForFrameAsync(budget.Token).GetAwaiter().GetResult();
+		}
+		catch (OperationCanceledException)
+		{
+			// Loudly. Returning here photographs a screen that never finished
+			// painting and commits it as the control's picture, which is a wrong
+			// picture that looks like a right one. The budget is generous for a
+			// frame, so running out of it means something is wrong rather than
+			// merely slow.
+			throw new TimeoutException(
+				$"only {arrived} of {count} frame(s) arrived in {budgetMs}ms; the screen never settled");
+		}
 	}
-
-	// Loudly. Returning here photographs a screen that never finished painting
-	// and commits it as the control's picture, which is a wrong picture that
-	// looks like a right one. The budget is generous for a frame, so running
-	// out of it means something is wrong rather than merely slow.
-	//
-	// The count is read once at the end rather than reported as a running
-	// total: it can have moved past the target between the last check and
-	// here, and "6 of 4 arrived" reads as a bug in the message.
-	long arrived = Math.Min(From() - start, count);
-
-	throw new TimeoutException(
-		$"only {arrived} of {count} frame(s) arrived in {budgetMs}ms; the screen never settled");
 }
 
 /// <summary>Waits for the application to start serving.</summary>

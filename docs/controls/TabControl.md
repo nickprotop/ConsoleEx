@@ -115,8 +115,8 @@ Use `ScrollablePanelBuilder` with multiple `.AddControl()` calls to stack contro
 ```csharp
 var interactiveTab = new ScrollablePanelBuilder()
     .AddControl(Controls.Header("Interactive Demo"))
-    .AddControl(Controls.Prompt("Name:"))
-    .AddControl(Controls.Button("Submit"))
+    .AddControl(Controls.Prompt("Name:").Build())
+    .AddControl(Controls.Button("Submit").Build())
     .Build();
 
 var tabControl = Controls.TabControl()
@@ -278,14 +278,14 @@ var tabControl = Controls.TabControl()
 var generalSettings = new ScrollablePanelBuilder()
     .AddControl(Controls.Header("General Settings"))
     .AddControl(Controls.Prompt("Username:").WithName("username").Build())
-    .AddControl(Controls.Checkbox("Enable notifications"))
-    .AddControl(Controls.Checkbox("Auto-save"))
+    .AddControl(Controls.Checkbox("Enable notifications").Build())
+    .AddControl(Controls.Checkbox("Auto-save").Build())
     .Build();
 
 var displaySettings = new ScrollablePanelBuilder()
     .AddControl(Controls.Header("Display Settings"))
-    .AddControl(Controls.Checkbox("Dark mode"))
-    .AddControl(Controls.Checkbox("Show line numbers"))
+    .AddControl(Controls.Checkbox("Dark mode").Build())
+    .AddControl(Controls.Checkbox("Show line numbers").Build())
     .Build();
 
 var tabControl = Controls.TabControl()
@@ -493,13 +493,13 @@ window.AddControl(Controls.HorizontalGrid()
 ```csharp
 var step1 = new ScrollablePanelBuilder()
     .AddControl(Controls.Header("Step 1: Basic Info"))
-    .AddControl(Controls.Prompt("Name:"))
-    .AddControl(Controls.Prompt("Email:"))
+    .AddControl(Controls.Prompt("Name:").Build())
+    .AddControl(Controls.Prompt("Email:").Build())
     .Build();
 
 var step2 = new ScrollablePanelBuilder()
     .AddControl(Controls.Header("Step 2: Preferences"))
-    .AddControl(Controls.Checkbox("Subscribe to newsletter"))
+    .AddControl(Controls.Checkbox("Subscribe to newsletter").Build())
     .Build();
 
 var wizard = Controls.TabControl()

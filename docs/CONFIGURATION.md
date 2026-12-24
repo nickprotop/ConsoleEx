@@ -18,6 +18,9 @@ SharpConsoleUI provides comprehensive configuration options through `ConsoleWind
 Configuration is done at system initialization via the `options` parameter:
 
 ```csharp
+using SharpConsoleUI;
+using SharpConsoleUI.Configuration;
+using SharpConsoleUI.Drivers;
 using SharpConsoleUI.Panel;
 
 var windowSystem = new ConsoleWindowSystem(
@@ -190,6 +193,7 @@ Panels are the top and bottom bars of the screen. They are composed from **eleme
 ### Quick Reference
 
 ```csharp
+using SharpConsoleUI.Configuration;
 using SharpConsoleUI.Panel;
 
 var options = new ConsoleWindowSystemOptions(

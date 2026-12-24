@@ -52,7 +52,9 @@ var window = new WindowBuilder(windowSystem)
 The `Controls.HorizontalGrid()` builder divides space into columns; `.Flex()` controls proportional width distribution. Note that `HorizontalAlignment.Stretch` fills the width for the grid — this is distinct from `Fill`, which belongs to `VerticalAlignment`.
 
 ```csharp
+using SharpConsoleUI.Builders;
 using SharpConsoleUI.Controls;
+using SharpConsoleUI.Layout;
 
 var grid = Controls.HorizontalGrid()
     .WithAlignment(HorizontalAlignment.Stretch)

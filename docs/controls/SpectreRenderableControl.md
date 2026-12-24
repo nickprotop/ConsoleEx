@@ -250,7 +250,7 @@ window.AddControl(control);
 
 ```csharp
 var control = SpectreRenderableControl.Create()
-    .WithRenderable(new Panel("Click me"))
+    .WithRenderable(new Spectre.Console.Panel("Click me"))
     .WithMouseEvents()
     .OnClick((s, e) => logService.LogInfo("Renderable clicked"))
     .OnMouseEnter((s, e) => logService.LogInfo("Mouse entered"))

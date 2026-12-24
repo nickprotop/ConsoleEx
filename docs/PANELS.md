@@ -45,6 +45,9 @@ Each panel has three zones — **Left**, **Center**, and **Right** — and eleme
 Panels are configured via `TopPanelConfig` and `BottomPanelConfig` on `ConsoleWindowSystemOptions`. Each accepts a function that receives a `PanelBuilder` and returns it with elements added:
 
 ```csharp
+using SharpConsoleUI;
+using SharpConsoleUI.Configuration;
+using SharpConsoleUI.Drivers;
 using SharpConsoleUI.Panel;
 
 var options = new ConsoleWindowSystemOptions(
@@ -88,7 +91,7 @@ When no `TopPanelConfig` or `BottomPanelConfig` is provided, the system creates 
 
 The `Elements` static class provides factory methods for all built-in panel elements:
 
-```csharp
+```csharp nocheck
 using SharpConsoleUI.Panel;
 
 Elements.StatusText("text")    // Static or markup text
@@ -537,7 +540,7 @@ If you were using `StatusBarOptions`, here's how to migrate:
 | `windowSystem.RegisterStartMenuAction(...)` | `startMenuElement.RegisterAction(...)` |
 
 **Before:**
-```csharp
+```csharp nocheck
 var options = new ConsoleWindowSystemOptions(
     StatusBarOptions: new StatusBarOptions(
         ShowStartButton: true,

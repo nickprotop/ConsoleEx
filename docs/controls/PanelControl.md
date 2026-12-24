@@ -174,7 +174,7 @@ var settings = Controls.Panel()
     .WithPadding(1)
     .AddControl(Controls.Prompt("Host:").WithName("host").Build())
     .AddControl(Controls.Prompt("Port:").WithName("port").Build())
-    .AddControl(Controls.Checkbox("Use TLS", true).WithName("tls").Build())
+    .AddControl(Controls.Checkbox("Use TLS").Checked().WithName("tls").Build())
     .Build();
 
 window.AddControl(settings);

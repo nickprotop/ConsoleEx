@@ -9,7 +9,7 @@
 
 - **GUI-grade rendering engine** — DOM-based layout (Measure → Arrange → Paint), three-level dirty tracking, occlusion culling
 - **Multi-window with per-window threads** — each window updates independently without blocking others
-- **30+ built-in controls** — buttons, lists, trees, tables, text editors, dropdowns, menus, tabs, canvas, image viewer, and more
+- **47 built-in controls** — buttons, lists, trees, tables, text editors, dropdowns, menus, tabs, canvas, image viewer, and more
 - **Rich markup everywhere** — `[bold red]text[/]` with colors, styles, gradients, and decorations
 - **Embedded terminal emulator** — PTY-backed `TerminalControl` runs real shells inside your TUI
 - **Canvas drawing** — retained and immediate mode drawing with `CanvasControl`
@@ -59,7 +59,7 @@ dotnet new tui-workbench -n MyTool     # Menu, file tree, code editor, 100,000-r
 cd MyApp && dotnet run
 ```
 
-## Controls Library (30+)
+## Controls Library (47)
 
 | Category | Controls |
 |----------|----------|

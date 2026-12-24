@@ -252,7 +252,7 @@ text, or null to paste as ordinary text:
 int pasteCount = 0;
 
 var prompt = Controls.Prompt("> ")
-    .WithMultiline()
+    .Multiline()
     .WithPasteFilter(text =>
     {
         int lines = text.Count(c => c == '\n') + 1;

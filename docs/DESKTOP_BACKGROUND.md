@@ -31,6 +31,10 @@ When an animated `PaintCallback` is set, it takes full control of the buffer.
 Set the desktop background at startup via `ConsoleWindowSystemOptions`:
 
 ```csharp
+using SharpConsoleUI;
+using SharpConsoleUI.Configuration;
+using SharpConsoleUI.Drivers;
+using SharpConsoleUI.Helpers;
 using SharpConsoleUI.Rendering;
 
 var options = new ConsoleWindowSystemOptions(

@@ -33,7 +33,7 @@ while [ $# -gt 0 ]; do
             echo "  --check   Report what would change. Commits nothing. CI runs this."
             echo "              exit 0  everything current"
             echo "              exit 1  a screenshot is stale  (advisory)"
-            echo "              exit 2  a link is broken       (blocking)"
+            echo "              exit 2  a link is broken, or the gallery failed  (blocking)"
             echo "  --force   Commit without asking."
             echo "  --serve   Build, then serve the site until you stop it."
             echo "  --port N  Which port to serve on. Default 8099."
@@ -64,7 +64,10 @@ trap 'rm -rf "$SHOTS"' EXIT
 if ! dotnet run --project Examples/Gallery -- "$SHOTS" > "$SHOTS/.log" 2>&1; then
     echo -e "${RED}Error: the gallery failed.${NC}"
     tail -20 "$SHOTS/.log"
-    exit 1
+
+    # 2, not 1: a gallery that cannot run is not a stale screenshot, and passing
+    # it off as one also skipped the link check below.
+    exit 2
 fi
 
 echo -e "  $(grep -c 'x[0-9]' "$SHOTS/.log" || echo 0) screenshots"
@@ -175,8 +178,18 @@ PAGES=$(find _site -name '*.html' | wc -l)
 # Every internal link, resolved against the output. A rename that breaks one is
 # invisible until someone clicks it, which is usually after it has shipped.
 BROKEN=$(python3 - <<'PY'
-import os, re
+import os, re, sys
+from html import unescape as html_unescape
 bad = 0
+ids = {}
+
+def has(path, name):
+    """Whether a page has the heading (or other element) a link jumps to."""
+    if path not in ids:
+        page = open(path, encoding="utf-8", errors="replace").read()
+        ids[path] = set(re.findall(r'\sid="([^"]+)"', page))
+    return name in ids[path]
+
 for dp, _, fs in os.walk("_site"):
     for f in fs:
         if not f.endswith(".html"):
@@ -184,10 +197,17 @@ for dp, _, fs in os.walk("_site"):
         html = open(os.path.join(dp, f), encoding="utf-8", errors="replace").read()
         for m in re.finditer(r'(?:href|src)="([^"]+)"', html):
             u = m.group(1)
-            if u.startswith(("http", "//", "mailto:", "#", "data:")):
+            if u.startswith(("http", "//", "mailto:", "data:")):
                 continue
-            if not os.path.exists(os.path.normpath(os.path.join(dp, u.split("#")[0]))):
+            path, _, name = u.partition("#")
+            path = os.path.normpath(os.path.join(dp, path) if path else os.path.join(dp, f))
+            if not os.path.exists(path):
                 bad += 1
+            # DocFX's own pages name things their own way.
+            elif name and path.endswith(".html") and f"{os.sep}api{os.sep}" not in os.path.join(dp, f) and f"{os.sep}api{os.sep}" not in path:
+                if not has(path, html_unescape(name)):
+                    print(f"{os.path.join(dp, f)}: {u}", file=sys.stderr)
+                    bad += 1
 print(bad)
 PY
 )

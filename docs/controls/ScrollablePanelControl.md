@@ -262,9 +262,9 @@ var settings = Controls.ScrollablePanel()
     .WithHeader("Settings")
     .WithHeaderAlignment(TextJustification.Center)
     .WithPadding(1, 0, 1, 0)
-    .AddControl(Controls.Checkbox("Enable notifications"))
-    .AddControl(Controls.Checkbox("Auto-save"))
-    .AddControl(Controls.Checkbox("Dark mode"))
+    .AddControl(Controls.Checkbox("Enable notifications").Build())
+    .AddControl(Controls.Checkbox("Auto-save").Build())
+    .AddControl(Controls.Checkbox("Dark mode").Build())
     .WithHeight(12)
     .Build();
 

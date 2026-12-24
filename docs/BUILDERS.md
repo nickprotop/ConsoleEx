@@ -167,6 +167,8 @@ Panel builders configure the top and bottom screen-level bars. See the [Panel Sy
 ### PanelBuilder
 
 ```csharp
+using SharpConsoleUI;
+using SharpConsoleUI.Configuration;
 using SharpConsoleUI.Panel;
 
 // Used via ConsoleWindowSystemOptions
@@ -273,7 +275,7 @@ Controls.List()
     .AddItem("Item 1")
     .AddItem("Item 2")
     .AddItem("Item 3")
-    .WithHeight(10)
+    .MaxVisibleItems(10)
     .WithColors(Color.White, Color.Grey15)
     .OnItemActivated((sender, item, window) =>
     {
@@ -289,7 +291,8 @@ Controls.List()
 ### CheckboxBuilder
 
 ```csharp
-Controls.Checkbox("Enable feature", initialChecked: false)
+Controls.Checkbox("Enable feature")
+    .Checked(false)
     .OnCheckedChanged((sender, isChecked, window) =>
     {
         // Checkbox state changed
@@ -537,16 +540,14 @@ A collapsible panel always shows its header (it is the only toggle affordance), 
 
 ```csharp
 Controls.Menu()
-    .AddItem(item => item
-        .WithText("File")
-        .AddSubmenu(submenu => submenu
-            .AddItem(i => i.WithText("New"))
-            .AddItem(i => i.WithText("Open"))
-            .AddSeparator()
-            .AddItem(i => i.WithText("Exit"))
-        )
-    )
-    .AddItem(item => item.WithText("Edit"))
+    .Horizontal()
+    .AddItem("File", file => file
+        .AddItem("New", "Ctrl+N", () => { /* ... */ })
+        .AddItem("Open", "Ctrl+O", () => { /* ... */ })
+        .AddSeparator()
+        .AddItem("Exit", () => windowSystem.Shutdown()))
+    .AddItem("Edit", edit => edit
+        .AddItem("Copy", () => { /* ... */ }))
     .Build();
 ```
 
@@ -938,7 +939,7 @@ window.AddControl(
 );
 
 window.AddControl(
-    Controls.Label("Status: Ready")
+    Controls.Markup("Status: Ready")
         .WithName("statusLabel")
         .Build()
 );
@@ -961,9 +962,9 @@ window.AddControl(
             var input = window.FindControl<PromptControl>("nameInput");
             var status = window.FindControl<MarkupControl>("status");
 
-            if (!string.IsNullOrWhiteSpace(input?.Text))
+            if (!string.IsNullOrWhiteSpace(input?.Input))
             {
-                status?.SetContent($"[green]Hello, {input.Text}![/]");
+                status?.SetContent([$"[green]Hello, {input.Input}![/]"]);
             }
         })
         .Build()
@@ -974,7 +975,7 @@ window.AddControl(
 
 ```csharp
 window.AddControl(
-    Controls.Header("Welcome")
+    Controls.Markup("[bold yellow]Welcome[/]")
         .WithAlignment(HorizontalAlignment.Center)
         .Build()
 );
@@ -1000,7 +1001,7 @@ window.AddControl(
 
 // Stick to bottom
 window.AddControl(
-    Controls.Label("Press ESC to close")
+    Controls.Markup("Press ESC to close")
         .WithAlignment(HorizontalAlignment.Right)
         .StickyBottom()
         .Build()
@@ -1011,7 +1012,7 @@ window.AddControl(
 
 ```csharp
 window.AddControl(
-    Controls.Label("Text with margins")
+    Controls.Markup("Text with margins")
         .WithMargin(left: 2, top: 1, right: 2, bottom: 1)
         .Build()
 );
@@ -1022,7 +1023,10 @@ window.AddControl(
 ```csharp
 using SharpConsoleUI;
 using SharpConsoleUI.Builders;
+using SharpConsoleUI.Controls;
+using SharpConsoleUI.Core;
 using SharpConsoleUI.Drivers;
+using SharpConsoleUI.Layout;
 
 var windowSystem = new ConsoleWindowSystem(new NetConsoleDriver(RenderMode.Buffer));
 
@@ -1035,7 +1039,7 @@ var mainWindow = new WindowBuilder(windowSystem)
 
 // Header
 mainWindow.AddControl(
-    Controls.Header("Contact Information")
+    Controls.Markup("[bold yellow]Contact Information[/]")
         .WithAlignment(HorizontalAlignment.Center)
         .Build()
 );
@@ -1050,7 +1054,7 @@ mainWindow.AddControl(
         .OnInputChanged((sender, text, window) =>
         {
             var status = window.FindControl<MarkupControl>("statusLabel");
-            status?.SetContent($"[dim]Typing... ({text.Length} chars)[/]");
+            status?.SetContent([$"[dim]Typing... ({text.Length} chars)[/]"]);
         })
         .Build()
 );
@@ -1088,7 +1092,7 @@ mainWindow.AddControl(
                     var email = window.FindControl<PromptControl>("emailInput");
                     var message = window.FindControl<MultilineEditControl>("messageInput");
 
-                    if (string.IsNullOrWhiteSpace(name?.Text))
+                    if (string.IsNullOrWhiteSpace(name?.Input))
                     {
                         windowSystem.NotificationStateService.ShowNotification(
                             "Validation Error",
@@ -1111,9 +1115,9 @@ mainWindow.AddControl(
             Controls.Button("Clear")
                 .OnClick((sender, e, window) =>
                 {
-                    window.FindControl<PromptControl>("nameInput")?.Clear();
-                    window.FindControl<PromptControl>("emailInput")?.Clear();
-                    window.FindControl<MultilineEditControl>("messageInput")?.Clear();
+                    window.FindControl<PromptControl>("nameInput")?.SetInput("");
+                    window.FindControl<PromptControl>("emailInput")?.SetInput("");
+                    window.FindControl<MultilineEditControl>("messageInput")?.SetContent("");
                 })
                 .Build()
         ))
@@ -1122,7 +1126,7 @@ mainWindow.AddControl(
 
 // Status label
 mainWindow.AddControl(
-    Controls.Label("Ready")
+    Controls.Markup("Ready")
         .WithName("statusLabel")
         .WithAlignment(HorizontalAlignment.Center)
         .StickyBottom()

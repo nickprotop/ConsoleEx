@@ -19,17 +19,17 @@ Use the `[gradient=...]` tag in markup to apply color gradients across text:
 
 ```csharp
 // Named gradient
-window.AddControl(new MarkupControl("[gradient=spectrum]Rainbow Text[/]"));
+window.AddControl(Controls.Markup("[gradient=spectrum]Rainbow Text[/]").Build());
 
 // Two-color gradient
-window.AddControl(new MarkupControl("[gradient=blue->cyan]Ocean Breeze[/]"));
+window.AddControl(Controls.Markup("[gradient=blue->cyan]Ocean Breeze[/]").Build());
 
 // Multi-stop gradient
-window.AddControl(new MarkupControl("[gradient=red->yellow->green]Traffic Light[/]"));
+window.AddControl(Controls.Markup("[gradient=red->yellow->green]Traffic Light[/]").Build());
 
 // Predefined gradient names
-window.AddControl(new MarkupControl("[gradient=warm]Temperature Rising[/]"));
-window.AddControl(new MarkupControl("[gradient=cool]Arctic Chill[/]"));
+window.AddControl(Controls.Markup("[gradient=warm]Temperature Rising[/]").Build());
+window.AddControl(Controls.Markup("[gradient=cool]Arctic Chill[/]").Build());
 ```
 
 ### How It Works
@@ -153,7 +153,7 @@ background gradients.
 
 ```csharp
 // Control floats on top of the window gradient — no opaque rectangle behind it
-var label = new MarkupControl("[bold cyan]CPU Usage[/]");
+var label = Controls.Markup("[bold cyan]CPU Usage[/]").Build();
 // BackgroundColor defaults to null, which resolves to Color.Transparent
 
 // Opaque override — solid background, ignores whatever is behind the control
@@ -221,7 +221,7 @@ background dissolves into the window gradient at one edge.
 
 ```csharp
 // Gradient that fades from cyan to fully transparent
-var fadeOut = ColorGradient.FromColors(Color.Cyan, Color.FromArgb(0, 0, 255, 255));
+var fadeOut = ColorGradient.FromColors(Color.Cyan, Color.Cyan.WithAlpha(0));
 var bar = new BarGraphControl { SmoothGradient = fadeOut };
 ```
 

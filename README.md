@@ -36,7 +36,7 @@ including responsive panes and flexible grids with fixed, auto-sized, and propor
 tracks, spans, and splitters. The compositor merges per-window buffers with per-cell
 alpha blending, so overlapping windows, animated backgrounds, and tween/easing
 animations all composite cleanly. A portal system for dropdowns, overlays, and toast
-notifications. 30+ controls (including an embedded PTY terminal that runs a real shell,
+notifications. 47 controls (including an embedded PTY terminal that runs a real shell,
 a video player, data tables, tree views, and markdown), a plugin architecture, and
 NativeAOT-ready.
 
@@ -384,12 +384,12 @@ Keyboard-driven .NET 10 console for taking HuggingFace models onto a Qualcomm Sn
 
 ## Controls
 
-30+ built-in controls including:
+47 built-in controls, including:
 
 **Input:** Button, Checkbox, Prompt, MultilineEdit (syntax highlighting, ~64 languages),
 Slider, RangeSlider, DatePicker, TimePicker, Dropdown, Menu, Toolbar
 
-**Display:** MarkupControl (Spectre-compatible markup everywhere), FigleControl,
+**Display:** MarkupControl (Spectre-compatible markup everywhere), FigletControl,
 LogViewer, SpectreRenderableControl, Chart, LineGraph, SparklineControl, BarGraph
 
 **Layout:** NavigationView (WinUI-inspired, responsive), TabControl,
@@ -407,7 +407,7 @@ terminates, so no TIFF decoder is linked into the library.
 **Selection:** ListControl, TableControl (virtual data, 10k+ rows, sort, filter,
 inline edit), TreeTableControl (nested rows, tree-aware sort and filter), TreeControl
 
-Full reference: [nickprotop.github.io/ConsoleEx/docfx/_site/CONTROLS.html](https://nickprotop.github.io/ConsoleEx/docs/CONTROLS.html)
+Full reference: [nickprotop.github.io/ConsoleEx/docs/CONTROLS.html](https://nickprotop.github.io/ConsoleEx/docs/CONTROLS.html)
 
 ---
 
@@ -417,7 +417,7 @@ Full reference: [nickprotop.github.io/ConsoleEx/docfx/_site/CONTROLS.html](https
 |---|---|
 | [Get Started](https://nickprotop.github.io/ConsoleEx/docs/BUILDERS.html) | Fluent builder API reference |
 | [Tutorials](https://nickprotop.github.io/ConsoleEx/docs/tutorials/README.html) | Three step-by-step tutorials |
-| [Controls](https://nickprotop.github.io/ConsoleEx/docs/CONTROLS.html) | All 30+ controls |
+| [Controls](https://nickprotop.github.io/ConsoleEx/docs/CONTROLS.html) | All 47 controls |
 | [Examples](https://nickprotop.github.io/ConsoleEx/docs/EXAMPLES.html) | 20+ runnable example projects |
 | [Alpha Blending](https://nickprotop.github.io/ConsoleEx/docs/ALPHA_BLENDING.html) | Transparent windows & TransparencyBrush |
 | [Rendering Pipeline](docs/RENDERING_PIPELINE.md) | The layers a frame passes through: DOM layout, compositor, buffers, driver |

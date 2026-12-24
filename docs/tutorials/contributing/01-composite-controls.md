@@ -156,7 +156,7 @@ public static LabeledValueControl LabeledValue(string caption, string value) =>
 
 Callers now get:
 
-```csharp
+```csharp nocheck
 window.AddControl(Controls.LabeledValue("Downloads", "1,204"));
 ```
 

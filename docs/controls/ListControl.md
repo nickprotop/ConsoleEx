@@ -48,7 +48,7 @@ var list = Controls.List()
     .AddItem("Cherry")
     .AddItem("Date")
     .AddItem("Elderberry")
-    .WithHeight(10)
+    .MaxVisibleItems(10)
     .WithColors(Color.White, Color.Grey15)
     .WithMouseWheelScrollSpeed(2)
     .WithName("fruitList")
@@ -65,7 +65,8 @@ var list = Controls.List()
         var status = window.FindControl<MarkupControl>("status");
         if (index >= 0)
         {
-            status?.SetContent($"[dim]Selected: {sender.SelectedItem?.Text}[/]");
+            var list = (ListControl)sender!;
+            status?.SetContent([$"[dim]Selected: {list.SelectedItem?.Text}[/]"]);
         }
     })
     .Build();
@@ -162,7 +163,7 @@ var list = Controls.List()
     .AddItem("Option 1")
     .AddItem("Option 2")
     .AddItem("Option 3")
-    .WithHeight(5)
+    .MaxVisibleItems(5)
     .OnItemActivated((s, item, w) =>
     {
         windowSystem.NotificationStateService.ShowNotification(
@@ -228,7 +229,7 @@ var list = Controls.List()
         var detail = window.FindControl<MarkupControl>("detailView");
         if (index >= 0)
         {
-            var item = sender.SelectedItem;
+            var item = ((ListControl)sender!).SelectedItem;
             detail?.SetContent(new List<string>
             {
                 $"[bold yellow]{item?.Text}[/]",
@@ -256,7 +257,7 @@ window.AddControl(
 var allItems = new[] { "Apple", "Apricot", "Banana", "Blueberry", "Cherry", "Date" };
 
 var list = Controls.List()
-    .WithHeight(10)
+    .MaxVisibleItems(10)
     .WithName("searchableList")
     .Build();
 
@@ -299,7 +300,7 @@ window.AddControl(list);
 ```csharp
 var list = Controls.List()
     .WithName("dynamicList")
-    .WithHeight(10)
+    .MaxVisibleItems(10)
     .Build();
 
 window.AddControl(list);
@@ -344,7 +345,7 @@ var list = Controls.List()
     .AddItem("[yellow]Warning[/] - High CPU Usage")
     .AddItem("[red]Error[/] - Service Stopped")
     .AddItem("[blue]Info[/] - Update Available")
-    .WithHeight(10)
+    .MaxVisibleItems(10)
     .Build();
 
 window.AddControl(list);
@@ -491,17 +492,17 @@ var list = Controls.List()
 ```csharp
 var list = Controls.List()
     .WithName("itemList")
-    .WithHeight(10)
+    .MaxVisibleItems(10)
     .OnSelectionChanged((s, index, w) =>
     {
         var status = w.FindControl<MarkupControl>("statusBar");
-        status?.SetContent($"Item {index + 1} of {s.Items.Count}");
+        status?.SetContent([$"Item {index + 1} of {((ListControl)s!).Items.Count}"]);
     })
     .Build();
 
 window.AddControl(list);
 window.AddControl(
-    Controls.Label("No selection")
+    Controls.Markup("No selection")
         .WithName("statusBar")
         .StickyBottom()
         .Build()

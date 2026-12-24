@@ -38,6 +38,9 @@ The top panel appears at the very top of the screen, above all windows.
 #### Configuration
 
 ```csharp
+using SharpConsoleUI;
+using SharpConsoleUI.Configuration;
+using SharpConsoleUI.Drivers;
 using SharpConsoleUI.Panel;
 
 var options = new ConsoleWindowSystemOptions(
@@ -184,6 +187,7 @@ Windows-like Start Menu providing centralized access to actions, windows, and sy
 #### Adding a Start Menu
 
 ```csharp
+using SharpConsoleUI.Configuration;
 using SharpConsoleUI.Panel;
 
 var options = new ConsoleWindowSystemOptions(
@@ -326,17 +330,23 @@ windowSystem.PluginStateService.LoadPlugin<MyPlugin>();
 #### Creating Action Providers
 
 ```csharp
-public class MyPlugin : IPlugin, IActionProvider
+public class MyPlugin : PluginBase
 {
-    public IEnumerable<StartMenuAction> GetActions()
+    public override PluginInfo Info => new("MyPlugin", "1.0.0", "Me", "Adds an action to the Start menu");
+
+    public override IReadOnlyList<IPluginActionProvider> GetActionProviders() => [new MyActions()];
+}
+
+public class MyActions : IPluginActionProvider
+{
+    public string ProviderName => "MyPlugin";
+
+    public IReadOnlyList<ActionDescriptor> GetAvailableActions() =>
+        [new ActionDescriptor("My Custom Action", "Does something useful")];
+
+    public void ExecuteAction(string actionName, Dictionary<string, object>? context = null)
     {
-        yield return new StartMenuAction
-        {
-            Name = "My Custom Action",
-            Category = "MyPlugin",
-            Order = 10,
-            Action = () => { /* action logic */ }
-        };
+        // Runs when the user picks the action
     }
 }
 ```
@@ -381,6 +391,7 @@ public class MyPlugin : IPlugin, IActionProvider
 
 ```csharp
 using SharpConsoleUI;
+using SharpConsoleUI.Configuration;
 using SharpConsoleUI.Drivers;
 using SharpConsoleUI.Panel;
 

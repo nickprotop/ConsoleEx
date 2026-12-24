@@ -808,7 +808,7 @@ Controls expose `BackgroundColor` as `Color?`. `null` means "use the theme defau
 
 ```csharp
 // PaintDOM — typical pattern in a control
-Color bgColor = ColorResolver.ResolveControlBackground(_backgroundColorValue, Container);
+Color bgColor = ColorResolver.ResolveBackground(_backgroundColorValue, Container);
 // bgColor is Color.Transparent when no explicit color is set → gradient shows through
 ```
 
@@ -1192,7 +1192,7 @@ When you modify a window's content, call `Invalidate()` to trigger a redraw:
 
 ```csharp
 // Simple invalidation
-window.AddControl(new MarkupControl("Hello"));
+window.AddControl(Controls.Markup("Hello").Build());
 // AddControl() automatically calls Invalidate()
 
 // Manual invalidation
@@ -1295,7 +1295,7 @@ var modal = new Window(windowSystem)
     AlwaysOnTop = true
 };
 
-modal.AddControl(new MarkupControl("[yellow]Are you sure?[/]"));
+modal.AddControl(Controls.Markup("[yellow]Are you sure?[/]").Build());
 modal.Placement = Placement.Center(40, 10);
 windowSystem.AddWindow(modal);
 
@@ -1358,14 +1358,14 @@ When calculating text widths for layout, account for both markup tags and wide c
 using SharpConsoleUI.Parsing;
 using SharpConsoleUI.Helpers;
 
-public int MeasureMarkupWidth(string markupText)
+int MeasureMarkupWidth(string markupText)
 {
     // Strip markup tags: "[red]Hello[/]" → "Hello"
     int visualWidth = MarkupParser.StripLength(markupText);
     return visualWidth;
 }
 
-public int MeasureStringWidth(string plainText)
+int MeasureStringWidth(string plainText)
 {
     // Accounts for wide characters (CJK = 2 columns, combining marks = 0)
     return UnicodeWidth.GetStringWidth(plainText);

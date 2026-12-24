@@ -42,6 +42,7 @@
          implements ILoggerProvider. Pinned at the net8.0-era floor on purpose. An
          adopter on a newer MEL already resolves higher transitively; an adopter on
          net8.0 is asked to absorb nothing. Raising this is their schedule, not ours. -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.3" />
     <!-- Deliberately behind its latest. SpectreRenderableControl takes an
          IRenderable and the builders take a Spectre Color, so this version is

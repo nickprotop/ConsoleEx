@@ -502,7 +502,7 @@ pass it via the `host` parameter, or call `.WithSeamlessHost()` on `Flow.Wizard<
 ```csharp
 var result = await Flow.Wizard<InstallState>()
     .WithSeamlessHost()        // all steps share one window
-    .Step(/* ... */)
+    // .Step(...) for each step
     .Run(ws, parent);
 
 // or explicitly for Flow.Run:

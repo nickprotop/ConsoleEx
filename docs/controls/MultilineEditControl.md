@@ -366,6 +366,7 @@ var editor = Controls.MultilineEdit()
 The library highlights roughly **64 languages** using TextMate grammars — C#, JavaScript, TypeScript, Python, Rust, Go, Java, C/C++, Ruby, PHP, SQL, shell scripts, and more. Resolve one from the `SyntaxHighlighters` registry; there is nothing to register or initialize first:
 
 ```csharp
+using SharpConsoleUI.Builders;
 using SharpConsoleUI.Highlighting;
 
 var editor = Controls.MultilineEdit()

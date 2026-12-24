@@ -378,6 +378,7 @@ so a cell can span multiple lines.
 Override **globally** by assigning `MarkdownStyle.Default`:
 
 ```csharp
+using SharpConsoleUI;
 using SharpConsoleUI.Configuration;
 
 MarkdownStyle.Default = MarkdownStyle.Default with
@@ -484,6 +485,7 @@ The `MarkupParser` class in `SharpConsoleUI.Parsing` provides the full parsing A
 Parses markup into a list of `Cell` structs (character + foreground + background + decoration):
 
 ```csharp
+using SharpConsoleUI.Layout;
 using SharpConsoleUI.Parsing;
 
 List<Cell> cells = MarkupParser.Parse("[bold red]Hello[/] world", defaultFg, defaultBg);

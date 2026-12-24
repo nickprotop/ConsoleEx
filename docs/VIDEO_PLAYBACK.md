@@ -466,10 +466,12 @@ dotnet add package SharpConsoleUI
 
 using SharpConsoleUI;
 using SharpConsoleUI.Builders;
+using SharpConsoleUI.Configuration;
 using SharpConsoleUI.Controls;
 using SharpConsoleUI.Dialogs;
 using SharpConsoleUI.Drivers;
 using SharpConsoleUI.Helpers;
+using SharpConsoleUI.Panel;
 using SharpConsoleUI.Video;
 
 // 1. Create the window system

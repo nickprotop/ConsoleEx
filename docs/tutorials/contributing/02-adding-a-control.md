@@ -39,7 +39,7 @@ SharpConsoleUI follows Interface Segregation: a control implements one small int
 
 The base class `BaseControl` already supplies the layout plumbing (`ActualWidth`, `Margin`, `Invalidate`, `SetProperty`). It leaves you three **abstract** members you *must* implement — `ContentWidth`, `MeasureDOM`, `PaintDOM` — plus `GetLogicalContentSize`, which is **virtual**: it has a default that returns `ContentWidth` by one line plus vertical margin, so you only override it when your control is taller than one line or sizes itself differently. The badge overrides it anyway, to state its size explicitly. So the declaration mirrors `SpinnerControl : BaseControl, IColorRoleableControl`:
 
-```csharp
+```csharp nocheck
 using System.Drawing;
 using SharpConsoleUI.Helpers;
 using SharpConsoleUI.Layout;
@@ -219,6 +219,7 @@ Users create controls through the fluent `Controls.<Name>()` factory, not `new`.
 
 ```csharp
 using SharpConsoleUI.Controls;
+using SharpConsoleUI.DataBinding;
 using SharpConsoleUI.Themes;
 
 namespace SharpConsoleUI.Builders
@@ -269,6 +270,7 @@ Tests paint into a `CharacterBuffer` and read cells back with `buffer.GetCell(x,
 using System.Drawing;
 using System.Text;
 using SharpConsoleUI.Controls;
+using SharpConsoleUI.Helpers;
 using SharpConsoleUI.Layout;
 using SharpConsoleUI.Themes;
 using Xunit;

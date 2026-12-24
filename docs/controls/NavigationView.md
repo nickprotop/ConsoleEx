@@ -166,8 +166,8 @@ public class NavigationItem
     static NavigationItem CreateHeader(string text, Color? color = null);
     static NavigationItem CreateSeparator();
 
-    // Implicit conversion from string
-    NavigationItem item = "Home";
+    // Implicit conversion from string: NavigationItem item = "Home";
+    public static implicit operator NavigationItem(string text);
 }
 ```
 

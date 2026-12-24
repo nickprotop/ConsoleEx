@@ -352,6 +352,7 @@ windowSystem.RegistryStateService?.Load();
 
 ```csharp
 using SharpConsoleUI;
+using SharpConsoleUI.Builders;
 using SharpConsoleUI.Configuration;
 using SharpConsoleUI.Drivers;
 
@@ -379,15 +380,11 @@ var mainWindow = new WindowBuilder(windowSystem)
     .WithSize(lastWidth, lastHeight)
     .Build();
 
-// Save position when window moves
-mainWindow.Moved += (s, e) =>
+// Save position and size when the window closes
+mainWindow.OnClosing += (s, e) =>
 {
-    windowPrefs.SetInt("x", mainWindow.X);
-    windowPrefs.SetInt("y", mainWindow.Y);
-};
-
-mainWindow.Resized += (s, e) =>
-{
+    windowPrefs.SetInt("x", mainWindow.Left);
+    windowPrefs.SetInt("y", mainWindow.Top);
     windowPrefs.SetInt("width", mainWindow.Width);
     windowPrefs.SetInt("height", mainWindow.Height);
 };

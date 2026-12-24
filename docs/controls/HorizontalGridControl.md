@@ -269,7 +269,7 @@ var grid = Controls.HorizontalGrid()
         .Flex()
         .AsScrollable()
         .WithScrollbar(true)
-        .WithVerticalScroll(ScrollMode.Auto)
+        .WithVerticalScroll(ScrollMode.Scroll)
         .Add(longContent))
     .WithSplitterAfter(0)
     .WithAlignment(HorizontalAlignment.Stretch)
@@ -299,7 +299,7 @@ grid.AnimateColumnWidth(0, targetWidth: 0, duration: TimeSpan.FromMilliseconds(2
 2. **Add splitters by index after building columns**: `WithSplitterAfter(0)` is the simplest way to make the boundary between the first two columns user-resizable.
 3. **Use `Stretch` alignment for full-width layouts**: Combine `WithAlignment(HorizontalAlignment.Stretch)` with a flex column so the grid fills the window width.
 4. **Use a spacer column for status bars**: An empty flex column (or a column with an empty label) pushes the following fixed-width columns to the right edge.
-5. **Wrap tall content in scrollable columns**: Use `AsScrollable()` plus `WithVerticalScroll(ScrollMode.Auto)` so a column scrolls instead of overflowing.
+5. **Wrap tall content in scrollable columns**: Use `AsScrollable()` plus `WithVerticalScroll(ScrollMode.Scroll)` so a column scrolls instead of overflowing.
 6. **Animate width from background threads safely**: Width changes triggered by user input are fine on the UI thread; if you trigger `AnimateColumnWidth` from a background thread, marshal the call with `EnqueueOnUIThread`.
 
 ## See Also

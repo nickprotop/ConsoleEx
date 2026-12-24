@@ -13,6 +13,7 @@ on:
       - 'docs/**'
       - 'site/**'
       - 'README.md'
+      - 'Directory.Packages.props'
       - 'SharpConsoleUI/**'
       - '.github/workflows/docs.yml'
     tags:
@@ -46,6 +47,10 @@ jobs:
       - name: Build SharpConsoleUI (generate XML docs)
         run: dotnet build SharpConsoleUI/SharpConsoleUI.csproj --configuration Release
 
+      # An example that does not compile is the first thing a new user meets.
+      - name: Examples in the documentation compile (blocking)
+        run: dotnet run --project site/check -- .
+
       # The gallery renders every control headlessly and must produce the bytes
       # that are committed. It verifies here and authors nothing: a screenshot
       # that lands without anyone looking at it is worse than a stale one
@@ -77,7 +82,7 @@ jobs:
           set -e
 
           if [ "$code" -eq 2 ]; then
-            echo "::error::broken internal links - see the job summary"
+            echo "::error::broken internal links, or the gallery failed - see the log above"
             exit 1
           fi
 

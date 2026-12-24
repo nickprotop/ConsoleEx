@@ -112,12 +112,14 @@ form.AddDropdown("env", "Environment:", new[] { "dev", "staging", "prod" }, init
 Adds a typed single-select field rendered as a group of `RadioControl<T>` instances hosted in a borderless `PanelControl`. `GetEditor("name")` returns the `RadioGroup<T>` for typed access. Value from `GetValues` is `group.SelectedValue?.ToString()`.
 
 ```csharp
-form.AddRadio("size", "Size:", new[] {
-    (Size.Small, "Small"),
-    (Size.Medium, "Medium"),
-    (Size.Large, "Large"),
+form.AddRadio("priority", "Priority:", new[] {
+    (Priority.Low, "Low"),
+    (Priority.Normal, "Normal"),
+    (Priority.High, "High"),
 });
-var sizeGroup = (RadioGroup<Size>)form.GetEditor("size");
+var priorityGroup = (RadioGroup<Priority>)form.GetEditor("priority");
+
+enum Priority { Low, Normal, High }
 ```
 
 | Parameter | Type | Default | Description |
@@ -350,6 +352,7 @@ Because `FormControl` inherits `GridControl`, you can also set:
 using SharpConsoleUI;
 using SharpConsoleUI.Builders;
 using SharpConsoleUI.Controls;
+using SharpConsoleUI.Core;
 
 var form = Controls.Form()
     .AddText("name", "Name:", required: true)

@@ -47,7 +47,7 @@ Inherited from [`FlowControl`](FlowControl.md):
 ```csharp
 var result = await Flow.Wizard<InstallState>()
     .WithStepIndicator()
-    .Step(/* ... */)
+    // .Step(...) for each step
     .Run(ws, parent);          // modal (ModalWindowHost), or .WithSeamlessHost() for one reused window
 ```
 

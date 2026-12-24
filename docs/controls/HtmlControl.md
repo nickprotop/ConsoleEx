@@ -52,14 +52,14 @@ HtmlControl parses and renders HTML content using the AngleSharp HTML parser, di
 ### Using Builder (Recommended)
 
 ```csharp
-var html = Controls.Html()
+var html = new HtmlBuilder()
     .WithContent("<h1>Hello World</h1><p>This is <b>bold</b> and <em>italic</em>.</p>")
     .WithLinkColor(Color.Cyan1)
     .WithShowImages(true)
     .WithScrollbarVisibility(ScrollbarVisibility.Auto)
     .WithMouseWheelScrollSpeed(3)
-    .OnLinkClicked((sender, e) => Console.WriteLine($"Clicked: {e.Url}"))
-    .Fill()
+    .OnLinkClicked((sender, e) => windowSystem.LogService.LogInfo($"Clicked: {e.Url}"))
+    .WithVerticalAlignment(VerticalAlignment.Fill)
     .Build();
 
 window.AddControl(html);
@@ -86,9 +86,9 @@ window.AddControl(html);
 ### Loading from URL
 
 ```csharp
-var html = Controls.Html()
+var html = new HtmlBuilder()
     .WithShowImages(true)
-    .Fill()
+    .WithVerticalAlignment(VerticalAlignment.Fill)
     .Build();
 
 window.AddControl(html);
@@ -292,7 +292,7 @@ A relative `src` on such a page resolves against the page's own folder, so a doc
 ### Simple HTML Content
 
 ```csharp
-var html = Controls.Html()
+var html = new HtmlBuilder()
     .WithContent("""
         <h1>Welcome</h1>
         <p>This is a paragraph with <b>bold</b> and <em>italic</em> text.</p>
@@ -302,21 +302,21 @@ var html = Controls.Html()
             <li>Item three</li>
         </ul>
     """)
-    .Fill()
+    .WithVerticalAlignment(VerticalAlignment.Fill)
     .Build();
 ```
 
 ### Web Browser with Navigation
 
 ```csharp
-var html = Controls.Html()
+var html = new HtmlBuilder()
     .WithShowImages(true)
     .OnLinkClicked(async (sender, e) =>
     {
         var control = (HtmlControl)sender!;
         await control.LoadUrlAsync(e.Url);
     })
-    .Fill()
+    .WithVerticalAlignment(VerticalAlignment.Fill)
     .Build();
 
 await html.LoadUrlAsync("https://en.wikipedia.org/wiki/Main_Page");
@@ -325,12 +325,12 @@ await html.LoadUrlAsync("https://en.wikipedia.org/wiki/Main_Page");
 ### Email Viewer
 
 ```csharp
-var html = Controls.Html()
+var html = new HtmlBuilder()
     .WithShowImages(false)  // Don't load remote images in emails
     .WithLinkColor(Color.Blue)
     .WithBackgroundColor(Color.White)
     .WithForegroundColor(Color.Black)
-    .Fill()
+    .WithVerticalAlignment(VerticalAlignment.Fill)
     .Build();
 
 html.SetContent(emailHtmlBody, emailBaseUrl);
@@ -341,7 +341,7 @@ html.SetContent(emailHtmlBody, emailBaseUrl);
 ```csharp
 var statusLabel = Controls.Markup().Build();
 
-var html = Controls.Html()
+var html = new HtmlBuilder()
     .OnLinkHover((sender, e) =>
     {
         statusLabel.SetContent(new List<string>
@@ -349,21 +349,21 @@ var html = Controls.Html()
             e.Url != null ? $"[dim]{e.Url}[/]" : ""
         });
     })
-    .Fill()
+    .WithVerticalAlignment(VerticalAlignment.Fill)
     .Build();
 ```
 
 ### Custom Colors and Styling
 
 ```csharp
-var html = Controls.Html()
+var html = new HtmlBuilder()
     .WithContent("<h1>Dark Theme</h1><p>Content here</p>")
     .WithForegroundColor(new Color(200, 200, 200))
     .WithBackgroundColor(new Color(30, 30, 30))
     .WithLinkColor(Color.Cyan1)
     .WithVisitedLinkColor(new Color(180, 130, 255))
     .WithBlockSpacing(2)
-    .Fill()
+    .WithVerticalAlignment(VerticalAlignment.Fill)
     .Build();
 ```
 
@@ -387,7 +387,7 @@ var html = Controls.Html()
 
 `HtmlControl` works under NativeAOT — a published native binary renders HTML (including CSS `calc()`) correctly, verified by the library's AOT smoke test.
 
-The one caveat: its dependency **AngleSharp.Css** evaluates CSS `calc()` via reflection, so AOT-publishing an app that uses `HtmlControl` surfaces 4 `IL2072` trim **warnings** (from AngleSharp.Css, not SharpConsoleUI). They're an analysis limitation, not a runtime failure. If your build treats trim warnings as errors, see **[NativeAOT Compatibility → HtmlControl caveat](../AOT.md#htmlcontrol-caveat)** for the scoped `.csproj` fix. If you don't use `HtmlControl`, the rest of the library is AOT-clean with no action needed.
+The one caveat: its dependency **AngleSharp.Css** evaluates CSS `calc()` via reflection, so AOT-publishing an app that uses `HtmlControl` surfaces 4 `IL2072` trim **warnings** (from AngleSharp.Css, not SharpConsoleUI). They're an analysis limitation, not a runtime failure. If your build treats trim warnings as errors, see **[NativeAOT Compatibility → HtmlControl caveat](../AOT.md#htmlcontrol)** for the scoped `.csproj` fix. If you don't use `HtmlControl`, the rest of the library is AOT-clean with no action needed.
 
 ## See Also
 

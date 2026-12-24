@@ -298,8 +298,7 @@ example — set `CopyMode = MarkupCopyMode.Source`:
 label.CopyMode = MarkupCopyMode.Source;
 
 // Or via the builder (implies selection):
-Controls.Markup()
-    .Markdown("# Title\n\n- one\n- two")
+Controls.Markdown("# Title\n\n- one\n- two")
     .WithCopyMode(MarkupCopyMode.Source)
     .Build();
 ```
@@ -681,13 +680,13 @@ if (markup != null)
 
 ```csharp
 window.AddControl(
-    Controls.Header("Application Settings")
+    Controls.Markup("[bold yellow]Application Settings[/]")
         .WithAlignment(HorizontalAlignment.Center)
         .Build()
 );
 
 window.AddControl(
-    Controls.Label("Configure your preferences below")
+    Controls.Markup("Configure your preferences below")
         .WithAlignment(HorizontalAlignment.Center)
         .Build()
 );
@@ -697,7 +696,7 @@ window.AddControl(
 
 ```csharp
 window.AddControl(
-    Controls.Label("[dim]Ready | ESC: Exit | F1: Help[/]")
+    Controls.Markup("[dim]Ready | ESC: Exit | F1: Help[/]")
         .StickyBottom()
         .WithAlignment(HorizontalAlignment.Center)
         .Build()
