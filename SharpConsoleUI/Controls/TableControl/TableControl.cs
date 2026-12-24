@@ -941,10 +941,11 @@ public partial class TableControl : BaseControl, IInteractiveControl, IFocusable
 	#region Column Width Calculation
 
 	/// <summary>
-	/// Drops the cached column widths and text measurements, so the next layout measures the columns
-	/// again.
+	/// Drops the cached column widths, so the next layout works them out again.
 	/// </summary>
 	/// <remarks>
+	/// The width of each text is kept: it depends on the text alone, and measuring every cell in sight
+	/// again is most of the cost of changing one.
 	/// The table invalidates them itself whenever a row, a cell or a column changes. A derived table
 	/// calls this when something ELSE it draws into a cell changes width — a prefix that grew because
 	/// a row moved deeper, say — which the table cannot see.
@@ -952,8 +953,10 @@ public partial class TableControl : BaseControl, IInteractiveControl, IFocusable
 	protected void InvalidateColumnWidths()
 	{
 		_widthCalculator.Invalidate();
-		_measurementCache.InvalidateCache();
 	}
+
+	/// <summary>How many texts have a remembered width.</summary>
+	internal int MeasuredTexts => _measurementCache.CachedCount;
 
 	/// <summary>
 	/// Routes a display-property change on an owned <see cref="TableColumn"/> back to the table:
