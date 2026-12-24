@@ -295,6 +295,9 @@ namespace SharpConsoleUI.Drivers
 				}
 			}
 
+			_consoleKeys = new Input.PassedOnSequenceReader(
+				new Input.WindowsConsoleKeySource(_inputHandle, AnsiSequenceByteTimeoutMs));
+
 			// Register process exit handler for emergency cleanup
 			_processExitHandler = OnProcessExit;
 			AppDomain.CurrentDomain.ProcessExit += _processExitHandler;
@@ -986,35 +989,8 @@ namespace SharpConsoleUI.Drivers
 			bool KeyAvailable => true;
 		}
 
-		/// <summary>Production <see cref="IConsoleKeySource"/> backed by <see cref="Console"/>.</summary>
-		private sealed class ConsoleKeySource : IConsoleKeySource
-		{
-			public bool KeyAvailable => Console.KeyAvailable;
-
-			public bool TryReadKey(out ConsoleKeyInfo key)
-			{
-				// Wait briefly for the next byte of an in-flight sequence. A bracketed-paste start
-				// marker (ESC[200~) can be split across console-input chunks, so we must not conclude
-				// the sequence ended the instant KeyAvailable reads false — that split garbled
-				// consecutive pastes (issue #42). Bounded by AnsiSequenceByteTimeoutMs so a genuine
-				// lone ESC[ (e.g. Alt+[) and malformed sequences terminate instead of hanging.
-				var sw = Stopwatch.StartNew();
-				while (sw.ElapsedMilliseconds < AnsiSequenceByteTimeoutMs)
-				{
-					if (Console.KeyAvailable)
-					{
-						key = Console.ReadKey(true);
-						return true;
-					}
-					Thread.Sleep(1);
-				}
-				key = default;
-				return false;
-			}
-		}
-
 		/// <summary>What the Windows input loop reads.</summary>
-		private readonly Input.PassedOnSequenceReader _consoleKeys = new(new ConsoleKeySource());
+		private readonly Input.PassedOnSequenceReader _consoleKeys;
 
 		/// <summary>
 		/// Collects the parameter/intermediate/final bytes of a CSI/SS3 sequence after the initial
@@ -1990,19 +1966,16 @@ namespace SharpConsoleUI.Drivers
 				// Media/Special keys  
 				case 'M': // Mouse events - legacy X10 format (ESC [ M <button> <x> <y>)
 						  // Read the remaining mouse data for X10 format
-					if (Console.KeyAvailable)
+					if (_consoleKeys.KeyAvailable && _consoleKeys.TryReadKey(out var button))
 					{
-						var button = Console.ReadKey(true);
 						consoleKeyInfoSequence.Add(button);
 
-						if (Console.KeyAvailable)
+						if (_consoleKeys.KeyAvailable && _consoleKeys.TryReadKey(out var xPos))
 						{
-							var xPos = Console.ReadKey(true);
 							consoleKeyInfoSequence.Add(xPos);
 
-							if (Console.KeyAvailable)
+							if (_consoleKeys.KeyAvailable && _consoleKeys.TryReadKey(out var yPos))
 							{
-								var yPos = Console.ReadKey(true);
 								consoleKeyInfoSequence.Add(yPos);
 
 								if (ParseMouseSequence(consoleKeyInfoSequence.ToArray(), out List<MouseFlags> mouseFlags, out Point pos))

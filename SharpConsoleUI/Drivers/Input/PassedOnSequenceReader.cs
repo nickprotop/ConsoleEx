@@ -68,7 +68,7 @@ internal sealed class PassedOnSequenceReader : NetConsoleDriver.IConsoleKeySourc
 	private void Unwrap()
 	{
 		var report = new List<ConsoleKeyInfo>();
-		if (ReadReport(report) != Escape)
+		if (ReadReport(report, out _) != Escape)
 		{
 			Queue(report);
 			return;
@@ -79,7 +79,13 @@ internal sealed class PassedOnSequenceReader : NetConsoleDriver.IConsoleKeySourc
 		var sequence = new List<char>();
 		while (!IsComplete(sequence) && _console.TryReadKey(out var next))
 		{
-			char? wrapped = next.KeyChar == Escape ? ReadReport(report) : null;
+			bool isKeyUp = false;
+			char? wrapped = next.KeyChar == Escape ? ReadReport(report, out isKeyUp) : null;
+			if (isKeyUp)
+			{
+				report.Clear();
+				continue;
+			}
 			if (wrapped is null)
 			{
 				// Something else came in between. It keeps its place after the characters so far.
@@ -105,8 +111,13 @@ internal sealed class PassedOnSequenceReader : NetConsoleDriver.IConsoleKeySourc
 	/// Reads what follows an ESC into <paramref name="read"/>. Returns the character if it is a report
 	/// of a passed-on one, and null if it is anything else.
 	/// </summary>
-	private char? ReadReport(List<ConsoleKeyInfo> read)
+	/// <param name="read">Receives the keys read.</param>
+	/// <param name="isKeyUp">
+	/// True for the release of such a character. The window menu of conhost sends one after each press.
+	/// </param>
+	private char? ReadReport(List<ConsoleKeyInfo> read, out bool isKeyUp)
 	{
+		isKeyUp = false;
 		if (!_console.TryReadKey(out var bracket)) return null;
 		read.Add(bracket);
 		if (bracket.KeyChar != '[') return null;
@@ -116,10 +127,12 @@ internal sealed class PassedOnSequenceReader : NetConsoleDriver.IConsoleKeySourc
 
 		// Vk;Sc;Uc;Kd;Cs;Rc
 		var fields = report[..^1].Split(';');
-		return fields.Length == ReportFields && fields[0] == "0" && fields[1] == "0" && fields[3] == "1"
-			&& ushort.TryParse(fields[2], out ushort character) && character != 0
-				? (char)character
-				: null;
+		if (fields.Length != ReportFields || fields[0] != "0" || fields[1] != "0"
+			|| !ushort.TryParse(fields[2], out ushort character) || character == 0)
+			return null;
+
+		isKeyUp = fields[3] == "0";
+		return isKeyUp ? null : (char)character;
 	}
 
 	/// <summary>Whether the characters after an ESC make a whole sequence.</summary>

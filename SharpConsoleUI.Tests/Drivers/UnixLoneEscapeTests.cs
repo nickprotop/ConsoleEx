@@ -119,6 +119,8 @@ public class UnixLoneEscapeTests
 	[Fact]
 	public void RepeatedLoneEscapes_AreEachDeliveredBeforeTheNextPress()
 	{
+		if (OperatingSystem.IsWindows()) return; // times a reader that never runs there
+
 		// Four presses 250ms apart: each must be dispatched before the next one is typed.
 		var script = new[] { ("\u001b", 0), ("\u001b", 250), ("\u001b", 250), ("\u001b", 250) };
 		var keys = Run(script, runMs: 1800);

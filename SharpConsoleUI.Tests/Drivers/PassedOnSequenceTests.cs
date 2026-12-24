@@ -70,6 +70,25 @@ public class PassedOnSequenceTests
 		Assert.Equal(sequence + sequence, ReadAll(Wrapped(sequence) + Wrapped(sequence)));
 	}
 
+	/// <summary>
+	/// The window menu of conhost pastes the markers with a key up for each character as well.
+	/// </summary>
+	[Fact]
+	public void MarkersThatComeWithKeyUps_FrameThePasteToo()
+	{
+		static string DownAndUp(string sequence) =>
+			string.Concat(sequence.Select(c => $"\x1b[0;0;{(int)c};1;0;1_\x1b[0;0;{(int)c};0;0;1_"));
+
+		string arriving = DownAndUp("\x1b[200~") + Typed(65, 30, 'a') + Typed(66, 48, 'b') + DownAndUp("\x1b[201~");
+		var reader = new PassedOnSequenceReader(new Script(arriving));
+		reader.TryReadKey(out var escape);
+		reader.TryReadKey(out var bracket);
+
+		Assert.Equal("\x1b[", $"{escape.KeyChar}{bracket.KeyChar}");
+		Assert.Equal("200~", NetConsoleDriver.ReadAnsiSequence(reader, []));
+		Assert.Equal("ab", NetConsoleDriver.ReadBracketedPastePayload(reader));
+	}
+
 	[Theory]
 	[InlineData("\x1b[27;1;27;1;0;1_\x1b[27;1;27;0;0;1_")]    // Escape
 	[InlineData("\x1b[38;72;0;1;256;1_\x1b[38;72;0;0;256;1_")] // Up, from a terminal that speaks the mode
