@@ -21,7 +21,7 @@
     <ProjectReference Include="../../../../SharpConsoleUI/SharpConsoleUI.csproj" />
   </ItemGroup>
   <ItemGroup Condition="!Exists('../../../../SharpConsoleUI/SharpConsoleUI.csproj')">
-    <PackageReference Include="SharpConsoleUI" Version="2.15.0" />
+    <PackageReference Include="SharpConsoleUI" Version="2.15.1" />
   </ItemGroup>
 
   <ItemGroup>
