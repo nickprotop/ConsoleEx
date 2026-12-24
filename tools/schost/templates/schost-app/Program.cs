@@ -58,12 +58,12 @@ internal class Program
             {
                 h.AddItem("Home", icon: "◈", subtitle: "Welcome and overview",
                     content: BuildHomePage);
-                h.AddItem("Settings", icon: "⚙", subtitle: "Application preferences",
+                h.AddItem("Settings", icon: "≡", subtitle: "Application preferences",
                     content: BuildSettingsPage);
             })
             .AddHeader("System", new Color(180, 140, 220), h =>
             {
-                h.AddItem("About", icon: "ℹ", subtitle: "Application information",
+                h.AddItem("About", icon: "◇", subtitle: "Application information",
                     content: BuildAboutPage);
             })
             .WithAlignment(HorizontalAlignment.Stretch)

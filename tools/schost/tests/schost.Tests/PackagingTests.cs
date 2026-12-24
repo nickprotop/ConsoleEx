@@ -128,6 +128,32 @@ public sealed class PackagingTests : IDisposable
 	}
 
 	[Fact]
+	public void WindowsTerminalUsesTheProfileOnlyWhenItIsThere()
+	{
+		var config = new SchostConfig { AssemblyName = "App", Title = "\"mine\"", Columns = 120, Rows = 35, FontSize = 20 };
+
+		Assert.Equal("--size 120,35 new-tab --title \"'mine'\" -- \"C:\\App.exe\"", WindowsTerminal.LaunchArguments(config, false, @"C:\App.exe"));
+		Assert.Contains("schost install --exe \"C:\\App.exe\"", WindowsTerminal.ProfileHint(config, false, @"C:\App.exe"));
+
+		Assert.Contains("--profile \"'mine'\"", WindowsTerminal.LaunchArguments(config, true, @"C:\App.exe"));
+		Assert.Contains("may not be 120 x 35", WindowsTerminal.ProfileHint(config, true, @"C:\App.exe"));
+
+		Assert.Null(WindowsTerminal.ProfileHint(new SchostConfig { Columns = 120, Rows = 35 }, false, @"C:\App.exe"));
+	}
+
+	[Fact]
+	public void TheWindowsProfileHasTheNameItIsStartedByAndOnlyWhatIsConfigured()
+	{
+		string json = WindowsTerminal.ProfileJson(new SchostConfig { Title = "\"mine\"", FontSize = 20 }, "/my apps/App");
+		var profile = System.Text.Json.JsonDocument.Parse(json).RootElement.GetProperty("profiles")[0];
+		Assert.Equal("'mine'", profile.GetProperty("name").GetString());
+		Assert.Equal("\"/my apps/App\"", profile.GetProperty("commandline").GetString());
+		Assert.Equal(20, profile.GetProperty("font").GetProperty("size").GetInt32());
+		Assert.False(profile.GetProperty("font").TryGetProperty("face", out _));
+		Assert.False(profile.TryGetProperty("colorScheme", out _));
+	}
+
+	[Fact]
 	public void TheZipMarksItsProgramsAsPrograms()
 	{
 		string folder = Folder("z");

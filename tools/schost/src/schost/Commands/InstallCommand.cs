@@ -63,7 +63,7 @@ public sealed class InstallCommand : Command<InstallCommandSettings>
 		if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
 		{
 			WindowsTerminal.InstallFragment(config, exePath);
-			AnsiConsole.MarkupLine("[green]Windows Terminal profile installed.[/]");
+			AnsiConsole.MarkupLine("[green]Windows Terminal profile installed.[/] Restart Windows Terminal to use it.");
 		}
 		else
 		{

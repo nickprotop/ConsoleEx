@@ -184,6 +184,14 @@ schost install --exe ./publish/app/MyApp.exe       # Register WT profile
 schost install --uninstall                          # Remove it again
 ```
 
+On Windows, the font, the font size and the colors need this profile: Windows Terminal takes them from nowhere
+else. Restart it after installing. Two things to know:
+
+- Windows Terminal sizes a new window for the font of its default profile. With a larger font of your own, fewer
+  `columns` and `rows` fit than you asked for.
+- After `--uninstall`, Windows Terminal may keep an entry for the profile in its own `settings.json`. schost does
+  not touch that file.
+
 ## Configuration (schost.json)
 
 Created by `schost init`, this file lives next to the `.csproj`:
@@ -205,8 +213,8 @@ Created by `schost init`, this file lives next to the `.csproj`:
 | Field | Type | Description |
 |-------|------|-------------|
 | `title` | string | Window title (defaults to AssemblyName) |
-| `font` | string | Font face for terminal |
-| `fontSize` | int | Font size |
+| `font` | string | Font face for terminal (on Windows, needs `schost install`) |
+| `fontSize` | int | Font size (on Windows, needs `schost install`) |
 | `columns` | int | Terminal width in columns |
 | `rows` | int | Terminal height in rows |
 | `colorScheme` | string | Windows Terminal color scheme name |

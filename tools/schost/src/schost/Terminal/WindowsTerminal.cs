@@ -9,6 +9,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using ScHost.Models;
 using Spectre.Console;
 
@@ -47,6 +48,19 @@ public static class WindowsTerminal
 		}
 	}
 
+	private static string FragmentFolder(string? assemblyName) => Path.Combine(
+		Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+		"Microsoft", "Windows Terminal", "Fragments", assemblyName ?? "App");
+
+	private static string ProfilePath(SchostConfig config) => Path.Combine(FragmentFolder(config.AssemblyName), "profile.json");
+
+	/// <summary>The title as a command line can carry it. The profile has the same name, or it is not found.</summary>
+	private static string WindowTitle(SchostConfig config) => config.GetEffectiveTitle().Replace("\"", "'");
+
+	/// <summary>Whether the configuration asks for something only a profile can give.</summary>
+	private static bool WantsProfile(SchostConfig config) =>
+		config.Font is not null || config.FontSize.HasValue || config.ColorScheme is not null;
+
 	/// <summary>
 	/// Installs a Windows Terminal fragment profile for the app.
 	/// </summary>
@@ -55,32 +69,36 @@ public static class WindowsTerminal
 		if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
 			return;
 
-		var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-		var assemblyName = config.AssemblyName ?? "App";
-		var fragmentDir = Path.Combine(localAppData, "Microsoft", "Windows Terminal",
-			"Fragments", assemblyName);
-		Directory.CreateDirectory(fragmentDir);
+		var profilePath = ProfilePath(config);
+		Directory.CreateDirectory(Path.GetDirectoryName(profilePath)!);
+		File.WriteAllText(profilePath, ProfileJson(config, exePath));
 
+		AnsiConsole.MarkupLineInterpolated($"[green]WT fragment installed:[/] {profilePath}");
+	}
+
+	/// <summary>The fragment that adds the app's profile. What is not configured is left out, and stays the user's.</summary>
+	internal static string ProfileJson(SchostConfig config, string exePath)
+	{
 		var profile = new
 		{
 			profiles = new[]
 			{
 				new
 				{
-					name = config.GetEffectiveTitle(),
-					commandline = exePath,
-					font = config.Font is not null ? new { face = config.Font, size = config.FontSize ?? 12 } : null,
+					name = WindowTitle(config),
+					commandline = $"\"{exePath}\"",
+					font = config.Font is not null || config.FontSize.HasValue ? new { face = config.Font, size = config.FontSize } : null,
 					colorScheme = config.ColorScheme,
 					startingDirectory = Path.GetDirectoryName(exePath)
 				}
 			}
 		};
 
-		var json = JsonSerializer.Serialize(profile, new JsonSerializerOptions { WriteIndented = true });
-		var profilePath = Path.Combine(fragmentDir, "profile.json");
-		File.WriteAllText(profilePath, json);
-
-		AnsiConsole.MarkupLineInterpolated($"[green]WT fragment installed:[/] {profilePath}");
+		return JsonSerializer.Serialize(profile, new JsonSerializerOptions
+		{
+			WriteIndented = true,
+			DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+		});
 	}
 
 	/// <summary>
@@ -91,9 +109,7 @@ public static class WindowsTerminal
 		if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
 			return;
 
-		var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-		var fragmentDir = Path.Combine(localAppData, "Microsoft", "Windows Terminal",
-			"Fragments", assemblyName);
+		var fragmentDir = FragmentFolder(assemblyName);
 
 		if (Directory.Exists(fragmentDir))
 		{
@@ -106,6 +122,27 @@ public static class WindowsTerminal
 	internal static string SizeArgument(SchostConfig config) =>
 		config.Columns.HasValue && config.Rows.HasValue ? $"--size {config.Columns},{config.Rows} " : string.Empty;
 
+	/// <summary>The arguments that open the app, with its profile when there is one to use.</summary>
+	internal static string LaunchArguments(SchostConfig config, bool profileInstalled, string exePath)
+	{
+		string profile = WantsProfile(config) && profileInstalled ? $"--profile \"{WindowTitle(config)}\" " : string.Empty;
+		return $"{SizeArgument(config)}new-tab --title \"{WindowTitle(config)}\" {profile}-- \"{exePath}\"";
+	}
+
+	/// <summary>What will not look as configured, or null. Windows Terminal says nothing about either.</summary>
+	internal static string? ProfileHint(SchostConfig config, bool profileInstalled, string exePath)
+	{
+		if (!WantsProfile(config)) return null;
+		if (!profileInstalled)
+			return "The font and colors need a profile in Windows Terminal. Add it once with: "
+				+ $"schost install --exe \"{exePath}\"";
+
+		// It works out the size with the font of its default profile, not with the one the tab uses.
+		return (config.Font is not null || config.FontSize.HasValue) && SizeArgument(config).Length > 0
+			? $"Windows Terminal sizes the window for its default font, so with this one it may not be {config.Columns} x {config.Rows}."
+			: null;
+	}
+
 	/// <summary>
 	/// Launches the app in a new Windows Terminal tab with configured size.
 	/// </summary>
@@ -114,18 +151,13 @@ public static class WindowsTerminal
 		if (!IsAvailable())
 			return false;
 
-		var title = config.GetEffectiveTitle();
-		var parts = new List<string> { $"{SizeArgument(config)}new-tab", $"--title \"{title.Replace("\"", "'")}\"" };
-
-		// If a fragment profile was installed with font/color settings, use it
-		if (config.Font is not null || config.ColorScheme is not null)
-			parts.Add($"--profile \"{title}\"");
-
-		parts.Add($"-- \"{exePath}\"");
+		bool installed = File.Exists(ProfilePath(config));
+		if (ProfileHint(config, installed, exePath) is { } hint)
+			AnsiConsole.MarkupLineInterpolated($"[yellow]{hint}[/]");
 
 		var psi = new ProcessStartInfo("wt.exe")
 		{
-			Arguments = string.Join(' ', parts),
+			Arguments = LaunchArguments(config, installed, exePath),
 			UseShellExecute = false,
 			CreateNoWindow = true
 		};
