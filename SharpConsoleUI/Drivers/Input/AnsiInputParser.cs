@@ -1205,8 +1205,16 @@ namespace SharpConsoleUI.Drivers.Input
 				|| repeatCount < 1)
 				return false;
 
-			// A key-up is half of a keystroke already delivered on the way down.
-			if (keyDown == 0) return true;
+			if (keyDown == 0)
+			{
+				// Alt with numpad digits types its character when Alt is let go. Windows also pastes that
+				// way what the keyboard cannot type, such as each half of an emoji.
+				if (vk == AltVirtualKey && uc != 0)
+					key = new ConsoleKeyInfo((char)uc, ConsoleKey.None, false, false, false);
+
+				// Any other key-up is half of a keystroke already delivered on the way down.
+				return true;
+			}
 
 			// A bare modifier press types nothing; the modifier arrives with the next real key.
 			if (IsModifierVirtualKey(vk)) return true;
@@ -1240,10 +1248,13 @@ namespace SharpConsoleUI.Drivers.Input
 		private static bool IsPunctuationVirtualKey(int vk) =>
 			vk is (>= 0xBA and <= 0xC0) or (>= 0xDB and <= 0xDF) or 0xE2;
 
+		/// <summary>VK_MENU.</summary>
+		private const int AltVirtualKey = 0x12;
+
 		/// <summary>A key that only modifies others, and so is not itself a keystroke.</summary>
 		private static bool IsModifierVirtualKey(int vk) => vk switch
 		{
-			0x10 or 0x11 or 0x12 => true,   // Shift, Control, Menu(Alt)
+			0x10 or 0x11 or AltVirtualKey => true,   // Shift, Control, Menu(Alt)
 			0xA0 or 0xA1 => true,           // L/R Shift
 			0xA2 or 0xA3 => true,           // L/R Control
 			0xA4 or 0xA5 => true,           // L/R Menu(Alt)

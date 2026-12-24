@@ -122,6 +122,23 @@ public class PassedOnSequenceTests
 		}
 	}
 
+	/// <summary>
+	/// A character the keyboard cannot type is entered as Alt with numpad digits, and arrives when Alt
+	/// is let go. An emoji is two of them.
+	/// </summary>
+	[Fact]
+	public void APastedEmoji_ArrivesOnTheReleaseOfAlt()
+	{
+		static string AltCode(int code) =>
+			"\x1b[18;56;0;1;2;1_\x1b[102;77;0;1;2;1_\x1b[102;77;0;0;2;1_" + $"\x1b[18;56;{code};0;0;1_";
+
+		string arriving = Typed(65, 30, 'a') + AltCode(55357) + AltCode(56832) + Typed(66, 48, 'b')
+			+ Wrapped("\x1b[201~");
+
+		Assert.Equal("a\U0001F600b",
+			NetConsoleDriver.ReadBracketedPastePayload(new PassedOnSequenceReader(new Script(arriving))));
+	}
+
 	[Fact]
 	public void APasteOfKeyReports_BetweenWrappedMarkers_IsTheTextThatWasPasted()
 	{

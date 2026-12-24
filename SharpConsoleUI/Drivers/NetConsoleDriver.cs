@@ -523,7 +523,10 @@ namespace SharpConsoleUI.Drivers
 			// ignores it simply keeps sending what it sent before, which the parser still decodes.
 			// The fallback is therefore the ABSENCE of a change rather than a second code path.
 			if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+			{
+				StopReadingLines();
 				WriteOutput("\x1b[?9001h");
+			}
 
 			// Disable autowrap to prevent terminal scroll when writing to bottom-right corner
 			WriteOutput("\x1b[?7l");
@@ -606,6 +609,21 @@ namespace SharpConsoleUI.Drivers
 
 			var resizeTask = Task.Run(() => RunDriverLoop("Resize", ResizeLoop));
 		}
+
+		/// <summary>
+		/// Turns line input off, now that keys are read one by one. While it is on, Windows takes Ctrl+S as
+		/// "pause the output": every write waits until another key is pressed, and both keys are lost.
+		/// Not done in the constructor, because the application may still ask a question with
+		/// <see cref="Console.ReadLine"/> before it starts. <see cref="Cleanup"/> puts it back.
+		/// </summary>
+		private void StopReadingLines()
+		{
+			if (_inputModeCaptured && GetConsoleMode(_inputHandle, out uint mode))
+				SetConsoleMode(_inputHandle, WithoutLineInput(mode));
+		}
+
+		/// <summary>An input mode with line input off, and the echo that is only allowed with it.</summary>
+		internal static uint WithoutLineInput(uint mode) => mode & ~(ENABLE_LINE_INPUT | ENABLE_ECHO_INPUT);
 
 		/// <inheritdoc/>
 		public void Stop()

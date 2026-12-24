@@ -299,12 +299,31 @@ public class Win32InputModeTests
 	[InlineData("79;0;111;0;0;1")]   // key-up
 	[InlineData("16;0;0;1;16;1")]    // bare Shift press
 	[InlineData("0;0;0;1;0;1")]      // nothing to name, nothing to type
+	[InlineData("18;56;0;0;0;1")]    // Alt let go
+	[InlineData("18;56;0;1;2;1")]    // Alt pressed
 	public void SharedDecoder_ValidNonKeystroke_SucceedsWithNoKey(string paramStr)
 	{
 		bool ok = AnsiInputParser.TryDecodeWin32Input(paramStr, out ConsoleKeyInfo? key);
 
 		Assert.True(ok);     // well-formed: NOT an unknown sequence
 		Assert.Null(key);    // but nothing to deliver
+	}
+
+	/// <summary>Alt with numpad digits types its character when Alt is let go, with no modifier.</summary>
+	[Fact]
+	public void SharedDecoder_AltRelease_TypesTheCharacterItCarries()
+	{
+		Assert.True(AnsiInputParser.TryDecodeWin32Input("18;56;55357;0;0;1", out ConsoleKeyInfo? key));
+
+		Assert.Equal(new ConsoleKeyInfo('\uD83D', ConsoleKey.None, false, false, false), key);
+	}
+
+	/// <summary>With line input on, the Windows console takes Ctrl+S as "pause the output".</summary>
+	[Fact]
+	public void ReadingKeys_TurnsLineInputAndItsEchoOff_AndNothingElse()
+	{
+		Assert.Equal(0x03F0u, NetConsoleDriver.WithoutLineInput(0x03F6));
+		Assert.Equal(0x03F0u, NetConsoleDriver.WithoutLineInput(0x03F0));
 	}
 
 	[Theory]
