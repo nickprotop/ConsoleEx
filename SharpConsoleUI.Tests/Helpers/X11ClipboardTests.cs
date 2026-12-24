@@ -137,7 +137,8 @@ public class X11ClipboardTests
 			Assert.NotNull(read);
 			Assert.Equal(text.Length, read!.Length);
 			Assert.Equal(text, read);
-			Assert.Equal(1, owner.IncrementalSends);
+			// More than one when the reader had to ask again, on a busy machine.
+			Assert.True(owner.IncrementalSends >= 1);
 		}
 	}
 

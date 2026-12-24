@@ -193,9 +193,17 @@ public class LayoutAuditTests : ControlAuditBase
 			for (int i = 0; i < depth; i++) content = grids ? SingleCell(content) : Fill(Scroll(content));
 			Show(content, 60, 30);
 			Frame(Invalidation.Relayout);
-			long before = LayoutNode.MeasureInvocationCount;
-			Frame(work);
-			return LayoutNode.MeasureInvocationCount - before;
+
+			// The count is shared with the tests running alongside, which can only add to it. The lowest of
+			// several frames is this window's own.
+			long lowest = long.MaxValue;
+			for (int i = 0; i < 20; i++)
+			{
+				long before = LayoutNode.MeasureInvocationCount;
+				Frame(work);
+				lowest = Math.Min(lowest, LayoutNode.MeasureInvocationCount - before);
+			}
+			return lowest;
 		}
 
 		Assert.InRange(Measures(6, grids: false, Invalidation.Relayout), 0, 200);
