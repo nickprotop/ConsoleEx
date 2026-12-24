@@ -150,8 +150,12 @@ dotnet add package SharpConsoleUI
 ```csharp
 using SharpConsoleUI;
 using SharpConsoleUI.Builders;
+using SharpConsoleUI.Configuration;
+using SharpConsoleUI.Controls;
 using SharpConsoleUI.Drivers;
+using SharpConsoleUI.Helpers;
 using SharpConsoleUI.Panel;
+using SharpConsoleUI.Rendering;
 
 var windowSystem = new ConsoleWindowSystem(
     new NetConsoleDriver(RenderMode.Buffer),
@@ -180,13 +184,15 @@ windowSystem.AddWindow(window);
 windowSystem.Run();
 ```
 
-Work that must not block the UI thread goes on a per-window background task:
+A window can have a loop of its own. This one runs on the UI thread, so it changes controls directly, and
+`await` keeps the screen alive:
 
 ```csharp
 var clockWindow = new WindowBuilder(windowSystem)
     .WithTitle("Digital Clock")
     .WithSize(40, 12)
-    .WithAsyncWindowThread(async (window, ct) =>
+    .AddControl(Controls.Markup().WithName("time").Build())
+    .WithWindowThreadOnUI(async (window, ct) =>
     {
         while (!ct.IsCancellationRequested)
         {
@@ -197,6 +203,32 @@ var clockWindow = new WindowBuilder(windowSystem)
     })
     .Build();
 ```
+
+Heavy work goes in `WithAsyncWindowThread` instead, which runs in the background and hands its results over with
+`windowSystem.InvokeAsync`. See [Threading & Async](docs/THREADING_AND_ASYNC.md).
+
+### Test your UI without a terminal
+
+The same application runs with no terminal at all: type into it, click, resize it, and check what is on the
+screen. No mocks, and it works in CI.
+
+```csharp
+var driver = new HeadlessConsoleDriver(width: 60, height: 12);
+var system = new ConsoleWindowSystem(driver);
+var greeting = Controls.Markup("Who are you?").Build();
+var name = Controls.Prompt("Name: ").OnEntered((_, text) => greeting.Text = $"Hello, {text}!").Build();
+new WindowBuilder(system).WithTitle("Greeter").Maximized().AddControls(name, greeting).BuildAndShow();
+
+using var running = system.RunInBackground();
+foreach (char c in "Ada\r")
+    driver.SimulateKeyPress(new ConsoleKeyInfo(c, c == '\r' ? ConsoleKey.Enter : ConsoleKey.A, false, false, false));
+await system.WaitUntilSettledAsync();
+
+Assert.Contains(driver.CaptureComposed()!.ToLines(), line => line.Contains("Hello, Ada!"));
+```
+
+`WaitUntilSettledAsync` returns when the input is handled and the screen is painted, so tests need no sleeps.
+SharpMUTerm, WinASM65, Cratis and besm6.net test their UI this way. More in [Drivers](docs/DRIVERS.md).
 
 ### Project templates
 
@@ -332,6 +364,16 @@ Cross-platform database client bringing a Navicat-like management workflow to th
 
 Assembler for 6502 based systems with an interactive monitor: a file tree, a tabbed source editor with its own 6502 syntax highlighter and a listing gutter, and a RAM pane fed by emulator write watchpoints rather than polling. Drives Mesen2 and MesenCE over a Lua bridge. By [CodewinBzn](https://github.com/CodewinBzn).
 [github.com/CodewinBzn/WinASM65](https://github.com/CodewinBzn/WinASM65)
+
+#### besm6.net: BESM-6 emulator
+
+The console of a Soviet BESM-6 computer: registers, memory, lamps, printers, punch cards and the job queue of its operating system, with a code editor that highlights BESM-6 assembler. Tests its UI with the `HeadlessConsoleDriver`. By [EntityFX](https://github.com/EntityFX).
+[github.com/EntityFX/besm6.net](https://github.com/EntityFX/besm6.net)
+
+#### anya-assistant: personal AI assistant
+
+A Russian-language assistant for everyday tasks. Its terminal chat is built on `ChatTranscriptControl`, with Markdown answers, input history and command suggestions. By [anya27007](https://github.com/anya27007).
+[github.com/anya27007/anya-assistant](https://github.com/anya27007/anya-assistant)
 
 #### qairt-tui — Snapdragon NPU model runner
 
