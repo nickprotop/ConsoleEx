@@ -161,8 +161,8 @@ namespace SharpConsoleUI.Drivers
 		private readonly bool _outputModeCaptured;
 		private readonly bool _errorModeCaptured;
 		private ConsoleBuffer? _consoleBuffer;
-		private int _lastConsoleHeight;
-		private int _lastConsoleWidth;
+		private ResizeWatch _resizeWatch = new(new Size(0, 0));
+		private PosixSignalRegistration? _resizeSignal;
 		private bool _running = false;
 		private EventHandler? _processExitHandler;
 		private UnhandledExceptionEventHandler? _unhandledExceptionHandler;
@@ -548,8 +548,12 @@ namespace SharpConsoleUI.Drivers
 			Helpers.TerminalCapabilities.DetectClipboardEnvironment();
 			Helpers.ClipboardHelper.RegisterOsc52Emitter(WriteClipboardOsc52);
 
-			_lastConsoleWidth = screenSize.Width;
-			_lastConsoleHeight = screenSize.Height;
+			_resizeWatch = new ResizeWatch(screenSize);
+			if (!OperatingSystem.IsWindows())
+			{
+				var watch = _resizeWatch;
+				_resizeSignal = PosixSignalRegistration.Create(PosixSignal.SIGWINCH, _ => watch.Signal());
+			}
 
 			if (_useDirectAnsi)
 			{
@@ -604,6 +608,9 @@ namespace SharpConsoleUI.Drivers
 		public void Stop()
 		{
 			_running = false;
+
+			_resizeSignal?.Dispose();
+			_resizeSignal = null;
 
 			// Cancel raw input reader if active
 			try { _rawInputCts?.Cancel(); } catch { }
@@ -2053,19 +2060,22 @@ namespace SharpConsoleUI.Drivers
 			while (_running == true)
 			{
 				var currentSize = ScreenSize; // Uses ioctl when _useDirectAnsi
-				if (currentSize.Width != _lastConsoleWidth || currentSize.Height != _lastConsoleHeight)
-				{
-					// Recorded before the handlers run, so one that throws is not called again for the
-					// same resize on every pass.
-					_lastConsoleWidth = currentSize.Width;
-					_lastConsoleHeight = currentSize.Height;
 
+				// Recorded before the handlers run, so one that throws is not called again for the same
+				// resize on every pass.
+				if (_resizeWatch.IsNewSize(currentSize, Environment.TickCount64))
+				{
 					// This thread only watches. The buffer and the windows change on the thread that
 					// paints them, or a frame could be drawn half in one size and half in the other.
 					if (_consoleWindowSystem is { } system)
 						system.RunOnUIThread(() => ApplyResize(currentSize), "resize");
 					else
 						ApplyResize(currentSize);
+				}
+				else if (_resizeWatch.HasSettled(Environment.TickCount64))
+				{
+					if (_consoleWindowSystem is { } system)
+						system.RunOnUIThread(system.ForceFullRepaint, "resize:settled");
 				}
 				consecutiveFailures = 0;
 				Thread.Sleep(50);
@@ -2074,6 +2084,9 @@ namespace SharpConsoleUI.Drivers
 
 		private void ApplyResize(Size currentSize)
 		{
+			// A new buffer would not be locked, and would draw over the shell.
+			if (_terminalHandedBack) return;
+
 			if (RenderMode.Buffer == RenderMode)
 			{
 				_consoleBuffer!.Lock = true;

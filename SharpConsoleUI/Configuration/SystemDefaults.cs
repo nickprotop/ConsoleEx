@@ -93,6 +93,12 @@ namespace SharpConsoleUI.Configuration
 		public const int DriverLoopRetryDelayMs = 50;
 
 		/// <summary>
+		/// How long the terminal's size has to be still after a resize before the whole screen is painted
+		/// once more, in milliseconds (default: 150ms).
+		/// </summary>
+		public const int ResizeSettleMs = 150;
+
+		/// <summary>
 		/// How long a process that is ending waits for a frame being painted before it puts the terminal
 		/// back, in milliseconds (default: 250ms).
 		/// </summary>
