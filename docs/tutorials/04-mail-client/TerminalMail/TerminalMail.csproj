@@ -24,7 +24,7 @@
 
   <!-- Readers cloning the article sample: use the published NuGet package -->
   <ItemGroup Condition="!Exists('../../../../SharpConsoleUI/SharpConsoleUI.csproj')">
-    <PackageReference Include="SharpConsoleUI" Version="2.13.0" />
+    <PackageReference Include="SharpConsoleUI" Version="2.14.0" />
   </ItemGroup>
 
 </Project>
