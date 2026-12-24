@@ -1,5 +1,5 @@
 #!/usr/bin/env dotnet
-#:package SharpConsoleUI@2.14.0
+#:package SharpConsoleUI@2.15.0
 
 // picker.cs — Single-select list picker for shell pipelines.
 //
