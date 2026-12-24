@@ -698,7 +698,7 @@ namespace SharpConsoleUI.Controls
 									return true;
 
 								// Ctrl+C/X/V/Z/Y: standard clipboard and undo shortcuts
-								// Ctrl+C is safe because TreatControlCAsInput = true in NetConsoleDriver
+								// Ctrl+C is safe because NetConsoleDriver reads it as a key
 								case ConsoleKey.C:
 									if (_hasSelection)
 										ClipboardHelper.SetText(GetSelectedText());

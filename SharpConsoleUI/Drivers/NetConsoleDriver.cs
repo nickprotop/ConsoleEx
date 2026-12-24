@@ -158,6 +158,10 @@ namespace SharpConsoleUI.Drivers
 
 		// Whether each handle is a real console whose mode we captured and must restore.
 		private readonly bool _inputModeCaptured;
+
+		/// <summary>Whether the Windows console is in the mode keys are read in.</summary>
+		private bool _readingKeys;
+
 		private readonly bool _outputModeCaptured;
 		private readonly bool _errorModeCaptured;
 		private ConsoleBuffer? _consoleBuffer;
@@ -230,33 +234,19 @@ namespace SharpConsoleUI.Drivers
 					_originalInputConsoleMode = mode;
 					_inputModeCaptured = true;
 
-					mode |= ENABLE_MOUSE_INPUT;
-
-					if ((mode & ENABLE_VIRTUAL_TERMINAL_INPUT) < ENABLE_VIRTUAL_TERMINAL_INPUT)
-					{
-						mode |= ENABLE_VIRTUAL_TERMINAL_INPUT;
-
-						// Best-effort: a console that refuses VT input still renders, it just loses
-						// the richer input encoding. Refusing to start would be worse.
-						//
-						// Whether it took is worth knowing rather than guessing: with VT input OFF
-						// the console reports ControlKeyState itself and Ctrl+Shift+letter works
-						// through the legacy path, while with it ON that state is zeroed and only
-						// win32-input-mode can carry the modifier. Two different mechanisms behind
-						// the same outcome, so the flag is recorded for diagnostics.
-						VirtualTerminalInputEnabled = SetConsoleMode(_inputHandle, mode)
-							&& GetConsoleMode(_inputHandle, out uint after)
-							&& (after & ENABLE_VIRTUAL_TERMINAL_INPUT) != 0;
-					}
-					else
-					{
-						VirtualTerminalInputEnabled = true;
-						SetConsoleMode(_inputHandle, mode); // the mouse still has to be asked for
-					}
+					// Whether the console takes VT input is worth knowing rather than guessing: with it OFF
+					// the console reports ControlKeyState itself and Ctrl+Shift+letter works through the
+					// legacy path, while with it ON that state is zeroed and only win32-input-mode can
+					// carry the modifier. Two different mechanisms behind the same outcome, so the flag is
+					// recorded for diagnostics.
+					//
+					// Only tried here, and put back. Start changes the mode: until then the application
+					// may still ask a question with Console.ReadLine.
+					VirtualTerminalInputEnabled = SetConsoleMode(_inputHandle, mode | ENABLE_VIRTUAL_TERMINAL_INPUT)
+						&& GetConsoleMode(_inputHandle, out uint after)
+						&& (after & ENABLE_VIRTUAL_TERMINAL_INPUT) != 0;
+					SetConsoleMode(_inputHandle, mode);
 				}
-
-				// After the mode is saved: this clears ENABLE_PROCESSED_INPUT, which the shell needs back.
-				Console.TreatControlCAsInput = true;
 
 				// stderr is only ever written to; it is never reopened against the console device,
 				// because a redirected stderr is a deliberate choice by the caller (2> log.txt).
@@ -524,7 +514,7 @@ namespace SharpConsoleUI.Drivers
 			// The fallback is therefore the ABSENCE of a change rather than a second code path.
 			if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
 			{
-				StopReadingLines();
+				StartReadingKeys();
 				WriteOutput("\x1b[?9001h");
 			}
 
@@ -611,19 +601,43 @@ namespace SharpConsoleUI.Drivers
 		}
 
 		/// <summary>
-		/// Turns line input off, now that keys are read one by one. While it is on, Windows takes Ctrl+S as
-		/// "pause the output": every write waits until another key is pressed, and both keys are lost.
-		/// Not done in the constructor, because the application may still ask a question with
-		/// <see cref="Console.ReadLine"/> before it starts. <see cref="Cleanup"/> puts it back.
+		/// Puts the Windows console in the mode keys are read in. <see cref="Cleanup"/> puts the shell's
+		/// mode back.
 		/// </summary>
-		private void StopReadingLines()
+		private void StartReadingKeys()
 		{
-			if (_inputModeCaptured && GetConsoleMode(_inputHandle, out uint mode))
-				SetConsoleMode(_inputHandle, WithoutLineInput(mode));
+			if (!_inputModeCaptured) return;
+			SetConsoleMode(_inputHandle, KeyReadingMode(_originalInputConsoleMode, VirtualTerminalInputEnabled));
+			_readingKeys = true;
 		}
 
-		/// <summary>An input mode with line input off, and the echo that is only allowed with it.</summary>
-		internal static uint WithoutLineInput(uint mode) => mode & ~(ENABLE_LINE_INPUT | ENABLE_ECHO_INPUT);
+		/// <summary>
+		/// The input mode for reading keys one by one: with the mouse, with Ctrl+C as a key, and without
+		/// line input. While that is on, Windows takes Ctrl+S as "pause the output": every write waits
+		/// until another key is pressed, and both keys are lost.
+		/// </summary>
+		/// <param name="shellMode">The mode the console was in.</param>
+		/// <param name="vtInput">Whether the console takes VT input. One that does not still works, with
+		/// a poorer input encoding.</param>
+		internal static uint KeyReadingMode(uint shellMode, bool vtInput)
+		{
+			// Echo is only allowed together with line input.
+			uint mode = (shellMode | ENABLE_MOUSE_INPUT) & ~(ENABLE_PROCESSED_INPUT | ENABLE_LINE_INPUT | ENABLE_ECHO_INPUT);
+			return vtInput ? mode | ENABLE_VIRTUAL_TERMINAL_INPUT : mode;
+		}
+
+		/// <summary>
+		/// Called once the terminal was told to stop reporting. Throws away what it reported until then,
+		/// such as the release of the key that quit the application, so the shell does not show it as text.
+		/// Unix does the same when it leaves raw mode.
+		/// </summary>
+		private void DiscardLateInput()
+		{
+			if (!_readingKeys) return;
+			_readingKeys = false;
+			Thread.Sleep(Configuration.SystemDefaults.ExitInputWaitMs);
+			FlushConsoleInputBuffer(_inputHandle);
+		}
 
 		/// <inheritdoc/>
 		public void Stop()
@@ -763,6 +777,8 @@ namespace SharpConsoleUI.Drivers
 			SetCursorVisible(true);
 			if (stdoutIsTerminal)
 				ResetCursorShape();
+
+			DiscardLateInput();
 
 			// Last: with its own modes back, a console that does not process escape codes prints them.
 			Cleanup();
@@ -1286,6 +1302,7 @@ namespace SharpConsoleUI.Drivers
 
 				Thread.Sleep(50);
 
+				DiscardLateInput();
 				Cleanup(); // Windows: the console modes the shell had
 			}
 			catch
@@ -1425,6 +1442,9 @@ namespace SharpConsoleUI.Drivers
 		private static extern bool CloseHandle(nint hObject);
 
 		[DllImport("kernel32.dll")]
+		private static extern bool FlushConsoleInputBuffer(nint hConsoleInput);
+
+		[DllImport("kernel32.dll")]
 		private static extern bool SetConsoleMode(nint hConsoleHandle, uint dwMode);
 
 		// Unix signal constants for direct suppression via libc signal()
@@ -1455,9 +1475,9 @@ namespace SharpConsoleUI.Drivers
 		/// APIs — <c>ReadKey</c>, <c>KeyAvailable</c>, <c>Write</c>, the cursor and buffer APIs — and
 		/// every one of them acts on the process's STANDARD handles. When those are redirected they
 		/// refer to a pipe or a file rather than the console, so input cannot be read and UI frames
-		/// would be written into the caller's data stream. The failures are not theoretical: setting
-		/// <c>TreatControlCAsInput</c> throws for redirected stdin, and <c>CursorVisible</c> throws for
-		/// redirected stdout, each with an unhelpful "The handle is invalid".
+		/// would be written into the caller's data stream. The failures are not theoretical:
+		/// <c>KeyAvailable</c> throws for redirected stdin, and <c>CursorVisible</c> throws for
+		/// redirected stdout, neither with a helpful message.
 		///
 		/// <para>Unix does not have this problem because the driver never uses <see cref="Console"/>
 		/// for UI there: it opens <c>/dev/tty</c>, writes to that fd directly, and points

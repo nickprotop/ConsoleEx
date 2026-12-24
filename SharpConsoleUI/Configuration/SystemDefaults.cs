@@ -105,6 +105,12 @@ namespace SharpConsoleUI.Configuration
 		public const int ExitPaintWaitMs = 250;
 
 		/// <summary>
+		/// How long the Windows driver waits, after it told the terminal to stop reporting keys and the
+		/// mouse, before it throws away what still arrived, in milliseconds (default: 100ms).
+		/// </summary>
+		public const int ExitInputWaitMs = 100;
+
+		/// <summary>
 		/// Fast loop idle time when rendering without frame rate limit (default: 10ms)
 		/// </summary>
 		public const int FastLoopIdleMs = 10;

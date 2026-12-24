@@ -318,12 +318,18 @@ public class Win32InputModeTests
 		Assert.Equal(new ConsoleKeyInfo('\uD83D', ConsoleKey.None, false, false, false), key);
 	}
 
-	/// <summary>With line input on, the Windows console takes Ctrl+S as "pause the output".</summary>
-	[Fact]
-	public void ReadingKeys_TurnsLineInputAndItsEchoOff_AndNothingElse()
+	/// <summary>
+	/// The mode a shell on Windows 11 hands over, and the one keys are read in: no line input (it takes
+	/// Ctrl+S as "pause the output"), no echo, and Ctrl+C as a key.
+	/// </summary>
+	[Theory]
+	[InlineData(0x01F7u, true, 0x03F0u)]
+	[InlineData(0x01F7u, false, 0x01F0u)]  // a console that refuses VT input
+	[InlineData(0x01E7u, true, 0x03F0u)]   // the mouse was off
+	[InlineData(0x03F0u, true, 0x03F0u)]
+	public void KeyReadingMode_IsMadeFromTheModeTheShellHad(uint shell, bool vtInput, uint expected)
 	{
-		Assert.Equal(0x03F0u, NetConsoleDriver.WithoutLineInput(0x03F6));
-		Assert.Equal(0x03F0u, NetConsoleDriver.WithoutLineInput(0x03F0));
+		Assert.Equal(expected, NetConsoleDriver.KeyReadingMode(shell, vtInput));
 	}
 
 	[Theory]

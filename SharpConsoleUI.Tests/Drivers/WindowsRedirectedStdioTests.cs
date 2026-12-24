@@ -21,7 +21,7 @@ namespace SharpConsoleUI.Tests.Drivers;
 /// <remarks>
 /// On Windows the driver reads input and renders through the managed <see cref="Console"/> APIs,
 /// which act on the process's standard handles. Redirect those and they point at a pipe or file:
-/// <c>Console.TreatControlCAsInput</c> throws for redirected stdin, <c>Console.CursorVisible</c>
+/// <c>Console.KeyAvailable</c> throws for redirected stdin, <c>Console.CursorVisible</c>
 /// throws for redirected stdout, and the rest of the surface — ReadKey, Write, the cursor and
 /// buffer APIs — would target the caller's data stream. The driver therefore refuses at
 /// construction with an explanation instead of failing later from an unrelated-looking cursor call.
