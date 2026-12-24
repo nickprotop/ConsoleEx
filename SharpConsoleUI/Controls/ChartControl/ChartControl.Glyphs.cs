@@ -89,7 +89,7 @@ namespace SharpConsoleUI.Controls
 				var type = series.PlotType ?? _plotType;
 				if (type == ChartPlotType.Bar)
 				{
-					RasteriseBars(_dotGrid, points, gw, gh, xMin, xMax, sMin, sMax, half,
+					RasteriseBars(_dotGrid, points, gw, gh, dotsWide, xMin, xMax, sMin, sMax, half,
 						barIndex++, barSeriesCount);
 				}
 				else if (type == ChartPlotType.Scatter)
@@ -210,7 +210,8 @@ namespace SharpConsoleUI.Controls
 			// The value each column stands for, so a threshold can recolour the
 			// glyphs the way it recolours pixels. Built once per series rather
 			// than per cell: the lookup below runs for every cell of the plot.
-			double[]? columnValues = BuildColumnValues(series, points, plot.Width, xMin, xMax);
+			bool bars = (series.PlotType ?? _plotType) == ChartPlotType.Bar;
+			double[]? columnValues = BuildColumnValues(series, points, plot.Width, xMin, xMax, bars);
 
 			for (int row = 0; row < plot.Height; row++)
 			{
@@ -254,7 +255,9 @@ namespace SharpConsoleUI.Controls
 			// Hit-testing reads the same positions whatever the mode draws with.
 			for (int i = 0; i < points.Count; i++)
 			{
-				int col = ValueToColumn(points[i].X, xMin, xMax, plot.Width);
+				int col = bars
+					? BarCentre(points[i].X, xMin, xMax, plot.Width, BarSlot(points.Count, plot.Width, 1))
+					: ValueToColumn(points[i].X, xMin, xMax, plot.Width);
 				int row = half == ChartHalf.Full
 					? ValueToRow(points[i].Y, yMin, yMax, plot.Height)
 					: RowInHalf(points[i].Y, yMin, yMax, plot.Height, half == ChartHalf.Upper);
@@ -273,12 +276,26 @@ namespace SharpConsoleUI.Controls
 		/// what the reader needs to see. Averaging would hide a spike inside a
 		/// wide column, which is the one thing a threshold exists to show.
 		/// </remarks>
-		private static double[]? BuildColumnValues(ChartSeries series, List<ChartPoint> points,
-			int width, double xMin, double xMax)
+		private double[]? BuildColumnValues(ChartSeries series, List<ChartPoint> points,
+			int width, double xMin, double xMax, bool bars)
 		{
 			if (series.Thresholds.Count == 0 || width <= 0 || points.Count == 0) return null;
 
 			var values = new double[width];
+
+			// A bar takes its color over the whole of its slot, however wide it is drawn.
+			if (bars)
+			{
+				double slot = BarSlot(points.Count, width, 1);
+				foreach (var p in points)
+				{
+					double left = BarCentre(p.X, xMin, xMax, width, slot) - slot / 2;
+					int end = Math.Min(width, (int)Math.Round(left + slot));
+					for (int col = Math.Max(0, (int)Math.Round(left)); col < end; col++) values[col] = p.Y;
+				}
+				return values;
+			}
+
 			var seen = new bool[width];
 
 			foreach (var p in points)
@@ -367,7 +384,7 @@ namespace SharpConsoleUI.Controls
 			}
 		}
 
-		private void RasteriseBars(bool[,] grid, List<ChartPoint> points, int gw, int gh,
+		private void RasteriseBars(bool[,] grid, List<ChartPoint> points, int gw, int gh, int dotsWide,
 			double xMin, double xMax, double yMin, double yMax, ChartHalf half,
 			int seriesIndex, int seriesCount)
 		{
@@ -375,15 +392,14 @@ namespace SharpConsoleUI.Controls
 				? (yMin <= 0 && yMax >= 0 ? DotY(0, yMin, yMax, gh) : gh - 1)
 				: gh / 2;
 
-			double slot = _sizing == ChartSizing.FixedStep
-				? _stepWidth * (gw / Math.Max(1, _lastPlotRect.Width == 0 ? gw : _lastPlotRect.Width))
-				: (double)gw / Math.Max(1, points.Count);
+			// Laid out like the pixel bars, measured in dots.
+			double slot = BarSlot(points.Count, gw, dotsWide);
 			int group = Math.Max(1, seriesCount);
-			double share = Math.Max(1, (slot - 1) / group);
+			double share = Math.Max(1, (slot - ControlDefaults.ChartBarGapPixels * dotsWide) / group);
 
 			foreach (var point in points)
 			{
-				int centre = DotX(point.X, xMin, xMax, gw);
+				int centre = BarCentre(point.X, xMin, xMax, gw, slot);
 				int top = DotYIn(point.Y, yMin, yMax, gh, half);
 
 				double groupLeft = centre - (share * group) / 2.0;

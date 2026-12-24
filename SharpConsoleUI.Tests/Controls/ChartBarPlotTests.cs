@@ -35,6 +35,77 @@ namespace SharpConsoleUI.Tests.Controls
 			return (system, chart);
 		}
 
+		/// <summary>The runs of ink on one row, as first and last column.</summary>
+		private static List<(int From, int To)> Runs(CharacterBufferSnapshot snap, int y, Func<Cell, bool> ink)
+		{
+			var runs = new List<(int From, int To)>();
+			for (int x = 0; x < snap.Width; x++)
+			{
+				if (!ink(snap.GetCell(x, y))) continue;
+				if (runs.Count > 0 && runs[^1].To == x - 1) runs[^1] = (runs[^1].From, x);
+				else runs.Add((x, x));
+			}
+			return runs;
+		}
+
+		/// <summary>Glyph bars sit where pixel bars do: over their names, all as wide, none cut at an edge.</summary>
+		[Theory]
+		[InlineData(ChartRenderMode.Pixel, 60)]
+		[InlineData(ChartRenderMode.Braille, 60)]
+		[InlineData(ChartRenderMode.Ascii, 60)]
+		[InlineData(ChartRenderMode.Braille, 43)]
+		[InlineData(ChartRenderMode.Braille, 96)]
+		public void BarsStandOverTheirNames(ChartRenderMode mode, int width)
+		{
+			string[] names = { "aa", "bb", "cc", "dd" };
+			var (system, chart) = Build(width, 16);
+			chart.RenderMode = mode;
+			var series = chart.AddSeries("s", Color.Red);
+			series.SetCategories(names.Select(name => (name, 10d)).ToArray());
+			series.SetThresholds(new ChartThreshold(5, Color.Blue));
+			chart.XAxis.Kind = ChartAxisKind.Category;
+			chart.XAxis.SetCategories(names);
+			chart.YAxis.Min = 0;
+			chart.YAxis.Max = 10;
+
+			var snap = Draw(system);
+			var bars = Runs(snap, 6, cell => IsNear(cell.Foreground, Color.Blue) || IsNear(cell.Background, Color.Blue));
+			Assert.Equal(names.Length, bars.Count);
+
+			int labels = Enumerable.Range(0, snap.Height).Last(y => Row(snap, y).Contains("aa"));
+			for (int i = 0; i < names.Length; i++)
+			{
+				double label = Row(snap, labels).IndexOf(names[i], StringComparison.Ordinal) + 0.5;
+				double bar = (bars[i].From + bars[i].To) / 2.0;
+				Assert.True(Math.Abs(bar - label) <= 1.5, $"{names[i]}: bar at {bar}, name at {label}");
+			}
+			int[] widths = bars.Select(bar => bar.To - bar.From + 1).ToArray();
+			Assert.True(widths.Max() - widths.Min() <= 1, string.Join(",", widths));
+		}
+
+		private static string Row(CharacterBufferSnapshot snap, int y) =>
+			string.Concat(Enumerable.Range(0, snap.Width).Select(x => snap.GetCell(x, y).Character.ToString()));
+
+		/// <summary>Each bar takes the color of its own value, not its neighbour's.</summary>
+		[Theory]
+		[InlineData(ChartRenderMode.Pixel)]
+		[InlineData(ChartRenderMode.Braille)]
+		public void ABarIsColoredByItsOwnValue(ChartRenderMode mode)
+		{
+			var (system, chart) = Build(60, 16);
+			chart.RenderMode = mode;
+			var series = chart.AddSeries("s", Color.Red);
+			series.SetCategories(new[] { ("a", 10d), ("b", 4d), ("c", 10d) });
+			series.SetThresholds(new ChartThreshold(5, Color.Blue));
+			chart.YAxis.Min = 0;
+			chart.YAxis.Max = 10;
+
+			var snap = Draw(system);
+			int row = Enumerable.Range(0, snap.Height).Last(y => Runs(snap, y, c => IsNear(c.Foreground, Color.Red) || IsNear(c.Background, Color.Red)).Count > 0);
+			Assert.Equal(2, Runs(snap, row, c => IsNear(c.Foreground, Color.Blue) || IsNear(c.Background, Color.Blue)).Count);
+			Assert.Single(Runs(snap, row, c => IsNear(c.Foreground, Color.Red) || IsNear(c.Background, Color.Red)));
+		}
+
 		private static CharacterBufferSnapshot Draw(ConsoleWindowSystem system)
 		{
 			system.Render.UpdateDisplay();

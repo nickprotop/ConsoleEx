@@ -294,9 +294,7 @@ namespace SharpConsoleUI.Controls
 			// the points present would make eight samples sprawl into one block.
 			// Half blocks double the vertical resolution, not the horizontal, so one
 			// cell is one surface column and the step converts directly.
-			double slot = _sizing == ChartSizing.FixedStep
-				? _stepWidth
-				: (double)pw / Math.Max(1, points.Count);
+			double slot = BarSlot(points.Count, pw, 1);
 			int group = Math.Max(1, seriesCount);
 			double share = Math.Max(1, (slot - ControlDefaults.ChartBarGapPixels) / group);
 
@@ -330,6 +328,12 @@ namespace SharpConsoleUI.Controls
 				}
 			}
 		}
+
+		/// <summary>The width one point gets, in the units the plot is drawn in.</summary>
+		private double BarSlot(int pointCount, int width, int unitsPerCell) =>
+			_sizing == ChartSizing.FixedStep
+				? _stepWidth * unitsPerCell
+				: (double)width / Math.Max(1, pointCount);
 
 		/// <summary>
 		/// The pixel a bar is centred on, inset so the end bars stay inside the plot.
