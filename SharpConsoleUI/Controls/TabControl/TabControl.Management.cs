@@ -8,6 +8,7 @@
 
 using SharpConsoleUI.Events;
 using SharpConsoleUI.Extensions;
+using SharpConsoleUI.Helpers;
 
 namespace SharpConsoleUI.Controls
 {
@@ -55,7 +56,7 @@ namespace SharpConsoleUI.Controls
 			}
 
 			DetachContent(tabPage.Content);
-			tabPage.Content.Dispose();
+			ControlRemoval.Remove(tabPage.Content);
 
 			Core.AsyncEvent.Raise(TabRemoved, TabRemovedAsync, this, new TabEventArgs(tabPage, index), Container?.GetConsoleWindowSystem?.LogService);
 			this.GetParentWindow()?.ForceRebuildLayout();
@@ -267,7 +268,7 @@ namespace SharpConsoleUI.Controls
 				}
 			}
 			DetachContent(oldContent);
-			oldContent.Dispose();
+			ControlRemoval.Remove(oldContent);
 			this.GetParentWindow()?.ForceRebuildLayout();
 			Invalidate(Invalidation.Relayout);
 		}

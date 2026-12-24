@@ -657,6 +657,7 @@ namespace SharpConsoleUI.Controls
 			CloseNavigationPortal();
 
 			_grid.Dispose();
+			if (ControlRemoval.KeepsChildren) return;
 
 			// Whatever is not mounted at the moment is not in the grid. Disposing twice is harmless.
 			_contentPanel.Dispose();

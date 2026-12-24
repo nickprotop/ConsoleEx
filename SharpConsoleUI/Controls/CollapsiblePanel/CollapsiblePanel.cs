@@ -509,7 +509,7 @@ namespace SharpConsoleUI.Controls
 			if (removed)
 			{
 				control.Container = null;
-				control.Dispose();
+				ControlRemoval.Remove(control);
 
 				(this as IWindowControl).GetParentWindow()?.ForceRebuildLayout();
 				Invalidate(Invalidation.Relayout);
@@ -530,7 +530,7 @@ namespace SharpConsoleUI.Controls
 			{
 				this.ReleaseFocusFrom(child);
 				child.Container = null;
-				child.Dispose();
+				ControlRemoval.Remove(child);
 			}
 
 			(this as IWindowControl).GetParentWindow()?.ForceRebuildLayout();
@@ -543,9 +543,11 @@ namespace SharpConsoleUI.Controls
 		protected override void OnDisposing()
 		{
 			StopHeightAnimation();
+			base.OnDisposing();
+			if (ControlRemoval.KeepsChildren) return;
+
 			foreach (var child in ContentsSnapshot())
 				child.Dispose();
-			base.OnDisposing();
 		}
 
 		#region IInteractiveControl Implementation

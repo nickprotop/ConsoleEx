@@ -699,7 +699,7 @@ namespace SharpConsoleUI.Controls
 			{
 				this.ReleaseFocusFrom(content);
 				content.Container = null;
-				content.Dispose();
+				ControlRemoval.Remove(content);
 				ResetMinWidth();
 
 				// Force DOM rebuild for runtime removal
@@ -725,7 +725,7 @@ namespace SharpConsoleUI.Controls
 			{
 				this.ReleaseFocusFrom(content);
 				content.Container = null;
-				content.Dispose();
+				ControlRemoval.Remove(content);
 			}
 			ResetMinWidth();
 
@@ -1181,6 +1181,8 @@ namespace SharpConsoleUI.Controls
 		/// <inheritdoc/>
 		public void Dispose()
 		{
+			if (ControlRemoval.KeepsChildren) return;
+
 			List<IWindowControl> snapshot;
 			lock (_contentsLock)
 			{

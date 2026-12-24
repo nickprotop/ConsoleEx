@@ -96,7 +96,9 @@ namespace SharpConsoleUI.Controls
 		/// <summary>
 		/// Removes all child controls and disposes them.
 		/// </summary>
-		public void ClearChildren()
+		public void ClearChildren() => ClearChildren(ControlRemoval.Remove);
+
+		private void ClearChildren(Action<IWindowControl> dispose)
 		{
 			List<IWindowControl> snapshot;
 			lock (_childrenLock)
@@ -110,7 +112,7 @@ namespace SharpConsoleUI.Controls
 			{
 				ForgetFocusIn(child);
 				child.Container = null;
-				child.Dispose();
+				dispose(child);
 			}
 			Invalidate(Invalidation.Relayout);
 		}
@@ -129,7 +131,7 @@ namespace SharpConsoleUI.Controls
 		/// <inheritdoc/>
 		private protected override void DisposeChildren()
 		{
-			ClearChildren();
+			ClearChildren(ControlRemoval.Destroy);
 			base.DisposeChildren();
 		}
 

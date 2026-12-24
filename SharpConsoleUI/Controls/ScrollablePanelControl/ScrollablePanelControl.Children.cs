@@ -8,6 +8,7 @@
 
 using SharpConsoleUI.Events;
 using SharpConsoleUI.Extensions;
+using SharpConsoleUI.Helpers;
 using SharpConsoleUI.Layout;
 
 namespace SharpConsoleUI.Controls
@@ -125,7 +126,7 @@ namespace SharpConsoleUI.Controls
 			foreach (var child in snapshot)
 			{
 				child.Container = null;
-				child.Dispose();
+				ControlRemoval.Remove(child);
 			}
 
 			this.GetParentWindow()?.ForceRebuildLayout();

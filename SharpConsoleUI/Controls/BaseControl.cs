@@ -191,6 +191,7 @@ namespace SharpConsoleUI.Controls
 			set
 			{
 				_container = value;
+				if (value != null) _disposed = false; // back in use, so it can be disposed again
 				SubscribeToFocusManager();
 			}
 		}

@@ -826,6 +826,9 @@ namespace SharpConsoleUI.Controls
 		/// <inheritdoc/>
 		protected override void OnDisposing()
 		{
+			base.OnDisposing(); // the columns and splitters are the grid's children
+			if (ControlRemoval.KeepsChildren) return;
+
 			List<SplitterControl> splitters;
 			lock (_gridLock) { splitters = new List<SplitterControl>(_splitters); }
 			// Clean up event handlers from splitters
@@ -833,7 +836,6 @@ namespace SharpConsoleUI.Controls
 			{
 				splitter.SplitterMoved -= OnSplitterMoved;
 			}
-			base.OnDisposing(); // the columns and splitters are the grid's children
 		}
 
 		private void OnSplitterMoved(object? sender, SplitterMovedEventArgs e)

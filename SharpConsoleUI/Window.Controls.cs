@@ -125,7 +125,8 @@ namespace SharpConsoleUI
 		}
 
 		/// <summary>
-		/// Removes all controls from the window.
+		/// Removes all controls from the window and disposes them. A container keeps its children, as in
+		/// <see cref="RemoveContent"/>.
 		/// </summary>
 		public void ClearControls()
 		{
@@ -138,7 +139,7 @@ namespace SharpConsoleUI
 
 				foreach (var content in _controls.ToList())
 				{
-					content.Dispose();
+					ControlRemoval.Remove(content);
 				}
 
 				// Delegate to content manager for core clearing
@@ -147,7 +148,8 @@ namespace SharpConsoleUI
 		}
 
 		/// <summary>
-		/// Removes a control from this window and disposes it.
+		/// Removes a control from this window and disposes it. A container keeps its children, which are
+		/// not disposed: it can be added again, or they can be moved to another container.
 		/// </summary>
 		/// <param name="content">The control to remove.</param>
 		public void RemoveContent(IWindowControl content)
@@ -184,7 +186,7 @@ namespace SharpConsoleUI
 				if (_contentManager.RemoveControl(_controls, _interactiveContents, content))
 				{
 					// Dispose the control
-					content.Dispose();
+					ControlRemoval.Remove(content);
 
 					// Trigger DOM rebuild
 					EnsureContentReady();

@@ -553,6 +553,8 @@ namespace SharpConsoleUI.Controls
 		/// <inheritdoc/>
 		protected override void OnDisposing()
 		{
+			if (ControlRemoval.KeepsChildren) return;
+
 			lock (_tabLock)
 			{
 				foreach (var tab in _tabPages)

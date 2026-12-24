@@ -340,6 +340,8 @@ namespace SharpConsoleUI.Controls
 		/// <inheritdoc/>
 		protected override void OnDisposing()
 		{
+			if (ControlRemoval.KeepsChildren) return;
+
 			List<IWindowControl> snapshot;
 			lock (_toolbarLock)
 			{

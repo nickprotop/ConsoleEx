@@ -987,3 +987,26 @@ window, or logging raw mouse traffic while debugging.
 
 Subscribing costs nothing until you do: with no handler attached the dispatch path does a single
 null check per event and allocates nothing.
+
+## 25. Moving and Removing Containers
+
+Removing a container is not the same as destroying it.
+
+| What you do | What happens to the controls inside |
+|---|---|
+| Remove the container (`window.RemoveContent`, `ClearControls`, `RemoveTab`, and so on) | They stay in it, alive |
+| Call `Dispose()` on the container | They are disposed |
+| Close the window | They are disposed |
+
+So a container can be taken out and added again with everything in it, and an app can rebuild its layout around
+controls it keeps:
+
+```csharp
+var next = BuildLayout(outputPane);      // the live pane goes into the new grid
+window.RemoveContent(currentLayout);     // the old grid goes, the pane stays
+window.InsertControl(0, next);
+currentLayout = next;
+```
+
+If you remove a container for good while its window stays open, call `Dispose()` on it. Otherwise whatever its
+children are running, such as the process of a `TerminalControl`, goes on running.

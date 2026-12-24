@@ -761,6 +761,7 @@ namespace SharpConsoleUI.Controls
 		{
 			CancelTrackAnimations();
 			EndSplitterDrag();
+			if (ControlRemoval.KeepsChildren) return;
 
 			foreach (var control in Children)
 				control.Dispose();

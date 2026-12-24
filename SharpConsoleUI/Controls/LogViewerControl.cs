@@ -11,6 +11,7 @@ using SharpConsoleUI.Core;
 using SharpConsoleUI.Dialogs;
 using SharpConsoleUI.Drivers;
 using SharpConsoleUI.Events;
+using SharpConsoleUI.Helpers;
 using SharpConsoleUI.Layout;
 using SharpConsoleUI.Logging;
 
@@ -729,7 +730,7 @@ public class LogViewerControl : BaseControl, IInteractiveControl, IFocusableCont
 	{
 		UnhookHotkey();
 		_dataSource.Dispose();
-		_grid.Dispose();
+		ControlRemoval.Destroy(_grid); // its own, not something an app put in it
 	}
 
 	#endregion
