@@ -203,9 +203,10 @@ var clockWindow = new WindowBuilder(windowSystem)
 ```bash
 dotnet new install SharpConsoleUI.Templates
 
-dotnet new tui-app -n MyApp            # Starter app with list, button, notification
-dotnet new tui-dashboard -n MyDash     # Fullscreen dashboard with tabs and live metrics
-dotnet new tui-multiwindow -n MyApp    # Two windows with master-detail pattern
+dotnet new tui-app -n MyApp            # One full-screen window: input, list, background work
+dotnet new tui-dashboard -n MyDash     # Live zoomable chart, gauges, table, resizable panels
+dotnet new tui-multiwindow -n MyApp    # Two windows that work together
+dotnet new tui-workbench -n MyTool     # Menu, file tree, code editor, 100,000-row table, charts, log
 
 cd MyApp && dotnet run
 ```

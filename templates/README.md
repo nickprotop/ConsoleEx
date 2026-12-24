@@ -1,53 +1,25 @@
 # SharpConsoleUI Templates
 
-Project templates for creating terminal UI applications with [SharpConsoleUI](https://github.com/nickprotop/ConsoleEx).
-
-## Installation
+Project templates for terminal applications with [SharpConsoleUI](https://github.com/nickprotop/ConsoleEx).
 
 ```bash
 dotnet new install SharpConsoleUI.Templates
-```
-
-## Templates
-
-| Template | Short Name | Description |
-|----------|------------|-------------|
-| TUI Starter App | `tui-app` | Single window with list, button, and notification |
-| TUI Dashboard | `tui-dashboard` | Fullscreen dashboard with tabs, table, and live metrics |
-| TUI Multi-Window | `tui-multiwindow` | Two communicating windows with master-detail pattern |
-
-## Usage
-
-```bash
-# Create a starter app (defaults to .NET 9)
-dotnet new tui-app -n MyApp
-
-# Create targeting .NET 8 (LTS)
-dotnet new tui-app -n MyApp --Framework net8.0
-
-# Create a dashboard
-dotnet new tui-dashboard -n MyDashboard
-
-# Create a multi-window app
-dotnet new tui-multiwindow -n MyApp
-
-# Build and run
-cd MyApp
+dotnet new tui-workbench -n MyTool
+cd MyTool
 dotnet run
 ```
 
-## Framework Options
+| Template | Short name | What you get |
+|----------|------------|--------------|
+| Starter app | `tui-app` | One full-screen window: an input, a list and a button that loads in the background |
+| Dashboard | `tui-dashboard` | Full screen: a live zoomable chart, gauges, a sortable table and resizable panels |
+| Multi-window app | `tui-multiwindow` | Two windows that work together: a list, and the details of what is selected |
+| Workbench | `tui-workbench` | Full screen: menu, file tree, code editor, a table over 100,000 rows, charts and a log |
 
-All templates support the `--Framework` parameter:
+Press **Ctrl+Q** to quit any of them.
 
-| Value | Description |
-|-------|-------------|
-| `net10.0` | .NET 10 |
-| `net9.0` | .NET 9 (default) |
-| `net8.0` | .NET 8 (LTS) |
+The projects target .NET 10. Pass `--Framework net9.0` or `--Framework net8.0` for another version.
 
-## Uninstall
+Guide: [Project templates](https://nickprotop.github.io/ConsoleEx/docs/TEMPLATES.html)
 
-```bash
-dotnet new uninstall SharpConsoleUI.Templates
-```
+To remove the templates: `dotnet new uninstall SharpConsoleUI.Templates`

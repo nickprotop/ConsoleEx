@@ -53,6 +53,7 @@ internal static class Nav
 				// First, because it is the question a reader arrives with. The
 				// rest of this group answers how; this one answers whether.
 				new("WHY.md", "Why SharpConsoleUI?", "What it is, what it is not, and the three shapes an application can take."),
+				new("TEMPLATES.md", "Project templates", "Start from a working application with dotnet new."),
 				new("tutorials/README.md", "Tutorials", "Step by step, from an empty project to a running application."),
 				new("BUILDERS.md", "Builder API", "The fluent API: windows, controls, and how they compose."),
 				new("CONFIGURATION.md", "Configuration", "ConsoleWindowSystemOptions and what each switch changes."),

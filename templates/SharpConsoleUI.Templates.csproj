@@ -4,8 +4,8 @@
     <PackageType>Template</PackageType>
     <PackageId>SharpConsoleUI.Templates</PackageId>
     <Title>SharpConsoleUI Templates</Title>
-    <Authors>Nick Protopsaltis</Authors>
-    <Description>Project templates for creating terminal UI applications with SharpConsoleUI. Includes starter app, dashboard, and multi-window templates.</Description>
+    <Authors>Nikolaos Protopapas</Authors>
+    <Description>Project templates for creating terminal UI applications with SharpConsoleUI. Includes a starter app, a dashboard, a multi-window app and a full workbench.</Description>
     <PackageTags>dotnet-new;templates;tui;terminal;console;ui</PackageTags>
     <PackageProjectUrl>https://github.com/nickprotop/ConsoleEx</PackageProjectUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

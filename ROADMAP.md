@@ -34,7 +34,7 @@ SharpConsoleUI is actively maintained and driven by real-world usage in producti
 **Platform:**
 
 - MVVM data binding — `INotifyPropertyChanged` on all controls, `Bind()` / `BindTwoWay()`
-- Project templates — `dotnet new tui-app`, `tui-dashboard`, `tui-multiwindow`
+- Project templates — `dotnet new tui-app`, `tui-dashboard`, `tui-multiwindow`, `tui-workbench`
 - .NET 8.0 + 9.0 multi-targeting, SourceLink and symbol packages
 - Compositor effects — PreBufferPaint/PostBufferPaint hooks
 - Unified focus management — a single `FocusManager` per window owns `FocusedControl` and the focus path, replacing the old FocusCoordinator/FocusStateService pair and the per-control `_hasFocus` fields. `IFocusScope` lets containers (ScrollablePanel, grids, NavigationView, Toolbar) define their own Tab order

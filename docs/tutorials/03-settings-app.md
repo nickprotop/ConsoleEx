@@ -339,4 +339,4 @@ windowSystem.Run();
 
 This is the final tutorial in the series.
 
-You've now covered the core SharpConsoleUI patterns. Explore the [Controls Reference](../CONTROLS.md), [Builders Reference](../BUILDERS.md), and project templates (`dotnet new tui-app`) for next steps.
+You've now covered the core SharpConsoleUI patterns. Explore the [Controls Reference](../CONTROLS.md), [Builders Reference](../BUILDERS.md), and [project templates](../TEMPLATES.md) for next steps.

@@ -1,96 +1,92 @@
 using SharpConsoleUI;
 using SharpConsoleUI.Builders;
+using SharpConsoleUI.Configuration;
 using SharpConsoleUI.Controls;
 using SharpConsoleUI.Core;
 using SharpConsoleUI.Drivers;
-using System.Drawing;
+using SharpConsoleUI.Layout;
 
-var windowSystem = new ConsoleWindowSystem(RenderMode.Buffer);
-
-// Sample data: items with details
-var items = new Dictionary<string, string[]>
+// InstallSynchronizationContext: code after an await in a handler runs on the UI thread, so it can change
+// controls directly. In return, never block on async work with .Result or .Wait(): use await.
+var system = new ConsoleWindowSystem(RenderMode.Buffer, ConsoleWindowSystemOptions.Create() with
 {
-    ["Server Alpha"] = new[] {
-        "[bold]Server Alpha[/]",
-        "",
-        "Status:   [green]Online[/]",
-        "CPU:      23%",
-        "Memory:   4.2 / 8.0 GB",
-        "Uptime:   14 days, 3 hours",
-    },
-    ["Server Beta"] = new[] {
-        "[bold]Server Beta[/]",
-        "",
-        "Status:   [yellow]Degraded[/]",
-        "CPU:      87%",
-        "Memory:   7.1 / 8.0 GB",
-        "Uptime:   2 days, 11 hours",
-    },
-    ["Server Gamma"] = new[] {
-        "[bold]Server Gamma[/]",
-        "",
-        "Status:   [green]Online[/]",
-        "CPU:      45%",
-        "Memory:   3.8 / 16.0 GB",
-        "Uptime:   30 days, 7 hours",
-    },
-    ["Server Delta"] = new[] {
-        "[bold]Server Delta[/]",
-        "",
-        "Status:   [red]Offline[/]",
-        "CPU:      0%",
-        "Memory:   0 / 8.0 GB",
-        "Uptime:   -",
-    },
+    InstallSynchronizationContext = true
+});
+
+var servers = new List<Server>
+{
+    new("Alpha", "Online", 23, "14 days"),
+    new("Beta", "Degraded", 87, "2 days"),
+    new("Gamma", "Online", 45, "30 days"),
+    new("Delta", "Offline", 0, "-")
 };
+var selected = servers[0];
 
-var itemNames = items.Keys.ToList();
+// The details window follows the selection in the list window.
+var details = Controls.Markup().WithMargin(1, 1, 1, 0).Build();
+var restart = Controls.Button("Restart").WithMargin(1, 1, 1, 0).Build();
+restart.ClickAsync += async (_, _) => await RestartAsync(selected);
 
-// Detail markup control (updated on selection change)
-var detailMarkup = Controls.Markup("[dim]Select a server from the list[/]")
-    .Centered()
-    .VerticallyCentered()
+var list = Controls.List()
+    .AddItems(servers.Select(server => server.Name).ToArray())
+    .WithAlignment(HorizontalAlignment.Stretch)
+    .WithVerticalAlignment(VerticalAlignment.Fill)
+    .OnSelectionChanged((_, index) =>
+    {
+        if (index < 0) return;
+        selected = servers[index];
+        ShowDetails();
+    })
     .Build();
 
-// Left window: server list
-var listWindow = new WindowBuilder(windowSystem)
-    .WithTitle("Servers")
-    .WithBounds(2, 1, 35, 20)
-    .AddControls(
-        Controls.List()
-            .AddItems(itemNames.ToArray())
-            .OnSelectionChanged((sender, index) =>
-            {
-                if (index >= 0 && index < itemNames.Count)
-                {
-                    var detail = items[itemNames[index]];
-                    detailMarkup.SetContent(new List<string>(detail));
-                }
-            })
-            .WithName("serverList")
-            .Build()
-    )
-    .BuildAndShow();
-
-// Right window: server details
-var detailWindow = new WindowBuilder(windowSystem)
+new WindowBuilder(system)
     .WithTitle("Details")
-    .WithBounds(39, 1, 50, 20)
-    .AddControls(
-        detailMarkup,
-
-        Controls.Separator(),
-
-        Controls.Button("Restart Server")
-            .Centered()
-            .StickyBottom()
-            .OnClick((sender, btn) =>
-            {
-                windowSystem.NotificationStateService.ShowNotification(
-                    "Action", "Restart command sent.", NotificationSeverity.Info);
-            })
-            .Build()
-    )
+    .WithBounds(40, 1, 38, 12)
+    .AddControls(details, restart)
     .BuildAndShow();
 
-windowSystem.Run();
+// Shown last, so it is the active window and the arrow keys work at once.
+new WindowBuilder(system)
+    .WithTitle("Servers")
+    .WithBounds(2, 1, 36, 12)
+    .AddControls(list, Controls.StatusBar().AddLeft("Ctrl+T", "Next window").AddRight("Ctrl+Q", "Quit").StickyBottom().Build())
+    .BuildAndShow();
+
+list.SelectedIndex = 0;
+ShowDetails();
+system.Run();
+
+void ShowDetails() => details.SetContent(
+[
+    $"[bold]{selected.Name}[/]",
+    "",
+    $"Status   {selected.StatusMarkup}",
+    $"CPU      {selected.Cpu}%",
+    $"Uptime   {selected.Uptime}"
+]);
+
+async Task RestartAsync(Server server)
+{
+    Update(server, server with { Status = "Restarting", Cpu = 0, Uptime = "-" });
+    await Task.Delay(2000); // stands in for the real thing; both windows stay usable meanwhile
+    Update(servers.First(s => s.Name == server.Name), server with { Status = "Online", Cpu = 5, Uptime = "just now" });
+    system.ToastService.Show($"{server.Name} is back online", NotificationSeverity.Success);
+}
+
+void Update(Server old, Server changed)
+{
+    servers[servers.IndexOf(old)] = changed;
+    if (selected.Name != changed.Name) return;
+    selected = changed;
+    ShowDetails();
+}
+
+record Server(string Name, string Status, int Cpu, string Uptime)
+{
+    public string StatusMarkup => Status switch
+    {
+        "Online" => $"[green]{Status}[/]",
+        "Offline" => $"[red]{Status}[/]",
+        _ => $"[yellow]{Status}[/]"
+    };
+}

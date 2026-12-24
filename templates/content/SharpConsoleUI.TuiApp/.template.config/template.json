@@ -1,10 +1,11 @@
 {
   "$schema": "http://json.schemastore.org/template",
-  "author": "Nick Protopsaltis",
+  "author": "Nikolaos Protopapas",
   "classifications": ["Console", "TUI", "Terminal"],
   "identity": "SharpConsoleUI.TuiApp",
   "name": "SharpConsoleUI TUI Starter App",
   "shortName": "tui-app",
+  "description": "One full-screen window: an input, a list and a button that loads in the background.",
   "tags": {
     "language": "C#",
     "type": "project"
@@ -17,12 +18,12 @@
       "description": "The target framework for the project.",
       "datatype": "choice",
       "choices": [
-        { "choice": "net10.0", "description": ".NET 10.0" },
+        { "choice": "net10.0", "description": ".NET 10.0 (LTS)" },
         { "choice": "net9.0", "description": ".NET 9.0" },
-        { "choice": "net8.0", "description": ".NET 8.0 (LTS)" }
+        { "choice": "net8.0", "description": ".NET 8.0" }
       ],
-      "defaultValue": "net9.0",
-      "replaces": "net9.0"
+      "defaultValue": "net10.0",
+      "replaces": "net10.0"
     }
   },
   "postActions": [
