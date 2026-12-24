@@ -152,18 +152,7 @@ namespace SharpConsoleUI.Layout
 					fixedHeight += child.DesiredSize.Height;
 			}
 
-			int remainingHeight = Math.Max(0, regionH - fixedHeight);
-
-			// Hand the truncation remainder to the last Fill child so the body is filled exactly:
-			// two Fill children sharing an odd height would otherwise leave a blank row behind.
-			LayoutNode? lastFillChild = null;
-			foreach (var child in node.Children)
-			{
-				if (expanded && child.IsVisible && IsFillChild(child))
-					lastFillChild = child;
-			}
-
-			int distributedFillHeight = 0;
+			var fill = new FillShare(regionH - fixedHeight, totalFlexFactor);
 
 			foreach (var child in node.Children)
 			{
@@ -173,22 +162,12 @@ namespace SharpConsoleUI.Layout
 					continue;
 				}
 
-				int childH;
-				if (IsFillChild(child) && totalFlexFactor > 0)
-				{
-					childH = ReferenceEquals(child, lastFillChild)
-						? Math.Max(0, remainingHeight - distributedFillHeight)
-						: (int)(remainingHeight * (child.FlexFactor / totalFlexFactor));
-					distributedFillHeight += childH;
-				}
-				else
-				{
-					childH = child.DesiredSize.Height;
-				}
+				int childH = IsFillChild(child) ? fill.Next(child.FlexFactor) : child.DesiredSize.Height;
 
 				int available = Math.Max(0, bottomLimit - y);
 				int h = Math.Min(childH, available);
-				child.Arrange(new LayoutRect(contentLeft, y, contentWidth, h));
+				var (childX, childW) = child.HorizontalSlot(contentWidth);
+				child.Arrange(new LayoutRect(contentLeft + childX, y, childW, h));
 				y += h;
 			}
 		}

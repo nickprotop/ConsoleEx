@@ -32,6 +32,9 @@ namespace SharpConsoleUI.Windows
 
 		// DOM state (owned by Window but managed here)
 		private LayoutNode? _rootNode;
+
+		// The last layout pass that measured: see LayoutNode.EnterPass.
+		private long _layoutEpoch;
 		private IWindowRootLayout? _rootLayout;
 		private CharacterBuffer? _buffer;
 		private readonly Dictionary<IWindowControl, LayoutNode> _controlToNodeMap = new();
@@ -317,7 +320,12 @@ namespace SharpConsoleUI.Windows
 			// Skipped on a Repaint-only frame; the NeedsMeasure OR is the backstop for size changes
 			// (buffer resize, fresh tree) that don't route through a Relayout request.
 			var constraints = LayoutConstraints.Loose(contentWidth, contentHeight);
-			if (work == FrameWork.Relayout || _rootNode.NeedsMeasure)
+			bool measure = work == FrameWork.Relayout || _rootNode.NeedsMeasure;
+			if (measure)
+				_layoutEpoch = LayoutNode.NextEpoch();
+
+			using var pass = LayoutNode.EnterPass(_layoutEpoch);
+			if (measure)
 				_rootNode.Measure(constraints);
 
 			// A control's Measure may mutate the tree structure (e.g. LogViewerControl flushes queued
@@ -407,7 +415,8 @@ namespace SharpConsoleUI.Windows
 			// theme-resolved colors (NOT a hardcoded White/Black) so controls that don't set their
 			// own foreground follow the active theme — e.g. switching to a light theme recolors text
 			// to dark instead of leaving it stale-white-on-light (invisible).
-			_rootNode.Paint(_buffer, clipRect, _window.ForegroundColor, _window.BackgroundColor);
+			using (LayoutNode.EnterPass(_layoutEpoch))
+				_rootNode.Paint(_buffer, clipRect, _window.ForegroundColor, _window.BackgroundColor);
 
 			// Diagnostics: Capture CharacterBuffer snapshot after painting
 			var diagnostics = _window._windowSystem?.RenderingDiagnostics;

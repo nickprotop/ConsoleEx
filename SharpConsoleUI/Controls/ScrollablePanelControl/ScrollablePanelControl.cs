@@ -94,6 +94,7 @@ namespace SharpConsoleUI.Controls
 		// independently without going through Invalidate; caching/restoring them would clobber those
 		// updates. Only the expensive viewport/content measurement and the returned rect are cached.
 		private bool _metricsCacheValid = false;
+		private long _metricsCacheEpoch;
 		private LayoutRect _metricsCacheBounds;
 		private LayoutRect _metricsCacheResult;
 		private int _metricsCacheViewportHeight;
@@ -580,7 +581,8 @@ namespace SharpConsoleUI.Controls
 			// MEASUREMENT field values (deterministic for identical bounds + children), skipping the
 			// O(children) CalculateContentWidth/CalculateContentHeight traversal. Offsets are re-clamped
 			// below (not cached) so AutoScroll / scroll-input updates are honored.
-			if (_metricsCacheValid && _metricsCacheBounds.Equals(outerBounds))
+			if (_metricsCacheValid && _metricsCacheBounds.Equals(outerBounds)
+				&& (LayoutNode.CurrentEpoch == 0 || _metricsCacheEpoch == LayoutNode.CurrentEpoch))
 			{
 				_viewportHeight = _metricsCacheViewportHeight;
 				_viewportWidth = _metricsCacheViewportWidth;
@@ -613,8 +615,18 @@ namespace SharpConsoleUI.Controls
 
 			_contentWidth = CalculateContentWidth();
 
+			// Whether a horizontal scrollbar takes a row depends on the content height, and the other way round.
+			// Starting from the height of the last measure would answer according to that one.
+			if (_horizontalScrollMode == ScrollMode.Scroll)
+				_contentHeight = 0;
+
 			int contentViewportHeight = VisibleContentHeight;
 			_contentHeight = CalculateContentHeight(_viewportWidth, contentViewportHeight);
+			if (VisibleContentHeight != contentViewportHeight)
+			{
+				contentViewportHeight = VisibleContentHeight;
+				_contentHeight = CalculateContentHeight(_viewportWidth, contentViewportHeight);
+			}
 
 			// Clamp scroll offsets to valid bounds (same as PaintDOM) — but ONLY against a REAL, bounded
 			// viewport (see clampOffsets). During a MEASURE pass the outer box is content-sized (auto-size),
@@ -641,6 +653,7 @@ namespace SharpConsoleUI.Controls
 
 			// Refresh the per-pass cache with this bounds + the resulting field state.
 			_metricsCacheValid = true;
+			_metricsCacheEpoch = LayoutNode.CurrentEpoch;
 			_metricsCacheBounds = outerBounds;
 			_metricsCacheResult = result;
 			_metricsCacheViewportHeight = _viewportHeight;
@@ -819,7 +832,7 @@ namespace SharpConsoleUI.Controls
 			List<IWindowControl> snapshot;
 			lock (_childrenLock) { snapshot = new List<IWindowControl>(_children); }
 			int height = snapshot.Where(c => c.Visible).Sum(c => c.GetLogicalContentSize().Height);
-			int width = Width ?? 80;
+			int width = Width ?? CalculateContentWidth() + BorderWidth + _padding.Left + _padding.Right + Margin.Left + Margin.Right;
 			return new System.Drawing.Size(width, height);
 		}
 
@@ -972,7 +985,13 @@ namespace SharpConsoleUI.Controls
 		public Color BackgroundColor
 		{
 			get => _backgroundColorValue ?? Color.Transparent;
-			set { _backgroundColorValue = value; Invalidate(Invalidation.Repaint); }
+			set
+			{
+				if (_backgroundColorValue == value) return;
+				_backgroundColorValue = value;
+				OnPropertyChanged();
+				Invalidate(Invalidation.Repaint);
+			}
 		}
 
 		/// <inheritdoc/>
@@ -981,7 +1000,13 @@ namespace SharpConsoleUI.Controls
 			// Unset → resolve from the theme's window foreground so a theme switch recolors text
 			// (mirrors how BackgroundColor follows the theme). An explicit set pins the value.
 			get => ColorResolver.ResolveForeground(_foregroundColor, Container);
-			set { _foregroundColor = value; OnPropertyChanged(); Invalidate(Invalidation.Repaint); }
+			set
+			{
+				if (_foregroundColor == value) return;
+				_foregroundColor = value;
+				OnPropertyChanged();
+				Invalidate(Invalidation.Repaint);
+			}
 		}
 
 		/// <inheritdoc/>

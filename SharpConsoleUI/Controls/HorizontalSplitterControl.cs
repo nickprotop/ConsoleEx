@@ -435,18 +435,23 @@ namespace SharpConsoleUI.Controls
 		/// Positive delta moves the splitter down (above grows, below shrinks).
 		/// </summary>
 		/// <param name="delta">Rows to move (positive = down, negative = up).</param>
-		public void MoveSplitter(int delta)
+		public void MoveSplitter(int delta) => Move(delta);
+
+		/// <summary>Moves the splitter as far as its limits allow, and returns the rows it moved.</summary>
+		private int Move(int delta)
 		{
 			var above = ResolveAndGetAbove();
 			var below = ResolveAndGetBelow();
 
-			if (above == null && below == null) return;
-			if (delta == 0) return;
+			if (above == null && below == null) return 0;
+			if (delta == 0) return 0;
 
 			bool aboveSettable = above != null && above.Visible && IsHeightSettable(above);
 			bool belowSettable = below != null && below.Visible && IsHeightSettable(below);
 
-			if (!aboveSettable && !belowSettable) return;
+			if (!aboveSettable && !belowSettable) return 0;
+
+			int actualDelta;
 
 			if (aboveSettable && belowSettable)
 			{
@@ -454,11 +459,11 @@ namespace SharpConsoleUI.Controls
 				int aboveHeight = GetCurrentHeight(above!);
 				int belowHeight = GetCurrentHeight(below!);
 
-				int actualDelta = Math.Clamp(delta, -RoomToShrink(aboveHeight, _minHeightAbove), RoomToShrink(belowHeight, _minHeightBelow));
+				actualDelta = Math.Clamp(delta, -RoomToShrink(aboveHeight, _minHeightAbove), RoomToShrink(belowHeight, _minHeightBelow));
 				int newAboveHeight = aboveHeight + actualDelta;
 				int newBelowHeight = belowHeight - actualDelta;
 
-				if (actualDelta == 0) return;
+				if (actualDelta == 0) return 0;
 
 				// If both were Fill, set above to explicit and leave below as Fill
 				if (above!.Height == null && below!.Height == null)
@@ -489,9 +494,9 @@ namespace SharpConsoleUI.Controls
 			{
 				// Only above can be resized
 				int aboveHeight = GetCurrentHeight(above!);
-				int actualDelta = Math.Max(delta, -RoomToShrink(aboveHeight, _minHeightAbove));
+				actualDelta = Math.Max(delta, -RoomToShrink(aboveHeight, _minHeightAbove));
 				int newAboveHeight = aboveHeight + actualDelta;
-				if (actualDelta == 0) return;
+				if (actualDelta == 0) return 0;
 
 				above!.Height = newAboveHeight;
 				Core.AsyncEvent.Raise(SplitterMoved, SplitterMovedAsync, this, new HorizontalSplitterMovedEventArgs(actualDelta, newAboveHeight, 0), Container?.GetConsoleWindowSystem?.LogService);
@@ -500,15 +505,16 @@ namespace SharpConsoleUI.Controls
 			{
 				// Only below can be resized (delta is negated since moving splitter down means below shrinks)
 				int belowHeight = GetCurrentHeight(below!);
-				int actualDelta = Math.Min(delta, RoomToShrink(belowHeight, _minHeightBelow));
+				actualDelta = Math.Min(delta, RoomToShrink(belowHeight, _minHeightBelow));
 				int newBelowHeight = belowHeight - actualDelta;
-				if (actualDelta == 0) return;
+				if (actualDelta == 0) return 0;
 
 				below!.Height = newBelowHeight;
 				Core.AsyncEvent.Raise(SplitterMoved, SplitterMovedAsync, this, new HorizontalSplitterMovedEventArgs(actualDelta, 0, newBelowHeight), Container?.GetConsoleWindowSystem?.LogService);
 			}
 
 			Invalidate(Invalidation.Relayout);
+			return actualDelta;
 		}
 
 		#endregion
@@ -694,8 +700,8 @@ namespace SharpConsoleUI.Controls
 				int deltaY = mouseY - _lastMouseY;
 				if (deltaY != 0)
 				{
-					MoveSplitter(deltaY);
-					_lastMouseY = mouseY;
+					// Past a limit the pointer goes on without the splitter, which waits for it to come back.
+					_lastMouseY += Move(deltaY);
 				}
 				args.Handled = true;
 				return true;

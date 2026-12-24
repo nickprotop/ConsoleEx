@@ -193,12 +193,11 @@ namespace SharpConsoleUI.Layout
 
 			int bodyViewport = Math.Max(0, content.Height - bandHeight);
 
-			var (_, _, perFillHeight) = panel.ComputeFillMetrics(
-				BodyControls(bodyChildren, panel), contentWidth, bodyViewport);
+			var fill = panel.ShareAmongFill(BodyControls(bodyChildren, panel), contentWidth, bodyViewport);
 
 			foreach (var child in bodyChildren)
 			{
-				if (!child.IsVisible)
+				if (!child.IsVisible || child.Control == null)
 				{
 					child.Measure(LayoutConstraints.Fixed(0, 0));
 					continue;
@@ -211,10 +210,8 @@ namespace SharpConsoleUI.Layout
 				// perFillHeight), so a tall viewport still fills and a short one scrolls instead of
 				// squashing. Self-scrolling Fill children (nested panels/tables) are NOT marked and keep
 				// measuring at the slot, so they stay self-scrolling.
-				bool isFill = bodyViewport > 0 && child.Control?.VerticalAlignment == VerticalAlignment.Fill;
-				bool reportsMinWhenFilled = child.Control is IFillReportsMinimumHeight;
-				int maxChildHeight = (isFill && !reportsMinWhenFilled) ? perFillHeight : int.MaxValue;
-				child.Measure(new LayoutConstraints(1, childLayoutWidth, 1, maxChildHeight));
+				int slot = panel.NextFillSlot(ref fill, child.Control, contentWidth, bodyViewport);
+				child.Measure(BodyConstraints(child, childLayoutWidth, slot));
 			}
 
 			// The slot the panel occupies is the full outer box (viewport + chrome). The window
@@ -262,6 +259,10 @@ namespace SharpConsoleUI.Layout
 			int childLayoutWidth = ChildLayoutWidth(panel, contentWidth);
 
 			var (topBand, bodyChildren, bottomBand) = Bands(node);
+			foreach (var band in new[] { topBand, bottomBand })
+				foreach (var child in band)
+					if (child.IsVisible)
+						child.EnsureMeasured(BodyConstraints(child, childLayoutWidth, 0));
 
 			int ChildWidth(LayoutNode c) =>
 				(c.Control!.Width.HasValue && c.Control.Width.Value < childLayoutWidth)
@@ -310,8 +311,7 @@ namespace SharpConsoleUI.Layout
 
 			int bodyViewport = Math.Max(0, contentViewportHeight - (topY - contentOriginY) - bottomTotal);
 
-			var (_, _, perFillHeight) = panel.ComputeFillMetrics(
-				BodyControls(bodyChildren, panel), contentWidth, bodyViewport);
+			var fill = panel.ShareAmongFill(BodyControls(bodyChildren, panel), contentWidth, bodyViewport);
 
 			int childX = contentOriginX - panel.HorizontalScrollOffsetInternal;
 			// The body starts below the top band, and only the body carries the scroll offset.
@@ -325,10 +325,11 @@ namespace SharpConsoleUI.Layout
 					continue;
 				}
 
-				bool isFill = bodyViewport > 0 && child.Control.VerticalAlignment == VerticalAlignment.Fill;
-				int childHeight = isFill
-					? Math.Max(child.DesiredSize.Height, perFillHeight)
-					: child.DesiredSize.Height;
+				// The scrollbar decision measures the children at other widths, and the box given here is not
+				// always the one they were measured for: what is arranged is measured for where it goes.
+				int slot = panel.NextFillSlot(ref fill, child.Control, contentWidth, bodyViewport);
+				child.EnsureMeasured(BodyConstraints(child, childLayoutWidth, slot));
+				int childHeight = Math.Max(child.DesiredSize.Height, slot);
 
 				// Arrange relative to the node (finalRect is node-local; LayoutNode.Arrange adds the
 				// node's AbsoluteBounds), so the negative scroll offset flows into AbsoluteBounds.
@@ -338,6 +339,13 @@ namespace SharpConsoleUI.Layout
 				currentY += childHeight;
 			}
 		}
+
+		/// <summary>
+		/// What a panel's child is measured against: the rows it fills, or no limit when it does not fill. A
+		/// child that reports the least it needs when filled is not limited either, so that it can overflow.
+		/// </summary>
+		private static LayoutConstraints BodyConstraints(LayoutNode child, int width, int fillSlot) =>
+			new(1, width, 1, fillSlot > 0 && child.Control is not IFillReportsMinimumHeight ? fillSlot : int.MaxValue);
 
 		/// <summary>
 		/// Restricts a child's paint area to the panel's content viewport (inside the scrollbar
@@ -507,7 +515,7 @@ namespace SharpConsoleUI.Layout
 			// what it is measured against, and the unbounded pass would be the one that sticks.
 			// So the last BOUNDED height wins: an unbounded ask reuses it, and flex children keep
 			// being sized against the real viewport instead of collapsing to their own default cap.
-			if (constraints.MaxHeight == int.MaxValue)
+			if (constraints.IsHeightEffectivelyUnbounded)
 			{
 				int viewport = _origin!.ViewportHeight;
 				if (viewport <= 0)
@@ -543,22 +551,20 @@ namespace SharpConsoleUI.Layout
 			// these unbounded is not merely wrong by a few rows - a Fill child asked to size itself
 			// against int.MaxValue answers int.MaxValue, and the paint walk then runs two billion
 			// rows. Found by ScrollbarControlFollowUpTests hanging the suite; see design.md.
-			int remaining = Math.Max(0, constraints.MaxHeight - contentHeight);
-			int flexHeight = flexCount > 0 ? remaining / flexCount : 0;
-
-			// Same remainder spread as arrange, so a child is measured at the height it will be
-			// arranged at. Measuring every flex child at the floor and then arranging one of them a
-			// row taller makes a content-sensitive control (a table, a wrapping panel) report one
-			// size and paint at another.
-			int measureExtra = flexCount > 0 ? remaining % flexCount : 0;
+			//
+			// The shares are the ones arrange gives out, so a child is measured at the height it will be
+			// arranged at. With no rows left to share, the window scrolls to them at their own height.
+			var share = new FillShare(constraints.MaxHeight - contentHeight, flexCount);
 
 			foreach (var child in node.Children)
 			{
 				if (!child.IsVisible || child.Control == null || !IsFlexHeight(child))
 					continue;
 
-				int ask = flexHeight + (measureExtra > 0 ? 1 : 0);
-				measureExtra--;
+				int ask = share.HasRoom
+					? share.Next()
+					: FillShare.HeightWithoutRoom(c => child.MeasureSize(c).Height, constraints.MaxWidth,
+						child.VerticalAlignment == VerticalAlignment.Fill);
 
 				var size = child.Measure(constraints.WithMaxHeight(ask));
 				contentHeight += size.Height;
@@ -635,9 +641,7 @@ namespace SharpConsoleUI.Layout
 					fixedHeight += child.DesiredSize.Height;
 			}
 
-			int remaining = Math.Max(0, finalRect.Height - fixedHeight);
-			int flexHeight = flexCount > 0 ? remaining / flexCount : 0;
-			int extraRows = flexCount > 0 ? remaining % flexCount : 0;
+			var share = new FillShare(finalRect.Height - fixedHeight, flexCount);
 
 			int childX = -origin.HorizontalScrollOffset;
 			int currentY = -origin.VerticalScrollOffset;
@@ -650,18 +654,7 @@ namespace SharpConsoleUI.Layout
 					continue;
 				}
 
-				int childHeight;
-				if (IsFlexHeight(child))
-				{
-					// Spread the remainder one row at a time over the leading flex children, so the
-					// band fills exactly rather than leaving a gap to integer division.
-					childHeight = flexHeight + (extraRows > 0 ? 1 : 0);
-					extraRows--;
-				}
-				else
-				{
-					childHeight = child.DesiredSize.Height;
-				}
+				int childHeight = share.HasRoom && IsFlexHeight(child) ? share.Next() : child.DesiredSize.Height;
 
 				// Honour HorizontalAlignment, which the panel path does not: a panel stretches its
 				// children unconditionally, but a window root positions Left/Center/Right children

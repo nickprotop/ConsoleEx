@@ -28,8 +28,9 @@ namespace SharpConsoleUI.Controls
 		public override LayoutSize MeasureDOM(LayoutConstraints constraints)
 		{
 			// VideoControl always fills available space (like CanvasControl with AutoSize)
-			int width = constraints.MaxWidth;
-			int height = constraints.MaxHeight;
+			// With no limit there is no space to fill, and it takes the size a canvas starts with.
+			int width = constraints.IsWidthEffectivelyUnbounded ? Configuration.ControlDefaults.DefaultCanvasWidth : constraints.MaxWidth;
+			int height = constraints.IsHeightEffectivelyUnbounded ? Configuration.ControlDefaults.DefaultCanvasHeight : constraints.MaxHeight;
 
 			return new LayoutSize(
 				Math.Clamp(width, constraints.MinWidth, constraints.MaxWidth),

@@ -481,8 +481,8 @@ namespace SharpConsoleUI.Controls
 				int deltaX = mouseX - _lastMouseX;
 				if (deltaX != 0 && _leftColumn != null && _rightColumn != null)
 				{
-					MoveSplitter(deltaX);
-					_lastMouseX = mouseX;
+					// Past a limit the pointer goes on without the splitter, which waits for it to come back.
+					_lastMouseX += MoveSplitter(deltaX);
 				}
 				args.Handled = true;
 				return true;
@@ -600,10 +600,10 @@ namespace SharpConsoleUI.Controls
 		/// Moves the splitter by adjusting the widths of adjacent columns.
 		/// </summary>
 		/// <param name="delta">The amount to move the splitter (positive = right, negative = left).</param>
-		private void MoveSplitter(int delta)
+		private int MoveSplitter(int delta)
 		{
 			if (_leftColumn == null || _rightColumn == null || delta == 0)
-				return;
+				return 0;
 
 			// A column with no explicit Width is a flex column: the grid gives it whatever the fixed
 			// columns leave over. Writing a Width to one would pin it permanently, so a drag adjusts
@@ -626,16 +626,16 @@ namespace SharpConsoleUI.Controls
 			if (leftIsFlex && rightIsFlex)
 			{
 				newLeftWidth = Math.Clamp(newLeftWidth, minWidth, maxColumnWidth);
-				if (newLeftWidth == leftColumnWidth) return;
+				if (newLeftWidth == leftColumnWidth) return 0;
 				appliedDelta = newLeftWidth - leftColumnWidth;
 				_leftColumn.Width = newLeftWidth;
 			}
 			else if (!leftIsFlex && !rightIsFlex)
 			{
 				int maxLeftWidth = totalAvailableWidth - minWidth;
-				if (maxLeftWidth < minWidth) return;
+				if (maxLeftWidth < minWidth) return 0;
 				newLeftWidth = Math.Clamp(newLeftWidth, minWidth, maxLeftWidth);
-				if (newLeftWidth == leftColumnWidth) return;
+				if (newLeftWidth == leftColumnWidth) return 0;
 				appliedDelta = newLeftWidth - leftColumnWidth;
 				_leftColumn.Width = newLeftWidth;
 				_rightColumn.Width = totalAvailableWidth - newLeftWidth;
@@ -643,14 +643,14 @@ namespace SharpConsoleUI.Controls
 			else if (rightIsFlex)
 			{
 				newLeftWidth = Math.Clamp(newLeftWidth, minWidth, maxColumnWidth);
-				if (newLeftWidth == leftColumnWidth) return;
+				if (newLeftWidth == leftColumnWidth) return 0;
 				appliedDelta = newLeftWidth - leftColumnWidth;
 				_leftColumn.Width = newLeftWidth;
 			}
 			else
 			{
 				newRightWidth = Math.Clamp(newRightWidth, minWidth, maxColumnWidth);
-				if (newRightWidth == rightColumnWidth) return;
+				if (newRightWidth == rightColumnWidth) return 0;
 				appliedDelta = rightColumnWidth - newRightWidth;
 				_rightColumn.Width = newRightWidth;
 			}
@@ -665,6 +665,7 @@ namespace SharpConsoleUI.Controls
 				Container?.GetConsoleWindowSystem?.LogService);
 
 			Invalidate(Invalidation.Relayout);
+			return appliedDelta;
 		}
 
 		/// <inheritdoc/>

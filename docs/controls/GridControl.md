@@ -97,7 +97,7 @@ grid.ContentSizedStars = true; // self-size to content when a parent measures us
 
 ### Explicit placement
 
-`Place(control, row, col, rowSpan = 1, colSpan = 1)` puts a control at a specific cell and returns the grid for fluent chaining. Spanning is first-class — a cell can occupy several rows and/or columns, absorbing any gaps it crosses.
+`Place(control, row, col, rowSpan = 1, colSpan = 1)` puts a control at a specific cell and returns the grid for fluent chaining. Spanning is first-class — a cell can occupy several rows and/or columns, absorbing any gaps it crosses. A spanning cell widens the `Auto` tracks it covers only by what it is short of, and not at all when it also covers a `Star` track: a heading over a form leaves the label column as wide as its labels.
 
 ```csharp
 grid.Place(header, 0, 0, colSpan: 3);   // header spans all three columns
@@ -461,10 +461,10 @@ Create a builder with `Controls.Grid()` (or `new GridBuilder()`). A builder impl
 | Method | Description |
 |--------|-------------|
 | `AddControl(control)` | Append a control in row-major AutoFlow order (grows rows as needed) |
-| `RemoveControl(control)` | Remove a control (other cells are left in place — no repacking) |
+| `RemoveControl(control)` | Remove a control from its cell or docked edge (other cells are left in place — no repacking) |
 | `ReplaceControl(oldControl, newControl)` | Replace a control, keeping the old control's cell placement and spans |
 | `RemoveAt(row, col)` | Remove the control whose placement starts at the given cell |
-| `ClearControls()` | Remove all child controls |
+| `ClearControls()` | Remove all child controls, docked ones included |
 
 ### Splitters and Gridlines
 

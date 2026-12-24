@@ -309,7 +309,7 @@ public partial class TableControl
 		{
 			visibleRows = CalculateVisibleRowsFromHeight(_height.Value);
 		}
-		else if (!_readOnly && constraints.MaxHeight < int.MaxValue)
+		else if (!_readOnly && !constraints.IsHeightEffectivelyUnbounded)
 		{
 			// Interactive table: respect container constraint so internal scrolling works
 			visibleRows = Math.Min(rowCount, CalculateVisibleRowsFromHeight(constraints.MaxHeight));
@@ -376,7 +376,7 @@ public partial class TableControl
 		// with an explicit Height keep their existing behavior.
 		if (VerticalAlignment == VerticalAlignment.Fill
 			&& !_height.HasValue
-			&& constraints.MaxHeight < int.MaxValue
+			&& !constraints.IsHeightEffectivelyUnbounded
 			&& height < constraints.MaxHeight)
 		{
 			height = constraints.MaxHeight;

@@ -510,6 +510,8 @@ namespace SharpConsoleUI.Controls
 		// ---- Mouse drag + capture / no-focus-leak ----
 
 		private GridSplitter? _activeDragSplitter;
+		private int _dragStartCoord;
+		private SplitTracks? _dragStart;
 		private int _lastDragWindowCoord;
 
 		/// <summary>
@@ -552,9 +554,14 @@ namespace SharpConsoleUI.Controls
 				if (args.HasAnyFlag(MouseFlags.Button1Dragged, MouseFlags.Button1Pressed))
 				{
 					int current = WinCoordFor(_activeDragSplitter);
-					int delta = current - _lastDragWindowCoord;
-					if (delta != 0 && ResizeSplitter(_activeDragSplitter, delta))
+					if (current != _lastDragWindowCoord)
+					{
+						// From where the drag began, not from the last move: past a limit the pointer goes on
+						// without the handle, and the handle waits for it to come back.
+						if (_dragStart != null)
+							ResizeTracks(_dragStart, current - _dragStartCoord);
 						_lastDragWindowCoord = current;
+					}
 					Invalidate(Invalidation.Relayout);
 					args.Handled = true;
 					return true;
@@ -575,7 +582,8 @@ namespace SharpConsoleUI.Controls
 					// keyboard target and shows the focused highlight. Clicking a cell/empty later moves focus
 					// off it via normal focus handling, clearing the highlight automatically.
 					this.GetParentWindow()?.FocusManager.SetFocus(hit, FocusReason.Mouse);
-					_lastDragWindowCoord = WinCoordFor(hit);
+					_dragStartCoord = _lastDragWindowCoord = WinCoordFor(hit);
+					_dragStart = TracksOf(hit);
 					Invalidate(Invalidation.Repaint);
 					args.Handled = true;
 					return true;
@@ -596,24 +604,35 @@ namespace SharpConsoleUI.Controls
 		/// entry auto-invalidates layout through the GridDefinitionList changed callback.</summary>
 		internal bool ResizeSplitter(GridSplitter s, int deltaCells)
 		{
-			var (colSizes, rowSizes, _, _, _, _) = LayoutAlgorithm.LastArrangeMetrics;
-			if (s.Orientation == GridSplitterOrientation.Column)
-			{
-				int i = s.AfterIndex;
-				if (i < 0 || i >= ColumnDefinitions.Count - 1 || i >= colSizes.Length - 1) return false;
-				var (a, b) = GridSplitterResize.ApplyResize(
-					ColumnDefinitions[i], ColumnDefinitions[i + 1], deltaCells, colSizes[i], colSizes[i + 1]);
-				ApplySplit(ColumnDefinitions, colSizes, i, a, b);
-			}
-			else
-			{
-				int i = s.AfterIndex;
-				if (i < 0 || i >= RowDefinitions.Count - 1 || i >= rowSizes.Length - 1) return false;
-				var (a, b) = GridSplitterResize.ApplyResize(
-					RowDefinitions[i], RowDefinitions[i + 1], deltaCells, rowSizes[i], rowSizes[i + 1]);
-				ApplySplit(RowDefinitions, rowSizes, i, a, b);
-			}
+			var tracks = TracksOf(s);
+			if (tracks == null) return false;
+			ResizeTracks(tracks, deltaCells);
 			return true;
+		}
+
+		/// <summary>The tracks on both sides of a splitter as they are now: what a resize starts from.</summary>
+		private sealed record SplitTracks(IList<GridLength> Definitions, int[] Sizes, int First, GridLength A, GridLength B);
+
+		private SplitTracks? TracksOf(GridSplitter s)
+		{
+			var (colSizes, rowSizes, _, _, _, _) = LayoutAlgorithm.LastArrangeMetrics;
+			bool isColumn = s.Orientation == GridSplitterOrientation.Column;
+			IList<GridLength> definitions = isColumn ? ColumnDefinitions : RowDefinitions;
+			int[] sizes = isColumn ? colSizes : rowSizes;
+
+			int i = s.AfterIndex;
+			if (i < 0 || i >= definitions.Count - 1 || i >= sizes.Length - 1) return null;
+			return new SplitTracks(definitions, sizes, i, definitions[i], definitions[i + 1]);
+		}
+
+		private static void ResizeTracks(SplitTracks start, int deltaCells)
+		{
+			// Tracks removed since the drag began leave nothing to resize.
+			int i = start.First;
+			if (i + 1 >= start.Definitions.Count) return;
+
+			var (a, b) = GridSplitterResize.ApplyResize(start.A, start.B, deltaCells, start.Sizes[i], start.Sizes[i + 1]);
+			ApplySplit(start.Definitions, start.Sizes, i, a, b);
 		}
 
 		/// <summary>

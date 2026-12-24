@@ -197,14 +197,14 @@ namespace SharpConsoleUI.Controls
 			//
 			// Failing that, the surface's own size is the natural size, so a
 			// view in a scrolling parent asks for the whole thing and a
-			// stretched one takes what it is offered.
+			// stretched one takes what it is offered, when there is a limit to what that is.
 			int contentW = Width
-				?? (HorizontalAlignment == Layout.HorizontalAlignment.Stretch
+				?? (HorizontalAlignment == Layout.HorizontalAlignment.Stretch && !constraints.IsWidthEffectivelyUnbounded
 					? constraints.MaxWidth - Margin.Left - Margin.Right
 					: SurfaceWidth);
 
 			int contentH = Height
-				?? (VerticalAlignment == Layout.VerticalAlignment.Fill
+				?? (VerticalAlignment == Layout.VerticalAlignment.Fill && !constraints.IsHeightEffectivelyUnbounded
 					? constraints.MaxHeight - Margin.Top - Margin.Bottom
 					: SurfaceHeight);
 

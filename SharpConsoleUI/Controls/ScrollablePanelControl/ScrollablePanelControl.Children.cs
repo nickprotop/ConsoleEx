@@ -175,8 +175,7 @@ namespace SharpConsoleUI.Controls
 
 			node ??= LayoutNodeFactory.CreateSubtree(child);
 			node.IsVisible = true;
-			node.Measure(constraints);
-			return node.DesiredSize.Height;
+			return node.MeasureSize(constraints).Height;
 		}
 
 		private static void RefreshMeasureProperties(LayoutNode node)
@@ -251,7 +250,7 @@ namespace SharpConsoleUI.Controls
 			int fillCount = 0;
 			foreach (var child in snapshot)
 			{
-				if (child.Visible && child.VerticalAlignment == VerticalAlignment.Fill)
+				if (child.Visible && FillsHeight(child))
 					fillCount++;
 			}
 
@@ -260,7 +259,7 @@ namespace SharpConsoleUI.Controls
 			{
 				foreach (var child in snapshot)
 				{
-					if (!child.Visible || child.VerticalAlignment == VerticalAlignment.Fill) continue;
+					if (!child.Visible || FillsHeight(child)) continue;
 					fixedHeight += MeasureChildHeight(child, new LayoutConstraints(1, contentWidth, 1, int.MaxValue));
 				}
 			}
@@ -269,6 +268,27 @@ namespace SharpConsoleUI.Controls
 				? Math.Max(0, (vh - fixedHeight) / fillCount) : vh;
 
 			return (fixedHeight, fillCount, perFillHeight);
+		}
+
+		/// <summary>Whether a child takes a share of the height that is left. An explicit height is its own.</summary>
+		internal static bool FillsHeight(IWindowControl child) =>
+			child.VerticalAlignment == VerticalAlignment.Fill && child.Height == null;
+
+		/// <summary>The rows the Fill children have between them, to be handed out with <see cref="NextFillSlot"/>.</summary>
+		internal FillShare ShareAmongFill(IReadOnlyList<IWindowControl> children, int contentWidth, int viewportHeight = -1)
+		{
+			var (fixedHeight, fillCount, _) = ComputeFillMetrics(children, contentWidth, viewportHeight);
+			return new FillShare((viewportHeight >= 0 ? viewportHeight : _viewportHeight) - fixedHeight, fillCount);
+		}
+
+		/// <summary>The rows of the next child when it fills, and 0 for one that does not.</summary>
+		internal int NextFillSlot(ref FillShare share, IWindowControl child, int contentWidth, int viewportHeight = -1)
+		{
+			int vh = viewportHeight >= 0 ? viewportHeight : _viewportHeight;
+			if (vh <= 0 || !FillsHeight(child)) return 0;
+			return share.HasRoom
+				? share.Next()
+				: FillShare.HeightWithoutRoom(constraints => MeasureChildHeight(child, constraints), contentWidth, fills: true);
 		}
 
 		/// <summary>
@@ -283,7 +303,7 @@ namespace SharpConsoleUI.Controls
 		internal int ComputeChildHeight(IWindowControl child, int contentWidth, int perFillHeight, int viewportHeight = -1)
 		{
 			int vh = viewportHeight >= 0 ? viewportHeight : _viewportHeight;
-			bool isFillChild = vh > 0 && child.VerticalAlignment == VerticalAlignment.Fill;
+			bool isFillChild = vh > 0 && FillsHeight(child);
 
 			// A Fill child that reports a hard minimum when filled (IFillReportsMinimumHeight, e.g. a
 			// GridControl whose fixed rows neither shrink nor self-scroll) is measured UNBOUNDED so its
@@ -329,14 +349,14 @@ namespace SharpConsoleUI.Controls
 				bodyViewport = Math.Max(0, VisibleContentHeight - currentY - bottomRows);
 			}
 
-			var (_, _, perFillHeight) = ComputeFillMetrics(body, contentWidth, bodyViewport);
+			var fill = ShareAmongFill(body, contentWidth, bodyViewport);
 
 			// Assign each visible child its slot.
 			foreach (var child in body)
 			{
 				if (!child.Visible) continue;
 
-				int childHeight = ComputeChildHeight(child, contentWidth, perFillHeight, bodyViewport);
+				int childHeight = ComputeChildHeight(child, contentWidth, NextFillSlot(ref fill, child, contentWidth, bodyViewport), bodyViewport);
 				result.Add(new ChildSlot(child, currentY, childHeight));
 				currentY += childHeight;
 			}

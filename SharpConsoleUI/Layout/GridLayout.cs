@@ -219,6 +219,12 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 		int colCount = colDefs.Count;
 		int rowCount = rowDefs.Count;
 
+		Margin margin = _source.Margin;
+		Padding padding = _source.Padding;
+
+		int horizontalInset = margin.Left + margin.Right + padding.Left + padding.Right;
+		int verticalInset = margin.Top + margin.Bottom + padding.Top + padding.Bottom;
+
 		// Empty grid: no tracks or no cells means no TRACK area to size. Docked children are
 		// outside the tracks, so a grid that is nothing but docks still measures them.
 		bool hasCells = _source.OrderedCells.Count > 0
@@ -228,21 +234,15 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 			if (_source.DockedChildren.Count == 0)
 				return LayoutSize.Zero;
 
-			MeasureDocks(node, constraints.MaxWidth, constraints.MaxHeight);
+			MeasureDocks(node, Math.Max(0, constraints.MaxWidth - horizontalInset), Math.Max(0, constraints.MaxHeight - verticalInset));
 
 			// Bounded, the grid takes what it is offered. Unbounded there is nothing to take, and
 			// reporting the bound itself pushed whatever came next two billion rows away.
 			var docksOnly = SurroundWithDocks(node, 0, 0);
 			return new LayoutSize(
-				constraints.IsWidthEffectivelyUnbounded ? docksOnly.Width : constraints.MaxWidth,
-				constraints.IsHeightEffectivelyUnbounded ? docksOnly.Height : constraints.MaxHeight);
+				constraints.IsWidthEffectivelyUnbounded ? docksOnly.Width + horizontalInset : constraints.MaxWidth,
+				constraints.IsHeightEffectivelyUnbounded ? docksOnly.Height + verticalInset : constraints.MaxHeight);
 		}
-
-		Margin margin = _source.Margin;
-		Padding padding = _source.Padding;
-
-		int horizontalInset = margin.Left + margin.Right + padding.Left + padding.Right;
-		int verticalInset = margin.Top + margin.Bottom + padding.Top + padding.Bottom;
 
 		int availW = Math.Max(0, constraints.MaxWidth - horizontalInset);
 		int availH = Math.Max(0, constraints.MaxHeight - verticalInset);
@@ -253,7 +253,8 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 		// Measure each cell's content and accumulate the content-driven size of the Auto tracks it
 		// spans. This also primes each child's DesiredSize, which the arrange pass reads back.
 		(int[] autoContentColSizes, int[] autoContentRowSizes) =
-			MeasureCellsAndCollectAutoContent(node, colDefs, rowDefs, availW, availH);
+			MeasureCellsAndCollectAutoContent(node, colDefs, rowDefs, availW, availH,
+				starsHaveWidth: !constraints.IsWidthEffectivelyUnbounded, starsHaveHeight: !constraints.IsHeightEffectivelyUnbounded);
 
 		// When an axis is effectively unbounded (e.g. a Star-track grid measured for vertical
 		// stacking), there is no finite extent for Star tracks to divide. Dividing ~int.MaxValue
@@ -311,21 +312,7 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 		{
 			// Recompute ROW auto-content from the NEW (wrapped) DesiredSize heights so Auto rows grow to
 			// fit the reflowed text. Columns are unaffected, so colSizes is reused as-is.
-			int[] autoContentRowSizes2 = new int[measureRowDefs.Count];
-			var cells = _source.OrderedCells;
-			IReadOnlyList<LayoutNode> children = node.Children;
-			int pairCount = Math.Min(children.Count, cells.Count);
-			for (int i = 0; i < pairCount; i++)
-			{
-				LayoutNode child = children[i];
-				if (!child.IsVisible)
-				{
-					continue;
-				}
-
-				GridPlacement p = cells[i].Placement;
-				ContributeAutoContent(autoContentRowSizes2, measureRowDefs, p.Row, p.RowSpan, child.DesiredSize.Height + CellChrome(p).Height);
-			}
+			int[] autoContentRowSizes2 = AutoContentSizes(node, measureRowDefs, isColumn: false, starsHaveSize: !constraints.IsHeightEffectivelyUnbounded);
 
 			rowSizes = GridTrackSizer.Size(measureRowDefs, autoContentRowSizes2, starAvailH, _source.RowGap);
 		}
@@ -348,7 +335,7 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 	/// accumulates, per axis, the content-driven size of the Auto tracks each cell spans. The arrange
 	/// pass does not call this — it must not re-measure, so it rebuilds the Auto content sizes from each
 	/// child's already-set <see cref="LayoutNode.DesiredSize"/>. The per-cell distribution itself
-	/// (<see cref="ContributeAutoContent"/>) is shared by both passes.
+	/// (<see cref="AutoContentSizes"/>) is shared by both passes.
 	/// </summary>
 	/// <returns>A tuple of the per-column and per-row Auto content sizes (non-Auto entries stay 0).</returns>
 	private (int[] AutoContentColSizes, int[] AutoContentRowSizes) MeasureCellsAndCollectAutoContent(
@@ -356,11 +343,10 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 		IReadOnlyList<GridLength> colDefs,
 		IReadOnlyList<GridLength> rowDefs,
 		int availW,
-		int availH)
+		int availH,
+		bool starsHaveWidth,
+		bool starsHaveHeight)
 	{
-		int[] autoContentColSizes = new int[colDefs.Count];
-		int[] autoContentRowSizes = new int[rowDefs.Count];
-
 		var cells = _source.OrderedCells;
 		IReadOnlyList<LayoutNode> children = node.Children;
 
@@ -392,14 +378,9 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 			int measureW = EstimatedCellMeasureWidth(placement, colDefs, estColWidths, availW, _source.ColumnGap);
 
 			child.Measure(LayoutConstraints.Loose(measureW, availH));
-			LayoutSize desired = child.DesiredSize;
-
-			var chrome = CellChrome(placement);
-			ContributeAutoContent(autoContentColSizes, colDefs, placement.Col, placement.ColSpan, desired.Width + chrome.Width);
-			ContributeAutoContent(autoContentRowSizes, rowDefs, placement.Row, placement.RowSpan, desired.Height + chrome.Height);
 		}
 
-		return (autoContentColSizes, autoContentRowSizes);
+		return (AutoContentSizes(node, colDefs, isColumn: true, starsHaveWidth), AutoContentSizes(node, rowDefs, isColumn: false, starsHaveHeight));
 	}
 
 	/// <summary>
@@ -597,57 +578,71 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 	}
 
 	/// <summary>
-	/// Distributes a cell's desired size across the Auto tracks it spans, contributing the per-track
-	/// share to each spanned Auto track's running maximum. Fixed tracks within the span already
-	/// provide size, so their sizes are subtracted before the remainder is spread across the Auto
-	/// tracks. Non-Auto tracks are left untouched. A placement whose start index is out of range
-	/// contributes nothing rather than crashing (validation happens later in GridControl.Place).
+	/// The size the measured content gives each Auto track (other tracks stay 0). Cells in a single track
+	/// set it first; a cell across several then adds only what the tracks and the gaps it covers are short
+	/// of, shared among its Auto tracks. Placements that start outside the tracks give nothing.
 	/// </summary>
-	private static void ContributeAutoContent(int[] autoContentSizes, IReadOnlyList<GridLength> defs, int start, int span, int desired)
+	/// <param name="node"></param>
+	/// <param name="defs"></param>
+	/// <param name="isColumn"></param>
+	/// <param name="starsHaveSize">
+	/// Whether Star tracks have space to share. A cell that covers one then has room of its own, and asks
+	/// nothing of the Auto tracks beside it: a heading over a form does not widen the column of labels.
+	/// </param>
+	private int[] AutoContentSizes(LayoutNode node, IReadOnlyList<GridLength> defs, bool isColumn, bool starsHaveSize)
 	{
-		int trackCount = defs.Count;
+		var sizes = new int[defs.Count];
+		int gap = Math.Max(0, isColumn ? _source.ColumnGap : _source.RowGap);
+		List<(int Start, int End, int Content)>? spanning = null;
 
-		// Out-of-range placement: be safe, contribute nothing.
-		if (start < 0 || start >= trackCount)
+		var cells = _source.OrderedCells;
+		int pairCount = Math.Min(node.Children.Count, cells.Count);
+		for (int i = 0; i < pairCount; i++)
 		{
-			return;
+			LayoutNode child = node.Children[i];
+			if (!child.IsVisible) continue;
+
+			GridPlacement p = cells[i].Placement;
+			int start = isColumn ? p.Col : p.Row;
+			if (start < 0 || start >= defs.Count) continue;
+
+			var chrome = CellChrome(p);
+			int content = isColumn ? child.DesiredSize.Width + chrome.Width : child.DesiredSize.Height + chrome.Height;
+			int end = Math.Min(defs.Count, start + (isColumn ? p.ColSpan : p.RowSpan));
+
+			if (end - start > 1)
+				(spanning ??= new()).Add((start, end, content));
+			else if (defs[start].Type == GridUnitType.Auto)
+				sizes[start] = Math.Max(sizes[start], content);
 		}
 
-		// Count Auto tracks in the span and sum the Fixed tracks' sizes, clamping to valid indices.
-		int autoTracksInSpan = 0;
-		int fixedInSpan = 0;
-		for (int t = start; t < start + span && t < trackCount; t++)
+		if (spanning == null) return sizes;
+
+		foreach (var (start, end, content) in spanning.OrderBy(cell => cell.End - cell.Start))
 		{
-			if (defs[t].Type == GridUnitType.Auto)
+			int autoTracks = 0;
+			bool coversStar = false;
+			int missing = content - gap * (end - start - 1);
+			for (int t = start; t < end; t++)
 			{
-				autoTracksInSpan++;
+				if (defs[t].Type == GridUnitType.Star) coversStar = true;
+				else if (defs[t].Type == GridUnitType.Fixed) missing -= ClampTrack(defs[t].Value, defs[t].Min, defs[t].Max);
+				else
+				{
+					autoTracks++;
+					missing -= ClampTrack(sizes[t], defs[t].Min, defs[t].Max);
+				}
 			}
-			else if (defs[t].Type == GridUnitType.Fixed)
-			{
-				fixedInSpan += defs[t].Value;
-			}
+
+			if (autoTracks == 0 || missing <= 0 || (coversStar && starsHaveSize)) continue;
+
+			var share = new FillShare(missing, autoTracks);
+			for (int t = start; t < end; t++)
+				if (defs[t].Type == GridUnitType.Auto)
+					sizes[t] = ClampTrack(sizes[t], defs[t].Min, defs[t].Max) + share.Next();
 		}
 
-		if (autoTracksInSpan == 0)
-		{
-			return;
-		}
-
-		// Fixed tracks in the span already cover part of the content; only the remainder needs to
-		// come from the Auto tracks.
-		int autoDesired = Math.Max(0, desired - fixedInSpan);
-
-		// Spread the remaining desired size evenly across the spanned Auto tracks (ceil so the total is covered).
-		int perTrack = (autoDesired + autoTracksInSpan - 1) / autoTracksInSpan;
-
-		// start is guaranteed >= 0 by the out-of-range guard at the top of this method.
-		for (int t = start; t < start + span && t < trackCount; t++)
-		{
-			if (defs[t].Type == GridUnitType.Auto && perTrack > autoContentSizes[t])
-			{
-				autoContentSizes[t] = perTrack;
-			}
-		}
+		return sizes;
 	}
 
 	private static int Sum(int[] values)
@@ -794,15 +789,8 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 		int rowCount = rowDefs.Count;
 
 		IReadOnlyList<LayoutNode> children = node.Children;
-		// No tracks means nothing to lay out. A grid with no content children can still have content-less
+		// A grid with no content children can still have content-less
 		// styled cells whose chrome rectangles must be recorded, so an empty child list does NOT short-circuit.
-		if (colCount == 0 || rowCount == 0)
-		{
-			// Docks live outside the tracks, so they are arranged even with no tracks at all.
-			ArrangeDocks(node, new LayoutRect(0, 0, finalRect.Width, finalRect.Height));
-			return;
-		}
-
 		Margin margin = _source.Margin;
 		Padding padding = _source.Padding;
 
@@ -816,6 +804,12 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 		// with it, so a left or top dock pushes the whole track area across rather than being
 		// painted over by it.
 		var trackArea = ArrangeDocks(node, new LayoutRect(originX, originY, trackAreaW, trackAreaH));
+		if (colCount == 0 || rowCount == 0)
+		{
+			// Docks live outside the tracks, so they are arranged even with no tracks at all.
+			return;
+		}
+
 		originX = trackArea.X;
 		originY = trackArea.Y;
 		trackAreaW = trackArea.Width;
@@ -826,22 +820,8 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 
 		// Rebuild the Auto-track content sizes from each visible child's already-set DesiredSize. The
 		// measure pass has already measured every child, so arrange must NOT re-measure here.
-		int[] autoContentColSizes = new int[colCount];
-		int[] autoContentRowSizes = new int[rowCount];
-		for (int i = 0; i < pairCount; i++)
-		{
-			LayoutNode measuredChild = children[i];
-			if (!measuredChild.IsVisible)
-			{
-				continue;
-			}
-
-			LayoutSize desired = measuredChild.DesiredSize;
-			GridPlacement p = cells[i].Placement;
-			var chrome = CellChrome(p);
-			ContributeAutoContent(autoContentColSizes, colDefs, p.Col, p.ColSpan, desired.Width + chrome.Width);
-			ContributeAutoContent(autoContentRowSizes, rowDefs, p.Row, p.RowSpan, desired.Height + chrome.Height);
-		}
+		int[] autoContentColSizes = AutoContentSizes(node, colDefs, isColumn: true, starsHaveSize: true);
+		int[] autoContentRowSizes = AutoContentSizes(node, rowDefs, isColumn: false, starsHaveSize: true);
 
 		int columnGap = Math.Max(0, _source.ColumnGap);
 		int rowGap = Math.Max(0, _source.RowGap);

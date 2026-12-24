@@ -92,11 +92,12 @@ namespace SharpConsoleUI.Layout
 				if (child.IsVisible)
 				{
 					// Active tab: arrange below header, inset by margins
+					var (childX, childWidth) = child.HorizontalSlot(contentWidth);
 					var childBounds = new LayoutRect(
-						bounds.X + margin.Left,
+						bounds.X + margin.Left + childX,
 						bounds.Y + contentTop,
-						contentWidth,
-						contentHeight
+						childWidth,
+						Math.Min(child.ExplicitHeight ?? contentHeight, contentHeight)
 					);
 					child.Arrange(childBounds);
 				}

@@ -75,7 +75,12 @@ namespace SharpConsoleUI.Controls
 		{
 			// Resolution chain: explicit → Transparent (children use alpha blending, no container fallback needed)
 			get => _backgroundColorValue ?? Color.Transparent;
-			set { _backgroundColorValue = value; Invalidate(Invalidation.Repaint, this); }
+			set
+			{
+				if (_backgroundColorValue == value) return;
+				_backgroundColorValue = value;
+				Invalidate(Invalidation.Repaint, this);
+			}
 		}
 
 		/// <inheritdoc/>
@@ -85,7 +90,12 @@ namespace SharpConsoleUI.Controls
 			get => _foregroundColorValue ?? _owner?.ForegroundColor
 				?? _owner?.Container?.ForegroundColor
 				?? Container?.GetConsoleWindowSystem?.Theme?.WindowForegroundColor ?? Color.White;
-			set { _foregroundColorValue = value; Invalidate(Invalidation.Repaint, this); }
+			set
+			{
+				if (_foregroundColorValue == value) return;
+				_foregroundColorValue = value;
+				Invalidate(Invalidation.Repaint, this);
+			}
 		}
 
 		private bool _propagatingWindowSystem = false;
@@ -234,7 +244,8 @@ namespace SharpConsoleUI.Controls
 			set => _doubleClickThresholdMs = Math.Max(100, value);
 		}
 
-		private int? _minWidth;
+		private int? _minWidth;    // what the app asked for, or the widest child when that is more
+		private int? _ownMinWidth; // what the app asked for
 		private int? _maxWidth;
 		private double _flexFactor = 1.0;
 
@@ -246,6 +257,7 @@ namespace SharpConsoleUI.Controls
 			get => _minWidth;
 			set
 			{
+				_ownMinWidth = value;
 				if (_minWidth != value)
 				{
 					_minWidth = value;
@@ -360,6 +372,7 @@ namespace SharpConsoleUI.Controls
 			get => _horizontalAlignment;
 			set
 			{
+				if (_horizontalAlignment == value) return;
 				_horizontalAlignment = value;
 				Invalidate(Invalidation.Relayout);
 			}
@@ -371,6 +384,7 @@ namespace SharpConsoleUI.Controls
 			get => _verticalAlignment;
 			set
 			{
+				if (_verticalAlignment == value) return;
 				_verticalAlignment = value;
 				Invalidate(Invalidation.Relayout);
 			}
@@ -393,6 +407,7 @@ namespace SharpConsoleUI.Controls
 			get => _margin;
 			set
 			{
+				if (_margin.Equals(value)) return;
 				_margin = value;
 				Invalidate(Invalidation.Relayout);
 			}
@@ -442,6 +457,7 @@ namespace SharpConsoleUI.Controls
 			get => _visible;
 			set
 			{
+				if (_visible == value) return;
 				_visible = value;
 				Invalidate(Invalidation.Relayout);
 			}
@@ -490,15 +506,28 @@ namespace SharpConsoleUI.Controls
 
 			// Update MinWidth if content has explicit Width and it's larger than current MinWidth
 			// This ensures the column gets enough space during layout distribution
-			if (content.Width.HasValue && (!_minWidth.HasValue || content.Width.Value > _minWidth.Value))
-			{
-				_minWidth = content.Width.Value;
-			}
+			RaiseMinWidth(content);
 
 			// Force DOM rebuild for runtime addition
 			(this as IWindowControl).GetParentWindow()?.ForceRebuildLayout();
 
 			Invalidate(Invalidation.Relayout);
+		}
+
+		private void RaiseMinWidth(IWindowControl content)
+		{
+			if (content.Width.HasValue && (!_minWidth.HasValue || content.Width.Value > _minWidth.Value))
+				_minWidth = content.Width.Value;
+		}
+
+		/// <summary>Works the minimum out again without the children that left.</summary>
+		private void ResetMinWidth()
+		{
+			if (_minWidth == _ownMinWidth) return; // no child has raised it
+
+			_minWidth = _ownMinWidth;
+			foreach (var content in Contents)
+				RaiseMinWidth(content);
 		}
 
 		/// <summary>
@@ -515,10 +544,7 @@ namespace SharpConsoleUI.Controls
 				_contents.Insert(index, content);
 			}
 
-			if (content.Width.HasValue && (!_minWidth.HasValue || content.Width.Value > _minWidth.Value))
-			{
-				_minWidth = content.Width.Value;
-			}
+			RaiseMinWidth(content);
 
 			(this as IWindowControl).GetParentWindow()?.ForceRebuildLayout();
 			Invalidate(Invalidation.Relayout);
@@ -647,6 +673,7 @@ namespace SharpConsoleUI.Controls
 			if (removed)
 			{
 				content.Container = null;
+				ResetMinWidth();
 
 				(this as IWindowControl).GetParentWindow()?.ForceRebuildLayout();
 				Invalidate(Invalidation.Relayout);
@@ -673,6 +700,7 @@ namespace SharpConsoleUI.Controls
 				this.ReleaseFocusFrom(content);
 				content.Container = null;
 				content.Dispose();
+				ResetMinWidth();
 
 				// Force DOM rebuild for runtime removal
 				(this as IWindowControl).GetParentWindow()?.ForceRebuildLayout();
@@ -699,6 +727,7 @@ namespace SharpConsoleUI.Controls
 				content.Container = null;
 				content.Dispose();
 			}
+			ResetMinWidth();
 
 			(this as IWindowControl).GetParentWindow()?.ForceRebuildLayout();
 			Invalidate(Invalidation.Relayout);
@@ -716,6 +745,7 @@ namespace SharpConsoleUI.Controls
 			get => _isEnabled;
 			set
 			{
+				if (_isEnabled == value) return;
 				_isEnabled = value;
 				Invalidate(Invalidation.Relayout);
 			}

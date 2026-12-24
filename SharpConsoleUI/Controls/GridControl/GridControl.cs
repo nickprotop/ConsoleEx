@@ -406,7 +406,8 @@ namespace SharpConsoleUI.Controls
 		}
 
 		/// <summary>
-		/// Removes a child control from the grid. Other cells are left in place (no repacking).
+		/// Removes a child control from the grid, from its cell or its docked edge. Other cells are left in
+		/// place (no repacking).
 		/// </summary>
 		/// <param name="control">The control to remove.</param>
 		public void RemoveControl(IWindowControl control)
@@ -415,23 +416,36 @@ namespace SharpConsoleUI.Controls
 			lock (_cellsLock)
 			{
 				int index = _cells.FindIndex(c => ReferenceEquals(c.Control, control));
-				if (index < 0) return;
-				_cells.RemoveAt(index);
-				_orderedCellsCache = null;
-				_allOrderedCellsCache = null;
-				removed = true;
+				removed = index >= 0;
+				if (removed)
+				{
+					_cells.RemoveAt(index);
+					_orderedCellsCache = null;
+					_allOrderedCellsCache = null;
+				}
 			}
 
-			if (removed)
+			if (!removed)
 			{
-				this.ReleaseFocusFrom(control);
-				control.Container = null;
+				Undock(control);
+				return;
 			}
+
+			this.ReleaseFocusFrom(control);
+			control.Container = null;
 			RebuildAndInvalidate();
 		}
 
-		/// <summary>Removes all child controls from the grid.</summary>
+		/// <summary>Removes all child controls from the grid, those docked to its edges included.</summary>
 		public void ClearControls()
+		{
+			foreach (var docked in DockedChildren.ToList())
+				Undock(docked);
+			ClearCells();
+		}
+
+		/// <summary>Removes the content of every cell, and leaves the docked children.</summary>
+		private protected void ClearCells()
 		{
 			List<(IWindowControl? Control, GridPlacement Placement)> snapshot;
 			lock (_cellsLock)
@@ -480,6 +494,7 @@ namespace SharpConsoleUI.Controls
 				_allOrderedCellsCache = null;
 			}
 
+			this.ReleaseFocusFrom(oldControl);
 			oldControl.Container = null;
 			newControl.Container = this;
 			RebuildAndInvalidate();

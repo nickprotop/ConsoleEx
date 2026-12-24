@@ -326,6 +326,101 @@ namespace SharpConsoleUI.Layout
 			}
 		}
 
+		#region Layout pass
+
+		[ThreadStatic]
+		private static long _currentEpoch;
+
+		private static long _lastEpoch;
+
+		private LayoutConstraints _lastConstraints;
+		private long _measuredEpoch;
+		private List<(LayoutConstraints Constraints, LayoutSize Size)>? _otherSizes;
+
+		/// <summary>
+		/// The layout pass running on this thread, or 0 outside of one. Nothing a control is measured from
+		/// changes within a pass, so a size worked out once holds until the next.
+		/// </summary>
+		internal static long CurrentEpoch => _currentEpoch;
+
+		/// <summary>A number for a new layout pass.</summary>
+		internal static long NextEpoch() => System.Threading.Interlocked.Increment(ref _lastEpoch);
+
+		/// <summary>
+		/// Runs until disposed as part of a layout pass. The frames that only repaint, and the painting of any
+		/// frame, belong to the last pass that measured.
+		/// </summary>
+		internal static PassScope EnterPass(long epoch) => new(epoch);
+
+		internal readonly struct PassScope : IDisposable
+		{
+			private readonly long _outer;
+
+			internal PassScope(long epoch)
+			{
+				_outer = _currentEpoch;
+				_currentEpoch = epoch;
+			}
+
+			public void Dispose() => _currentEpoch = _outer;
+		}
+
+		private bool IsMeasuredThisPass => _currentEpoch != 0 && _measuredEpoch == _currentEpoch && !NeedsMeasure;
+
+		/// <summary>Keeps the current size as an answer for <see cref="MeasureSize"/> before another replaces it.</summary>
+		private void RememberSize()
+		{
+			if (IsMeasuredThisPass)
+				(_otherSizes ??= new()).Add((_lastConstraints, DesiredSize));
+			else
+				_otherSizes?.Clear();
+		}
+
+		/// <summary>
+		/// The size this node would have under some constraints. Unlike <see cref="Measure"/> it may leave the
+		/// node measured for others, so whoever arranges it calls <see cref="EnsureMeasured"/> first. A
+		/// container that tries several widths asks here, or each level of nesting multiplies the work.
+		/// </summary>
+		internal LayoutSize MeasureSize(LayoutConstraints constraints)
+		{
+			if (IsMeasuredThisPass && _otherSizes != null)
+			{
+				foreach (var (tried, size) in _otherSizes)
+					if (tried == constraints) return size;
+			}
+			return Measure(constraints);
+		}
+
+		/// <summary>
+		/// Where this node goes in a row that is otherwise all its own: an explicit width narrows it, and its
+		/// alignment then places it.
+		/// </summary>
+		internal (int X, int Width) HorizontalSlot(int available)
+		{
+			if (ExplicitWidth == null || DesiredSize.Width >= available)
+				return (0, available);
+
+			int width = DesiredSize.Width;
+			return Control?.HorizontalAlignment switch
+			{
+				HorizontalAlignment.Center => ((available - width) / 2, width),
+				HorizontalAlignment.Right => (available - width, width),
+				_ => (0, width)
+			};
+		}
+
+		/// <summary>
+		/// Leaves this node measured for the constraints it is about to be arranged for, measuring it again
+		/// only if the last ones were others.
+		/// </summary>
+		internal void EnsureMeasured(LayoutConstraints constraints)
+		{
+			if (NeedsMeasure || _lastConstraints != constraints)
+				Measure(constraints);
+		}
+
+		#endregion
+
 		/// <summary>Records a measure and the offers that led to it, when tracing is on.</summary>
 		/// <remarks>
 		/// Only LEAF measures are recorded. Every container measures too, and
@@ -418,7 +513,13 @@ namespace SharpConsoleUI.Layout
 		/// </summary>
 		public LayoutSize Measure(LayoutConstraints constraints)
 		{
+			if (IsMeasuredThisPass && _lastConstraints == constraints)
+				return DesiredSize;
+
+			RememberSize();
 			System.Threading.Interlocked.Increment(ref MeasureInvocationCount);
+			_lastConstraints = constraints;
+			_measuredEpoch = _currentEpoch;
 
 			if (!IsVisible)
 			{

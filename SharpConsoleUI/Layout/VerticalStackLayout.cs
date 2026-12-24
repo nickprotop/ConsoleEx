@@ -30,9 +30,14 @@ namespace SharpConsoleUI.Layout
 			if (node.Children.Count == 0)
 				return LayoutSize.Zero;
 
+			var margin = MarginOf(node);
+			int marginWidth = margin.Left + margin.Right;
+			int marginHeight = margin.Top + margin.Bottom;
+			constraints = constraints.SubtractWidth(marginWidth).SubtractHeight(marginHeight);
+
 			int totalHeight = 0;
 			int maxWidth = 0;
-			int fillCount = 0;
+			double fillWeight = 0;
 
 			// First pass: measure non-fill children
 			// A Fill child with ExplicitHeight is treated as fixed (like HorizontalLayout does for ExplicitWidth)
@@ -43,7 +48,7 @@ namespace SharpConsoleUI.Layout
 
 				if (child.VerticalAlignment == VerticalAlignment.Fill && child.ExplicitHeight == null)
 				{
-					fillCount++;
+					fillWeight += child.FlexFactor;
 					continue;
 				}
 
@@ -57,15 +62,14 @@ namespace SharpConsoleUI.Layout
 			// Second pass: measure fill children
 			// When measuring with unbounded height (for scrollable areas), fill children
 			// should report their actual content size, not try to fill infinite space.
-			if (fillCount > 0)
+			if (fillWeight > 0)
 			{
 				// If measuring with unbounded height, just measure fill children with unbounded constraints
 				// They will return their actual content height
-				bool isUnbounded = constraints.MaxHeight >= int.MaxValue / 2;
+				bool isUnbounded = constraints.IsHeightEffectivelyUnbounded;
 
-				// Each Fill child's share, worked out once: dividing what is left after every child gave
-				// the second of two a quarter instead of a half.
-				int fillHeight = Math.Max(0, constraints.MaxHeight - totalHeight) / fillCount;
+				// The shares arrange hands out, from what is left before any Fill child is counted.
+				var share = new FillShare(constraints.MaxHeight - totalHeight, fillWeight);
 
 				foreach (var child in node.Children)
 				{
@@ -82,7 +86,7 @@ namespace SharpConsoleUI.Layout
 					{
 						// For bounded measurement, distribute remaining space
 						// Use Loose constraints (MinHeight=0) to allow flexible sizing
-						childConstraints = LayoutConstraints.Loose(constraints.MaxWidth, fillHeight);
+						childConstraints = LayoutConstraints.Loose(constraints.MaxWidth, share.Next(child.FlexFactor));
 					}
 
 					var childSize = child.Measure(childConstraints);
@@ -92,8 +96,8 @@ namespace SharpConsoleUI.Layout
 			}
 
 			return new LayoutSize(
-				Math.Min(maxWidth, constraints.MaxWidth),
-				Math.Min(totalHeight, constraints.MaxHeight)
+				Math.Min(maxWidth, constraints.MaxWidth) + marginWidth,
+				Math.Min(totalHeight, constraints.MaxHeight) + marginHeight
 			);
 		}
 
@@ -107,9 +111,14 @@ namespace SharpConsoleUI.Layout
 			if (node.Children.Count == 0)
 				return;
 
-			// Calculate fixed heights and count fill children
+			// The space inside the margin is what the children have.
+			var margin = MarginOf(node);
+			finalRect = new LayoutRect(margin.Left, margin.Top,
+				Math.Max(0, finalRect.Width - margin.Left - margin.Right),
+				Math.Max(0, finalRect.Height - margin.Top - margin.Bottom));
+
+			// Calculate the fixed heights and what the Fill children weigh
 			int fixedHeight = 0;
-			int fillCount = 0;
 			double totalFlexFactor = 0;
 
 			foreach (var child in node.Children)
@@ -121,7 +130,6 @@ namespace SharpConsoleUI.Layout
 				// Fill children WITH explicit height are treated as fixed (set by horizontal splitter).
 				if (child.VerticalAlignment == VerticalAlignment.Fill && child.ExplicitHeight == null)
 				{
-					fillCount++;
 					totalFlexFactor += child.FlexFactor;
 				}
 				else
@@ -138,10 +146,10 @@ namespace SharpConsoleUI.Layout
 			}
 
 			// Calculate height for fill children
-			int remainingHeight = Math.Max(0, finalRect.Height - fixedHeight);
+			var fill = new FillShare(finalRect.Height - fixedHeight, totalFlexFactor);
 
 			// Arrange children
-			int currentY = 0;
+			int currentY = finalRect.Y;
 			bool isFirst = true;
 
 			foreach (var child in node.Children)
@@ -160,7 +168,7 @@ namespace SharpConsoleUI.Layout
 				if (child.VerticalAlignment == VerticalAlignment.Fill && child.ExplicitHeight == null)
 				{
 					// Distribute remaining space by flex factor
-					childHeight = (int)(remainingHeight * (child.FlexFactor / totalFlexFactor));
+					childHeight = fill.Next(child.FlexFactor);
 				}
 				else
 				{
@@ -210,9 +218,11 @@ namespace SharpConsoleUI.Layout
 						break;
 				}
 
-				child.Arrange(new LayoutRect(childX, currentY, childWidth, childHeight));
+				child.Arrange(new LayoutRect(finalRect.X + childX, currentY, childWidth, childHeight));
 				currentY += childHeight;
 			}
 		}
+
+		private static Controls.Margin MarginOf(LayoutNode node) => node.Control?.Margin ?? default;
 	}
 }

@@ -26,7 +26,7 @@ namespace SharpConsoleUI.Controls
 			int baseWidth = Width ?? constraints.MaxWidth - Margin.Left - Margin.Right;
 
 			// When VerticalAlignment is Fill, use the max available height from constraints
-			int effectiveViewport = VerticalAlignment == VerticalAlignment.Fill
+			int effectiveViewport = VerticalAlignment == VerticalAlignment.Fill && !constraints.IsHeightEffectivelyUnbounded
 				? Math.Max(_viewportHeight, constraints.MaxHeight - Margin.Top - Margin.Bottom)
 				: _viewportHeight;
 			int contentHeight = effectiveViewport;

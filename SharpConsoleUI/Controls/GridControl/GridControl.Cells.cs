@@ -6,6 +6,7 @@
 // License: MIT
 // -----------------------------------------------------------------------
 
+using SharpConsoleUI.Extensions;
 using SharpConsoleUI.Layout;
 
 namespace SharpConsoleUI.Controls
@@ -111,7 +112,10 @@ namespace SharpConsoleUI.Controls
 			}
 
 			if (detached != null && !ReferenceEquals(detached, attached))
+			{
+				this.ReleaseFocusFrom(detached);
 				detached.Container = null;
+			}
 			if (attached != null)
 				attached.Container = this;
 			RebuildAndInvalidate();

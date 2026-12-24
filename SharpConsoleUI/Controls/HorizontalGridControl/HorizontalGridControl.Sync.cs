@@ -179,7 +179,7 @@ namespace SharpConsoleUI.Controls
 				SyncRebuildCount++;
 
 				// Clear the inherited grid state (cells + track defs) and re-stamp HGC's flush layout.
-				ClearControls();
+				ClearCells();
 				ColumnGap = 0;
 				RowGap = 0;
 				RowDefinitions.Clear();

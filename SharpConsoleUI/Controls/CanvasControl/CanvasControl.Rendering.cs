@@ -21,8 +21,9 @@ namespace SharpConsoleUI.Controls
 		/// <inheritdoc/>
 		public override LayoutSize MeasureDOM(LayoutConstraints constraints)
 		{
-			bool stretchH = HorizontalAlignment == Layout.HorizontalAlignment.Stretch;
-			bool fillV = VerticalAlignment == Layout.VerticalAlignment.Fill;
+			// With no limit there is nothing to fill, so the canvas keeps its own size.
+			bool stretchH = HorizontalAlignment == Layout.HorizontalAlignment.Stretch && !constraints.IsWidthEffectivelyUnbounded;
+			bool fillV = VerticalAlignment == Layout.VerticalAlignment.Fill && !constraints.IsHeightEffectivelyUnbounded;
 
 			int contentW = stretchH
 				? constraints.MaxWidth - Margin.Left - Margin.Right

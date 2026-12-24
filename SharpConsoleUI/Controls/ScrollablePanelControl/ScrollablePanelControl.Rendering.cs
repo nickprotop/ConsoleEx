@@ -37,18 +37,20 @@ namespace SharpConsoleUI.Controls
 			}
 			else
 			{
-				// No explicit height - calculate from content
-				int contentHeight = CalculateContentHeight(availableWidth);
+				// No explicit height - calculate from content. It is compared with the most the panel can
+				// have, never with the viewport of the last frame: that changes with the answer.
 
 				// When measured with an effectively-unbounded height, the host is giving us no viewport to
 				// fill (e.g. nested in an auto-sizing container). Auto-sizing to full content would make us
 				// balloon and hand scrolling to the host, defeating the point of a scroll viewport. Cap to a
 				// sane default so we stay bounded and self-scrolling; shorter content still shrinks to fit.
 				// In a normal window the panel is handed a bounded viewport instead, so this never triggers.
-				if (constraints.IsHeightEffectivelyUnbounded)
-					contentHeight = Math.Min(contentHeight, Configuration.ControlDefaults.ScrollablePanelDefaultUnboundedHeight);
+				int chrome = Margin.Top + Margin.Bottom + BorderHeight + _padding.Top + _padding.Bottom;
+				int tallest = constraints.IsHeightEffectivelyUnbounded
+					? Configuration.ControlDefaults.ScrollablePanelDefaultUnboundedHeight
+					: Math.Max(0, constraints.MaxHeight - chrome);
 
-				height = contentHeight + Margin.Top + Margin.Bottom + BorderHeight + _padding.Top + _padding.Bottom;
+				height = Math.Min(CalculateContentHeight(availableWidth, viewportHeight: tallest), tallest) + chrome;
 			}
 
 			return new LayoutSize(
@@ -75,30 +77,9 @@ namespace SharpConsoleUI.Controls
 			int targetWidth = bounds.Width - Margin.Left - Margin.Right;
 			int targetHeight = bounds.Height - Margin.Top - Margin.Bottom;
 
-			// _viewportHeight / _viewportWidth are the FULL inner content box (border + padding
-			// removed). They are NOT reduced for the scrollbars — the reduced values are
-			// VisibleContentHeight / VisibleContentWidth, derived from the single-source-of-truth
-			// NeedsVerticalScrollbar / NeedsHorizontalScrollbar. This keeps those predicates (which
-			// read _viewport*) self-consistent and avoids the double-subtraction trap.
-			_viewportHeight = targetHeight - BorderHeight - _padding.Top - _padding.Bottom;
-			_viewportWidth = targetWidth - BorderWidth - _padding.Left - _padding.Right;
-
-			// Content width is independent of viewport height; resolve it first so the horizontal
-			// scrollbar decision (which steals a content row) can be made before measuring height.
-			_contentWidth = CalculateContentWidth();
-
-			// Reserve the horizontal scrollbar row BEFORE measuring content height, so Fill children
-			// fill the reduced content area exactly instead of overflowing by the scrollbar row.
-			int contentViewportHeight = VisibleContentHeight;
-			_contentHeight = CalculateContentHeight(_viewportWidth, contentViewportHeight);
-
-			// Clamp scroll offsets to valid bounds after viewport/content recalculation
-			// (viewport may have grown or content may have shrunk since last frame).
-			int maxScrollOffset = Math.Max(0, _contentHeight - contentViewportHeight);
-			if (_verticalScrollOffset > maxScrollOffset)
-				SetVerticalScrollOffset(maxScrollOffset, "paint-clamp-max");
-			if (_horizontalScrollOffset > MaxHorizontalScrollOffset)
-				_horizontalScrollOffset = MaxHorizontalScrollOffset;
+			// The viewport, the content size and the clamped offsets the children were arranged by. Painting
+			// asks for the same box, so nothing is measured again for it.
+			int contentViewportHeight = ResolveContentMetrics(bounds.WithPosition(0, 0)).Height;
 
 			// Deferred scroll-to-focused: triggered when focus was set before viewport was ready
 			if (_pendingScrollToFocused && _viewportWidth > 0 && _viewportHeight > 0)
@@ -527,36 +508,33 @@ namespace SharpConsoleUI.Controls
 		/// <param name="viewportWidth">The width, in cells, to lay the content out against.</param>
 		/// <returns>The content's natural height in rows.</returns>
 		public int MeasureContentHeight(int viewportWidth) => _viewportHeight > 0
-			? CalculateContentHeight(viewportWidth)
+			? CalculateContentHeight(viewportWidth, viewportHeight: _viewportHeight)
 			: MeasureChildrenHeight(viewportWidth, maxHeight: 0); // not laid out yet, so no viewport to overflow
 
-		private int CalculateContentHeight(int viewportWidth, int maxHeight = 0)
+		/// <summary>
+		/// The height of the content at a width, less the scrollbar when the content needs one.
+		/// </summary>
+		/// <param name="viewportWidth">The width without a scrollbar.</param>
+		/// <param name="maxHeight">The height the Fill children share, or 0 to give them their own.</param>
+		/// <param name="viewportHeight">The rows there are to show the content in; <paramref name="maxHeight"/> or the current ones by default.</param>
+		/// <remarks>
+		/// The scrollbar is decided from the content at full width alone. When that fits there is no scrollbar,
+		/// and how the text would wrap beside one does not matter.
+		/// </remarks>
+		private int CalculateContentHeight(int viewportWidth, int maxHeight = 0, int? viewportHeight = null)
 		{
-			// Measure at full width first, then re-measure at the reduced (scrollbar) width if the content
-			// overflows and a scrollbar will appear.
+			int visible = viewportHeight ?? (maxHeight > 0 ? maxHeight : _viewportHeight);
 			int fullHeight = MeasureChildrenHeight(viewportWidth, maxHeight);
+			if (fullHeight <= visible || !_showScrollbar || _verticalScrollMode != ScrollMode.Scroll)
+				return fullHeight;
 
-			int viewportH = maxHeight > 0 ? maxHeight : _viewportHeight;
-			if (_showScrollbar && _verticalScrollMode == ScrollMode.Scroll)
-			{
-				int narrowWidth = Math.Max(1, viewportWidth - EffectiveScrollbarColumns);
-				if (narrowWidth != viewportWidth)
-				{
-					int narrowHeight = MeasureChildrenHeight(narrowWidth, maxHeight);
+			int narrowWidth = Math.Max(1, viewportWidth - EffectiveScrollbarColumns);
+			if (narrowWidth == viewportWidth)
+				return fullHeight;
 
-					// Stability fix: the overflow decision must be a FIXED POINT, not dependent on the
-					// borderline full-width height. If EITHER measurement overflows the viewport, the
-					// scrollbar shows, so the content height is the NARROW (scrollbar-present) height.
-					// Deciding on fullHeight alone made content height oscillate between the wrapped and
-					// unwrapped values across re-measures (e.g. between a wheel tick and the ScrollVerticalBy
-					// clamp), capping the scroll partway through wrapping content (issue: log cell stopped
-					// scrolling at ~1/3). Using the narrow height whenever either overflows is stable.
-					if (narrowHeight > viewportH || fullHeight > viewportH)
-						return narrowHeight;
-				}
-			}
-
-			return fullHeight;
+			// Content that gets shorter as it gets narrower, an image for one, could fit once the scrollbar has
+			// taken its column. The scrollbar stays then, or it would come and go with every measure.
+			return Math.Max(visible + 1, MeasureChildrenHeight(narrowWidth, maxHeight));
 		}
 
 		private int MeasureChildrenHeight(int availableWidth, int maxHeight)
@@ -596,13 +574,13 @@ namespace SharpConsoleUI.Controls
 			// contributes the height it is actually painted into (its allocated slot), not just
 			// its content size. maxHeight is the height to distribute Fill children across
 			// (the viewport, possibly re-evaluated at a reduced width for the scrollbar).
-			var (_, _, perFillHeight) = ComputeFillMetrics(calcSnapshot, availableWidth, bodyHeight);
+			var fill = ShareAmongFill(calcSnapshot, availableWidth, bodyHeight);
 
 			int totalHeight = 0;
 			foreach (var child in calcSnapshot)
 			{
 				if (!child.Visible) continue;
-				totalHeight += ComputeChildHeight(child, availableWidth, perFillHeight, bodyHeight);
+				totalHeight += ComputeChildHeight(child, availableWidth, NextFillSlot(ref fill, child, availableWidth, bodyHeight), bodyHeight);
 			}
 
 			// The bands occupy viewport rows, so they count toward the extent the viewport is
