@@ -8,6 +8,7 @@
 // exit 0:   user confirmed (pressed "Done"); at least one item was selected
 // exit 1:   user cancelled or nothing was selected
 // exit 2:   no stdin was provided
+// exit 3:   there is no terminal, as in cron or CI
 //
 // Usage:
 //   Space toggles an item. Tab moves focus to "Done" button. Enter confirms.
@@ -19,6 +20,13 @@ using SharpConsoleUI;
 using SharpConsoleUI.Builders;
 using SharpConsoleUI.Controls;
 using SharpConsoleUI.Drivers;
+using SharpConsoleUI.Parsing;
+
+if (!HasTerminal())
+{
+    Console.Error.WriteLine("multi-picker: no terminal to show the UI on.");
+    return 3;
+}
 
 var system = new ConsoleWindowSystem(new NetConsoleDriver(RenderMode.Buffer));
 
@@ -39,13 +47,15 @@ List<string> selected = new();
 bool confirmed = false;
 
 var listControl = Controls.List()
-    .AddItems(items)
+    // Shown escaped, so that brackets in a line are not read as markup. The line itself is kept in the tag.
+    .AddItems(items.Select(line => new ListItem(MarkupParser.Escape(line)) { Tag = line }))
     .WithCheckboxMode(true)
     .Build();
 
 var window = new WindowBuilder(system)
-    .WithTitle("Select items (Space to toggle, Tab to Done, Enter to confirm)")
+    .WithTitle("Space selects, Tab goes to Done")
     .WithSize(70, Math.Min(22, items.Length + 6))
+    .Centered()
     .AddControl(listControl)
     .AddControl(Controls.Button()
         .WithText("Done")
@@ -54,7 +64,7 @@ var window = new WindowBuilder(system)
         {
             selected = listControl.Items
                 .Where(i => i.IsChecked)
-                .Select(i => i.Text)
+                .Select(i => (string)i.Tag!)
                 .ToList();
             confirmed = true;
             system.Shutdown();
@@ -63,6 +73,7 @@ var window = new WindowBuilder(system)
     .Build();
 
 system.AddWindow(window);
+listControl.SelectedIndex = 0; // Space works at once
 system.Run();
 
 if (!confirmed || selected.Count == 0)
@@ -71,3 +82,18 @@ if (!confirmed || selected.Count == 0)
 foreach (var line in selected)
     Console.Out.WriteLine(line);
 return 0;
+
+// True when there is a terminal to draw on. Cron, CI and services have none, and the UI would wait forever.
+static bool HasTerminal()
+{
+    if (OperatingSystem.IsWindows()) return Environment.UserInteractive;
+    try
+    {
+        using var terminal = File.OpenHandle("/dev/tty", FileMode.Open, FileAccess.ReadWrite);
+        return true;
+    }
+    catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+    {
+        return false;
+    }
+}

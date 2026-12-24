@@ -9,7 +9,7 @@ TMPL=./docs/scripting/templates
 ## Pick a git branch and check it out
 
 ```bash
-branch=$(git branch --list | sed 's/^..//' | dotnet run $TMPL/picker.cs) \
+branch=$(git branch --format='%(refname:short)' | dotnet run $TMPL/picker.cs) \
     && git checkout "$branch"
 ```
 

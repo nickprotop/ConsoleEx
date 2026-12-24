@@ -7,7 +7,8 @@
 // stdin:      ignored (not forwarded to the subprocess)
 // stdout:     the subprocess's stdout (captured and written after it exits)
 // stderr:     the subprocess's stderr
-// exit:       the subprocess's exit code (or >2 on launch failure)
+// exit:       the subprocess's exit code; 1 if cancelled, which stops the subprocess;
+//             3 if it could not be started, or there is no terminal
 //
 // The progress bar is indeterminate — it pulses while the command runs.
 // When the command exits, the bar closes automatically and the captured
@@ -23,6 +24,7 @@ using SharpConsoleUI;
 using SharpConsoleUI.Builders;
 using SharpConsoleUI.Controls;
 using SharpConsoleUI.Drivers;
+using SharpConsoleUI.Parsing;
 
 if (args.Length == 0)
 {
@@ -36,6 +38,12 @@ if (cmdArgs.Length == 0)
 {
     Console.Error.WriteLine("progress: no command specified.");
     return 2;
+}
+
+if (!HasTerminal())
+{
+    Console.Error.WriteLine("progress: no terminal to show the UI on.");
+    return 3;
 }
 
 var psi = new ProcessStartInfo
@@ -74,7 +82,7 @@ proc.BeginErrorReadLine();
 var system = new ConsoleWindowSystem(new NetConsoleDriver(RenderMode.Buffer));
 
 var progressBar = Controls.ProgressBar()
-    .WithHeader($"Running: {string.Join(' ', cmdArgs)}")
+    .WithHeader(MarkupParser.Escape($"Running: {string.Join(' ', cmdArgs)}"))
     .Indeterminate(true)
     .Stretch()
     .Build();
@@ -82,6 +90,7 @@ var progressBar = Controls.ProgressBar()
 var window = new WindowBuilder(system)
     .WithTitle("progress")
     .WithSize(70, 7)
+    .Centered()
     .AddControl(progressBar)
     .Build();
 
@@ -95,12 +104,30 @@ _ = Task.Run(() =>
 
 system.Run();
 
-if (!proc.HasExited)
-    proc.WaitForExit();
+// Still running: the user closed the UI, which stops the command too.
+bool cancelled = !proc.HasExited;
+if (cancelled)
+    proc.Kill(entireProcessTree: true);
+proc.WaitForExit(); // also waits for the last of its output
 
 if (stdoutBuffer.Length > 0)
     Console.Out.Write(stdoutBuffer.ToString());
 if (stderrBuffer.Length > 0)
     Console.Error.Write(stderrBuffer.ToString());
 
-return proc.ExitCode;
+return cancelled ? 1 : proc.ExitCode;
+
+// True when there is a terminal to draw on. Cron, CI and services have none, and the UI would wait forever.
+static bool HasTerminal()
+{
+    if (OperatingSystem.IsWindows()) return Environment.UserInteractive;
+    try
+    {
+        using var terminal = File.OpenHandle("/dev/tty", FileMode.Open, FileAccess.ReadWrite);
+        return true;
+    }
+    catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+    {
+        return false;
+    }
+}

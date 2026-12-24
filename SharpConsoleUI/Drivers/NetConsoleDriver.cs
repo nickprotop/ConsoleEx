@@ -173,6 +173,7 @@ namespace SharpConsoleUI.Drivers
 
 		/// <summary>Set once a dying process has begun putting the terminal back: nothing may draw after that.</summary>
 		private volatile bool _terminalHandedBack;
+		private volatile bool _hasStarted;
 
 		/// <summary>
 		/// Initializes a new instance of the <see cref="NetConsoleDriver"/> class with configuration options.
@@ -440,6 +441,7 @@ namespace SharpConsoleUI.Drivers
 			// Unix always uses raw mode to bypass ConsolePal
 			bool isUnix = !RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
 			_useDirectAnsi = isUnix;
+			_hasStarted = true;
 
 			// Enter raw mode before creating console buffer (so ioctl is available)
 			if (_useDirectAnsi)
@@ -840,6 +842,8 @@ namespace SharpConsoleUI.Drivers
 		/// <inheritdoc/>
 		public void ResetCursorShape()
 		{
+			// Redirected, stdout is the application's own output and not the terminal.
+			if (!_useDirectAnsi && Console.IsOutputRedirected) return;
 			WriteOutput("\x1b[0 q");
 		}
 
@@ -1190,6 +1194,10 @@ namespace SharpConsoleUI.Drivers
 		{
 			if (_terminalHandedBack) return;
 			_terminalHandedBack = true;
+
+			// Unix has nothing to give back before Start. The codes would only end up in the output of a
+			// script that checked its input and stopped. Windows changes the console in the constructor.
+			if (!_hasStarted && !RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) return;
 
 			try
 			{

@@ -10,6 +10,7 @@
 // stdout:   the entered text (exactly as typed)
 // exit 0:   user pressed Enter with non-empty text
 // exit 1:   user cancelled (Ctrl+Q) or submitted empty text
+// exit 3:   there is no terminal, as in cron or CI
 //
 // Example:
 //   name=$(dotnet run prompt.cs --prompt "Your name: ")
@@ -19,6 +20,7 @@ using SharpConsoleUI;
 using SharpConsoleUI.Builders;
 using SharpConsoleUI.Controls;
 using SharpConsoleUI.Drivers;
+using SharpConsoleUI.Parsing;
 
 string promptText = "> ";
 string defaultValue = "";
@@ -31,11 +33,17 @@ for (int i = 0; i < args.Length; i++)
     else if (args[i] == "--mask") mask = true;
 }
 
+if (!HasTerminal())
+{
+    Console.Error.WriteLine("prompt: no terminal to show the UI on.");
+    return 3;
+}
+
 var system = new ConsoleWindowSystem(new NetConsoleDriver(RenderMode.Buffer));
 string? result = null;
 
 var promptBuilder = Controls.Prompt()
-    .WithPrompt(promptText)
+    .WithPrompt(MarkupParser.Escape(promptText))
     .WithInput(defaultValue)
     .OnEntered((sender, text, win) =>
     {
@@ -49,6 +57,7 @@ if (mask)
 var window = new WindowBuilder(system)
     .WithTitle("Input")
     .WithSize(60, 8)
+    .Centered()
     .AddControl(promptBuilder.Build())
     .Build();
 
@@ -60,3 +69,18 @@ if (string.IsNullOrEmpty(result))
 
 Console.Out.WriteLine(result);
 return 0;
+
+// True when there is a terminal to draw on. Cron, CI and services have none, and the UI would wait forever.
+static bool HasTerminal()
+{
+    if (OperatingSystem.IsWindows()) return Environment.UserInteractive;
+    try
+    {
+        using var terminal = File.OpenHandle("/dev/tty", FileMode.Open, FileAccess.ReadWrite);
+        return true;
+    }
+    catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+    {
+        return false;
+    }
+}

@@ -18,7 +18,7 @@ Each template is a single `.cs` file runnable with `dotnet run <file>.cs`. On Un
 | [progress.cs](https://github.com/nickprotop/ConsoleEx/blob/master/docs/scripting/templates/progress.cs) | Run a command with progress monitoring | args: `-- <command> [args...]` | stdout: command's stdout, exit = command's exit |
 
 All templates follow the shared exit-code contract documented in [Shell scripting](../SHELL_SCRIPTING.md):
-`0` = success/confirmed, `1` = user cancelled, `2` = invalid input, `>2` = unexpected error.
+`0` = success/confirmed, `1` = user cancelled, `2` = invalid input, `3` = no terminal (cron, CI), other = unexpected error.
 
 ## Shell Recipes
 

@@ -16,7 +16,8 @@ on:
       - 'SharpConsoleUI.Tests/**'
       - 'SharpConsoleUI.Tests/aot.test/**'
       - 'templates/**'
-      - 'tools/schost/templates/**'
+      - 'tools/schost/**'
+      - 'docs/scripting/**'
       - '.editorconfig'
       - '.github/workflows/code-quality.yml'
   pull_request:
@@ -26,7 +27,8 @@ on:
       - 'SharpConsoleUI.Tests/**'
       - 'SharpConsoleUI.Tests/aot.test/**'
       - 'templates/**'
-      - 'tools/schost/templates/**'
+      - 'tools/schost/**'
+      - 'docs/scripting/**'
       - '.editorconfig'
       - '.github/workflows/code-quality.yml'
   workflow_dispatch:
@@ -153,6 +155,12 @@ jobs:
 
       - name: Create, build and start each template (blocking)
         run: templates/check.sh
+
+      - name: Use each script template in a pipeline (blocking)
+        run: docs/scripting/check.sh
+
+      - name: Test schost (blocking)
+        run: dotnet test tools/schost/tests/schost.Tests/schost.Tests.csproj --nologo
 
   # Proves the library is NativeAOT-compatible: publishes the AotSmoke sample with
   # PublishAot=true (the csproj treats trim/AOT IL warnings as errors), then runs the

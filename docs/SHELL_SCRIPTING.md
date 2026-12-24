@@ -20,7 +20,7 @@ On Unix, when `NetConsoleDriver` starts up it calls `isatty(0)` and `isatty(1)` 
 
 When `/dev/tty` is used, the script's stdin and stdout remain untouched — they carry your data, not terminal escape codes. Keyboard input is read from `/dev/tty`, and UI frames are written to `/dev/tty`. The pipeline sees only the data you explicitly write with `Console.Out.WriteLine(...)` after the UI closes.
 
-If no controlling terminal is available (e.g., a systemd service with no TTY allocated, or `setsid` with redirected streams), `EnterRawMode()` returns `false` and the driver falls back to ConsolePal. A TUI cannot render in that environment — this is an expected and graceful failure.
+If no controlling terminal is available (e.g., a systemd service with no TTY allocated, or `setsid` with redirected streams), a TUI cannot work: there is nothing to draw on and no keyboard. Check for it first, as shown under [Troubleshooting](#troubleshooting).
 
 ### Windows: not supported
 
@@ -94,6 +94,10 @@ else
 }
 ```
 
+> Lists and tables read markup, so a line such as `[red]x` would show as a red `x`. For lines that come from
+> outside, show `MarkupParser.Escape(line)` and keep the line itself in the item's `Tag`, as
+> [picker.cs](https://github.com/nickprotop/ConsoleEx/blob/master/docs/scripting/templates/picker.cs) does.
+
 ### PipedInput / PipedLines Properties
 
 | Property | Type | Description |
@@ -150,7 +154,7 @@ Follow these conventions so your app composes cleanly with other shell tools:
   - `0` — user confirmed / made a selection
   - `1` — user cancelled (Esc, Ctrl+C, empty selection)
   - `2` — invalid input / validation error
-  - `>2` — unexpected error
+  - `>2`: unexpected error; the templates use `3` for "no terminal"
 
 These conventions match `fzf`, `gum`, and similar tools, so shell users get predictable behavior.
 
@@ -166,7 +170,7 @@ if [ $? -eq 0 ]; then
 fi
 
 # Multi-stage pipeline
-git branch --list | my-picker | xargs git checkout
+git branch --format='%(refname:short)' | my-picker | xargs git checkout
 ```
 
 ### PowerShell
@@ -186,7 +190,7 @@ if ($service) {
 ### Fish
 
 ```fish
-set branch (git branch --list | my-picker)
+set branch (git branch --format='%(refname:short)' | my-picker)
 test $status -eq 0; and git checkout $branch
 ```
 
@@ -202,7 +206,7 @@ Starting with .NET 10, you can write a single-file C# script with a `#:package` 
 
 ```csharp
 #!/usr/bin/env dotnet
-#:package SharpConsoleUI@2.4.54
+#:package SharpConsoleUI@*
 
 using SharpConsoleUI;
 using SharpConsoleUI.Builders;
@@ -264,15 +268,34 @@ Something in your app wrote to `Console.Out` while the TUI was running. Move all
 **Terminal is stuck in raw mode after script exits**
 `RestoreTerminal()` did not run. Make sure exceptions propagate through `windowSystem.Run()` so the driver's cleanup path fires. Running `reset` will restore your shell.
 
-**App hangs when invoked via `setsid` or `cron`**
-No controlling terminal — `/dev/tty` cannot be opened. This is expected. The driver falls back to ConsolePal but a TUI cannot render without a terminal. Detect this case in your app and exit early:
+**App hangs when invoked via `setsid`, `cron` or CI**
+There is no terminal to draw on, so nobody can press a key and the application waits forever. Ask before
+constructing the window system, and stop with an error:
 
 ```csharp
-if (!Environment.UserInteractive || Console.IsInputRedirected && Console.IsOutputRedirected)
+if (!HasTerminal())
 {
-    // headless mode — consider a non-interactive fallback
+    Console.Error.WriteLine("no terminal to show the UI on");
+    return 3;
+}
+
+static bool HasTerminal()
+{
+    if (OperatingSystem.IsWindows()) return Environment.UserInteractive;
+    try
+    {
+        using var terminal = File.OpenHandle("/dev/tty", FileMode.Open, FileAccess.ReadWrite);
+        return true;
+    }
+    catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+    {
+        return false;
+    }
 }
 ```
+
+Do not test `Console.IsInputRedirected` and `Console.IsOutputRedirected` for this. Both are true in
+`x=$(ls | picker)`, where there is a terminal and the UI works.
 
 **Pipeline works on Linux/macOS but not Windows**
 It is not supported on Windows — see *Windows: not supported* above. The driver throws

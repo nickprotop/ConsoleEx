@@ -8,15 +8,23 @@
 // exit 0:   user selected an item
 // exit 1:   user cancelled (Ctrl+Q) or stdin was empty
 // exit 2:   no stdin was provided
+// exit 3:   there is no terminal, as in cron or CI
 //
 // Example:
 //   ls /etc | dotnet run picker.cs
-//   git branch --list | dotnet run picker.cs | xargs git checkout
+//   git branch --format='%(refname:short)' | dotnet run picker.cs | xargs git checkout
 
 using SharpConsoleUI;
 using SharpConsoleUI.Builders;
 using SharpConsoleUI.Controls;
 using SharpConsoleUI.Drivers;
+using SharpConsoleUI.Parsing;
+
+if (!HasTerminal())
+{
+    Console.Error.WriteLine("picker: no terminal to show the UI on.");
+    return 3;
+}
 
 var system = new ConsoleWindowSystem(new NetConsoleDriver(RenderMode.Buffer));
 
@@ -35,20 +43,25 @@ if (items.Length == 0)
 
 string? selection = null;
 
+// Shown escaped, so that brackets in a line are not read as markup. The line itself is kept in the tag.
+var list = Controls.List()
+    .AddItems(items.Select(line => new ListItem(MarkupParser.Escape(line)) { Tag = line }))
+    .OnItemActivated((sender, item, win) =>
+    {
+        selection = (string)item.Tag!;
+        system.Shutdown();
+    })
+    .Build();
+
 var window = new WindowBuilder(system)
     .WithTitle("Pick an item")
     .WithSize(60, Math.Min(20, items.Length + 4))
-    .AddControl(Controls.List()
-        .AddItems(items)
-        .OnItemActivated((sender, item, win) =>
-        {
-            selection = item.Text;
-            system.Shutdown();
-        })
-        .Build())
+    .Centered()
+    .AddControl(list)
     .Build();
 
 system.AddWindow(window);
+list.SelectedIndex = 0; // Enter works at once
 system.Run();
 
 if (selection is null)
@@ -56,3 +69,18 @@ if (selection is null)
 
 Console.Out.WriteLine(selection);
 return 0;
+
+// True when there is a terminal to draw on. Cron, CI and services have none, and the UI would wait forever.
+static bool HasTerminal()
+{
+    if (OperatingSystem.IsWindows()) return Environment.UserInteractive;
+    try
+    {
+        using var terminal = File.OpenHandle("/dev/tty", FileMode.Open, FileAccess.ReadWrite);
+        return true;
+    }
+    catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+    {
+        return false;
+    }
+}
