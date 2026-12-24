@@ -58,7 +58,7 @@ public sealed class RunCommand : Command<RunCommandSettings>
 			}
 
 			// Find the built executable
-			var exePath = FindBuiltExecutable(config.CsprojPath!, config.AssemblyName!, projectDir);
+			var exePath = FindBuiltExecutable(config.AssemblyName!, projectDir);
 			if (exePath is null)
 			{
 				AnsiConsole.MarkupLine("[red]Could not find built executable.[/]");
@@ -68,12 +68,12 @@ public sealed class RunCommand : Command<RunCommandSettings>
 			// Inline mode: run in current terminal
 			if (settings.Inline)
 			{
-				AnsiConsole.MarkupLine($"[blue]Running inline:[/] {Path.GetFileName(exePath)}");
+				AnsiConsole.MarkupLineInterpolated($"[blue]Running inline:[/] {Path.GetFileName(exePath)}");
 				return RunProcess(exePath, "", projectDir);
 			}
 
 			// Launch in new terminal window
-			AnsiConsole.MarkupLine($"[blue]Launching:[/] {config.GetEffectiveTitle()}");
+			AnsiConsole.MarkupLineInterpolated($"[blue]Launching:[/] {config.GetEffectiveTitle()}");
 
 			if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
 			{
@@ -105,53 +105,26 @@ public sealed class RunCommand : Command<RunCommandSettings>
 		}
 		catch (Exception ex)
 		{
-			AnsiConsole.MarkupLine($"[red]Error:[/] {ex.Message}");
+			AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {ex.Message}");
 			return 1;
 		}
 	}
 
-	private static string? FindBuiltExecutable(string csprojPath, string assemblyName, string projectDir)
+	/// <summary>The program that was built last, for any framework or runtime.</summary>
+	internal static string? FindBuiltExecutable(string assemblyName, string projectDir)
 	{
-		// Look in typical output paths
-		var configurations = new[] { "Debug", "Release" };
-		var frameworks = new[] { "net10.0", "net9.0", "net8.0" };
+		string name = OperatingSystem.IsWindows() ? $"{assemblyName}.exe" : assemblyName;
+		string bin = Path.Combine(projectDir, "bin");
+		if (!Directory.Exists(bin)) return null;
 
-		// Try exe (Windows) or plain name (Linux)
-		var exeNames = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
-			? new[] { $"{assemblyName}.exe" }
-			: new[] { assemblyName, $"{assemblyName}.exe" };
-
-		foreach (var cfg in configurations)
-		{
-			foreach (var fw in frameworks)
+		return Directory.EnumerateFiles(bin, name, SearchOption.AllDirectories)
+			.Where(path => !Path.GetRelativePath(bin, path).Split(Path.DirectorySeparatorChar).Contains("publish"))
+			.MaxBy(path =>
 			{
-				// Check both plain framework dir and runtime-specific subdirs
-				// (e.g. bin/Debug/net10.0/ and bin/Debug/net10.0/linux-x64/)
-				var binDir = Path.Combine(projectDir, "bin", cfg, fw);
-				if (!Directory.Exists(binDir))
-					continue;
-
-				foreach (var name in exeNames)
-				{
-					var path = Path.Combine(binDir, name);
-					if (File.Exists(path))
-						return path;
-				}
-
-				// Search runtime-specific subdirectories (linux-x64, win-x64, osx-arm64, etc.)
-				foreach (var subDir in Directory.EnumerateDirectories(binDir))
-				{
-					foreach (var name in exeNames)
-					{
-						var path = Path.Combine(subDir, name);
-						if (File.Exists(path))
-							return path;
-					}
-				}
-			}
-		}
-
-		return null;
+				// The program itself is copied, and keeps an old date. Its library next to it is what a build writes.
+				string library = Path.Combine(Path.GetDirectoryName(path)!, $"{assemblyName}.dll");
+				return File.GetLastWriteTimeUtc(File.Exists(library) ? library : path);
+			});
 	}
 
 	private static int RunProcess(string fileName, string arguments, string workingDirectory)

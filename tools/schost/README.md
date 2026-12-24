@@ -51,9 +51,10 @@ Builds and launches the app in a new terminal window with configured settings.
 
 ### `schost pack [project] [-o dir] [-r runtime] [--installer] [--no-trim]`
 Publishes as single-file exe, creates portable ZIP, launcher script, and optional Inno Setup installer.
+The folder can be put anywhere. On Linux, `./MyApp.sh --install` adds the app to the applications menu.
 
 ### `schost install [project] --exe <path> [--uninstall]`
-Registers/unregisters a Windows Terminal profile or Linux .desktop file.
+Adds the app to the Windows Terminal menu or the Linux applications menu, or removes it.
 
 ## Configuration (schost.json)
 

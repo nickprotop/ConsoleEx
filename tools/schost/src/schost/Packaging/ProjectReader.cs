@@ -48,6 +48,7 @@ public static class ProjectReader
 			_ => Path.Combine(directory, AnsiConsole.Prompt(
 				new SelectionPrompt<string>()
 					.Title("Multiple projects found. Which one?")
+					.UseConverter(Markup.Escape)
 					.AddChoices(csprojFiles.Select(f => Path.GetFileName(f)!))))
 		};
 	}
@@ -85,7 +86,7 @@ public static class ProjectReader
 		}
 		else
 		{
-			AnsiConsole.MarkupLine($"[yellow]No schost.json found, using defaults.[/] Run [blue]schost init[/] to configure.");
+			AnsiConsole.MarkupLineInterpolated($"[yellow]No schost.json found, using defaults.[/] Run [blue]schost init[/] to configure.");
 			config = new SchostConfig();
 		}
 

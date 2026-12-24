@@ -56,23 +56,24 @@ public sealed class PackCommand : Command<PackCommandSettings>
 			// Determine output directory
 			var outputDir = settings.Output is not null
 				? Path.GetFullPath(settings.Output)
-				: Path.Combine(projectDir, "publish");
+				: Path.GetFullPath(config.Output ?? "publish", projectDir);
 			Directory.CreateDirectory(outputDir);
 
 			// Determine runtime
-			var runtime = settings.Runtime ?? GetDefaultRuntime();
+			var runtime = settings.Runtime ?? config.Target ?? GetDefaultRuntime();
 			var selfContained = !(settings.NoSelfContained || config.SelfContained == false);
 			var trim = !settings.NoTrim;
 
 			// Publish
-			AnsiConsole.MarkupLine($"[blue]Publishing for {runtime}...[/]");
+			AnsiConsole.MarkupLineInterpolated($"[blue]Publishing for {runtime}...[/]");
 			var publishDir = Path.Combine(outputDir, "app");
+			RemoveLastPackage(publishDir, config.AssemblyName!);
 
 			var publishArgs = $"publish \"{config.CsprojPath}\" " +
 							  $"-c Release " +
 							  $"-r {runtime} " +
 							  $"--self-contained {selfContained.ToString().ToLowerInvariant()} " +
-							  $"-p:PublishSingleFile=true " +
+							  $"-p:PublishSingleFile=true -p:DebugType=none -p:DebugSymbols=false " +
 							  (trim ? "-p:PublishTrimmed=true " : "") +
 							  $"-o \"{publishDir}\"";
 
@@ -92,33 +93,27 @@ public sealed class PackCommand : Command<PackCommandSettings>
 
 			if (!File.Exists(exePath))
 			{
-				AnsiConsole.MarkupLine($"[red]Published executable not found:[/] {exePath}");
+				AnsiConsole.MarkupLineInterpolated($"[red]Published executable not found:[/] {exePath}");
 				return 1;
 			}
 
-			// Generate icon
-			IconGenerator.GenerateIcon(config, publishDir);
-
-			// Create launcher inside app dir (goes into zip)
-			ShortcutCreator.CreateLauncher(config, exePath, publishDir);
+			// Both go into the zip. Windows has no use for a drawn icon.
+			bool forWindows = exeName.EndsWith(".exe", StringComparison.Ordinal);
+			if (!forWindows || !string.IsNullOrEmpty(config.Icon))
+				IconGenerator.GenerateIcon(config, publishDir);
+			var launcherPath = ShortcutCreator.CreateLauncher(config, runtime, publishDir);
 
 			// Install WT fragment
-			if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+			if (forWindows && RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
 				WindowsTerminal.InstallFragment(config, exePath);
 
 			// Create portable zip from app dir
-			var zipName = $"{config.GetEffectiveTitle()}-{config.Version ?? "1.0.0"}-{runtime}.zip";
+			var zipName = $"{FileNameFrom(config.GetEffectiveTitle())}-{config.Version ?? "1.0.0"}-{runtime}.zip";
 			var zipPath = Path.Combine(outputDir, zipName);
 			if (File.Exists(zipPath))
 				File.Delete(zipPath);
-			ZipFile.CreateFromDirectory(publishDir, zipPath);
-			AnsiConsole.MarkupLine($"[green]Portable zip:[/] {zipPath}");
-
-			// On Linux, also create .desktop file outside the zip (for install)
-			if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-			{
-				LinuxTerminal.CreateDesktopFile(config, exePath, outputDir);
-			}
+			CreateZip(publishDir, zipPath, forWindows ? [] : [exeName, Path.GetFileName(launcherPath)]);
+			AnsiConsole.MarkupLineInterpolated($"[green]Portable zip:[/] {zipPath}");
 
 			// Installer (Windows only, optional)
 			string? installerPath = null;
@@ -134,10 +129,11 @@ public sealed class PackCommand : Command<PackCommandSettings>
 				.AddColumn("Artifact")
 				.AddColumn("Path");
 
-			table.AddRow("Executable", exePath);
-			table.AddRow("Portable ZIP", zipPath);
+			table.AddRow("Executable", Markup.Escape(exePath));
+			table.AddRow("Launcher", Markup.Escape(launcherPath));
+			table.AddRow("Portable ZIP", Markup.Escape(zipPath));
 			if (installerPath is not null)
-				table.AddRow("Installer", installerPath);
+				table.AddRow("Installer", Markup.Escape(installerPath));
 
 			AnsiConsole.Write(new Panel(table)
 			{
@@ -149,10 +145,37 @@ public sealed class PackCommand : Command<PackCommandSettings>
 		}
 		catch (Exception ex)
 		{
-			AnsiConsole.MarkupLine($"[red]Error:[/] {ex.Message}");
+			AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {ex.Message}");
 			return 1;
 		}
 	}
+
+	/// <summary>
+	/// Clears the folder of an earlier package, whose files would end up in this one. Only a folder that
+	/// holds this application is touched.
+	/// </summary>
+	private static void RemoveLastPackage(string publishDir, string assemblyName)
+	{
+		if (File.Exists(Path.Combine(publishDir, assemblyName)) || File.Exists(Path.Combine(publishDir, $"{assemblyName}.exe")))
+			Directory.Delete(publishDir, recursive: true);
+	}
+
+	/// <summary>Zips a folder, marking the given files as programs also when packing on Windows.</summary>
+	internal static void CreateZip(string folder, string zipPath, string[] programs)
+	{
+		const int UnixProgram = 0b1_000_000_111_101_101 << 16; // a regular file, rwxr-xr-x
+		using var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create);
+		foreach (string file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
+		{
+			string name = Path.GetRelativePath(folder, file).Replace('\\', '/');
+			var entry = zip.CreateEntryFromFile(file, name);
+			if (programs.Contains(name)) entry.ExternalAttributes = UnixProgram;
+		}
+	}
+
+	/// <summary>A title as part of a file name, without the characters some system refuses in one.</summary>
+	internal static string FileNameFrom(string title) =>
+		string.Concat(title.Select(c => c < ' ' || "<>:\"/\\|?*".Contains(c) ? '_' : c));
 
 	private static string GetDefaultRuntime()
 	{

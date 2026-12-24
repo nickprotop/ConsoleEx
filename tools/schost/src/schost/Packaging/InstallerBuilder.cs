@@ -94,17 +94,17 @@ public static class InstallerBuilder
 			if (process?.ExitCode == 0)
 			{
 				var setupPath = Path.Combine(outputDir, $"{setupName}.exe");
-				AnsiConsole.MarkupLine($"[green]Installer created:[/] {setupPath}");
+				AnsiConsole.MarkupLineInterpolated($"[green]Installer created:[/] {setupPath}");
 				return setupPath;
 			}
 
 			var stderr = process?.StandardError.ReadToEnd();
-			AnsiConsole.MarkupLine($"[red]Inno Setup failed:[/] {stderr}");
+			AnsiConsole.MarkupLineInterpolated($"[red]Inno Setup failed:[/] {stderr}");
 			return null;
 		}
 		catch (Exception ex)
 		{
-			AnsiConsole.MarkupLine($"[yellow]Warning:[/] Failed to run Inno Setup: {ex.Message}");
+			AnsiConsole.MarkupLineInterpolated($"[yellow]Warning:[/] Failed to run Inno Setup: {ex.Message}");
 			return null;
 		}
 	}
@@ -142,7 +142,7 @@ public static class InstallerBuilder
 
 			if (!response.IsSuccessStatusCode)
 			{
-				AnsiConsole.MarkupLine($"[yellow]Warning:[/] Failed to download Inno Setup (HTTP {response.StatusCode})");
+				AnsiConsole.MarkupLineInterpolated($"[yellow]Warning:[/] Failed to download Inno Setup (HTTP {response.StatusCode})");
 				return null;
 			}
 
@@ -174,7 +174,7 @@ public static class InstallerBuilder
 		}
 		catch (Exception ex)
 		{
-			AnsiConsole.MarkupLine($"[yellow]Warning:[/] Could not download Inno Setup: {ex.Message}");
+			AnsiConsole.MarkupLineInterpolated($"[yellow]Warning:[/] Could not download Inno Setup: {ex.Message}");
 			return null;
 		}
 	}

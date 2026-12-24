@@ -16,6 +16,15 @@ namespace ScHost.Packaging;
 /// </summary>
 public static class IconGenerator
 {
+	private static string GeneratedName(SchostConfig config) => $"{config.AssemblyName ?? "App"}.svg";
+
+	private static string IconSource(SchostConfig config) =>
+		Path.GetFullPath(config.Icon!, Path.GetDirectoryName(config.CsprojPath) ?? Directory.GetCurrentDirectory());
+
+	/// <summary>The name the icon has in the package.</summary>
+	internal static string IconFileName(SchostConfig config) =>
+		!string.IsNullOrEmpty(config.Icon) && File.Exists(IconSource(config)) ? Path.GetFileName(config.Icon) : GeneratedName(config);
+
 	/// <summary>
 	/// Copies the custom icon or generates an SVG icon in the output directory.
 	/// Returns the path to the icon file.
@@ -24,8 +33,7 @@ public static class IconGenerator
 	{
 		if (!string.IsNullOrEmpty(config.Icon))
 		{
-			var projectDir = Path.GetDirectoryName(config.CsprojPath)!;
-			var iconSource = Path.GetFullPath(config.Icon, projectDir);
+			var iconSource = IconSource(config);
 
 			if (File.Exists(iconSource))
 			{
@@ -34,7 +42,7 @@ public static class IconGenerator
 				return iconDest;
 			}
 
-			AnsiConsole.MarkupLine($"[yellow]Warning:[/] Icon file not found: {config.Icon}");
+			AnsiConsole.MarkupLineInterpolated($"[yellow]Warning:[/] Icon file not found: {config.Icon}");
 		}
 
 		// Generate SVG with title initial
@@ -45,11 +53,11 @@ public static class IconGenerator
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
               <rect width="64" height="64" rx="12" fill="#00b4d8"/>
               <text x="32" y="44" font-family="sans-serif" font-size="36"
-                    font-weight="bold" fill="white" text-anchor="middle">{initial}</text>
+                    font-weight="bold" fill="white" text-anchor="middle">{System.Security.SecurityElement.Escape(initial)}</text>
             </svg>
             """;
 
-		var svgPath = Path.Combine(outputDir, $"{config.AssemblyName}.svg");
+		var svgPath = Path.Combine(outputDir, GeneratedName(config));
 		File.WriteAllText(svgPath, svg);
 		return svgPath;
 	}

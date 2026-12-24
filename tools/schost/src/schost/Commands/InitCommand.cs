@@ -66,8 +66,8 @@ public sealed class InitCommand : Command<InitCommandSettings>
 					return 0;
 			}
 
-			AnsiConsole.MarkupLine($"[blue]Project:[/] {Path.GetFileName(csprojPath)}");
-			AnsiConsole.MarkupLine($"[blue]Assembly:[/] {assemblyName}  [blue]Version:[/] {version}");
+			AnsiConsole.MarkupLineInterpolated($"[blue]Project:[/] {Path.GetFileName(csprojPath)}");
+			AnsiConsole.MarkupLineInterpolated($"[blue]Assembly:[/] {assemblyName}  [blue]Version:[/] {version}");
 			AnsiConsole.WriteLine();
 
 			// If any CLI flags are set or --yes is used, skip interactive prompts
@@ -97,7 +97,7 @@ public sealed class InitCommand : Command<InitCommandSettings>
 			config.Save(configPath);
 
 			AnsiConsole.WriteLine();
-			AnsiConsole.MarkupLine($"[green]Created:[/] {configPath}");
+			AnsiConsole.MarkupLineInterpolated($"[green]Created:[/] {configPath}");
 			AnsiConsole.WriteLine();
 
 			var panel = new Panel(
@@ -116,7 +116,7 @@ public sealed class InitCommand : Command<InitCommandSettings>
 		}
 		catch (Exception ex)
 		{
-			AnsiConsole.MarkupLine($"[red]Error:[/] {ex.Message}");
+			AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {ex.Message}");
 			return 1;
 		}
 	}

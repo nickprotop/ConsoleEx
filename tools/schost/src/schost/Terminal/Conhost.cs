@@ -30,12 +30,12 @@ public static class Conhost
 			};
 
 			Process.Start(psi);
-			AnsiConsole.MarkupLine($"[green]Launched:[/] {Path.GetFileName(exePath)}");
+			AnsiConsole.MarkupLineInterpolated($"[green]Launched:[/] {Path.GetFileName(exePath)}");
 			return true;
 		}
 		catch (Exception ex)
 		{
-			AnsiConsole.MarkupLine($"[red]Failed to launch:[/] {ex.Message}");
+			AnsiConsole.MarkupLineInterpolated($"[red]Failed to launch:[/] {ex.Message}");
 			return false;
 		}
 	}

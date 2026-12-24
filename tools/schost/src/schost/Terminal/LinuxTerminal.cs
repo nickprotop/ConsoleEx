@@ -79,13 +79,7 @@ public static class LinuxTerminal
 	/// </remarks>
 	public static string? PickTerminal(SchostConfig? config = null)
 	{
-		// Only when schost has nothing of its own to say about the window.
-		// These launchers take a command and no geometry, so a configured
-		// size or font would be silently dropped by using one.
-		if (!WantsItsOwnWindow(config) && IsCommandAvailable("xdg-terminal-exec"))
-			return "xdg-terminal-exec";
-
-		foreach (var name in TerminalOrder)
+		foreach (var name in Candidates(config))
 		{
 			if (IsCommandAvailable(name))
 				return name;
@@ -121,167 +115,127 @@ public static class LinuxTerminal
 			return false;
 		}
 
-		var args = BuildLaunchArgs(terminal, config, exePath);
-
 		try
 		{
-			var psi = new ProcessStartInfo(terminal)
-			{
-				Arguments = args,
-				UseShellExecute = false
-			};
+			var psi = new ProcessStartInfo(terminal, LaunchArgs(terminal, config, exePath)) { UseShellExecute = false };
 
 			Process.Start(psi);
-			AnsiConsole.MarkupLine($"[green]Launched in {terminal}:[/] {Path.GetFileName(exePath)}");
+			AnsiConsole.MarkupLineInterpolated($"[green]Launched in {terminal}:[/] {Path.GetFileName(exePath)}");
 			return true;
 		}
 		catch (Exception ex)
 		{
-			AnsiConsole.MarkupLine($"[red]Failed to launch in {terminal}:[/] {ex.Message}");
+			AnsiConsole.MarkupLineInterpolated($"[red]Failed to launch in {terminal}:[/] {ex.Message}");
 			return false;
 		}
 	}
 
-	private static string BuildLaunchArgs(string terminal, SchostConfig config, string exePath)
+	/// <summary>The arguments that open a terminal in the configured window and run a program in it.</summary>
+	internal static List<string> LaunchArgs(string terminal, SchostConfig config, string program)
 	{
-		var title = config.GetEffectiveTitle();
-		var cols = config.Columns;
-		var rows = config.Rows;
-		var font = config.Font;
-		var fontSize = config.FontSize;
+		string title = config.GetEffectiveTitle();
+		string? font = config.Font;
+		int? fontSize = config.FontSize;
+		bool sized = config.Columns.HasValue && config.Rows.HasValue;
+		int cols = config.Columns ?? 0, rows = config.Rows ?? 0;
 
-		return terminal switch
+		var args = new List<string>();
+		void Add(bool wanted, params string[] values)
 		{
-			"ghostty" => BuildGhosttyArgs(title, cols, rows, font, fontSize, exePath),
-			"kitty" => BuildKittyArgs(title, cols, rows, font, fontSize, exePath),
-			"alacritty" => BuildAlacrittyArgs(title, cols, rows, exePath),
-			"wezterm" => BuildWeztermArgs(title, cols, rows, font, fontSize, exePath),
-			"foot" => BuildFootArgs(title, cols, rows, font, fontSize, exePath),
-			"gnome-terminal" => BuildGnomeTerminalArgs(title, cols, rows, exePath),
-			"konsole" => BuildKonsoleArgs(title, exePath),
-			"xfce4-terminal" => BuildXfce4Args(title, cols, rows, font, fontSize, exePath),
-			"xterm" => BuildXtermArgs(title, cols, rows, font, fontSize, exePath),
+			if (wanted) args.AddRange(values);
+		}
 
-			// The default-terminal launchers take the command after a
-			// separator and offer no geometry; reaching one means the config
-			// asked for none.
-			"xdg-terminal-exec" => $"-- \"{exePath}\"",
-			_ => $"-e \"{exePath}\""
-		};
+		switch (terminal)
+		{
+			case "ghostty":
+				Add(true, $"--title={title}");
+				Add(sized, $"--window-width={cols}", $"--window-height={rows}");
+				Add(font != null, $"--font-family={font}");
+				Add(fontSize != null, $"--font-size={fontSize}");
+				Add(true, "-e");
+				break;
+			case "kitty":
+				Add(true, $"--title={title}");
+				Add(font != null, "--override", $"font_family={font}");
+				Add(fontSize != null, "--override", $"font_size={fontSize}");
+				// kitty opens at the size of its last window unless told not to.
+				Add(sized, "--override", "remember_window_size=no",
+					"--override", $"initial_window_width={cols}c", "--override", $"initial_window_height={rows}c");
+				Add(true, "--");
+				break;
+			case "alacritty":
+				Add(true, "--title", title);
+				Add(sized, "--option", $"window.dimensions.columns={cols}", "--option", $"window.dimensions.lines={rows}");
+				Add(font != null, "--option", $"font.normal.family=\"{font}\"");
+				Add(fontSize != null, "--option", $"font.size={fontSize}");
+				Add(true, "-e");
+				break;
+			case "wezterm":
+				Add(sized, "--config", $"initial_cols={cols}", "--config", $"initial_rows={rows}");
+				Add(font != null, "--config", $"font=wezterm.font(\"{font}\")");
+				Add(fontSize != null, "--config", $"font_size={fontSize}");
+				Add(true, "start", "--");
+				break;
+			case "foot":
+				Add(true, $"--title={title}");
+				Add(sized, $"--window-size-chars={cols}x{rows}");
+				Add(font != null, $"--font={font}" + (fontSize != null ? $":size={fontSize}" : ""));
+				break;
+			case "gnome-terminal":
+				Add(true, $"--title={title}");
+				Add(sized, $"--geometry={cols}x{rows}");
+				Add(true, "--");
+				break;
+			case "konsole":
+				Add(true, "-p", $"tabtitle={title}", "-e");
+				break;
+			case "xfce4-terminal":
+				Add(true, $"--title={title}");
+				Add(sized, $"--geometry={cols}x{rows}");
+				Add(font != null && fontSize != null, $"--font={font} {fontSize}");
+				Add(true, "-x");
+				break;
+			case "xterm":
+				Add(true, "-title", title);
+				Add(sized, "-geometry", $"{cols}x{rows}");
+				Add(font != null, "-fa", font!);
+				Add(fontSize != null, "-fs", $"{fontSize}");
+				Add(true, "-e");
+				break;
+			case "xdg-terminal-exec":
+				Add(true, "--");
+				break;
+			default:
+				Add(true, "-e");
+				break;
+		}
+
+		args.Add(program);
+		return args;
 	}
 
-	private static string BuildGhosttyArgs(string title, int? cols, int? rows,
-		string? font, int? fontSize, string exePath)
-	{
-		var parts = new List<string>();
-		parts.Add($"--title=\"{title}\"");
-		if (cols.HasValue && rows.HasValue)
-			parts.Add($"--window-width={cols} --window-height={rows}");
-		if (font is not null)
-			parts.Add($"--font-family=\"{font}\"");
-		if (fontSize.HasValue)
-			parts.Add($"--font-size={fontSize}");
-		parts.Add($"-e \"{exePath}\"");
-		return string.Join(' ', parts);
-	}
+	/// <summary>The terminals to look for, in order, for this configuration.</summary>
+	internal static IEnumerable<string> Candidates(SchostConfig? config) =>
+		// The default-terminal launcher takes a command and no geometry, so a configured size or font
+		// would be silently dropped by using it.
+		WantsItsOwnWindow(config) ? TerminalOrder : TerminalOrder.Prepend("xdg-terminal-exec");
 
-	private static string BuildKittyArgs(string title, int? cols, int? rows,
-		string? font, int? fontSize, string exePath)
+	/// <summary>Where the desktop looks for the user's own menu entries.</summary>
+	internal static string ApplicationsFolder
 	{
-		var parts = new List<string>();
-		parts.Add($"--title=\"{title}\"");
-		if (font is not null)
-			parts.Add($"--override font_family=\"{font}\"");
-		if (fontSize.HasValue)
-			parts.Add($"--override font_size={fontSize}");
-		if (cols.HasValue && rows.HasValue)
-			parts.Add($"--override initial_window_width={cols}c --override initial_window_height={rows}c");
-		parts.Add($"-- \"{exePath}\"");
-		return string.Join(' ', parts);
-	}
-
-	private static string BuildAlacrittyArgs(string title, int? cols, int? rows, string exePath)
-	{
-		var parts = new List<string>();
-		parts.Add($"--title \"{title}\"");
-		if (cols.HasValue && rows.HasValue)
-			parts.Add($"--option \"window.dimensions.columns={cols}\" --option \"window.dimensions.lines={rows}\"");
-		parts.Add($"-e \"{exePath}\"");
-		return string.Join(' ', parts);
-	}
-
-	private static string BuildWeztermArgs(string title, int? cols, int? rows,
-		string? font, int? fontSize, string exePath)
-	{
-		var parts = new List<string> { "start" };
-		if (cols.HasValue && rows.HasValue)
-			parts.Add($"--width {cols} --height {rows}");
-		parts.Add($"-- \"{exePath}\"");
-		return string.Join(' ', parts);
-	}
-
-	private static string BuildFootArgs(string title, int? cols, int? rows,
-		string? font, int? fontSize, string exePath)
-	{
-		var parts = new List<string>();
-		parts.Add($"--title=\"{title}\"");
-		if (cols.HasValue && rows.HasValue)
-			parts.Add($"--window-size-chars={cols}x{rows}");
-		if (font is not null && fontSize.HasValue)
-			parts.Add($"--font=\"{font}:size={fontSize}\"");
-		else if (font is not null)
-			parts.Add($"--font=\"{font}\"");
-		parts.Add($"\"{exePath}\"");
-		return string.Join(' ', parts);
-	}
-
-	private static string BuildGnomeTerminalArgs(string title, int? cols, int? rows, string exePath)
-	{
-		var parts = new List<string>();
-		parts.Add($"--title=\"{title}\"");
-		if (cols.HasValue && rows.HasValue)
-			parts.Add($"--geometry={cols}x{rows}");
-		parts.Add($"-- \"{exePath}\"");
-		return string.Join(' ', parts);
-	}
-
-	private static string BuildKonsoleArgs(string title, string exePath)
-	{
-		return $"--title \"{title}\" -e \"{exePath}\"";
-	}
-
-	private static string BuildXfce4Args(string title, int? cols, int? rows,
-		string? font, int? fontSize, string exePath)
-	{
-		var parts = new List<string>();
-		parts.Add($"--title=\"{title}\"");
-		if (cols.HasValue && rows.HasValue)
-			parts.Add($"--geometry={cols}x{rows}");
-		if (font is not null && fontSize.HasValue)
-			parts.Add($"--font=\"{font} {fontSize}\"");
-		parts.Add($"-e \"{exePath}\"");
-		return string.Join(' ', parts);
-	}
-
-	private static string BuildXtermArgs(string title, int? cols, int? rows,
-		string? font, int? fontSize, string exePath)
-	{
-		var parts = new List<string>();
-		parts.Add($"-title \"{title}\"");
-		if (cols.HasValue && rows.HasValue)
-			parts.Add($"-geometry {cols}x{rows}");
-		if (font is not null)
-			parts.Add($"-fa \"{font}\"");
-		if (fontSize.HasValue)
-			parts.Add($"-fs {fontSize}");
-		parts.Add($"-e \"{exePath}\"");
-		return string.Join(' ', parts);
+		get
+		{
+			string? data = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
+			if (string.IsNullOrEmpty(data))
+				data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "share");
+			return Path.Combine(data, "applications");
+		}
 	}
 
 	/// <summary>
 	/// Creates a .desktop file for Linux application launchers.
 	/// </summary>
-	public static string CreateDesktopFile(SchostConfig config, string exePath, string outputDir)
+	public static string CreateDesktopFile(SchostConfig config, string exePath, string outputDir, string? iconPath = null)
 	{
 		var title = config.GetEffectiveTitle();
 		var assemblyName = config.AssemblyName ?? "app";
@@ -291,15 +245,17 @@ public static class LinuxTerminal
 		var terminal = PickTerminal(config) ?? "xterm";
 		var desktopPath = Path.Combine(outputDir, $"{assemblyName}.desktop");
 
-		var terminalCmd = BuildLaunchArgs(terminal, config, exePath);
+		var exec = new[] { terminal }.Concat(LaunchArgs(terminal, config, exePath).Select(DesktopQuote));
 
 		var desktop = $"""
             [Desktop Entry]
             Type=Application
             Name={title}
-            Exec={terminal} {terminalCmd}
+            Exec={string.Join(' ', exec)}
+            {(iconPath != null ? $"Icon={iconPath}" : "Icon=utilities-terminal")}
             Terminal=false
             Categories=Utility;
+
             """;
 
 		File.WriteAllText(desktopPath, desktop);
@@ -318,8 +274,25 @@ public static class LinuxTerminal
 			// Best effort
 		}
 
-		AnsiConsole.MarkupLine($"[green]Created .desktop file:[/] {desktopPath}");
+		AnsiConsole.MarkupLineInterpolated($"[green]Created .desktop file:[/] {desktopPath}");
 		return desktopPath;
+	}
+
+	/// <summary>Quotes one argument of an Exec line, as the desktop entry specification asks.</summary>
+	/// <remarks>
+	/// Escaped twice: once for the quotes, once because the line itself is a string with escapes. A percent
+	/// sign starts a field code unless it is doubled.
+	/// </remarks>
+	internal static string DesktopQuote(string argument)
+	{
+		var quoted = new System.Text.StringBuilder("\"");
+		foreach (char c in argument)
+		{
+			if (c is '"' or '`' or '$' or '\\') quoted.Append('\\');
+			quoted.Append(c);
+			if (c == '%') quoted.Append('%');
+		}
+		return quoted.Append('"').ToString().Replace("\\", "\\\\");
 	}
 
 	private static bool IsCommandAvailable(string command)

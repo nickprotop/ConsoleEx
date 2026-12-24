@@ -29,7 +29,8 @@ public static class WindowsTerminal
 
 		try
 		{
-			var psi = new ProcessStartInfo("wt.exe", "--version")
+			// Looked up, not started: "wt --version" opens a dialog and waits for it to be closed.
+			var psi = new ProcessStartInfo("where.exe", "wt.exe")
 			{
 				UseShellExecute = false,
 				RedirectStandardOutput = true,
@@ -79,7 +80,7 @@ public static class WindowsTerminal
 		var profilePath = Path.Combine(fragmentDir, "profile.json");
 		File.WriteAllText(profilePath, json);
 
-		AnsiConsole.MarkupLine($"[green]WT fragment installed:[/] {profilePath}");
+		AnsiConsole.MarkupLineInterpolated($"[green]WT fragment installed:[/] {profilePath}");
 	}
 
 	/// <summary>
@@ -97,9 +98,13 @@ public static class WindowsTerminal
 		if (Directory.Exists(fragmentDir))
 		{
 			Directory.Delete(fragmentDir, recursive: true);
-			AnsiConsole.MarkupLine($"[green]WT fragment removed:[/] {fragmentDir}");
+			AnsiConsole.MarkupLineInterpolated($"[green]WT fragment removed:[/] {fragmentDir}");
 		}
 	}
+
+	/// <summary>The option that sizes the window, or nothing. It belongs to the window, so it goes before new-tab.</summary>
+	internal static string SizeArgument(SchostConfig config) =>
+		config.Columns.HasValue && config.Rows.HasValue ? $"--size {config.Columns},{config.Rows} " : string.Empty;
 
 	/// <summary>
 	/// Launches the app in a new Windows Terminal tab with configured size.
@@ -110,11 +115,7 @@ public static class WindowsTerminal
 			return false;
 
 		var title = config.GetEffectiveTitle();
-		var parts = new List<string> { "new-tab", $"--title \"{title}\"" };
-
-		// WT supports --size columns,rows (added in WT 1.18)
-		if (config.Columns.HasValue && config.Rows.HasValue)
-			parts.Add($"--size {config.Columns},{config.Rows}");
+		var parts = new List<string> { $"{SizeArgument(config)}new-tab", $"--title \"{title.Replace("\"", "'")}\"" };
 
 		// If a fragment profile was installed with font/color settings, use it
 		if (config.Font is not null || config.ColorScheme is not null)

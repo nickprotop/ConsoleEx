@@ -6,6 +6,7 @@
 // License: MIT
 // -----------------------------------------------------------------------
 
+using System.Reflection;
 using ScHost.Commands;
 using Spectre.Console.Cli;
 
@@ -14,7 +15,9 @@ var app = new CommandApp();
 app.Configure(config =>
 {
 	config.SetApplicationName("schost");
-	config.SetApplicationVersion("1.0.0");
+	// The version it was packed with, without the commit the build adds to it.
+	config.SetApplicationVersion(Assembly.GetExecutingAssembly()
+		.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0]);
 
 	config.AddCommand<InitCommand>("init")
 		.WithDescription("Initialize schost.json for a project")
