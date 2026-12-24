@@ -117,6 +117,9 @@ namespace SharpConsoleUI.Core
 		/// <summary>Whether a mouse report is waiting for the UI thread.</summary>
 		internal bool HasPendingMouse => !_mouseQueue.IsEmpty;
 
+		/// <summary>Keys and pastes the UI thread has taken and is handling.</summary>
+		internal WorkInFlight KeysInFlight { get; } = new();
+
 		/// <summary>Mouse reports the UI thread has taken and is handling.</summary>
 		internal WorkInFlight MouseInFlight { get; } = new();
 

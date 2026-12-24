@@ -44,7 +44,7 @@ namespace SharpConsoleUI.Rendering
 
 		// Desktop rendering flag - forces render even when no windows are dirty
 		// Used when desktop background changes (e.g., after closing last window)
-		private bool _desktopNeedsRender = false;
+		private volatile bool _desktopNeedsRender = false;
 
 		/// <summary>
 		/// Gets or sets whether the desktop needs to render on the next frame.
@@ -150,6 +150,15 @@ namespace SharpConsoleUI.Rendering
 		/// </summary>
 		public bool IsStatusBarDirty() => _windowSystemContext.PanelStateService.IsDirty;
 
+		/// <summary>Whether something other than a window has asked to be drawn: a bar, the desktop or a popup.</summary>
+		/// <remarks>Not before the first frame: a system that was never started has nothing under way.</remarks>
+		internal bool IsScreenWaiting =>
+			_consoleDriver.FrameNumber > 0
+			&& (_desktopNeedsRender || IsStatusBarDirty() || _windowSystemContext.DesktopPortalService.AnyPortalDirty());
+
+		/// <summary>The frame being drawn, from the moment it takes on a window's work until it is on the screen.</summary>
+		internal Core.WorkInFlight FrameInFlight { get; } = new();
+
 		/// <summary>
 		/// Invalidates all status bar caches, forcing them to be rebuilt on next render.
 		/// Call this when window state, titles, or themes change.
@@ -230,7 +239,9 @@ namespace SharpConsoleUI.Rendering
 		/// Main rendering orchestrator.
 		/// Renders all dirty windows, status bars, and flushes to console.
 		/// </summary>
-		public void UpdateDisplay()
+		public void UpdateDisplay() => FrameInFlight.While(DrawFrame);
+
+		private void DrawFrame()
 		{
 			// Begin new frame for diagnostics tracking
 			_windowSystemContext.RenderingDiagnostics?.BeginFrame();

@@ -23,10 +23,10 @@ namespace SharpConsoleUI.Core;
 /// that list being empty, so they cannot disagree.
 /// </para>
 /// <para>
-/// Each condition is a question about work OUTSTANDING. Two of them are about
-/// work a queue cannot report: a mouse event is dispatched synchronously on
-/// whichever thread raised it and never enters a queue, and a UI action is
-/// taken out of its queue before it runs. Both are counted while they run.
+/// Each condition is a question about work OUTSTANDING, and work that has been
+/// picked up is still outstanding until it is finished. Input and UI actions
+/// leave their queue before they run, and a window's pending work is cleared
+/// when the frame that draws it starts, so each is also counted while it runs.
 /// </para>
 /// <para>
 /// This is a momentary read, not a snapshot. Each condition belongs to a
@@ -45,6 +45,7 @@ internal sealed class WorkingState
 	private readonly Func<Drivers.IConsoleDriver> _driver;
 	private readonly Func<bool> _animating;
 	private readonly Func<IEnumerable<Window>> _windows;
+	private readonly Func<Rendering.RenderCoordinator> _render;
 
 	/// <remarks>
 	/// The driver arrives as a function rather than an instance:
@@ -59,7 +60,8 @@ internal sealed class WorkingState
 		WorkInFlight uiActionsRunning,
 		Func<Drivers.IConsoleDriver> driver,
 		Func<bool> animating,
-		Func<IEnumerable<Window>> windows)
+		Func<IEnumerable<Window>> windows,
+		Func<Rendering.RenderCoordinator> render)
 	{
 		_input = input;
 		_uiActions = uiActions;
@@ -67,6 +69,7 @@ internal sealed class WorkingState
 		_driver = driver;
 		_animating = animating;
 		_windows = windows;
+		_render = render;
 	}
 
 	/// <summary>Whether nothing is outstanding.</summary>
@@ -81,12 +84,19 @@ internal sealed class WorkingState
 	/// <remarks>
 	/// One list, which both members above are derived from. A condition added
 	/// here is answered by both without being written twice.
+	/// <para>
+	/// The order also keeps work from slipping past. It moves from input, to UI
+	/// actions, to a frame, and from waiting to running at each of them, while this
+	/// list is read. Read in that same order, work that has left one condition is
+	/// found by a later one. So the frame being drawn has to stay last.
+	/// </para>
 	/// </remarks>
 	private List<string> Blocking()
 	{
-		var parts = new List<string>(6);
+		var parts = new List<string>(9);
 
 		if (_input.HasPendingInput) parts.Add("input pending");
+		if (_input.KeysInFlight.IsRunning) parts.Add("a key or paste handler is running");
 		if (_input.MouseInFlight.IsRunning || _driver().IsDispatchingMouse) parts.Add("a mouse handler is running");
 		if (!_uiActions.IsEmpty) parts.Add($"{_uiActions.Count} queued action(s)");
 		if (_uiActionsRunning.IsRunning) parts.Add("a queued action is running");
@@ -98,6 +108,10 @@ internal sealed class WorkingState
 			if (w.PendingWork != FrameWork.None) dirty++;
 		}
 		if (dirty > 0) parts.Add($"{dirty} window(s) with work pending");
+
+		var render = _render();
+		if (render.IsScreenWaiting) parts.Add("part of the screen is waiting to be drawn");
+		if (render.FrameInFlight.IsRunning) parts.Add("a frame is being drawn");
 
 		return parts;
 	}

@@ -524,19 +524,16 @@ holding it if not.
                         "blockers":"a mouse handler is running, 2 window(s) with work pending"}
 ```
 
-Every condition has to be clear: no input waiting, no mouse handler running, nothing
-queued for the UI thread, no queued action still running, no animation in flight, and no
-window with painting still to do. `blockers` names whichever are not, so a script that
-gives up waiting can say why.
-
-The mouse is the odd one. A mouse event is dispatched on whichever thread raised it and
-never enters a queue, which is what keeps it responsive while the UI is busy. Nothing that
-asks "is anything queued" can see it, so it is a condition of its own.
+Every condition has to be clear: no input waiting or being handled, nothing queued for the
+UI thread or running there, no animation in flight, nothing on the screen waiting to be
+drawn, and no frame half drawn. `blockers` names whichever are not, so a script that gives
+up waiting can say why.
 
 **This is a read, not a wait.** It answers for the moment it was asked, and each condition
-belongs to a subsystem running on its own thread, so clearing all five does not promise
-that nothing is about to arrive. For waiting, use the frame counter above: in-process,
-`WaitUntilSettledAsync()` requires both the conditions and a frame composed since the call.
+belongs to a subsystem running on its own thread, so clearing them all does not promise
+that nothing is about to arrive. After sending input, ask again until it says yes: what you
+sent is on the screen by then. In-process, `WaitUntilSettledAsync()` does the waiting, and
+also requires a frame composed since the call.
 
 **It is UI-level.** It says nothing about work the application itself is doing on its own
 threads.

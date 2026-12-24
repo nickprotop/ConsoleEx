@@ -255,11 +255,10 @@ namespace SharpConsoleUI
 		/// change something.
 		/// </para>
 		/// <para>
-		/// Two of them are about work a queue cannot report. A mouse event is
-		/// dispatched synchronously on whichever thread raised it and never enters
-		/// a queue at all; a queued UI action is taken OUT of its queue before it
-		/// runs, so between those two moments the queue answers empty - truthfully -
-		/// while the work it held is half done. Both are counted while they run.
+		/// Work that has been picked up still counts until it is finished: a key,
+		/// a mouse event or a queued action being handled, and a frame being drawn.
+		/// Each has already left the place where it was waiting, so asking only
+		/// what is waiting would answer too early.
 		/// </para>
 		/// <para>
 		/// Distinct from <see cref="IsIdle"/>, which is a wall-clock timeout - "no
@@ -753,7 +752,8 @@ namespace SharpConsoleUI
 				_uiActionsRunning,
 				() => _consoleDriver,
 				() => Animations.HasActiveAnimations,
-				() => Windows.Values);
+				() => Windows.Values,
+				() => Render);
 			_inputStateService.WakeCallback = () => _wakeSignal.Set();
 			_panelStateService = new PanelStateService(_logService, () => this);
 			_desktopPortalService = new Core.DesktopPortalService(_logService, this);
