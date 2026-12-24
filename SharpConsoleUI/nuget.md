@@ -24,6 +24,7 @@
 ```csharp
 using SharpConsoleUI;
 using SharpConsoleUI.Builders;
+using SharpConsoleUI.Controls;
 using SharpConsoleUI.Drivers;
 
 var windowSystem = new ConsoleWindowSystem(new NetConsoleDriver(RenderMode.Buffer));
@@ -62,7 +63,7 @@ cd MyApp && dotnet run
 
 | Category | Controls |
 |----------|----------|
-| **Text & Display** | MarkupControl, FigleControl, RuleControl, SeparatorControl, SparklineControl, BarGraphControl, LogViewerControl |
+| **Text & Display** | MarkupControl, FigletControl, RuleControl, SeparatorControl, SparklineControl, BarGraphControl, ChartControl (line, area, bar, heatmap, gauge), LogViewerControl |
 | **Input** | ButtonControl, CheckboxControl, PromptControl, DropdownControl, MultilineEditControl |
 | **Data** | ListControl, TreeControl, TableControl (virtual DataGrid with sorting/editing), HorizontalGridControl |
 | **Navigation** | MenuControl, ToolbarControl, TabControl |
@@ -74,13 +75,15 @@ cd MyApp && dotnet run
 
 ### Independent Window Threads
 
-Each window can run with its own async thread — perfect for dashboards and real-time monitoring:
+Each window can have a loop of its own, for dashboards and live data. This one runs on the UI thread, so it changes
+controls directly, and `await` keeps the screen alive:
 
 ```csharp
 var window = new WindowBuilder(windowSystem)
     .WithTitle("Live Monitor")
     .WithSize(60, 20)
-    .WithAsyncWindowThread(async (window, ct) =>
+    .AddControl(Controls.Markup().WithName("status").Build())
+    .WithWindowThreadOnUI(async (window, ct) =>
     {
         while (!ct.IsCancellationRequested)
         {
@@ -94,6 +97,26 @@ var window = new WindowBuilder(windowSystem)
         }
     })
     .Build();
+```
+
+Heavy work goes in `WithAsyncWindowThread`, which runs in the background and hands its results over with
+`windowSystem.InvokeAsync`.
+
+### Test Your UI Without a Terminal
+
+The same application runs with no terminal at all: type into it, click, resize it, and read the screen back. No
+mocks, and it works in CI.
+
+```csharp
+var driver = new HeadlessConsoleDriver(width: 60, height: 12);
+var system = new ConsoleWindowSystem(driver);
+new WindowBuilder(system).WithTitle("Greeter").Maximized().AddControl(Controls.Prompt("Name: ").Build()).BuildAndShow();
+
+using var running = system.RunInBackground();
+driver.SimulateKeyPress(new ConsoleKeyInfo('A', ConsoleKey.A, shift: true, alt: false, control: false));
+await system.WaitUntilSettledAsync();
+
+bool typed = driver.CaptureComposed()!.ToLines().Any(line => line.Contains("Name: A"));
 ```
 
 ### Canvas Drawing
@@ -117,27 +140,27 @@ canvas.Paint += (sender, e) =>
 ### Built-in State Services
 
 ```csharp
-// Notifications
+// Notifications (using SharpConsoleUI.Core)
 windowSystem.NotificationStateService.ShowNotification(
     "Success", "Done!", NotificationSeverity.Success);
 
 // Focus (per-window), modals, themes — all built-in
-window.FocusManager.FocusedControl;
-windowSystem.ModalStateService.HasModals;
-windowSystem.ThemeStateService.CurrentTheme;
+var focused = window.FocusManager.FocusedControl;
+bool modalOpen = windowSystem.ModalStateService.HasModals;
+var theme = windowSystem.ThemeStateService.CurrentTheme;
 ```
 
 ### Compositor Effects
 
 ```csharp
 // Post-processing effects (blur, fade, transitions)
-window.Renderer.PostBufferPaint += (buffer, dirty, clip) =>
+window.PostBufferPaint += (buffer, dirty, clip) =>
 {
     // Manipulate the buffer after controls render
 };
 
 // Custom backgrounds (fractals, particles)
-window.Renderer.PreBufferPaint += (buffer, dirty, clip) =>
+window.PreBufferPaint += (buffer, dirty, clip) =>
 {
     // Render before controls
 };
