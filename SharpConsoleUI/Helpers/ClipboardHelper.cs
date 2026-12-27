@@ -571,7 +571,9 @@ namespace SharpConsoleUI.Helpers
 		{
 			var psi = ToolStartInfo(cmd, args);
 			psi.RedirectStandardInput = true;
-			psi.StandardInputEncoding = System.Text.Encoding.UTF8;
+			// NO BOM: Encoding.UTF8 puts one before the text, and wl-copy and xclip keep it. A paste then starts with an
+			// invisible U+FEFF, which a shell reads as part of the first word.
+			psi.StandardInputEncoding = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
 			using var p = Process.Start(psi);
 			if (p == null) return;
 			DiscardOutput(p);
