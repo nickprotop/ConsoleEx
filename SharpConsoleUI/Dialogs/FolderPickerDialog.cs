@@ -304,7 +304,8 @@ public static class FolderPickerDialog
 			modal.Close();
 		};
 
-		// Handle keyboard navigation
+		// Handle keyboard navigation. Enter is not handled here: this event also fires for
+		// keys the list has handled, and ItemActivated has already opened the folder by then.
 		modal.KeyPressed += (sender, e) =>
 		{
 			if (inPlacesMode)
@@ -329,15 +330,6 @@ public static class FolderPickerDialog
 					PopulateFolderList(parent.FullName);
 				}
 				e.Handled = true;
-			}
-			else if (e.KeyInfo.Key == ConsoleKey.Enter && folderList.HasFocus)
-			{
-				// Enter on list: navigate into selected folder OR select if it's the parent
-				if (folderList.SelectedItem?.Tag is FolderEntry entry && Directory.Exists(entry.Path))
-				{
-					PopulateFolderList(entry.Path);
-					e.Handled = true;
-				}
 			}
 			else if (e.KeyInfo.Key == ConsoleKey.Spacebar)
 			{
