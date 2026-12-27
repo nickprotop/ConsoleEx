@@ -98,6 +98,12 @@ namespace SharpConsoleUI.Configuration
 		/// </summary>
 		public const int ResizeSettleMs = 150;
 
+		/// <summary>Columns to use when the terminal reports no usable width (default: 80).</summary>
+		public const int FallbackTerminalWidth = 80;
+
+		/// <summary>Rows to use when the terminal reports no usable height (default: 24).</summary>
+		public const int FallbackTerminalHeight = 24;
+
 		/// <summary>
 		/// How long a process that is ending waits for a frame being painted before it puts the terminal
 		/// back, in milliseconds (default: 250ms).
