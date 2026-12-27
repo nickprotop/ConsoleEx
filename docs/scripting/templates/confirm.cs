@@ -1,5 +1,5 @@
 #!/usr/bin/env dotnet
-#:package SharpConsoleUI@2.15.1
+#:package SharpConsoleUI@2.15.2
 
 // confirm.cs — Yes/no confirmation dialog.
 //
