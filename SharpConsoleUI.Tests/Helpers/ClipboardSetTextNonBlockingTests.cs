@@ -166,9 +166,10 @@ public class ClipboardSetTextNonBlockingTests : IDisposable
 	[Fact]
 	public void SetText_ReturnsPromptly_EvenWhenBackendIsAProcess()
 	{
-		// Force a process-backed backend. The tool itself may be absent on CI — that's fine: the
-		// point is that SetText dispatches the (potentially slow/blocking) process work off-thread
-		// and returns to the caller immediately, never blocking on Process.Start/WaitForExit.
+		// Force a process-backed backend, with a slow tool behind it: the point is that SetText
+		// dispatches the (potentially slow/blocking) process work off-thread and returns to the
+		// caller immediately, never blocking on Process.Start/WaitForExit.
+		using var tool = new SlowTool("xclip");
 		ClipboardHelper.ForceBackendForTests(ClipboardBackend.Xclip);
 		var sw = Stopwatch.StartNew();
 		ClipboardHelper.SetText("bg");
@@ -179,8 +180,9 @@ public class ClipboardSetTextNonBlockingTests : IDisposable
 		Assert.True(sw.ElapsedMilliseconds < 250,
 			$"SetText blocked the caller for {sw.ElapsedMilliseconds}ms; expected off-thread dispatch.");
 
-		// The in-process mirror is still set synchronously regardless of the external tool's fate.
-		Assert.Equal("bg", ClipboardHelper.GetText());
+		// The in-process mirror is set synchronously, so a read that the tool does not answer in time has it.
+		Assert.Equal("bg", ClipboardHelper.GetTextWithTimeout(50));
+		Assert.True(tool.WaitUntilWritten(), "The text never reached the tool.");
 	}
 
 	// Issue #42 (cross-platform): the Ctrl+V paste read must never block the UI thread. On Unix the read
@@ -266,5 +268,40 @@ public class ClipboardSetTextNonBlockingTests : IDisposable
 			_ = ClipboardHelper.GetText();
 
 		Assert.Equal(0, ClipboardHelper.ProcessReadCount);
+	}
+
+	/// <summary>
+	/// Stands in for a clipboard tool while a test runs. It takes a second and touches no clipboard: the real
+	/// one would replace what the person running the tests had copied, and answer with it or not at all.
+	/// </summary>
+	/// <remarks>Windows has none of these tools, and there a missing one is what the test gets.</remarks>
+	private sealed class SlowTool : IDisposable
+	{
+		private readonly string _dir = Directory.CreateTempSubdirectory("clip-tool-").FullName;
+		private readonly string? _savedPath = Environment.GetEnvironmentVariable("PATH");
+		private readonly string _written;
+
+		public SlowTool(string name)
+		{
+			string tool = Path.Combine(_dir, name);
+			_written = tool + ".written";
+			if (OperatingSystem.IsWindows()) return;
+
+			// A read carries -o. Anything else is a write, and leaves a mark.
+			File.WriteAllText(tool, "#!/bin/sh\ncase \"$*\" in *-o*) ;; *) : > \"$0.written\" ;; esac\nexec sleep 1\n");
+			File.SetUnixFileMode(tool, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+			Environment.SetEnvironmentVariable("PATH", _dir + Path.PathSeparator + _savedPath);
+		}
+
+		/// <summary>Waits for the write, which must have started before the real tools are on the path again.</summary>
+		public bool WaitUntilWritten() =>
+			OperatingSystem.IsWindows() || SpinWait.SpinUntil(() => File.Exists(_written), TimeSpan.FromSeconds(10));
+
+		public void Dispose()
+		{
+			WaitUntilWritten();
+			Environment.SetEnvironmentVariable("PATH", _savedPath);
+			Directory.Delete(_dir, recursive: true);
+		}
 	}
 }
