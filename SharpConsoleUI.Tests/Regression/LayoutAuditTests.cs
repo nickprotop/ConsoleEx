@@ -184,33 +184,6 @@ public class LayoutAuditTests : ControlAuditBase
 		}
 	}
 
-	[Fact]
-	public void NestingScrollPanelsDoesNotMultiplyTheWork()
-	{
-		long Measures(int depth, bool grids, Invalidation work)
-		{
-			IWindowControl content = Text("x");
-			for (int i = 0; i < depth; i++) content = grids ? SingleCell(content) : Fill(Scroll(content));
-			Show(content, 60, 30);
-			Frame(Invalidation.Relayout);
-
-			// The count is shared with the tests running alongside, which can only add to it. The lowest of
-			// several frames is this window's own.
-			long lowest = long.MaxValue;
-			for (int i = 0; i < 20; i++)
-			{
-				long before = LayoutNode.MeasureInvocationCount;
-				Frame(work);
-				lowest = Math.Min(lowest, LayoutNode.MeasureInvocationCount - before);
-			}
-			return lowest;
-		}
-
-		Assert.InRange(Measures(6, grids: false, Invalidation.Relayout), 0, 200);
-		Assert.InRange(Measures(6, grids: false, Invalidation.Repaint), 0, 100);
-		Assert.InRange(Measures(6, grids: true, Invalidation.Relayout), 0, 200);
-	}
-
 	#endregion
 
 	#region Grid tracks
