@@ -516,14 +516,30 @@ namespace SharpConsoleUI.Drivers.Input
 			out WinSize winSize);
 
 		/// <summary>
+		/// Replaces a dimension the terminal does not know with a fallback. A terminal without a size, such
+		/// as a serial line, reports 0. Without a terminal the size comes from terminfo, which gives -1 for
+		/// what the entry of TERM leaves out.
+		/// </summary>
+		/// <param name="width">The reported width in columns.</param>
+		/// <param name="height">The reported height in rows.</param>
+		/// <returns>A size with both dimensions positive, and whether a fallback stands in for one.</returns>
+		internal static (int Width, int Height, bool Substituted) UsableWindowSize(int width, int height)
+		{
+			int usableWidth = width > 0 ? width : Configuration.SystemDefaults.FallbackTerminalWidth;
+			int usableHeight = height > 0 ? height : Configuration.SystemDefaults.FallbackTerminalHeight;
+			return (usableWidth, usableHeight, usableWidth != width || usableHeight != height);
+		}
+
+		/// <summary>
 		/// Gets the terminal window size via ioctl TIOCGWINSZ, bypassing Console.WindowWidth/Height
 		/// which goes through ConsolePal and may trigger tcsetattr.
-		/// Falls back to Console.WindowWidth/Height if ioctl fails.
+		/// Falls back to Console.WindowWidth/Height if ioctl fails, and to a fixed size if those do not
+		/// know it either, which <c>substituted</c> reports.
 		/// </summary>
-		public static (int width, int height) GetWindowSize()
+		public static (int width, int height, bool substituted) GetWindowSize()
 		{
 			if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-				return (Console.WindowWidth, Console.WindowHeight);
+				return UsableWindowSize(Console.WindowWidth, Console.WindowHeight);
 
 			uint req = RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? TIOCGWINSZ_MAC : TIOCGWINSZ_LINUX;
 			int fd = StdinFd;
@@ -538,16 +554,16 @@ namespace SharpConsoleUI.Drivers.Input
 			if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX) && RuntimeInformation.ProcessArchitecture == Architecture.Arm64)
 			{
 				if (ioctl_arm64(fd, req, 0, 0, 0, 0, 0, 0, out var ws64) == 0 && ws64.ws_col > 0 && ws64.ws_row > 0)
-					return (ws64.ws_col, ws64.ws_row);
+					return (ws64.ws_col, ws64.ws_row, false);
 			}
 			else
 			{
 				if (ioctl(fd, req, out var ws) == 0 && ws.ws_col > 0 && ws.ws_row > 0)
-					return (ws.ws_col, ws.ws_row);
+					return (ws.ws_col, ws.ws_row, false);
 			}
 
 			// Fallback — only reached if ioctl fails
-			return (Console.WindowWidth, Console.WindowHeight);
+			return UsableWindowSize(Console.WindowWidth, Console.WindowHeight);
 		}
 
 		/// <summary>

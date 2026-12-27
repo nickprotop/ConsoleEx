@@ -347,19 +347,21 @@ namespace SharpConsoleUI.Drivers
 		/// </summary>
 		internal bool UseDirectAnsi => _useDirectAnsi;
 
-		/// <inheritdoc/>
-		public Size ScreenSize
+		/// <summary>Reads the terminal size and reports whether a fallback had to stand in for it.</summary>
+		private (Size Size, bool Substituted) ReadScreenSize()
 		{
-			get
+			if (_useDirectAnsi)
 			{
-				if (_useDirectAnsi)
-				{
-					var (w, h) = TerminalRawMode.GetWindowSize();
-					return new Size(w, h);
-				}
-				return new Size(Console.WindowWidth, Console.WindowHeight);
+				var (w, h, substituted) = TerminalRawMode.GetWindowSize();
+				return (new Size(w, h), substituted);
 			}
+
+			var (cw, ch, consoleSubstituted) = TerminalRawMode.UsableWindowSize(Console.WindowWidth, Console.WindowHeight);
+			return (new Size(cw, ch), consoleSubstituted);
 		}
+
+		/// <inheritdoc/>
+		public Size ScreenSize => ReadScreenSize().Size;
 
 		/// <summary>
 		/// Restores the console to its original configuration.
@@ -457,7 +459,9 @@ namespace SharpConsoleUI.Drivers
 				}
 			}
 
-			var screenSize = ScreenSize; // Uses ioctl if _useDirectAnsi
+			var (screenSize, sizeSubstituted) = ReadScreenSize(); // Uses ioctl if _useDirectAnsi
+			if (sizeSubstituted)
+				log?.LogWarning($"The terminal reports no usable size; using {screenSize.Width}x{screenSize.Height}", "Driver");
 			log?.LogDebug($"Terminal size: {screenSize.Width}x{screenSize.Height}", "Driver");
 
 			if (RenderMode.Buffer == RenderMode)
