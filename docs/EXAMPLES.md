@@ -869,6 +869,7 @@ These examples demonstrate specific features without full screenshots.
 | **PanelDemo** | Panel mouse events (click, double-click, enter, leave, move) | `dotnet run --project Examples/PanelDemo` |
 | **SpectreMouseExample** | Mouse events on SpectreRenderableControl, event counters | `dotnet run --project Examples/SpectreMouseExample` |
 | **PluginShowcaseExample** | Plugin loading, DevDark theme, Debug Console, agnostic services | `dotnet run --project Examples/PluginShowcaseExample` |
+| **TerminalHandover** | Closing the UI, giving the terminal to another program, and starting the UI again | `dotnet run --project Examples/TerminalHandover` |
 
 ---
 

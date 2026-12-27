@@ -166,6 +166,7 @@ namespace SharpConsoleUI.Drivers.Input
 		}
 
 		private const short POLLIN = 0x0001;
+		private const short POLLNVAL = 0x0020; // Same value on Linux and macOS
 
 		[DllImport("libc", SetLastError = true)]
 		private static extern int poll(ref PollFd fds, int nfds, int timeout);
@@ -192,6 +193,36 @@ namespace SharpConsoleUI.Drivers.Input
 				int n = read(StdinFd, &b, 1);
 				return n == 1 ? b : -1;
 			}
+		}
+
+		private const int EINTR = 4; // Same value on Linux and macOS
+
+		/// <summary>
+		/// Whether <see cref="WaitForInput"/> can watch stdin. macOS refuses to poll /dev/tty, and there it
+		/// would answer that input is ready when none is.
+		/// </summary>
+		public static bool CanWaitForInput()
+		{
+			var pfd = new PollFd { fd = StdinFd, events = POLLIN, revents = 0 };
+			return poll(ref pfd, 1, 0) >= 0 && (pfd.revents & POLLNVAL) == 0;
+		}
+
+		/// <summary>
+		/// Waits until a read on stdin will not block, or until the timeout elapses, without consuming any byte.
+		/// </summary>
+		/// <param name="timeoutMs">The longest time to wait, in milliseconds.</param>
+		/// <returns>
+		/// False on timeout, or when a signal interrupted the wait. True otherwise, which includes hang-up and
+		/// error states: the read that follows is what reports them.
+		/// </returns>
+		public static bool WaitForInput(int timeoutMs)
+		{
+			var pfd = new PollFd { fd = StdinFd, events = POLLIN, revents = 0 };
+			int ret = poll(ref pfd, 1, timeoutMs);
+			if (ret < 0)
+				return Marshal.GetLastWin32Error() != EINTR;
+
+			return ret > 0;
 		}
 
 		// Reusable byte buffer that grows to fit the largest frame output.

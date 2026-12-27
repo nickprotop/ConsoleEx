@@ -117,6 +117,18 @@ namespace SharpConsoleUI.Configuration
 		public const int ExitInputWaitMs = 100;
 
 		/// <summary>
+		/// How often the Unix input reader, while nothing is typed, checks whether it was told to stop, in
+		/// milliseconds (default: 100ms).
+		/// </summary>
+		public const int InputReaderPollMs = 100;
+
+		/// <summary>
+		/// How long the Unix driver waits for its input reader to finish before it gives the terminal back,
+		/// in milliseconds (default: 250ms). Longer than <see cref="InputReaderPollMs"/>.
+		/// </summary>
+		public const int InputReaderStopWaitMs = 250;
+
+		/// <summary>
 		/// Fast loop idle time when rendering without frame rate limit (default: 10ms)
 		/// </summary>
 		public const int FastLoopIdleMs = 10;

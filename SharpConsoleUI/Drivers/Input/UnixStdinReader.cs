@@ -22,6 +22,7 @@ namespace SharpConsoleUI.Drivers.Input
 
 		private readonly Stream _stdin;
 		private readonly AnsiInputParser _parser;
+		private readonly Func<int, bool>? _waitForInput;
 
 		// Mouse state. Only what is needed to repeat a held button; clicks and
 		// double-clicks are derived once, upstream, by MouseGestureRecognizer.
@@ -32,8 +33,17 @@ namespace SharpConsoleUI.Drivers.Input
 		private MouseFlags _lastMouseButtonPressed;
 		private Point _lastMousePoint;
 
-		public UnixStdinReader(Stream stdin, AnsiInputParser parser)
+		/// <summary>Initializes a new instance of the <see cref="UnixStdinReader"/> class.</summary>
+		/// <param name="stdin">The stream to read raw bytes from.</param>
+		/// <param name="parser">The parser that turns the bytes into events.</param>
+		/// <param name="waitForInput">
+		/// Waits up to the given milliseconds and returns true when a read will not block. When given, the reader
+		/// only reads after it returned true, so a cancelled reader never sits in a read and takes no byte that
+		/// belongs to whoever uses the terminal next. When null, the reader blocks in the read itself.
+		/// </param>
+		public UnixStdinReader(Stream stdin, AnsiInputParser parser, Func<int, bool>? waitForInput = null)
 		{
+			_waitForInput = waitForInput;
 			_stdin = stdin ?? throw new ArgumentNullException(nameof(stdin));
 			_parser = parser ?? throw new ArgumentNullException(nameof(parser));
 		}
@@ -54,60 +64,69 @@ namespace SharpConsoleUI.Drivers.Input
 		{
 			var buffer = new byte[ReadBufferSize];
 
-			while (!cancellationToken.IsCancellationRequested)
+			try
 			{
-				int bytesRead;
-				try
-				{
-					bytesRead = _stdin.Read(buffer, 0, buffer.Length);
-				}
-				catch (OperationCanceledException)
-				{
-					break;
-				}
-				catch (ObjectDisposedException)
-				{
-					break;
-				}
-				catch (IOException)
-				{
-					break;
-				}
+				ReadUntilStopped();
+			}
+			finally
+			{
+				// What was typed may be a secret; it must not outlive the loop in this buffer.
+				Array.Clear(buffer);
+			}
 
-				if (bytesRead <= 0)
-					break;
-
-				Dispatch(_parser.Parse(buffer.AsSpan(), bytesRead));
-
-				// ESC timeout: a trailing ESC may be the key or the start of a sequence, and only time
-				// tells. If nothing follows within the window it is flushed as the key, but the
-				// ReadAsync is still pending and will capture the next byte, so it must be awaited
-				// before the next synchronous Read rather than raced against it.
-				//
-				// A LOOP, NOT A SINGLE WAIT. The bytes that pending read captures can themselves end in
-				// an ESC. Handled once, that second ESC sat in the parser until some later key arrived:
-				// every other Escape press was delivered one key late, or never if it was the last.
-				//
-				// The PARSER says whether something is outstanding. Testing for a read of exactly one
-				// ESC byte missed an Escape that arrived in the same read as the key before it.
-				while (_parser.IsAwaitingFollowUp && !cancellationToken.IsCancellationRequested)
+			void ReadUntilStopped()
+			{
+				while (WaitUntilReadable(cancellationToken))
 				{
-					int moreBytes = 0;
+					int bytesRead;
 					try
 					{
-						var readTask = _stdin.ReadAsync(buffer, 0, buffer.Length, cancellationToken);
-						if (!readTask.Wait(EscTimeoutMs))
-							Dispatch(_parser.Flush());
-
-						moreBytes = readTask.GetAwaiter().GetResult();
+						bytesRead = _stdin.Read(buffer, 0, buffer.Length);
 					}
-					catch (Exception)
+					catch (OperationCanceledException)
 					{
-						// The stream closed or the reader was cancelled mid-wait; flushed below, and the
-						// next blocking Read ends the loop.
+						break;
+					}
+					catch (ObjectDisposedException)
+					{
+						break;
+					}
+					catch (IOException)
+					{
+						break;
 					}
 
-					Dispatch(moreBytes > 0 ? _parser.Parse(buffer.AsSpan(), moreBytes) : _parser.Flush());
+					if (bytesRead <= 0)
+						break;
+
+					Dispatch(_parser.Parse(buffer.AsSpan(), bytesRead));
+
+					// ESC timeout: a trailing ESC may be the key or the start of a sequence, and only time
+					// tells. If nothing follows within the window it is flushed as the key. Without a
+					// readiness wait a ReadAsync is then still pending and will capture the next byte, so
+					// it must be awaited before the next synchronous Read rather than raced against it.
+					//
+					// A LOOP, NOT A SINGLE WAIT. The bytes that pending read captures can themselves end in
+					// an ESC. Handled once, that second ESC sat in the parser until some later key arrived:
+					// every other Escape press was delivered one key late, or never if it was the last.
+					//
+					// The PARSER says whether something is outstanding. Testing for a read of exactly one
+					// ESC byte missed an Escape that arrived in the same read as the key before it.
+					while (_parser.IsAwaitingFollowUp && !cancellationToken.IsCancellationRequested)
+					{
+						int moreBytes = 0;
+						try
+						{
+							moreBytes = ReadFollowUp(buffer, cancellationToken, () => Dispatch(_parser.Flush()));
+						}
+						catch (Exception)
+						{
+							// The stream closed or the reader was cancelled mid-wait; flushed below, and the
+							// next wait or read ends the loop.
+						}
+
+						Dispatch(moreBytes > 0 ? _parser.Parse(buffer.AsSpan(), moreBytes) : _parser.Flush());
+					}
 				}
 			}
 
@@ -160,6 +179,45 @@ namespace SharpConsoleUI.Drivers.Input
 						break;
 				}
 			}
+		}
+
+		/// <summary>Waits until the next read may run.</summary>
+		/// <param name="cancellationToken">Ends the wait.</param>
+		/// <returns>False when the reader was cancelled, in which case nothing must be read.</returns>
+		private bool WaitUntilReadable(CancellationToken cancellationToken)
+		{
+			while (!cancellationToken.IsCancellationRequested)
+			{
+				if (_waitForInput == null)
+					return true;
+
+				if (_waitForInput(Configuration.SystemDefaults.InputReaderPollMs))
+					return !cancellationToken.IsCancellationRequested;
+			}
+
+			return false;
+		}
+
+		/// <summary>Reads what follows a trailing ESC, giving it <see cref="EscTimeoutMs"/> to arrive.</summary>
+		/// <param name="buffer">Receives the bytes.</param>
+		/// <param name="cancellationToken">Ends the wait.</param>
+		/// <param name="onTimeout">
+		/// Called when the window elapses while a read without a readiness wait is still pending.
+		/// </param>
+		/// <returns>The number of bytes read, or zero when nothing followed.</returns>
+		private int ReadFollowUp(byte[] buffer, CancellationToken cancellationToken, Action onTimeout)
+		{
+			if (_waitForInput != null)
+			{
+				bool readable = _waitForInput(EscTimeoutMs) && !cancellationToken.IsCancellationRequested;
+				return readable ? _stdin.Read(buffer, 0, buffer.Length) : 0;
+			}
+
+			var readTask = _stdin.ReadAsync(buffer, 0, buffer.Length, cancellationToken);
+			if (!readTask.Wait(EscTimeoutMs))
+				onTimeout();
+
+			return readTask.GetAwaiter().GetResult();
 		}
 
 		/// <summary>
