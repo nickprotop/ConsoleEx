@@ -139,7 +139,7 @@ the text to your machine.
 > Both paths transmit text in a Unicode-correct encoding regardless of the OS console's default
 > code page, so non-ASCII content — CJK, accented Latin, Cyrillic, emoji — copies without
 > corruption. OSC 52 base64-encodes **UTF-8** bytes. The local clipboard tool gets the encoding it
-> expects: the POSIX tools (`xclip`/`wl-copy`/`pbcopy`/`xsel`) receive **UTF-8** on stdin, while
+> expects: the POSIX tools (`xclip`/`wl-copy`/`pbcopy`/`xsel`) receive **UTF-8** without a BOM on stdin, while
 > Windows `clip.exe` receives **UTF-16LE with a BOM** — `clip.exe` reads BOM-less stdin as the
 > legacy OEM/ANSI code page, so forcing UTF-8 into it would garble non-Latin-1 text.
 
