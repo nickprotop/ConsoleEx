@@ -1,5 +1,5 @@
 #!/usr/bin/env dotnet
-#:package SharpConsoleUI@2.15.2
+#:package SharpConsoleUI@2.15.3
 
 // prompt.cs — Text input with optional password masking.
 //
