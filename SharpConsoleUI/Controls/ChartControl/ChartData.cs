@@ -300,26 +300,60 @@ namespace SharpConsoleUI.Controls
 		private readonly object _pointsLock = new();
 		private readonly List<ChartPoint> _points = new();
 
+		/// <summary>Told after every change, so the chart that draws this series redraws itself.</summary>
+		/// <remarks>Raised outside the lock, on whichever thread made the change.</remarks>
+		internal Action? Changed { get; set; }
+
 		/// <summary>The name shown in the legend and in hover readouts.</summary>
 		public required string Name { get; init; }
 
 		/// <summary>The series colour.</summary>
-		public required Color Color { get; set; }
+		public required Color Color
+		{
+			get => _color;
+			set { if (Equals(_color, value)) return; _color = value; Changed?.Invoke(); }
+		}
+
+		private Color _color;
 
 		/// <summary>How this series is drawn; null follows the chart's own setting.</summary>
-		public ChartPlotType? PlotType { get; set; }
+		public ChartPlotType? PlotType
+		{
+			get => _plotType;
+			set { if (Equals(_plotType, value)) return; _plotType = value; Changed?.Invoke(); }
+		}
+
+		private ChartPlotType? _plotType;
 
 		/// <summary>Colours the series from a gradient instead of using <see cref="Color"/>.</summary>
-		public ColorGradient? Gradient { get; set; }
+		public ColorGradient? Gradient
+		{
+			get => _gradient;
+			set { if (Equals(_gradient, value)) return; _gradient = value; Changed?.Invoke(); }
+		}
+
+		private ColorGradient? _gradient;
 
 		/// <summary>
 		/// Which direction <see cref="Gradient"/> runs in. Defaults to
 		/// <see cref="ChartGradientAxis.X"/>.
 		/// </summary>
-		public ChartGradientAxis GradientAxis { get; set; } = ChartGradientAxis.X;
+		public ChartGradientAxis GradientAxis
+		{
+			get => _gradientAxis;
+			set { if (Equals(_gradientAxis, value)) return; _gradientAxis = value; Changed?.Invoke(); }
+		}
+
+		private ChartGradientAxis _gradientAxis = ChartGradientAxis.X;
 
 		/// <summary>Whether the series is drawn. The legend toggles this.</summary>
-		public bool IsVisible { get; set; } = true;
+		public bool IsVisible
+		{
+			get => _isVisible;
+			set { if (Equals(_isVisible, value)) return; _isVisible = value; Changed?.Invoke(); }
+		}
+
+		private bool _isVisible = true;
 
 		/// <summary>
 		/// Measures this series against the chart's secondary vertical axis.
@@ -328,7 +362,13 @@ namespace SharpConsoleUI.Controls
 		/// For a series in different units from the rest - latency beside request
 		/// rate - which on a shared scale flattens onto the floor and says nothing.
 		/// </remarks>
-		public bool UseSecondaryAxis { get; set; }
+		public bool UseSecondaryAxis
+		{
+			get => _useSecondaryAxis;
+			set { if (Equals(_useSecondaryAxis, value)) return; _useSecondaryAxis = value; Changed?.Invoke(); }
+		}
+
+		private bool _useSecondaryAxis;
 
 		/// <summary>The points, in the order given.</summary>
 		public IReadOnlyList<ChartPoint> Points => _points;
@@ -352,10 +392,16 @@ namespace SharpConsoleUI.Controls
 		{
 			ArgumentNullException.ThrowIfNull(thresholds);
 			_thresholds = thresholds.OrderByDescending(t => t.Above).ToArray();
+			Changed?.Invoke();
 		}
 
 		/// <summary>Removes every colour boundary.</summary>
-		public void ClearThresholds() => _thresholds = Array.Empty<ChartThreshold>();
+		public void ClearThresholds()
+		{
+			if (_thresholds.Length == 0) return;
+			_thresholds = Array.Empty<ChartThreshold>();
+			Changed?.Invoke();
+		}
 
 		/// <summary>The colour a value takes, honouring any thresholds.</summary>
 		internal Color ColorForValue(double value)
@@ -407,6 +453,7 @@ namespace SharpConsoleUI.Controls
 		{
 			if (!IsFinite(point.X) || !IsFinite(point.Y)) return;
 			lock (_pointsLock) { _points.Add(point); }
+			Changed?.Invoke();
 		}
 
 		/// <summary>The grid a heatmap draws, or null when this is not one.</summary>
@@ -454,7 +501,7 @@ namespace SharpConsoleUI.Controls
 				for (int x = 0; x < cols; x++)
 					if (IsFinite(values[y, x])) grid[y, x] = values[y, x];
 
-			_grid = grid;
+			SetGridCells(grid);
 		}
 
 		/// <summary>
@@ -470,7 +517,7 @@ namespace SharpConsoleUI.Controls
 			ArgumentNullException.ThrowIfNull(cells);
 
 			var kept = cells.Where(c => IsFinite(c.Value) && c.X >= 0 && c.Y >= 0).ToList();
-			if (kept.Count == 0) { _grid = null; return; }
+			if (kept.Count == 0) { SetGridCells(null); return; }
 
 			int cols = kept.Max(c => c.X) + 1;
 			int rows = kept.Max(c => c.Y) + 1;
@@ -478,16 +525,28 @@ namespace SharpConsoleUI.Controls
 			var grid = new double?[rows, cols];
 			foreach (var (x, y, value) in kept) grid[y, x] = value;
 
-			_grid = grid;
+			SetGridCells(grid);
 		}
 
 		/// <summary>Removes the grid.</summary>
-		public void ClearGrid() => _grid = null;
+		public void ClearGrid() => SetGridCells(null);
+
+		private void SetGridCells(double?[,]? grid)
+		{
+			if (grid == null && _grid == null) return;
+			_grid = grid;
+			Changed?.Invoke();
+		}
 
 		/// <summary>Removes every point.</summary>
 		public void Clear()
 		{
-			lock (_pointsLock) { _points.Clear(); }
+			lock (_pointsLock)
+			{
+				if (_points.Count == 0) return;
+				_points.Clear();
+			}
+			Changed?.Invoke();
 		}
 
 		/// <summary>Swaps in new points at once, so a chart drawn meanwhile never shows half of them.</summary>
@@ -499,6 +558,7 @@ namespace SharpConsoleUI.Controls
 				_points.Clear();
 				_points.AddRange(kept);
 			}
+			Changed?.Invoke();
 		}
 
 		/// <summary>A copy of the points, safe to walk while a feed adds more.</summary>
@@ -529,8 +589,10 @@ namespace SharpConsoleUI.Controls
 			if (max < 0) max = 0;
 			lock (_pointsLock)
 			{
-				if (_points.Count > max) _points.RemoveRange(0, _points.Count - max);
+				if (_points.Count <= max) return;
+				_points.RemoveRange(0, _points.Count - max);
 			}
+			Changed?.Invoke();
 		}
 
 		/// <summary>

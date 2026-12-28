@@ -44,23 +44,62 @@ namespace SharpConsoleUI.Controls
 	{
 		private string[] _categories = Array.Empty<string>();
 
+		/// <summary>Told after every change, so the chart this axis belongs to redraws itself.</summary>
+		internal Action? Changed { get; set; }
+
 		/// <summary>The axis title, drawn alongside the labels.</summary>
-		public string? Title { get; set; }
+		public string? Title
+		{
+			get => _title;
+			set { if (Equals(_title, value)) return; _title = value; Changed?.Invoke(); }
+		}
+
+		private string? _title;
 
 		/// <summary>Lower bound; null takes it from the data.</summary>
-		public double? Min { get; set; }
+		public double? Min
+		{
+			get => _min;
+			set { if (Equals(_min, value)) return; _min = value; Changed?.Invoke(); }
+		}
+
+		private double? _min;
 
 		/// <summary>Upper bound; null takes it from the data.</summary>
-		public double? Max { get; set; }
+		public double? Max
+		{
+			get => _max;
+			set { if (Equals(_max, value)) return; _max = value; Changed?.Invoke(); }
+		}
+
+		private double? _max;
 
 		/// <summary>What this axis's numbers mean.</summary>
-		public ChartAxisKind Kind { get; set; } = ChartAxisKind.Numeric;
+		public ChartAxisKind Kind
+		{
+			get => _kind;
+			set { if (Equals(_kind, value)) return; _kind = value; Changed?.Invoke(); }
+		}
+
+		private ChartAxisKind _kind = ChartAxisKind.Numeric;
 
 		/// <summary>A .NET format string for labels, such as "0.##" or "HH:mm".</summary>
-		public string? LabelFormat { get; set; }
+		public string? LabelFormat
+		{
+			get => _labelFormat;
+			set { if (Equals(_labelFormat, value)) return; _labelFormat = value; Changed?.Invoke(); }
+		}
+
+		private string? _labelFormat;
 
 		/// <summary>Replaces formatting entirely when set.</summary>
-		public Func<double, string>? LabelFormatter { get; set; }
+		public Func<double, string>? LabelFormatter
+		{
+			get => _labelFormatter;
+			set { if (Equals(_labelFormatter, value)) return; _labelFormatter = value; Changed?.Invoke(); }
+		}
+
+		private Func<double, string>? _labelFormatter;
 
 		/// <summary>
 		/// Chooses the ticks itself, replacing the nice-number engine.
@@ -71,19 +110,49 @@ namespace SharpConsoleUI.Controls
 		/// formatting the numbers produces the right positions. Returning nothing
 		/// leaves the axis bare.
 		/// </remarks>
-		public Func<ChartAxisContext, IEnumerable<ChartAxisTick>>? TickProvider { get; set; }
+		public Func<ChartAxisContext, IEnumerable<ChartAxisTick>>? TickProvider
+		{
+			get => _tickProvider;
+			set { if (Equals(_tickProvider, value)) return; _tickProvider = value; Changed?.Invoke(); }
+		}
+
+		private Func<ChartAxisContext, IEnumerable<ChartAxisTick>>? _tickProvider;
 
 		/// <summary>Whether tick marks are drawn.</summary>
-		public bool ShowTicks { get; set; } = true;
+		public bool ShowTicks
+		{
+			get => _showTicks;
+			set { if (Equals(_showTicks, value)) return; _showTicks = value; Changed?.Invoke(); }
+		}
+
+		private bool _showTicks = true;
 
 		/// <summary>Whether tick labels are drawn.</summary>
-		public bool ShowLabels { get; set; } = true;
+		public bool ShowLabels
+		{
+			get => _showLabels;
+			set { if (Equals(_showLabels, value)) return; _showLabels = value; Changed?.Invoke(); }
+		}
+
+		private bool _showLabels = true;
 
 		/// <summary>Whether gridlines are drawn across the plot at each tick.</summary>
-		public bool ShowGridlines { get; set; }
+		public bool ShowGridlines
+		{
+			get => _showGridlines;
+			set { if (Equals(_showGridlines, value)) return; _showGridlines = value; Changed?.Invoke(); }
+		}
+
+		private bool _showGridlines;
 
 		/// <summary>An upper bound on tick count; null fits as many as the space allows.</summary>
-		public int? MaxTicks { get; set; }
+		public int? MaxTicks
+		{
+			get => _maxTicks;
+			set { if (Equals(_maxTicks, value)) return; _maxTicks = value; Changed?.Invoke(); }
+		}
+
+		private int? _maxTicks;
 
 		/// <summary>
 		/// The fewest ticks to place, even where the axis is too short for them.
@@ -100,7 +169,13 @@ namespace SharpConsoleUI.Controls
 		/// the default, leaves density exactly as it was.
 		/// </para>
 		/// </remarks>
-		public int? MinTicks { get; set; }
+		public int? MinTicks
+		{
+			get => _minTicks;
+			set { if (Equals(_minTicks, value)) return; _minTicks = value; Changed?.Invoke(); }
+		}
+
+		private int? _minTicks;
 
 		/// <summary>The categories, empty unless this is a category axis.</summary>
 		public IReadOnlyList<string> Categories => _categories;
@@ -111,6 +186,7 @@ namespace SharpConsoleUI.Controls
 		{
 			ArgumentNullException.ThrowIfNull(categories);
 			_categories = categories.ToArray();
+			Changed?.Invoke();
 		}
 
 		/// <summary>Renders one axis value as its label.</summary>

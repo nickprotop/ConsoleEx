@@ -640,9 +640,29 @@ namespace SharpConsoleUI.Controls
 
 			var series = new ChartSeries { Name = name, Color = color };
 			lock (_dataLock) { _series.Add(series); }
+			series.Changed = OnSeriesChanged;
 
 			Invalidate(Invalidation.Relayout);
 			return series;
+		}
+
+		/// <summary>Creates an empty chart.</summary>
+		public ChartControl()
+		{
+			foreach (var axis in new[] { XAxis, YAxis, SecondaryYAxis }) axis.Changed = OnAxisChanged;
+		}
+
+		/// <summary>New data or a new look: the plot changes, the room it takes does not.</summary>
+		private void OnSeriesChanged() => Invalidate(Invalidation.Repaint);
+
+		/// <summary>An axis title or its labels take rows of their own, so the layout may change.</summary>
+		private void OnAxisChanged() => Invalidate(Invalidation.Relayout);
+
+		/// <summary>Empties the list, so a series someone still holds no longer redraws this chart.</summary>
+		private void DetachAllSeries()
+		{
+			foreach (var series in _series) series.Changed = null;
+			_series.Clear();
 		}
 
 		/// <summary>Removes the first series with this name.</summary>
@@ -655,6 +675,7 @@ namespace SharpConsoleUI.Controls
 			{
 				var found = _series.FirstOrDefault(s => s.Name == name);
 				removed = found != null && _series.Remove(found);
+				if (removed) found!.Changed = null;
 			}
 
 			if (removed) Invalidate(Invalidation.Relayout);
@@ -733,7 +754,7 @@ namespace SharpConsoleUI.Controls
 			lock (_dataLock)
 			{
 				if (_series.Count == 0) return;
-				_series.Clear();
+				DetachAllSeries();
 			}
 
 			Invalidate(Invalidation.Relayout);
@@ -846,7 +867,8 @@ namespace SharpConsoleUI.Controls
 		/// <inheritdoc/>
 		protected override void OnDisposing()
 		{
-			lock (_dataLock) { _series.Clear(); }
+			lock (_dataLock) { DetachAllSeries(); }
+			foreach (var axis in new[] { XAxis, YAxis, SecondaryYAxis }) axis.Changed = null;
 			_pointPositions.Clear();
 			_surface = null;
 		}
