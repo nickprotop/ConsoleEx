@@ -21,6 +21,7 @@ namespace SharpConsoleUI.Tests.Helpers
 	/// a driver shutting down mid-click, a dropped sequence — left it spinning against a dead
 	/// handler, and the next press stacked another loop on top of it.
 	/// </summary>
+	[Collection(SharpConsoleUI.Tests.Helpers.SharedMouseState.Name)]
 	public class SequenceHelperContinuousPressTests : IDisposable
 	{
 		public SequenceHelperContinuousPressTests() => SequenceHelper.Reset();

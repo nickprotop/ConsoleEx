@@ -41,6 +41,7 @@ namespace SharpConsoleUI.Tests.Drivers;
 /// values: which buttons, which modifiers, where.
 /// </para>
 /// </remarks>
+[Collection(SharpConsoleUI.Tests.Helpers.SharedMouseState.Name)]
 public class MouseDecoderParityTests
 {
 	/// <summary>Every SGR report worth holding both decoders to.</summary>

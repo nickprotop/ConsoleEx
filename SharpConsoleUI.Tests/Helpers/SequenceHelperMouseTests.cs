@@ -20,6 +20,7 @@ namespace SharpConsoleUI.Tests.Helpers;
 /// used to assert <c>Button1Clicked</c> here now drive the decoder and the recogniser
 /// together - which is the path a real click actually takes.
 /// </remarks>
+[Collection(SharpConsoleUI.Tests.Helpers.SharedMouseState.Name)]
 public class SequenceHelperMouseTests
 {
 	// GetMouse still keeps a little press state, for the continuous-press loop that

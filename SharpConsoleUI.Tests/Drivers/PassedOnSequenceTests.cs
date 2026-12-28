@@ -19,6 +19,7 @@ namespace SharpConsoleUI.Tests.Drivers;
 /// on Windows 11 build 26200, directly and over SSH: arrows, pastes and the mouse used to arrive there
 /// as typed characters.
 /// </summary>
+[Collection(SharpConsoleUI.Tests.Helpers.SharedMouseState.Name)]
 public class PassedOnSequenceTests
 {
 	/// <summary>Each character of a sequence in a report of its own, as Windows wraps it.</summary>
