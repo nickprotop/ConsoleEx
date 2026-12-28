@@ -1,4 +1,4 @@
-// Compiles the C# examples in the documentation against the library in this repository.
+// Compiles the C# examples in the documentation, the AI skill and the templates' notes against the library in this repository.
 //
 //   dotnet run --project site/check -- .
 //
@@ -29,7 +29,8 @@ var implicitUsings = CSharpSyntaxTree.ParseText(string.Concat(
 		.Select(name => $"global using {name}; ")));
 
 var files = new[] { "README.md", "SharpConsoleUI/nuget.md" }
-	.Concat(Directory.EnumerateFiles(Path.Combine(root, "docs"), "*.md", SearchOption.AllDirectories)
+	.Concat(new[] { "docs", "skills", "templates" }
+		.SelectMany(folder => Directory.EnumerateFiles(Path.Combine(root, folder), "*.md", SearchOption.AllDirectories))
 		.Select(path => Path.GetRelativePath(root, path).Replace('\\', '/'))
 		.Where(path => !path.Contains("/superpowers/") && !path.Contains("/docfx/"))
 		.Order());

@@ -18,6 +18,9 @@ dotnet run
 
 Press **Ctrl+Q** to quit any of them.
 
+Each project has an `AGENTS.md`, so an AI assistant knows the rules and can look at the screen: every template
+also starts without a terminal, with `--headless`.
+
 The projects target .NET 10. Pass `--Framework net9.0` or `--Framework net8.0` for another version.
 
 Guide: [Project templates](https://nickprotop.github.io/ConsoleEx/docs/TEMPLATES.html)

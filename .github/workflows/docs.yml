@@ -12,6 +12,8 @@ on:
     paths:
       - 'docs/**'
       - 'site/**'
+      - 'skills/**'
+      - 'templates/**'
       - 'README.md'
       - 'Directory.Packages.props'
       - 'SharpConsoleUI/**'

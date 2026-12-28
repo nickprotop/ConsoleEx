@@ -126,6 +126,9 @@ Write("docs/index.html", Shell.Render(
 	+ "</div></div>",
 	active: "docs", depth: 1));
 
+// The same map, for an assistant: one line a page, linking to the markdown.
+File.WriteAllText(Path.Combine(outDir, "llms.txt"), Llms.Render(root));
+
 Console.WriteLine($"built {pages} pages into {outDir}");
 return 0;
 

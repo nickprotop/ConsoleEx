@@ -69,6 +69,23 @@ See [Threading & async](THREADING_AND_ASYNC.md).
 Work that repeats while a window is open goes in `WithWindowThreadOnUI`, as in the dashboard. Heavy work goes
 in `WithAsyncWindowThread`, which runs in the background and hands its results over with `system.InvokeAsync`.
 
+## Working with an AI assistant
+
+Each project has an `AGENTS.md` that tells a coding assistant the rules of a terminal application, and how to see
+the screen. Every template also starts without a terminal:
+
+```bash
+dotnet run -- --headless
+```
+
+The program then draws on a screen in memory, and [cxdbg](CXDBG.md) reads it, presses keys and clicks. That is how
+an assistant, a script or a build server checks what the application shows. See
+[Drivers](DRIVERS.md#headlessconsoledriver) for doing the same in a test.
+
+There is also a [skill for this library](https://github.com/nickprotop/ConsoleEx/tree/master/skills/sharpconsoleui),
+for assistants that read skills, and an [index of this documentation](https://nickprotop.github.io/ConsoleEx/llms.txt)
+for the others.
+
 ## Updating and removing
 
 ```bash

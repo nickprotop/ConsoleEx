@@ -39,6 +39,17 @@ if expected.encode() not in output: sys.exit(f"never showed '{expected}'")
 PY
 }
 
+# Runs a program with no terminal, as AGENTS.md says to, and expects its diagnostics socket.
+runs_headless() {
+    local socket="$work/headless.sock" up=1
+    rm -f "$socket"
+    SHARPCONSOLEUI_DIAGNOSTICS_SOCKET="$socket" "$1" --headless < /dev/null > /dev/null 2>&1 &
+    local app=$!
+    for _ in $(seq 40); do [ -S "$socket" ] && { up=0; break; }; sleep 0.25; done
+    kill "$app" 2>/dev/null; wait "$app" 2>/dev/null
+    return $up
+}
+
 dotnet build "$library" -f net10.0 -v q --nologo -p:GeneratePackageOnBuild=false || exit 1
 for template in "$root"/templates/content/*/ "$root"/tools/schost/templates/*/; do
     dotnet new install "$template" "${hive[@]}" > /dev/null || fail "install $template"
@@ -63,7 +74,12 @@ while read -r name word; do
         fail "$name: build"
         continue
     fi
-    if message=$(starts "$work/$project/bin/Debug/net10.0/$project" "$word" 2>&1); then echo "ok   $name"; else fail "$name: $message"; fi
+    program="$work/$project/bin/Debug/net10.0/$project"
+    if [ "$name" != schost-app ]; then
+        grep -q "bin/Debug/net10.0/$project --headless" "$work/$project/AGENTS.md" || fail "$name: AGENTS.md does not name the project"
+        runs_headless "$program" || fail "$name: --headless does not start"
+    fi
+    if message=$(starts "$program" "$word" 2>&1); then echo "ok   $name"; else fail "$name: $message"; fi
 done <<'LIST'
 tui-app Tasks
 tui-dashboard Services

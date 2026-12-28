@@ -243,6 +243,17 @@ dotnet new tui-workbench -n MyTool     # Menu, file tree, code editor, 100,000-r
 cd MyApp && dotnet run
 ```
 
+### AI assistants
+
+An assistant can build a terminal application and check its own work: it starts the program without a terminal,
+reads the screen, presses keys and looks again.
+
+- **[The skill](skills/sharpconsoleui/SKILL.md)** has the rules, working examples and that loop. Copy
+  `skills/sharpconsoleui` into your project's skills folder, or install it with
+  [dotnet-skills](https://github.com/managedcode/dotnet-skills): `dotnet skills install sharpconsoleui`.
+- **The [templates](docs/TEMPLATES.md)** carry an `AGENTS.md`, and start without a terminal with `--headless`.
+- **[llms.txt](https://nickprotop.github.io/ConsoleEx/llms.txt)** lists the whole documentation, one line a page.
+
 ### Desktop distribution (schost)
 
 Package your app so end users can double-click to launch — no terminal knowledge required.
