@@ -303,10 +303,19 @@ state: a user who checks a group and then collapses it still means those rows. S
 these methods rather than from the visible rows, so the number does not change when the user folds
 something away.
 
+**Select all in the header.** `.WithHeaderCheckbox()` adds a checkbox to the header, as in
+[a flat table](TableControl.md#select-all-in-the-header). In a tree it counts collapsed rows as well,
+skips rows without a checkbox, and raises `CheckChanged` once for each row that changed. With
+`CascadeChecks` it goes by the lowest checkboxes on each branch, since the rows above only say what
+those add up to: a leaf without a checkbox keeps its parent at `[-]`, and the header still reads
+`[x]` once everything the user can check is checked. A parent the filter shows without its children
+carries them along, as it does when it is checked by itself.
+
 ## Keyboard Support
 
 | Key | Action |
 |-----|--------|
+| **Ctrl+A** | With `ShowHeaderCheckbox`, check every row, or uncheck them when all are checked; otherwise select every row, as in a table |
 | **Right Arrow** | Expand the selected row, or move to its first child once it is open |
 | **Left Arrow** | Collapse the selected row, or move to its parent once it is closed |
 | **Space** | Check the selected row in checkbox mode, otherwise toggle it open or closed |

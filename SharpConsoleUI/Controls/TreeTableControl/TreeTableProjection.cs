@@ -69,6 +69,12 @@ internal sealed class TreeTableProjection
 	/// <summary>While filtered, whether a row has a descendant that matches the filter.</summary>
 	internal bool[] HasMatchingDescendant { get; }
 
+	/// <summary>
+	/// While filtered, whether the filter passes each row: it matches, or is shown for a row that does.
+	/// Unlike <see cref="Displayed"/>, a row inside a collapsed parent counts. Null without a filter.
+	/// </summary>
+	internal bool[]? Passes { get; private set; }
+
 	/// <summary>Whether some displayed row shows an expander, so that rows without one leave its width blank.</summary>
 	internal bool AnyExpandable { get; private set; }
 
@@ -147,6 +153,7 @@ internal sealed class TreeTableProjection
 			}
 		}
 
+		view.Passes = passes;
 		Predicate<int>? isPassed = passes == null ? null : row => passes[row];
 
 		for (int row = 0; row < count; row++)

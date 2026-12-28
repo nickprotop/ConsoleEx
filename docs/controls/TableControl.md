@@ -23,6 +23,8 @@ By default, `ReadOnly = true` preserves backward-compatible static table renderi
 | `CellNavigationEnabled` | `bool` | `false` | Enable Tab/Arrow cell-level navigation |
 | `MultiSelectEnabled` | `bool` | `false` | Enable Ctrl+Click/Shift+Click multi-selection |
 | `CheckboxMode` | `bool` | `false` | Show [x]/[ ] checkboxes (implies MultiSelect) |
+| `ShowHeaderCheckbox` | `bool` | `false` | In checkbox mode, draw a checkbox in the header that checks or unchecks every row shown |
+| `HeaderCheckState` | `TableCheckState` | `Unchecked` | What the header checkbox says: all, some or none of the rows shown are checked (read-only) |
 | `RightClickExtendsSelection` | `bool` | `false` | Right-click extends the multi-selection from the anchor |
 | `SortingEnabled` | `bool` | `false` | Enable column sorting by clicking headers |
 | `ColumnResizeEnabled` | `bool` | `false` | Enable column resize by dragging borders |
@@ -228,6 +230,7 @@ var grid = Controls.Table()
 | **Ctrl+Click** | Toggle row selection (multi-select) |
 | **Shift+Click** | Select range (multi-select) |
 | **Click Header** | Sort by column (toggles Asc/Desc/None) |
+| **Click Header Checkbox** | Check every row shown, or uncheck them when all are checked (when `ShowHeaderCheckbox`) |
 | **Mouse Wheel** | Vertical scroll |
 | **Shift+Wheel** | Horizontal scroll |
 | **Drag Column Border** | Resize column |
@@ -453,6 +456,7 @@ When `DataSource` is set:
 | `.WithCellNavigation()` | Enable cell-level Tab/Arrow navigation |
 | `.WithMultiSelect()` | Enable Ctrl+Click/Shift+Click multi-select |
 | `.WithCheckboxMode()` | Enable checkbox multi-select |
+| `.WithHeaderCheckbox()` | Add a "select all" checkbox to the header (implies checkbox mode) |
 | `.WithRightClickExtendsSelection()` | Right-click extends the range (implies multi-select) |
 | `.WithSorting()` | Enable click-header sorting |
 | `.WithColumnResize()` | Enable drag-to-resize columns |
@@ -552,6 +556,39 @@ var checkedRows = table.GetCheckedRows();
 A row's checkbox is its selection, so `GetSelectedRows()` and `GetCheckedRows()` agree while every
 row is shown. A filter leaves the checks alone: `GetSelectedRows()` then answers with the checked rows
 it shows, `GetCheckedRows()` with all of them, and clearing the filter selects the others again.
+
+### Select All in the Header
+
+`.WithHeaderCheckbox()` turns checkbox mode on and adds a checkbox to the header:
+
+```csharp
+var table = Controls.Table()
+    .AddColumn("Package")
+    .AddColumn("Version")
+    .AddRow("Serilog", "4.1.0")
+    .AddRow("Dapper", "2.1.5")
+    .Interactive()
+    .WithHeaderCheckbox()
+    .Build();
+```
+
+| Header | Means | A click |
+|--------|-------|---------|
+| `[ ]` | No row is checked | Checks them all |
+| `[-]` | Some are | Checks them all |
+| `[x]` | All are | Unchecks them all |
+
+`[-]` is only ever computed, so the user cannot choose it. `HeaderCheckState` reads the same answer
+from code, and `ToggleAllChecks()` does what the click does. Both work without the header checkbox,
+in checkbox mode.
+
+**With a filter on, it speaks for the rows shown.** Checking or unchecking all of them leaves the
+hidden rows as they were, so a user cannot change a row they do not see. `GetCheckedRows()` still
+reports a hidden row that was checked before.
+
+A click on it does not sort and does not raise `HeaderClicked`; `MultiSelectionChanged` is raised
+once for the whole change. From the keyboard, **Ctrl+A** checks every row. It works over a
+`DataSource` too, where `GetSelectedIndices()` says which rows are checked.
 
 ### Gradient Background
 

@@ -57,6 +57,7 @@ public abstract class TableControlBuilderBase<TSelf>
 	private bool _multiSelectEnabled = false;
 	private bool _hoverEnabled = true;
 	private bool _checkboxMode = false;
+	private bool _showHeaderCheckbox = false;
 	private bool _rightClickExtendsSelection = false;
 	private bool _sortingEnabled = false;
 	private bool _columnResizeEnabled = false;
@@ -638,6 +639,15 @@ public abstract class TableControlBuilderBase<TSelf>
 	}
 
 	/// <summary>
+	/// Draws a checkbox in the header that checks or unchecks every row shown, and turns checkbox mode on.
+	/// </summary>
+	public TSelf WithHeaderCheckbox()
+	{
+		_showHeaderCheckbox = true;
+		return WithCheckboxMode();
+	}
+
+	/// <summary>
 	/// Enables column sorting by clicking headers.
 	/// </summary>
 	public TSelf WithSorting()
@@ -842,6 +852,7 @@ public abstract class TableControlBuilderBase<TSelf>
 		table.MultiSelectEnabled = _multiSelectEnabled;
 		table.HoverEnabled = _hoverEnabled;
 		table.CheckboxMode = _checkboxMode;
+		table.ShowHeaderCheckbox = _showHeaderCheckbox;
 		table.RightClickExtendsSelection = _rightClickExtendsSelection;
 		table.SortingEnabled = _sortingEnabled;
 		table.ColumnResizeEnabled = _columnResizeEnabled;

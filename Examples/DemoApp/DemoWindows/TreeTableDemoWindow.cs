@@ -402,7 +402,7 @@ public static class TreeTableDemoWindow
 		var header = Controls.Markup()
 			.AddLine("A packing list whose rows nest, with checkboxes that know about the nesting.")
 			.AddLine("[yellow]Space[/] checks the row and carries its whole subtree; [yellow]Right[/]/[yellow]Left[/] still open and close.")
-			.AddLine("A row whose children disagree shows [yellow][-][/]. Click a checkbox directly to toggle just that row.")
+			.AddLine("A row whose children disagree shows [yellow][-][/]. The checkbox in the header, or [yellow]Ctrl+A[/], takes every row.")
 			.AddLine("[dim]Left: every row is a target. Right: the groups are structure, so only the leaves can be checked.[/]")
 			.Build();
 
@@ -442,7 +442,7 @@ public static class TreeTableDemoWindow
 			.AddColumn("Item")
 			.AddColumn("Packed", TextJustification.Center, StateColumnWidth)
 			.Interactive()
-			.WithCheckboxMode()
+			.WithHeaderCheckbox()
 			.WithCascadingChecks()
 			.Rounded()
 			.WithHeaderColors(Color.White, Color.DarkMagenta)

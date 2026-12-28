@@ -34,6 +34,16 @@ public partial class TreeTableControl
 	protected override bool TryHandleKey(ConsoleKeyInfo key)
 	{
 		if (base.TryHandleKey(key)) return true;
+
+		// The table's own Ctrl+A selects, and selecting does not check here: without this the header
+		// checkbox would be out of reach of the keyboard.
+		if (ShowHeaderCheckbox && CheckboxMode && DataSource == null
+			&& key.Key == ConsoleKey.A && key.Modifiers == ConsoleModifiers.Control)
+		{
+			ToggleAllChecks();
+			return true;
+		}
+
 		if (DataSource != null || (key.Modifiers & (ConsoleModifiers.Control | ConsoleModifiers.Alt)) != 0)
 			return false;
 

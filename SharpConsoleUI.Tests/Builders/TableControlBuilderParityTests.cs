@@ -86,6 +86,7 @@ public class TableControlBuilderParityTests
 			.WithHoverDisabled()
 			.WithRightClickExtendsSelection()
 			.WithCheckboxMode()
+			.WithHeaderCheckbox()
 			.WithSorting()
 			.WithColumnResize()
 			.WithColumnSeparator('|', Color.Grey, padded: true)
@@ -125,6 +126,7 @@ public class TableControlBuilderParityTests
 		Assert.True(table.RightClickExtendsSelection);
 		Assert.True(table.MultiSelectEnabled);
 		Assert.True(table.CheckboxMode);
+		Assert.True(table.ShowHeaderCheckbox);
 		Assert.True(table.SortingEnabled);
 		Assert.True(table.ColumnResizeEnabled);
 		Assert.Equal('|', table.ColumnSeparator);
@@ -160,6 +162,7 @@ public class TableControlBuilderParityTests
 		Assert.False(table.MultiSelectEnabled);
 		Assert.True(table.HoverEnabled);
 		Assert.False(table.CheckboxMode);
+		Assert.False(table.ShowHeaderCheckbox);
 		Assert.False(table.RightClickExtendsSelection);
 		Assert.False(table.SortingEnabled);
 		Assert.False(table.ColumnResizeEnabled);
@@ -292,6 +295,10 @@ public class TableControlBuilderParityTests
 	[Fact]
 	public void CheckboxModeAndRightClickExtension_ImplyMultiSelect()
 	{
+		var header = Table().WithHeaderCheckbox().Build();
+		Assert.True(header.MultiSelectEnabled);
+		Assert.True(header.CheckboxMode);
+
 		var checkboxes = Table().WithCheckboxMode().Build();
 		Assert.True(checkboxes.MultiSelectEnabled);
 		Assert.True(checkboxes.CheckboxMode);

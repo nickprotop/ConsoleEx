@@ -167,6 +167,7 @@ public class TableControlBuilderBaseTests
 		{ "WithMultiSelect", [] },
 		{ "WithRightClickExtendsSelection", [] },
 		{ "WithCheckboxMode", [] },
+		{ "WithHeaderCheckbox", [] },
 		{ "WithSorting", [] },
 		{ "WithColumnResize", [] },
 		{ "WithColumnSeparator", [typeof(char), typeof(Color?), typeof(bool)] },

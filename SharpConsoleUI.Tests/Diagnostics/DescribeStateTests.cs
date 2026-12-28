@@ -103,6 +103,17 @@ public class DescribeStateTests
 	}
 
 	[Fact]
+	public void ATableReportsItsHeaderCheckbox_OnlyWhenItHasOne()
+	{
+		var table = SharpConsoleUI.Builders.Controls.Table().AddColumn("A").AddRow("1").AddRow("2").WithHeaderCheckbox().Build();
+		table.Rows[0].IsChecked = true;
+		Assert.Equal("Indeterminate", Describe(table)["headerCheckState"]);
+
+		table.ShowHeaderCheckbox = false;
+		Assert.DoesNotContain("headerCheckState", Describe(table).Keys);
+	}
+
+	[Fact]
 	public void ACheckboxReportsItsCheckedState()
 	{
 		var box = new CheckboxControl { Label = "Agree", Checked = true };

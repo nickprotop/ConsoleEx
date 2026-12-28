@@ -624,9 +624,9 @@ public partial class TableControl
 				}
 			}
 
-			// Prepend empty cell for checkbox column
+			// Prepend the cell over the checkbox column
 			if (_checkboxMode)
-				headerCells.Insert(0, "");
+				headerCells.Insert(0, HeaderCheckboxCell());
 
 			TableRowPainter.DrawDataRow(buffer, style, startX, currentY, colWidths, rowClip,
 				headerCells, renderCols, headerFg, headerBg,

@@ -185,6 +185,13 @@ public partial class TableControl
 				return true;
 			}
 
+			// The header checkbox has nothing to activate, so a second quick click is one more click.
+			if (IsClickOnHeader(args) && TryToggleFromHeader(args.Position.X))
+			{
+				MouseDoubleClick?.Invoke(this, args);
+				return true;
+			}
+
 			int rowIdx = GetRowIndexAtY(args.Position.Y);
 			if (rowIdx >= 0)
 			{
@@ -440,9 +447,15 @@ public partial class TableControl
 			return true;
 		}
 
-		// Header sort
+		// Header checkbox, then header sort
 		if (IsClickOnHeader(args))
 		{
+			if (TryToggleFromHeader(args.Position.X))
+			{
+				MouseClick?.Invoke(this, args);
+				return true;
+			}
+
 			int headerColIdx = GetColumnIndexAtX(args.Position.X);
 			if (headerColIdx >= 0 && _sortingEnabled)
 				SortByColumn(headerColIdx);

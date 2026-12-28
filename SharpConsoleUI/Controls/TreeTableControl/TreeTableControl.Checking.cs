@@ -280,12 +280,67 @@ public partial class TreeTableControl
 		if (row is null) return base.GetCheckboxMarkup(row, isChecked);
 		if (!IsCheckboxVisible(row)) return Configuration.ControlDefaults.TableCheckboxHidden;
 
-		return GetCheckState(row) switch
+		return CheckboxMarkupOf(GetCheckState(row));
+	}
+
+	/// <inheritdoc/>
+	private protected override TableCheckState ComputeHeaderCheckState() =>
+		_view is { } view
+			? CombineChecks(HeaderCheckboxRows(view).Select(GetCheckState))
+			: base.ComputeHeaderCheckState();
+
+	/// <inheritdoc/>
+	private protected override void SetAllChecks(bool isChecked)
+	{
+		if (_view is not { } view)
 		{
-			TableCheckState.Checked => Configuration.ControlDefaults.TableCheckboxChecked,
-			TableCheckState.Indeterminate => Configuration.ControlDefaults.TableCheckboxIndeterminate,
-			_ => Configuration.ControlDefaults.TableCheckboxUnchecked,
-		};
+			base.SetAllChecks(isChecked);
+			return;
+		}
+
+		var state = isChecked ? TableCheckState.Checked : TableCheckState.Unchecked;
+		foreach (var row in HeaderCheckboxRows(view))
+		{
+			if (_cascadeChecks && row is TreeTableRow treeRow) ApplyToSubtree(treeRow, state);
+			else Store(row, state);
+		}
+
+		// Once, after every row is written: settling after each would walk a parent's children once
+		// per child, and report the parent changing to indeterminate on its way to checked.
+		if (_cascadeChecks) SettleEveryParent();
+	}
+
+	/// <summary>
+	/// The rows the header checkbox speaks for: those with a checkbox that the filter passes, collapsed
+	/// or not, since folding a row away does not take it out of what the user asked for.
+	/// </summary>
+	/// <remarks>
+	/// While checks cascade, only the lowest of them on each branch. A row above says what those add up
+	/// to, and it may also count a row the user cannot check, which would keep the header from ever
+	/// reading as all checked.
+	/// </remarks>
+	private List<TableRow> HeaderCheckboxRows(TreeTableProjection view)
+	{
+		var shape = view.Shape;
+		var rows = new List<TableRow>();
+		var hasBoxBelow = new bool[shape.Count];
+
+		lock (SyncRoot)
+		{
+			// Depth-first order puts every row after its parent, so walking backwards sees what is
+			// under a row before the row itself.
+			for (int i = shape.Count - 1; i >= 0; i--)
+			{
+				bool hasBox = view.Passes?[i] != false && IsCheckboxVisible(shape.Rows[i]);
+				if (hasBox && !(_cascadeChecks && hasBoxBelow[i]))
+					rows.Add(shape.Rows[i]);
+				if ((hasBox || hasBoxBelow[i]) && shape.Parents[i] >= 0)
+					hasBoxBelow[shape.Parents[i]] = true;
+			}
+		}
+
+		rows.Reverse();
+		return rows;
 	}
 
 	/// <summary>The checkbox cell a row would paint. For tests.</summary>

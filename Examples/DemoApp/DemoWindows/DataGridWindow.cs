@@ -304,7 +304,7 @@ public static class DataGridWindow
 			.WithColumnResize()
 			.WithInlineEditing()
 			.WithMultiSelect()
-			.WithCheckboxMode()
+			.WithHeaderCheckbox()
 			.WithHeaderColors(Color.White, Color.DarkBlue)
 			.Rounded()
 			.WithVerticalAlignment(VerticalAlignment.Fill)
@@ -408,6 +408,7 @@ public static class DataGridWindow
 				"  [yellow]Esc[/] Deselect cell (row mode)",
 				"  [yellow]Drag border[/] Resize column",
 				"  [yellow]Space[/] Toggle checkbox",
+				"  [yellow]Header checkbox[/] All shown rows",
 				"  [yellow]Ctrl+A[/] Select all",
 				"",
 				"[dim]Filtering:[/]",

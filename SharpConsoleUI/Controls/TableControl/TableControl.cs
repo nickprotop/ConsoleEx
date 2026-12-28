@@ -1355,6 +1355,9 @@ public partial class TableControl : BaseControl, IInteractiveControl, IFocusable
 		// screen.
 		w.Write("columnCount", Columns.Count);
 		w.Write("editing", _isEditing);
+
+		if (_checkboxMode && _showHeaderCheckbox)
+			w.Write("headerCheckState", HeaderCheckState.ToString());
 	}
 
 }
