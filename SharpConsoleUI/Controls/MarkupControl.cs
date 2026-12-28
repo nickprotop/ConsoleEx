@@ -854,7 +854,7 @@ namespace SharpConsoleUI.Controls
 					// character and reverted for the rest of the row, while the header — filled by
 					// CollapsiblePanel itself — ran the full width. The block read as a header band
 					// with ragged text under it rather than one surface.
-					var rightFillBg = _backgroundColor ?? Container?.BackgroundColor ?? Color.Transparent;
+					var rightFillBg = _backgroundColor ?? Helpers.ColorResolver.InheritedBackground(Container) ?? Color.Transparent;
 
 					// If this line's last cell requests fill-to-width (via the [fillwidth] marker),
 					// extend that cell's background instead — e.g. a shaded code-block line whose

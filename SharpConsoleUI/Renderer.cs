@@ -574,6 +574,7 @@ namespace SharpConsoleUI
 						}
 
 						// Composite each cell in this row segment
+						bool previousFromBelow = false;
 						for (int i = 0; i < contentWidth; i++)
 						{
 							int bufX = startOffset + i;
@@ -584,6 +585,10 @@ namespace SharpConsoleUI
 							if (cell.Background.A == 255)
 							{
 								// Cell is fully opaque — no compositing needed
+								if (previousFromBelow &&
+									ResolveCellBelow(screenX, screenY, window.ZIndex, _compositingWindowsPool, 0).IsWideContinuation)
+									BlankScratchCell(i - 1);
+								previousFromBelow = false;
 								_scratchBuffer.SetCellDirect(i, 0, cell);
 							}
 							else
@@ -608,6 +613,7 @@ namespace SharpConsoleUI
 									passthrough.IsWideContinuation = cell.IsWideContinuation;
 									passthrough.Combiners = cell.Combiners;
 									_scratchBuffer.SetCellDirect(i, 0, passthrough);
+									previousFromBelow = false;
 									continue;
 								}
 
@@ -624,6 +630,13 @@ namespace SharpConsoleUI
 								}
 
 								_scratchBuffer.SetCellDirect(i, 0, composited);
+
+								// A wide character below shows whole or not at all: one half beside a
+								// letter of this window would push the row out of line.
+								bool fromBelow = ShowsCharacterBelow(cell, cellBelow, brush);
+								if (i > 0 && cellBelow.IsWideContinuation && fromBelow != previousFromBelow)
+									BlankScratchCell(fromBelow ? i : i - 1);
+								previousFromBelow = fromBelow;
 							}
 						}
 
@@ -773,6 +786,29 @@ namespace SharpConsoleUI
 				_scratchBuffer, 0, 0, width, window.BackgroundColor);
 		}
 
+		/// <summary>Leaves only the background of a cell in the scratch row.</summary>
+		private void BlankScratchCell(int x)
+		{
+			var cell = _scratchBuffer!.GetCell(x, 0);
+			_scratchBuffer.SetCellDirect(x, 0, new Cell(' ', cell.Foreground, cell.Background));
+		}
+
+		/// <summary>
+		/// Whether the character of the cell below shows through an empty cell of a translucent window.
+		/// The second half of a wide character is not empty, although it holds a space.
+		/// </summary>
+		private static bool ShowsCharacterBelow(Cell topCell, Cell cellBelow, Rendering.TransparencyBrush? brush)
+		{
+			bool styleShowsCharacters = brush == null
+				|| brush.Style == Rendering.TransparencyStyle.Acrylic
+				|| (brush.Style == Rendering.TransparencyStyle.Custom && brush.CompositeFunc == null);
+			var spaceRune = new Rune(' ');
+			return styleShowsCharacters &&
+				topCell.Character == spaceRune && topCell.Combiners == null && !topCell.IsWideContinuation &&
+				(cellBelow.Character != spaceRune || cellBelow.IsWideContinuation) &&
+				!IsBlockCharacter(cellBelow.Character);
+		}
+
 		/// <summary>
 		/// Default transparency compositing: bg at raw alpha, character bubble-up with parabolic fg fade.
 		/// Block characters use their foreground as effective background.
@@ -781,10 +817,7 @@ namespace SharpConsoleUI
 		{
 			var resolvedBg = Color.Blend(topCell.Background, effectiveBgBelow);
 
-			var spaceRune = new Rune(' ');
-			if (topCell.Character == spaceRune && topCell.Combiners == null &&
-				cellBelow.Character != spaceRune &&
-				!IsBlockCharacter(cellBelow.Character))
+			if (ShowsCharacterBelow(topCell, cellBelow, null))
 			{
 				// Character bubble-up with parabolic fg fade:
 				// fadeAlpha = 1 - (1 - α/255)² — fg fades faster than bg
@@ -819,10 +852,7 @@ namespace SharpConsoleUI
 					{
 						// Gaussian bg blend (PerceivedCellColor) + character bubble-up + power fade
 						var resolvedBg = Color.Blend(topCell.Background, PerceivedCellColor(cellBelow));
-						var spaceRune = new Rune(' ');
-						if (topCell.Character == spaceRune && topCell.Combiners == null &&
-							cellBelow.Character != spaceRune &&
-							!IsBlockCharacter(cellBelow.Character))
+						if (ShowsCharacterBelow(topCell, cellBelow, brush))
 						{
 							byte overlayAlpha = topCell.Background.A;
 							byte fadeAlpha = (byte)(255.0 * Math.Pow(overlayAlpha / 255.0, brush.FadeExponent));

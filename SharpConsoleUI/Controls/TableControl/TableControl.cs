@@ -787,12 +787,12 @@ public partial class TableControl : BaseControl, IInteractiveControl, IFocusable
 	internal Color ResolveBackgroundColor(Color defaultBg)
 	{
 		if (_backgroundColorValue == null)
-			return Container?.BackgroundColor ?? defaultBg;
+			return Helpers.ColorResolver.InheritedBackground(Container) ?? defaultBg;
 		if (_backgroundColorValue.Value == Color.Default)
 		{
 			var theme = Container?.GetConsoleWindowSystem?.Theme;
 			return theme?.TableBackgroundColor
-				?? Container?.BackgroundColor
+				?? Helpers.ColorResolver.InheritedBackground(Container)
 				?? defaultBg;
 		}
 		return _backgroundColorValue.Value;
@@ -829,13 +829,13 @@ public partial class TableControl : BaseControl, IInteractiveControl, IFocusable
 	internal Color ResolveHeaderBackgroundColor()
 	{
 		if (_headerBackgroundColorValue == null)
-			return Container?.BackgroundColor ?? Color.Black;
+			return Helpers.ColorResolver.InheritedBackground(Container) ?? Color.Black;
 		if (_headerBackgroundColorValue.Value == Color.Default)
 		{
 			var theme = Container?.GetConsoleWindowSystem?.Theme;
 			return theme?.TableHeaderBackgroundColor
 				?? theme?.TableBackgroundColor
-				?? Container?.BackgroundColor
+				?? Helpers.ColorResolver.InheritedBackground(Container)
 				?? Color.Black;
 		}
 		return _headerBackgroundColorValue.Value;

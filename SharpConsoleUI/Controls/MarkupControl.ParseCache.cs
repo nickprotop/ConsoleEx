@@ -502,7 +502,7 @@ namespace SharpConsoleUI.Controls
 			// markers, and wrapper grids, all to repaint what the container had already established.
 			//
 			// Transparent stays the last resort, for a control with no background and no container.
-			Color bg = _backgroundColor ?? Container?.BackgroundColor ?? Color.Transparent;
+			Color bg = _backgroundColor ?? Helpers.ColorResolver.InheritedBackground(Container) ?? Color.Transparent;
 			return (fg, bg);
 		}
 

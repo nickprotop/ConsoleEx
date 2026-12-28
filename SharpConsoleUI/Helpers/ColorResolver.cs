@@ -7,6 +7,7 @@
 // -----------------------------------------------------------------------
 
 using SharpConsoleUI.Controls;
+using SharpConsoleUI.Extensions;
 using SharpConsoleUI.Themes;
 
 namespace SharpConsoleUI.Helpers
@@ -34,6 +35,25 @@ namespace SharpConsoleUI.Helpers
 		public static Color ResolveBackground(Color? explicitValue, IContainer? container)
 			=> Coalesce(explicitValue)
 			?? Color.Transparent;
+
+		/// <summary>
+		/// The background a control paints when it has none of its own: its container's.
+		/// </summary>
+		/// <remarks>
+		/// The window has already filled its area with its own background. Painting a see-through one
+		/// again blends it twice, which leaves a stronger patch behind the control, so that one color
+		/// becomes <see cref="Color.Transparent"/>. A panel's color is kept, see-through or not,
+		/// because a panel does not always fill the area behind its children.
+		/// </remarks>
+		/// <returns>The color to paint, or null without a container.</returns>
+		public static Color? InheritedBackground(IContainer? container)
+		{
+			if (container == null) return null;
+			var background = container.BackgroundColor;
+			if (background.A == byte.MaxValue) return background;
+			var window = container as Window ?? (container as Controls.IWindowControl)?.GetParentWindow();
+			return window != null && background == window.BackgroundColor ? Color.Transparent : background;
+		}
 
 		/// <summary>
 		/// Resolves multiline edit background: explicit → theme PromptInputBackgroundColor → Color.Transparent.

@@ -582,7 +582,7 @@ namespace SharpConsoleUI.Controls
 			Color bgColor = _backgroundColorValue
 				?? roleBg
 				?? theme?.ToolbarBackgroundColor
-				?? Container?.BackgroundColor
+				?? ColorResolver.InheritedBackground(Container)
 				?? defaultBg;
 
 			Color fgColor = _foregroundColorValue

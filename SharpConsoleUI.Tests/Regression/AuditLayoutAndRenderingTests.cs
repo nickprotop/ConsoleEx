@@ -531,6 +531,40 @@ public class AuditLayoutAndRenderingTests
 	}
 
 	[Fact]
+	public void WideCharacterOnGlass_KeepsBothHalves_OverText()
+	{
+		var (system, driver) = Create();
+		new WindowBuilder(system).Frameless().AtPosition(0, 0).WithSize(20, 3).AddControl(Text("-", "abcdef")).BuildAndShow();
+		new WindowBuilder(system).Frameless().AtPosition(0, 0).WithSize(20, 3).WithBackgroundColor(Glass)
+			.AddControl(Text("-", " 漢")).BuildAndShow();
+		system.Render.UpdateDisplay();
+
+		var row = driver.CaptureComposed()!;
+
+		Assert.Equal(new Rune('a'), row.GetBack(0, 1).Character);
+		Assert.Equal(new Rune('漢'), row.GetBack(1, 1).Character);
+		Assert.True(row.GetBack(2, 1).IsWideContinuation);
+		Assert.Equal(new Rune('d'), row.GetBack(3, 1).Character);
+	}
+
+	[Fact]
+	public void WideCharacterBelowGlass_ShowsWhole_WhereNothingCoversIt()
+	{
+		var (system, driver) = Create();
+		new WindowBuilder(system).Frameless().AtPosition(0, 0).WithSize(20, 3).AddControl(Text("-", " 漢字")).BuildAndShow();
+		new WindowBuilder(system).Frameless().AtPosition(0, 0).WithSize(20, 3).WithBackgroundColor(Glass)
+			.AddControl(Text("-", "X   X")).BuildAndShow();
+		system.Render.UpdateDisplay();
+
+		var row = driver.CaptureComposed()!;
+
+		Assert.Equal(new Rune('漢'), row.GetBack(1, 1).Character);
+		Assert.True(row.GetBack(2, 1).IsWideContinuation);
+		Assert.Equal(new Rune(' '), row.GetBack(3, 1).Character);
+		Assert.Equal(new Rune('X'), row.GetBack(4, 1).Character);
+	}
+
+	[Fact]
 	public void GlassOverAFramelessWindow_ShowsTheTextAtItsEdge()
 	{
 		var (system, driver) = Create();

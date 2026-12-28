@@ -366,7 +366,7 @@ namespace SharpConsoleUI.Controls
 				StartAnimation();
 
 			// Resolve colors
-			Color bgColor = _backgroundColorValue ?? Container?.BackgroundColor ?? defaultBg;
+			Color bgColor = _backgroundColorValue ?? Helpers.ColorResolver.InheritedBackground(Container) ?? defaultBg;
 			Color filledColor = FilledColor ?? Color.Cyan1;
 			Color unfilledColor = UnfilledColor ?? Color.Grey35;
 			Color percentageColor = PercentageColor ?? Color.White;

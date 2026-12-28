@@ -163,7 +163,7 @@ namespace SharpConsoleUI.Controls
 
 			Color bgColor = _backgroundColorValue
 				?? theme?.ToolbarBackgroundColor
-				?? Container?.BackgroundColor
+				?? ColorResolver.InheritedBackground(Container)
 				?? defaultBg;
 
 			int startX = bounds.X + Margin.Left;
