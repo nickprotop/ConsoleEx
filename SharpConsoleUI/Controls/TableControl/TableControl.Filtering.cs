@@ -202,11 +202,12 @@ public partial class TableControl
 
 		RecomputeDisplayMap();
 
-		_selectedRowIndices.Clear();
+		bool selectionChanged = ReselectCheckedRows();
 
 		EndRowGestures();
 		// The display map is final, so a handler reading the selection back resolves it correctly.
 		ResetSelectionToFirstRow();
+		if (selectionChanged) RaiseMultiSelectionChanged();
 		Core.AsyncEvent.Raise(FilterApplied, FilterAppliedAsync, this, compound.RawText, Container?.GetConsoleWindowSystem?.LogService);
 		InvalidateColumnWidths();
 		Invalidate(Invalidation.Relayout);
@@ -473,6 +474,9 @@ public partial class TableControl
 		ShowUnfilteredRows();
 
 		RestoreSelection(selection);
+		// The rows the filter hid are back, and those that are checked are selected again.
+		if (ChecksAreSelection && ReselectCheckedRows())
+			RaiseMultiSelectionChanged();
 		Core.AsyncEvent.Raise(FilterCleared, FilterClearedAsync, this, EventArgs.Empty, Container?.GetConsoleWindowSystem?.LogService);
 		InvalidateColumnWidths();
 		Invalidate(Invalidation.Relayout);
@@ -653,11 +657,12 @@ public partial class TableControl
 			}
 		}
 
-		_selectedRowIndices.Clear();
+		bool selectionChanged = ReselectCheckedRows();
 		EndRowGestures();
 		// After the map and the multi-selection are settled, so a handler reads back a consistent table.
 		if (reseat)
 			ResetSelectionToFirstRow();
+		if (selectionChanged) RaiseMultiSelectionChanged();
 		FilterTextChanged?.Invoke(this, _filterBuffer);
 		InvalidateColumnWidths();
 		Invalidate(Invalidation.Relayout);

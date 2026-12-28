@@ -406,6 +406,52 @@ public partial class TableControl
 	protected virtual bool ChecksFollowSelection => true;
 
 	/// <summary>
+	/// Whether the rows' checkboxes and the multi-selection are one thing, kept in two places: the
+	/// rows' own <see cref="TableRow.IsChecked"/>, and the display positions selected.
+	/// </summary>
+	private bool ChecksAreSelection => _checkboxMode && _dataSource == null && ChecksFollowSelection;
+
+	/// <summary>
+	/// Empties the multi-selection after the filter changed which rows are shown, and in checkbox mode
+	/// selects the checked ones among them again. The positions name other rows now, but the checks
+	/// stay on their rows and stay drawn, and a row drawn as checked has to be selected.
+	/// </summary>
+	/// <returns>
+	/// Whether the number of selected rows changed and has to be reported, which is left to the caller
+	/// so a handler sees the cursor settled too. Always false when the selection was only emptied: that
+	/// has never been reported.
+	/// </returns>
+	private bool ReselectCheckedRows()
+	{
+		int before = _selectedRowIndices.Count;
+		_selectedRowIndices.Clear();
+		if (!ChecksAreSelection) return false;
+
+		_selectedRowIndices.UnionWith(CheckedPositions());
+		return _selectedRowIndices.Count != before;
+	}
+
+	/// <summary>The display positions of the checked rows that are shown.</summary>
+	private List<int> CheckedPositions()
+	{
+		int count = RowCount;
+		var positions = new List<int>();
+		lock (_tableLock)
+		{
+			for (int display = 0; display < count; display++)
+			{
+				int data = MapDisplayToData(display);
+				if (data >= 0 && data < _rows.Count && _rows[data].IsChecked)
+					positions.Add(display);
+			}
+		}
+		return positions;
+	}
+
+	private void RaiseMultiSelectionChanged() =>
+		Core.AsyncEvent.Raise(MultiSelectionChanged, MultiSelectionChangedAsync, this, _selectedRowIndices.Count, Container?.GetConsoleWindowSystem?.LogService);
+
+	/// <summary>
 	/// Clears all selection (multi-select mode).
 	/// </summary>
 	public void ClearSelection()

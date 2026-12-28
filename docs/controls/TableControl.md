@@ -546,8 +546,12 @@ var table = Controls.Table()
     .Build();
 
 // Later: get checked rows
-var checked = table.GetCheckedRows();
+var checkedRows = table.GetCheckedRows();
 ```
+
+A row's checkbox is its selection, so `GetSelectedRows()` and `GetCheckedRows()` agree while every
+row is shown. A filter leaves the checks alone: `GetSelectedRows()` then answers with the checked rows
+it shows, `GetCheckedRows()` with all of them, and clearing the filter selects the others again.
 
 ### Gradient Background
 

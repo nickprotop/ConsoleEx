@@ -747,7 +747,9 @@ public partial class TableControl
 			_selectedRowIndex = position;
 		}
 
-		if (before.Selected.Length > 0 || _selectedRowIndices.Count > 0)
+		// Under a filter, a row that was hidden and checked can come into view with this change.
+		bool followChecks = ChecksAreSelection && _rowView.IsFilterMapActive;
+		if (before.Selected.Length > 0 || _selectedRowIndices.Count > 0 || followChecks)
 		{
 			var restored = new HashSet<int>();
 			foreach (int dataIndex in before.Selected)
@@ -756,6 +758,9 @@ public partial class TableControl
 				if (position >= 0 && position < rowCount)
 					restored.Add(position);
 			}
+
+			if (followChecks)
+				restored.UnionWith(CheckedPositions());
 
 			bool countChanged = restored.Count != _selectedRowIndices.Count;
 			_selectedRowIndices = restored;
