@@ -415,8 +415,10 @@ public class BorderRenderingTests
 		Assert.True(foundButtons, "Control buttons should be present in border");
 	}
 
-	[Fact]
-	public void Border_ControlButtons_ContainAllThreeButtons()
+	[Theory]
+	[InlineData(BorderStyle.Single, "[_][+][X]")]
+	[InlineData(BorderStyle.Rounded, " −  □  × ")]
+	public void Border_ControlButtons_ContainAllThreeButtons(BorderStyle style, string expected)
 	{
 		// Arrange
 		var system = TestWindowSystemBuilder.CreateTestSystem();
@@ -427,7 +429,7 @@ public class BorderRenderingTests
 			Width = 50,
 			Height = 20,
 			Title = "Test Window",
-			BorderStyle = BorderStyle.Single
+			BorderStyle = style
 		};
 		window.AddControl(new MarkupControl(new List<string> { "Content" }));
 		system.WindowStateService.AddWindow(window);
@@ -447,10 +449,7 @@ public class BorderRenderingTests
 		}
 		var topBorder = topBorderSb.ToString();
 
-		// Should contain all three control buttons: [_] [+] [X]
-		Assert.Contains("[_]", topBorder);
-		Assert.Contains("[+]", topBorder);
-		Assert.Contains("[X]", topBorder);
+		Assert.Contains(expected, topBorder);
 	}
 
 	[Fact]

@@ -247,26 +247,25 @@ namespace SharpConsoleUI.Windows
 			for (int i = 0; i < rightPadding; i++)
 				buffer.SetNarrowCell(x++, 0, chars.Horizontal, borderFg, bg);
 
-			// Buttons
-			if (_window.IsMinimizable)
+			// Each action keeps the same three-cell mouse target in both frame styles.
+			bool rounded = _window.BorderStyle == BorderStyle.Rounded;
+			void DrawButton(char symbol, Color colour)
 			{
-				buffer.SetNarrowCell(x++, 0, '[', buttonFg, bg);
-				buffer.SetNarrowCell(x++, 0, '_', buttonFg, bg);
-				buffer.SetNarrowCell(x++, 0, ']', buttonFg, bg);
+				buffer.SetNarrowCell(x++, 0, rounded ? ' ' : '[', colour, bg);
+				buffer.SetNarrowCell(x++, 0, symbol, colour, bg);
+				buffer.SetNarrowCell(x++, 0, rounded ? ' ' : ']', colour, bg);
 			}
+
+			if (_window.IsMinimizable)
+				DrawButton(rounded ? '−' : '_', buttonFg);
 			if (_window.IsMaximizable)
 			{
-				var sym = _window.State == WindowState.Maximized ? '-' : '+';
-				buffer.SetNarrowCell(x++, 0, '[', buttonFg, bg);
-				buffer.SetNarrowCell(x++, 0, sym, buttonFg, bg);
-				buffer.SetNarrowCell(x++, 0, ']', buttonFg, bg);
+				bool maximized = _window.State == WindowState.Maximized;
+				var symbol = rounded ? (maximized ? '▣' : '□') : (maximized ? '-' : '+');
+				DrawButton(symbol, buttonFg);
 			}
 			if (_window.IsClosable && _window.ShowCloseButton)
-			{
-				buffer.SetNarrowCell(x++, 0, '[', closeFg, bg);
-				buffer.SetNarrowCell(x++, 0, 'X', closeFg, bg);
-				buffer.SetNarrowCell(x++, 0, ']', closeFg, bg);
-			}
+				DrawButton(rounded ? '×' : 'X', closeFg);
 
 			// Top-right corner
 			if (x < _window.Width)
@@ -406,6 +405,11 @@ namespace SharpConsoleUI.Windows
 				== Configuration.TerminalTransparencyMode.PreserveTerminalTransparency;
 			var buttonFg = isActive ? (preserveTransparency ? Color.Transparent : Color.Yellow) : _window.InactiveBorderForegroundColor;
 			var closeFg = isActive ? (preserveTransparency ? Color.Transparent : Color.Red) : _window.InactiveBorderForegroundColor;
+			if (isActive && !preserveTransparency && _window.BorderStyle == BorderStyle.Rounded)
+			{
+				buttonFg = titleFg;
+				closeFg = _window.GetConsoleWindowSystem?.Theme.DangerColor ?? titleFg;
+			}
 			var bg = _window.BackgroundColor;
 
 			// Rebuild cached border buffers if necessary
