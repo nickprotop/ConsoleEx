@@ -6,6 +6,8 @@
 // License: MIT
 // -----------------------------------------------------------------------
 
+using SharpConsoleUI.Drivers.Input;
+
 namespace SharpConsoleUI.Diagnostics.Socket;
 
 /// <summary>
@@ -21,6 +23,11 @@ namespace SharpConsoleUI.Diagnostics.Socket;
 /// <para>
 /// An unrecognised name is an ERROR rather than being typed literally. Silently typing
 /// <c>"Dwon"</c> into the app would be far more confusing than being told it is not a key.
+/// </para>
+/// <para>
+/// A character gets the <see cref="ConsoleKey"/> that a real terminal gives it, from the driver's own
+/// table. Only the keys of a US keyboard have one, so a Greek letter arrives as
+/// <see cref="ConsoleKey.NoName"/> with its <see cref="ConsoleKeyInfo.KeyChar"/>, as it does when typed.
 /// </para>
 /// </remarks>
 internal static class KeySpec
@@ -65,12 +72,16 @@ internal static class KeySpec
 		if (spec.Length == 1 && (ctrl || alt || shift))
 		{
 			char ch = spec[0];
-			var key = char.IsLetter(ch)
-				? (ConsoleKey)char.ToUpperInvariant(ch)
-				: (ConsoleKey)0;
+			if (ctrl && char.IsLetter(ch) && !char.IsAsciiLetter(ch))
+			{
+				error = $"C- works with the letters a to z; a terminal has no control character for '{ch}'";
+				return null;
+			}
+
+			var key = AnsiInputParser.CharToConsoleKey(ch);
 
 			// Ctrl+letter produces the control character the terminal would send.
-			char keyChar = ctrl && char.IsLetter(ch)
+			char keyChar = ctrl && char.IsAsciiLetter(ch)
 				? (char)(char.ToUpperInvariant(ch) - 'A' + 1)
 				: ch;
 
@@ -116,13 +127,8 @@ internal static class KeySpec
 		return null;
 	}
 
-	private static ConsoleKeyInfo Literal(char ch)
-	{
-		var key = char.IsLetter(ch) ? (ConsoleKey)char.ToUpperInvariant(ch)
-			: char.IsDigit(ch) ? (ConsoleKey)ch
-			: (ConsoleKey)0;
-		return new ConsoleKeyInfo(ch, key, char.IsUpper(ch), false, false);
-	}
+	private static ConsoleKeyInfo Literal(char ch) =>
+		new(ch, AnsiInputParser.CharToConsoleKey(ch), char.IsUpper(ch), false, false);
 
 	private static readonly Dictionary<string, (ConsoleKey Key, char KeyChar)> Named =
 		new(StringComparer.OrdinalIgnoreCase)
