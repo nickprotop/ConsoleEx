@@ -33,6 +33,7 @@ CollapsiblePanel is ideal for progressive disclosure — hiding secondary conten
 | `Title` | `string?` | `null` | Header title text (supports `[markup]` syntax) |
 | `IsExpanded` | `bool` | `true` | Whether the body is expanded |
 | `Collapsible` | `bool` | `true` | When `false`, the panel is locked expanded with no toggle affordance and is not a Tab stop (see [Panel mode](#panel-mode-non-collapsible)) |
+| `DisposeChildrenOnRemove` | `bool` | `false` | When `true`, removing the panel also disposes everything inside it (see [Moving and Removing Containers](../PATTERNS.md#25-moving-and-removing-containers)) |
 | `ShowHeader` | `bool` | `true` | When `false`, the header row is suppressed (see [Panel mode](#panel-mode-non-collapsible)) |
 | `HeaderStyle` | `CollapsibleHeaderStyle` | `Borderless` | `Borderless` or `Bordered` header rendering |
 | `HeaderAlignment` | `HorizontalAlignment` | `Left` | Horizontal alignment of the header content |

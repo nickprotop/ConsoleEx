@@ -602,6 +602,7 @@ namespace SharpConsoleUI.Controls
 			}
 
 			Sync();
+			ControlRemoval.Release(column);
 
 			// Force DOM rebuild for runtime removal
 			(this as IWindowControl).GetParentWindow()?.ForceRebuildLayout();
@@ -615,9 +616,11 @@ namespace SharpConsoleUI.Controls
 		public void ClearColumns()
 		{
 			List<SplitterControl> splittersSnapshot;
+			List<ColumnContainer> columnsSnapshot;
 			lock (_gridLock)
 			{
 				splittersSnapshot = new List<SplitterControl>(_splitters);
+				columnsSnapshot = new List<ColumnContainer>(_columns);
 				_columns.Clear();
 				_splitters.Clear();
 				_splitterControls.Clear();
@@ -630,6 +633,8 @@ namespace SharpConsoleUI.Controls
 			}
 
 			Sync();
+			foreach (var column in columnsSnapshot)
+				ControlRemoval.Release(column);
 
 			(this as IWindowControl).GetParentWindow()?.ForceRebuildLayout();
 			Invalidate(Invalidation.Relayout);

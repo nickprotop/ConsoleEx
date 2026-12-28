@@ -99,6 +99,7 @@ namespace SharpConsoleUI.Controls
 					this.GetParentWindow()?.FocusManager.SetFocus(null, FocusReason.Programmatic);
 				}
 
+				ControlRemoval.Release(control);
 				this.GetParentWindow()?.ForceRebuildLayout();
 				Invalidate(Invalidation.Relayout);
 			}

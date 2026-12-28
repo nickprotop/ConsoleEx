@@ -11,6 +11,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using SharpConsoleUI.Flows;
+using SharpConsoleUI.Helpers;
 using SharpConsoleUI.Layout;
 using Ctl = SharpConsoleUI.Builders.Controls;
 
@@ -96,11 +97,20 @@ namespace SharpConsoleUI.Controls
 		/// displayed content; setting it during a running flow stores the value for restoration when the
 		/// flow ends.
 		/// </summary>
+		/// <remarks>
+		/// Showing a step takes the placeholder out only for a while, so a container that sets
+		/// <c>DisposeChildrenOnRemove</c> keeps its children then. Setting another placeholder removes it
+		/// for good, and disposes them.
+		/// </remarks>
 		public IWindowControl? Placeholder
 		{
 			get => _placeholder;
 			set
 			{
+				// One that a step has taken out is in no container, so nothing else would remove it.
+				if (_placeholder is { Container: null } old && !ReferenceEquals(old, value))
+					ControlRemoval.Release(old);
+
 				_placeholder = value;
 				if (!_running)
 					ShowPlaceholder();
@@ -302,9 +312,19 @@ namespace SharpConsoleUI.Controls
 		/// </summary>
 		private void ShowPlaceholder()
 		{
-			ClearControls();
+			ClearShown();
 			if (_placeholder != null)
 				Place(_placeholder, 1, 0); // star-row body slot, column 0
+		}
+
+		/// <summary>
+		/// Removes what is shown now. The placeholder is only taken out, because it is shown again later.
+		/// </summary>
+		private void ClearShown()
+		{
+			if (_placeholder != null)
+				DetachFromCell(_placeholder);
+			ClearControls();
 		}
 
 		/// <summary>
@@ -326,7 +346,7 @@ namespace SharpConsoleUI.Controls
 			_ = title; // Reserved: a future task may render the title as a header band.
 
 			// Swap: drop the previous step's controls, then place this step's three bands.
-			ClearControls();
+			ClearShown();
 
 			var topBand = WrapBand(top);
 			if (topBand != null)

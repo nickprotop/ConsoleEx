@@ -995,6 +995,7 @@ Removing a container is not the same as destroying it.
 | What you do | What happens to the controls inside |
 |---|---|
 | Remove the container (`window.RemoveContent`, `ClearControls`, `RemoveTab`, and so on) | They stay in it, alive |
+| Remove a container that has `DisposeChildrenOnRemove = true` | They are disposed |
 | Call `Dispose()` on the container | They are disposed |
 | Close the window | They are disposed |
 
@@ -1010,3 +1011,18 @@ currentLayout = next;
 
 If you remove a container for good while its window stays open, call `Dispose()` on it. Otherwise whatever its
 children are running, such as the process of a `TerminalControl`, goes on running.
+
+A container that is never shown again after it is removed can do that by itself:
+
+```csharp
+var details = new ScrollablePanelControl { DisposeChildrenOnRemove = true };
+details.AddControl(terminal);
+window.AddControl(details);
+
+window.RemoveContent(details);           // the terminal is disposed too, and its process ends
+```
+
+This includes nested containers, whatever they are set to themselves. It works for any way of removing the
+container, except those meant for adding it again: `ColumnContainer.DetachContent`, `TabControl.ExtractTab`, and a
+`FlowControl` that takes its `Placeholder` out while it shows a step. Move a control you want to keep out of the
+container before you remove it.

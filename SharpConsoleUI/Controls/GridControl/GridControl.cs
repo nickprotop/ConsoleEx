@@ -43,7 +43,7 @@ namespace SharpConsoleUI.Controls
 	/// unexpected cell). The layout is always handed stable per-frame snapshots.
 	/// </para>
 	/// </remarks>
-	public partial class GridControl : BaseControl, IContainer, IContainerControl, IControlHost, IColorRoleableControl, IGridSource, IFillReportsMinimumHeight
+	public partial class GridControl : BaseControl, IContainer, IContainerControl, IControlHost, IColorRoleableControl, IGridSource, IFillReportsMinimumHeight, IDisposesChildrenOnRemove
 	{
 		/// <summary>Default number of columns assumed when no column definitions are supplied.</summary>
 		private const int DefaultColumnCount = 1;
@@ -300,6 +300,7 @@ namespace SharpConsoleUI.Controls
 			this.ReleaseFocusFrom(control);
 			control.Dock = Layout.Dock.None;
 			control.Container = null;
+			ControlRemoval.Release(control);
 			RebuildAndInvalidate();
 			return true;
 		}
@@ -412,28 +413,34 @@ namespace SharpConsoleUI.Controls
 		/// <param name="control">The control to remove.</param>
 		public void RemoveControl(IWindowControl control)
 		{
-			bool removed;
+			if (DetachFromCell(control))
+				ControlRemoval.Release(control);
+			else
+				Undock(control);
+		}
+
+		/// <summary>
+		/// Takes a control out of its cell without disposing anything, so that it can be placed again.
+		/// </summary>
+		/// <param name="control">The control to take out.</param>
+		/// <returns><c>true</c> when the control was in a cell.</returns>
+		private protected bool DetachFromCell(IWindowControl control)
+		{
 			lock (_cellsLock)
 			{
 				int index = _cells.FindIndex(c => ReferenceEquals(c.Control, control));
-				removed = index >= 0;
-				if (removed)
-				{
-					_cells.RemoveAt(index);
-					_orderedCellsCache = null;
-					_allOrderedCellsCache = null;
-				}
-			}
+				if (index < 0)
+					return false;
 
-			if (!removed)
-			{
-				Undock(control);
-				return;
+				_cells.RemoveAt(index);
+				_orderedCellsCache = null;
+				_allOrderedCellsCache = null;
 			}
 
 			this.ReleaseFocusFrom(control);
 			control.Container = null;
 			RebuildAndInvalidate();
+			return true;
 		}
 
 		/// <summary>Removes all child controls from the grid, those docked to its edges included.</summary>
@@ -441,7 +448,11 @@ namespace SharpConsoleUI.Controls
 		{
 			foreach (var docked in DockedChildren.ToList())
 				Undock(docked);
+
+			var placed = Children;
 			ClearCells();
+			foreach (var control in placed)
+				ControlRemoval.Release(control);
 		}
 
 		/// <summary>Removes the content of every cell, and leaves the docked children.</summary>
@@ -497,6 +508,8 @@ namespace SharpConsoleUI.Controls
 			this.ReleaseFocusFrom(oldControl);
 			oldControl.Container = null;
 			newControl.Container = this;
+			if (!ReferenceEquals(oldControl, newControl))
+				ControlRemoval.Release(oldControl);
 			RebuildAndInvalidate();
 		}
 
@@ -523,6 +536,7 @@ namespace SharpConsoleUI.Controls
 			{
 				this.ReleaseFocusFrom(removed);
 				removed.Container = null;
+				ControlRemoval.Release(removed);
 			}
 			RebuildAndInvalidate();
 		}
@@ -751,6 +765,12 @@ namespace SharpConsoleUI.Controls
 		#endregion
 
 		#region Dispose
+
+		/// <summary>
+		/// Gets or sets whether removing this container from its window or parent also disposes everything
+		/// inside it, nested containers included. By default its children stay in it, alive.
+		/// </summary>
+		public bool DisposeChildrenOnRemove { get; set; }
 
 		/// <summary>
 		/// Disposes the grid's child controls so their own cleanup (event unsubscription, resource

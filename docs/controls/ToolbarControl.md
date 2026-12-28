@@ -134,6 +134,7 @@ ToolbarControl control = Controls.Toolbar()
 | `ForegroundColor` | `Color` | theme/container | Toolbar foreground color |
 | `ItemSpacing` | `int` | `0` | Space between items in characters |
 | `Wrap` | `bool` | `false` | Wrap items to next row when they exceed available width |
+| `DisposeChildrenOnRemove` | `bool` | `false` | When `true`, removing the toolbar also disposes everything inside it (see [Moving and Removing Containers](../PATTERNS.md#25-moving-and-removing-containers)) |
 | `Height` | `int?` | `null` | Fixed row height (null = auto-size from tallest item) |
 | `ShowAboveLine` | `bool` | `false` | Render horizontal separator line above content |
 | `ShowBelowLine` | `bool` | `false` | Render horizontal separator line below content |

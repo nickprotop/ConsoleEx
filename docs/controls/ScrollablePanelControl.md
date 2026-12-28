@@ -109,6 +109,7 @@ Create a builder with `Controls.ScrollablePanel()` or `new ScrollablePanelBuilde
 | `ScrollbarPosition` | `ScrollbarPosition` | `Right` | Side the scrollbar appears on (`Left`/`Right`) |
 | `VerticalScrollMode` | `ScrollMode` | `Scroll` | Vertical scroll behavior (`None`/`Scroll`/`Wrap`) |
 | `HorizontalScrollMode` | `ScrollMode` | `None` | Horizontal scroll behavior (`None`/`Scroll`/`Wrap`) |
+| `DisposeChildrenOnRemove` | `bool` | `false` | When `true`, removing the panel also disposes everything inside it (see [Moving and Removing Containers](../PATTERNS.md#25-moving-and-removing-containers)) |
 | `EnableMouseWheel` | `bool` | `true` | Whether mouse-wheel scrolling is enabled |
 | `MouseWheelScrollSpeed` | `int` | `ControlDefaults.DefaultScrollWheelLines` (1) | Lines scrolled per wheel notch; values below 1 clamp to 1 |
 | `AutoScroll` | `bool` | `false` | Auto-scroll to bottom when content is added if currently at/near bottom |

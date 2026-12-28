@@ -413,6 +413,106 @@ public class FlowControlTests
 		Assert.True(result.Cancelled, $"Expected Cancelled after removal; Completed={result.Completed} Faulted={result.Faulted}");
 	}
 
+	private sealed class DisposalProbe : ButtonControl
+	{
+		public bool Gone { get; private set; }
+		protected override void OnDisposing() { Gone = true; base.OnDisposing(); }
+	}
+
+	private static (ScrollablePanelControl Panel, DisposalProbe Child) NewDisposingPlaceholder(string text)
+	{
+		var child = new DisposalProbe { Text = text };
+		var panel = new ScrollablePanelControl { DisposeChildrenOnRemove = true };
+		panel.AddControl(child);
+		return (panel, child);
+	}
+
+	private static bool IsOnScreen(ConsoleWindowSystem system, string text)
+	{
+		system.Render.UpdateDisplay();
+		var lines = system.Windows.Values.First().RenderAndGetVisibleContent();
+		return lines.Any(line => line.Contains(text));
+	}
+
+	/// <summary>
+	/// A step takes the placeholder out only for a while, so one with
+	/// <see cref="ScrollablePanelControl.DisposeChildrenOnRemove"/> comes back with its children, each time.
+	/// </summary>
+	[Fact]
+	public async Task Run_PlaceholderThatDisposesItsChildren_ComesBackWithThem()
+	{
+		var (system, fc) = NewHostedFlowControl();
+		var (placeholder, child) = NewDisposingPlaceholder("idle child");
+		fc.Placeholder = placeholder;
+		Assert.True(IsOnScreen(system, "idle child"));
+
+		for (int run = 0; run < 2; run++)
+		{
+			var flowTask = fc.Run<bool>(ctx => ctx.Show<bool>(new RecordingContent(), "Test", FlowButtons.OkCancel)!);
+			system.DrainPendingUIActionsForTest();
+			Assert.DoesNotContain(fc.GetChildren(), c => ReferenceEquals(c, placeholder));
+			Assert.False(IsOnScreen(system, "idle child"));
+			Assert.False(child.Gone);
+
+			Assert.True(FlowTestHelpers.ClickButtonByName(system, "flow-host-btn-Cancel"));
+			await flowTask.WaitAsync(TimeSpan.FromSeconds(10));
+			system.DrainPendingUIActionsForTest();
+			Assert.False(child.Gone);
+			Assert.Same(child, Assert.Single(placeholder.Children));
+			Assert.True(IsOnScreen(system, "idle child"));
+		}
+	}
+
+	/// <summary>The end of a flow without steps, and setting the same placeholder again, keep it too.</summary>
+	[Fact]
+	public async Task Placeholder_ThatDisposesItsChildren_SurvivesBeingPutBackInPlace()
+	{
+		var (system, fc) = NewHostedFlowControl();
+		var (placeholder, child) = NewDisposingPlaceholder("idle child");
+		fc.Placeholder = placeholder;
+
+		fc.Placeholder = placeholder;
+		Assert.False(child.Gone);
+
+		await fc.Run(_ => Task.FromResult(1)).WaitAsync(TimeSpan.FromSeconds(10));
+		system.DrainPendingUIActionsForTest();
+		Assert.False(child.Gone);
+		Assert.True(IsOnScreen(system, "idle child"));
+	}
+
+	/// <summary>Another placeholder removes the old one for good, also while a step has it taken out.</summary>
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task Placeholder_ThatDisposesItsChildren_DisposesThemWhenItIsReplaced(bool duringStep)
+	{
+		var (system, fc) = NewHostedFlowControl();
+		var (oldPlaceholder, oldChild) = NewDisposingPlaceholder("old child");
+		var (newPlaceholder, newChild) = NewDisposingPlaceholder("new child");
+		fc.Placeholder = oldPlaceholder;
+
+		Task? flowTask = null;
+		if (duringStep)
+		{
+			flowTask = fc.Run<bool>(ctx => ctx.Show<bool>(new RecordingContent(), "Test", FlowButtons.OkCancel)!);
+			system.DrainPendingUIActionsForTest();
+			system.Render.UpdateDisplay();
+		}
+		Assert.False(oldChild.Gone);
+
+		fc.Placeholder = newPlaceholder;
+		Assert.True(oldChild.Gone);
+
+		if (flowTask != null)
+		{
+			Assert.True(FlowTestHelpers.ClickButtonByName(system, "flow-host-btn-Cancel"));
+			await flowTask.WaitAsync(TimeSpan.FromSeconds(10));
+			system.DrainPendingUIActionsForTest();
+		}
+		Assert.False(newChild.Gone);
+		Assert.True(IsOnScreen(system, "new child"));
+	}
+
 	/// <summary>
 	/// A zero-step flow (body that returns immediately without presenting any step) completes
 	/// normally with the returned value, and the placeholder is never replaced during the run.

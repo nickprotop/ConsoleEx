@@ -29,7 +29,7 @@ namespace SharpConsoleUI.Controls
 	/// keyboard activation, and the optional height animation are implemented in companion
 	/// partials added by later tasks.
 	/// </remarks>
-	public partial class CollapsiblePanel : BaseControl, IContainer, IContainerControl, IControlHost, IMouseAwareControl, IInteractiveControl, IFocusableControl, IFocusableContainerWithHeader, ILogicalCursorProvider, IColorRoleableControl, Parsing.MarkupSpinnerClock.IInlineSpinnerHost
+	public partial class CollapsiblePanel : BaseControl, IContainer, IContainerControl, IControlHost, IMouseAwareControl, IInteractiveControl, IFocusableControl, IFocusableContainerWithHeader, ILogicalCursorProvider, IColorRoleableControl, Parsing.MarkupSpinnerClock.IInlineSpinnerHost, IDisposesChildrenOnRemove
 	{
 
 		#region ColorRole
@@ -538,6 +538,12 @@ namespace SharpConsoleUI.Controls
 		}
 
 		#endregion
+
+		/// <summary>
+		/// Gets or sets whether removing this container from its window or parent also disposes everything
+		/// inside it, nested containers included. By default its children stay in it, alive.
+		/// </summary>
+		public bool DisposeChildrenOnRemove { get; set; }
 
 		/// <inheritdoc/>
 		protected override void OnDisposing()
