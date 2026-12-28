@@ -23,14 +23,52 @@ public partial class TableControl
 	/// the bottom. Mirrors <see cref="ScrollablePanelControl.AutoScroll"/>.
 	/// </summary>
 	/// <remarks>
-	/// Defaults to <c>false</c>. Only movement through the <see cref="ScrollOffset"/> setter
-	/// re-derives this flag; direct internal offset writes (selection-follow, filter and structural
-	/// resets) deliberately leave it untouched, because they are not user scrolls.
+	/// <para>
+	/// Defaults to <c>false</c>. Movement through the <see cref="ScrollOffset"/> setter re-derives this
+	/// flag, and so does selecting a row that has to be scrolled to; filter and structural resets leave
+	/// it untouched, because they are not the user's doing.
+	/// </para>
+	/// <para>
+	/// The flag also turns on when a user scrolls a table to its end that never asked for this. Such a
+	/// table does not follow: only setting this to <c>true</c> makes new rows scroll the view.
+	/// </para>
 	/// </remarks>
 	public bool AutoScroll
 	{
 		get => _autoScroll;
-		set { if (_autoScroll == value) return; _autoScroll = value; OnPropertyChanged(); }
+		set
+		{
+			_followsNewRows = value;
+			if (_autoScroll != value)
+			{
+				_autoScroll = value;
+				OnPropertyChanged();
+			}
+			FollowNewRows();
+		}
+	}
+
+	/// <summary>
+	/// Whether this table scrolls to new rows by itself. False for a table inside a control that decides
+	/// that on its own, as the log viewer does while it is paused.
+	/// </summary>
+	internal bool FollowsByItself { get; init; } = true;
+
+	/// <summary>Whether the view is kept at the newest row.</summary>
+	private bool IsFollowing => _autoScroll && _followsNewRows && FollowsByItself;
+
+	/// <summary>Scrolls to the newest row, when the view is kept there.</summary>
+	private void FollowNewRows()
+	{
+		if (!IsFollowing) return;
+
+		int end = MaxScrollOffset();
+		if (_scrollOffset == end) return;
+
+		_scrollOffset = end;
+		_hoveredRowIndex = -1;
+		OnPropertyChanged(nameof(ScrollOffset));
+		Invalidate(Invalidation.Relayout);
 	}
 
 	/// <summary>
@@ -271,6 +309,14 @@ public partial class TableControl
 		return offset;
 	}
 
+	/// <summary>Moves the flag without changing what the application asked for.</summary>
+	private void SetAutoScroll(bool atEnd)
+	{
+		if (_autoScroll == atEnd) return;
+		_autoScroll = atEnd;
+		OnPropertyChanged(nameof(AutoScroll));
+	}
+
 	/// <summary>Brings the scroll back in range. At the top there is nothing to measure for.</summary>
 	private void ClampScrollOffset()
 	{
@@ -318,6 +364,11 @@ public partial class TableControl
 
 		// Clamp
 		ClampScrollOffset();
+
+		// Walking away from the end with the keyboard is leaving it, as scrolling away is, and walking
+		// back to it is coming back.
+		if (_followsNewRows && _scrollOffset != oldOffset)
+			SetAutoScroll(_scrollOffset > oldOffset && _scrollOffset >= MaxScrollOffset());
 	}
 
 	/// <summary>

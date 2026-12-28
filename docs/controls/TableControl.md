@@ -18,6 +18,7 @@ By default, `ReadOnly = true` preserves backward-compatible static table renderi
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `ReadOnly` | `bool` | `true` | When true, table is static display only |
+| `AutoScroll` | `bool` | `false` | Set to `true` to keep the newest row in view as rows are added. Stops when the user scrolls or moves up, and starts again at the end |
 | `SelectedRowIndex` | `int` | `-1` | Index of selected row (-1 = none) |
 | `SelectedColumnIndex` | `int` | `-1` | Index of selected column in cell navigation mode |
 | `CellNavigationEnabled` | `bool` | `false` | Enable Tab/Arrow cell-level navigation |

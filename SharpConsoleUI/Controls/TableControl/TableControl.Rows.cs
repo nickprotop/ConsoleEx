@@ -541,6 +541,7 @@ public partial class TableControl
 	private void InvalidateAfterRowChange()
 	{
 		InvalidateColumnWidths();
+		FollowNewRows();
 		Invalidate(Invalidation.Relayout);
 	}
 

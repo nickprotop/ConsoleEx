@@ -150,6 +150,7 @@ public partial class TableControl : BaseControl, IInteractiveControl, IFocusable
 	// Scrolling
 	private int _scrollOffset = 0;
 	private bool _autoScroll = false;
+	private bool _followsNewRows = false;   // the application set AutoScroll, rather than a scroll to the end
 	private int _horizontalScrollOffset = 0;
 	private ScrollbarVisibility _verticalScrollbarVisibility = ScrollbarVisibility.Auto;
 	private ScrollbarVisibility _horizontalScrollbarVisibility = ScrollbarVisibility.Auto;
@@ -598,6 +599,7 @@ public partial class TableControl : BaseControl, IInteractiveControl, IFocusable
 		InvalidateColumnWidths();
 		_measurementCache.InvalidateCache();
 		_rowHeights.InvalidateAll();
+		FollowNewRows();
 		Invalidate(Invalidation.Relayout);
 	}
 

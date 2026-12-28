@@ -76,6 +76,7 @@ public class LogViewerControl : BaseControl, IInteractiveControl, IFocusableCont
 			TruncationFade = true,
 			VerticalAlignment = VerticalAlignment.Fill,
 			HorizontalAlignment = HorizontalAlignment.Stretch,
+			FollowsByItself = false,    // the viewer decides, because it can be paused
 			AutoScroll = _autoScroll,   // seed from the viewer's default intent (true)
 
 			// TableControl.ReadOnly defaults to TRUE, meaning "static display, no interaction",

@@ -393,6 +393,10 @@ public partial class TableControl
 	{
 		SetActualBounds(bounds);
 
+		// How many rows fit is known only here, so a table that was resized, filtered or not shown before
+		// settles at its end now. No notification from a paint: nothing changed that a caller did.
+		if (IsFollowing) _scrollOffset = MaxScrollOffset();
+
 		Color bgColor = ResolveBackgroundColor(defaultBg);
 		Color fgColor = ResolveForegroundColor(defaultFg);
 		Color borderColor = ResolveBorderColor();
