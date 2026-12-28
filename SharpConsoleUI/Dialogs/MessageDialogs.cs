@@ -393,6 +393,7 @@ namespace SharpConsoleUI.Dialogs
 			var modal = builder.Build();
 
 			// When the modal is dismissed by the user (Esc / title-bar close), resolve the content.
+			FlowContentHelpers.DismissOnEscape(modal);
 			modal.OnClosed += (_, _) => onDismiss();
 
 			// When the content resolves (button click), close the modal on the UI thread.

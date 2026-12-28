@@ -135,6 +135,7 @@ namespace SharpConsoleUI.Flows
 			content.StateChanged += onStateChanged;
 
 			// Dismissal (Esc / title-bar close) → Cancel.
+			FlowContentHelpers.DismissOnEscape(modal);
 			modal.OnClosed += (_, _) =>
 				tcs.TrySetResult(new FlowStepOutcome<TResult>(default, FlowVerdict.Cancel));
 

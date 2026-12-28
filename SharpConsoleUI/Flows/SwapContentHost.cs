@@ -175,6 +175,7 @@ namespace SharpConsoleUI.Flows
 
 				// A single OnClosed handler resolves whichever step is currently presented as Cancel.
 				window.OnClosed += (_, _) => _cancelCurrentStep?.Invoke();
+				FlowContentHelpers.DismissOnEscape(window);
 
 				_window = window;
 				_ws.AddWindow(window);

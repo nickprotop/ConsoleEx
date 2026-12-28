@@ -25,6 +25,31 @@ namespace SharpConsoleUI.Flows
 	/// </summary>
 	internal static class FlowContentHelpers
 	{
+		/// <summary>
+		/// Lets Esc dismiss a window that a dialog or a flow made itself, the same as the close button in
+		/// its title. An application handles Esc for its own windows, but it never gets to see these.
+		/// </summary>
+		/// <remarks>
+		/// The control with the focus comes first: Esc closes an open dropdown, or ends the typing in an
+		/// editor, and only the next one dismisses the window. A control that Esc merely takes the focus
+		/// from, like a button or a prompt, does not count as having used the key.
+		/// </remarks>
+		/// <param name="window">The window. Closing it must resolve whatever waits for its answer.</param>
+		internal static void DismissOnEscape(Window window)
+		{
+			IFocusableControl? focused = null;
+			window.PreviewKeyPressed += (_, _) => focused = window.FocusManager.FocusedControl;
+			window.KeyPressed += (_, e) =>
+			{
+				if (e.KeyInfo.Key != ConsoleKey.Escape) return;
+				bool usedByControl = e.AlreadyHandled && focused != null
+					&& ReferenceEquals(focused, window.FocusManager.FocusedControl);
+				if (usedByControl) return;
+				e.Handled = true;
+				window.Close();
+			};
+		}
+
 		/// <summary>Maps a <see cref="NotificationSeverityEnum"/> to the appropriate <see cref="ColorRole"/>.</summary>
 		internal static ColorRole SeverityToRole(NotificationSeverityEnum severity) => severity switch
 		{

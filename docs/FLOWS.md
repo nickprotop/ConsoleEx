@@ -484,7 +484,8 @@ built with `WindowBuilder.AsModal()`. The host:
 
 - Renders the button row from `FlowChrome.Buttons` (right-aligned, first button is Primary-tinted).
 - Wires content `StateChanged` → `FlowChrome.RefreshButtons` → in-place enabled update.
-- Handles dismiss (Esc / title-bar close) → `Cancel`.
+- Handles dismiss (Esc / title-bar close) → `Cancel`. A control that uses Esc itself comes first: an
+  open dropdown closes, an editor ends the typing, and the next Esc dismisses the step.
 - Handles token cancellation → `Cancel`.
 - Closes the modal in a `finally` — cancel or fault never leaks a window.
 

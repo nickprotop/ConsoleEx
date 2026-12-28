@@ -293,10 +293,18 @@ Cancel and dismiss never throw an exception — every method returns a language-
 |---|---|
 | `ConfirmAsync` | `false` |
 | `PromptAsync` | `null` |
+| `ShowAsync` | `FlowVerdict.None` |
 | `RunWithProgressAsync<T>` | `default(T)` (typically `null` for reference types) |
 
 Dismissal covers Esc, the title-bar close button, and the Cancel button inside the progress
-dialog. If you need to distinguish "cancelled" from "submitted empty input" in `PromptAsync`,
+dialog. These dialogs own their window, so they handle Esc themselves; in a window of your own, Esc
+is yours to handle.
+
+Mind what "no" means in `ConfirmAsync`: Esc answers `false`, so a dialog with *Save* and *Discard*
+would discard. Ask such a question with `ShowAsync` and three buttons, where `FlowVerdict.None`
+means that nobody answered.
+
+If you need to distinguish "cancelled" from "submitted empty input" in `PromptAsync`,
 check the return for `null` — an empty string means the user clicked OK with nothing typed.
 
 ### Threading notes for message dialogs
