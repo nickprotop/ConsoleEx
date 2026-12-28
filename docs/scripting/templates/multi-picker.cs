@@ -1,5 +1,5 @@
 #!/usr/bin/env dotnet
-#:package SharpConsoleUI@2.15.3
+#:package SharpConsoleUI@2.16.0
 
 // multi-picker.cs — Multi-select checklist for shell pipelines.
 //

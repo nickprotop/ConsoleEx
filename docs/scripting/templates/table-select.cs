@@ -1,5 +1,5 @@
 #!/usr/bin/env dotnet
-#:package SharpConsoleUI@2.15.3
+#:package SharpConsoleUI@2.16.0
 
 // table-select.cs — Pick a row from a JSON array using its property names as columns.
 //
