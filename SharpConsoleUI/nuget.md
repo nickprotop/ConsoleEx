@@ -17,7 +17,7 @@
 - **MVVM-compatible** — `INotifyPropertyChanged` on all controls; `Bind()` / `BindTwoWay()` support
 - **Fluent builders** for windows, controls, and layouts
 
-**[Documentation](https://nickprotop.github.io/ConsoleEx/)** | **[GitHub](https://github.com/nickprotop/ConsoleEx)** | **[Examples](https://github.com/nickprotop/ConsoleEx/blob/master/docs/EXAMPLES.md)** | **[Video Demo](https://www.youtube.com/watch?v=sl5C9jrJknM)**
+**[Documentation](https://nickprotop.github.io/ConsoleEx/)** | **[GitHub](https://github.com/nickprotop/ConsoleEx)** | **[Examples](https://github.com/nickprotop/ConsoleEx/blob/master/docs/EXAMPLES.md)** | **[Video Demo](https://www.youtube.com/watch?v=DXEQlOmgL84)**
 
 ## Quick Start
 

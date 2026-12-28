@@ -4,6 +4,12 @@ This document provides an overview of all example applications demonstrating Sha
 
 ## Videos
 
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=DXEQlOmgL84"><img src="images/showcase.webp" alt="Most people think terminals are just for text. Then the apps appear: a map of books, a game, a desktop. One .NET library." width="800"></a><br>
+  <strong><a href="https://www.youtube.com/watch?v=DXEQlOmgL84">Watch: every app in this video is one .NET library</a></strong><br>
+  Books, games, files, coding agents and a desktop over SSH, all built with SharpConsoleUI. One minute.
+</p>
+
 | | |
 |:---:|:---:|
 | [![cxshell — a desktop in the terminal](https://img.youtube.com/vi/LOH_yuFBHss/mqdefault.jpg)](https://www.youtube.com/watch?v=LOH_yuFBHss)<br>**[cxshell — a desktop in the terminal](https://www.youtube.com/watch?v=LOH_yuFBHss)**<br>A full desktop environment: Start menu, taskbar, app manager, and other TUI applications running live inside its windows. | [![DemoApp showcase](https://img.youtube.com/vi/Oz8Yo50GfOs/mqdefault.jpg)](https://www.youtube.com/watch?v=Oz8Yo50GfOs)<br>**[DemoApp showcase](https://www.youtube.com/watch?v=Oz8Yo50GfOs)**<br>A tour of the bundled DemoApp — windows, controls, markup, compositor effects and dialogs. |
