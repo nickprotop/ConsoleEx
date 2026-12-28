@@ -122,8 +122,8 @@ namespace SharpConsoleUI
 			// in window-content-relative coordinates. To make those coordinates valid in the
 			// desktop portal buffer, we use a buffer that covers the full window content area
 			// with BufferOrigin at the window's screen content origin.
-			int contentOriginX = ContentOrigin.X;
-			int contentOriginY = ContentOrigin.Y + _windowSystem!.DesktopUpperLeft.Y; // desktop rows to screen rows
+			int contentOriginX = ContentScreenOrigin.X;
+			int contentOriginY = ContentScreenOrigin.Y;
 			int contentWidth = ContentWidth;
 			int contentHeight = ContentHeight;
 

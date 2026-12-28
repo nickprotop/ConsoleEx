@@ -990,6 +990,7 @@ The reply is the same shape `tree` gives a control node — `desired`, `bounds`,
 ```json
 {"ok":true,"control":"ScrollablePanelControl","id":"ScrollablePanelControl#165f26b",
  "desired":{"w":30,"h":10},"bounds":{"x":0,"y":3,"w":30,"h":25},
+ "absolute":{"x":1,"y":5,"w":30,"h":25},
  "props":{"horizontal":"Left","vertical":"Fill"},
  "state":{"scrollOffset":0,"viewportExtent":25,"contentExtent":65},
  "parents":[{"control":"(root)","layout":"DockRootLayout","bounds":{"w":88,"h":28}}],
@@ -1289,7 +1290,7 @@ screen), and a `state` block: `windowState`, `active`, `modal`, `movable`, `resi
 that is not movable looks exactly like aiming wrong.
 
 Each **control** node reports an `id`, `desired` (what it asked for), `bounds` (what layout
-gave it, window-relative), `absolute` (where that lands on screen), and `state` (what the
+gave it, relative to its container), `absolute` (where that lands on screen), and `state` (what the
 control currently *is*: checked, open, selected, its text).
 
 The **`id`** is how you name one control to another verb. It is the control's `Name` when
@@ -1313,6 +1314,10 @@ it and acts on it is right the first time:
 {"cmd":"windows"}
 → {"bounds":{"x":0,"y":0,...}, "absolute":{"x":0,"y":1,...}}
 ```
+
+A control's rectangle includes its margin, and a click on the margin does nothing. A button
+with a left margin of 2 reacts from `absolute.x + 2`, so aim inside the control rather than at
+its first cell.
 
 `childrenElided: <n>` on a node means the walk stopped at your `depth` and that many
 children were not shown. Raise `depth` to see them.

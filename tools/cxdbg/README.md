@@ -224,7 +224,7 @@ layout ScrollLayout
 visible true
 desired w 30  h 10
 bounds 30x25 at 0,3
-absolute 30x25 at 0,3
+absolute 30x25 at 1,5
 id ScrollablePanelControl#165f26b
 props width   height   horizontal Left  vertical Fill  sticky None
 state enabled true  focusable true  scrollOffset 0  viewportExtent 25  contentExtent 65

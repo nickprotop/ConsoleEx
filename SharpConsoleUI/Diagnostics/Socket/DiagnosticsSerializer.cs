@@ -124,7 +124,7 @@ internal static class DiagnosticsSerializer
 			["window"] = window.Title,
 			["id"] = window.Guid,
 			["root"] = root?.Layout?.GetType().Name,
-			["node"] = root == null ? null : Node(root, 0, maxDepth, includeProps),
+			["node"] = root == null ? null : Node(root, window.ContentScreenOrigin, 0, maxDepth, includeProps),
 		};
 	}
 
@@ -287,7 +287,7 @@ internal static class DiagnosticsSerializer
 		var (node, parents) = found.Value;
 
 		// Depth 0, so Node returns the control without walking into it.
-		var o = Node(node, 0, 0, includeProps: true);
+		var o = Node(node, window.ContentScreenOrigin, 0, 0, includeProps: true);
 
 		// Node says how many children it stopped at, which is for a reader of
 		// `tree` deciding whether to ask deeper. This verb answers about one
@@ -339,8 +339,17 @@ internal static class DiagnosticsSerializer
 		return null;
 	}
 
-	private static JsonObject Node(LayoutNode node, int depth, int maxDepth, bool includeProps)
+	/// <param name="node">The node to describe.</param>
+	/// <param name="origin">Where the window's content starts on screen. Layout works in
+	/// content coordinates, and <c>absolute</c> promises a screen position.</param>
+	/// <param name="depth">How deep this node is.</param>
+	/// <param name="maxDepth">Where to stop, or negative for no limit.</param>
+	/// <param name="includeProps">Whether to add the layout properties.</param>
+	private static JsonObject Node(
+		LayoutNode node, System.Drawing.Point origin, int depth, int maxDepth, bool includeProps)
 	{
+		var inContent = node.AbsoluteBounds;
+
 		var o = new JsonObject
 		{
 			["control"] = node.Control?.GetType().Name ?? "(root)",
@@ -348,7 +357,8 @@ internal static class DiagnosticsSerializer
 			["visible"] = node.IsVisible,
 			["desired"] = Size(node.DesiredSize),
 			["bounds"] = Rect(node.Bounds),
-			["absolute"] = Rect(node.AbsoluteBounds),
+			["absolute"] = Rect(
+				inContent.X + origin.X, inContent.Y + origin.Y, inContent.Width, inContent.Height),
 		};
 
 		if (node.Control is { } c)
@@ -386,7 +396,7 @@ internal static class DiagnosticsSerializer
 
 		var kids = new JsonArray();
 		foreach (var child in node.Children)
-			kids.Add((JsonNode)Node(child, depth + 1, maxDepth, includeProps));
+			kids.Add((JsonNode)Node(child, origin, depth + 1, maxDepth, includeProps));
 		o["children"] = kids;
 
 		return o;
@@ -500,7 +510,7 @@ internal static class DiagnosticsSerializer
 			},
 
 			["root"] = root?.Layout?.GetType().Name,
-			["node"] = root == null ? null : Node(root, 0, maxDepth, includeProps),
+			["node"] = root == null ? null : Node(root, window.ContentScreenOrigin, 0, maxDepth, includeProps),
 		};
 	}
 

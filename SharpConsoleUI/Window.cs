@@ -1201,6 +1201,20 @@ namespace SharpConsoleUI
 		internal System.Drawing.Point ContentOrigin => new System.Drawing.Point(Left + InsetLeft, Top + InsetTop);
 
 		/// <summary>
+		/// Gets where the content area starts on the SCREEN: <see cref="ContentOrigin"/>, which is in
+		/// desktop coordinates, moved past whatever sits above the desktop such as a top panel.
+		/// </summary>
+		internal System.Drawing.Point ContentScreenOrigin
+		{
+			get
+			{
+				var content = ContentOrigin;
+				var desktop = _windowSystem?.DesktopUpperLeft ?? System.Drawing.Point.Empty;
+				return new System.Drawing.Point(content.X + desktop.X, content.Y + desktop.Y);
+			}
+		}
+
+		/// <summary>
 		/// For a frameless window, whether a vertical scrollbar should be shown (and its column
 		/// reserved). The decision is computed from the caller-supplied full-width line count so it is
 		/// width-stable: it never depends on the reserved column, breaking the wrap-vs-overflow loop.
