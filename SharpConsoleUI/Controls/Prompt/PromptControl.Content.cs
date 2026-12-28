@@ -339,6 +339,26 @@ namespace SharpConsoleUI.Controls
 			Invalidate(Invalidation.Relayout);
 		}
 
+		/// <summary>
+		/// Settles the horizontal scroll for the width the field is painted at: the caret is inside, and no
+		/// text is hidden on the left while there is room for it on the right.
+		/// </summary>
+		/// <remarks>
+		/// Moving the caret scrolls by the width of the paint BEFORE. A field that grows with its text is
+		/// wider by the next one, and deleting text leaves room behind, so both kept a scroll that no longer
+		/// fits. Only the paint knows the width, so it is settled there.
+		/// </remarks>
+		private void FitScrollToWidth(int width)
+		{
+			if (_horizontalScrollOffset == 0) return;
+
+			// The caret can stand after the last character, so the text ends one cell later.
+			int end = UnicodeWidth.GetStringWidth(DisplayText) + 1;
+			int furthest = Math.Max(0, end - width);
+			if (UnicodeWidth.CharOffsetToColumn(DisplayText, Math.Min(_horizontalScrollOffset, DisplayText.Length)) > furthest)
+				SetScrollOffset(UnicodeWidth.ColumnToCharOffset(DisplayText, furthest));
+		}
+
 		private void SetScrollOffset(int value)
 		{
 			int newOffset = Math.Max(0, value);

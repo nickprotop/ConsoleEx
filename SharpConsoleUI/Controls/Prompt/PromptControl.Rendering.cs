@@ -247,8 +247,10 @@ namespace SharpConsoleUI.Controls
 			// offers — and a placeholder is only ever shown when the input is empty, which is exactly
 			// when this measured nothing. "What should I do?" rendered as "What shoul" in a 160-column
 			// pane. The wider of the two is what will actually be painted, so it is what to measure.
+			//
+			// A text needs one cell more than itself: the caret's, after the last character.
 			int displayedWidth = Math.Max(
-				UnicodeWidth.GetStringWidth(DisplayText),
+				string.IsNullOrEmpty(DisplayText) ? 0 : UnicodeWidth.GetStringWidth(DisplayText) + 1,
 				string.IsNullOrEmpty(DisplayText) ? UnicodeWidth.GetStringWidth(_placeholder ?? string.Empty) : 0);
 			int naturalInputWidth = Math.Max(displayedWidth, 10);
 
@@ -358,6 +360,7 @@ namespace SharpConsoleUI.Controls
 			// Calculate alignment offset
 			int inputFieldWidth = _inputWidth ?? (targetWidth - promptLength);
 			_effectiveInputWidth = Math.Max(1, inputFieldWidth); // cache for scroll calculations
+			FitScrollToWidth(_effectiveInputWidth);
 			int totalContentWidth = promptLength + inputFieldWidth;
 			int alignOffset = 0;
 			if (totalContentWidth < targetWidth)
