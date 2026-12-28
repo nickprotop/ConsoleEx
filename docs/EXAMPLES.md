@@ -145,6 +145,35 @@ Live CPU, memory, network and storage metrics with a hardware identity dashboard
 
 ---
 
+### cxbooks
+Search your books and documents, and see where in each book the words are.
+
+![cxbooks search](images/examples/cxbooks-search.png)
+
+**Project:** [github.com/nickprotop/cxbooks](https://github.com/nickprotop/cxbooks)
+
+Point it at your folders and it reads every PDF, EPUB, Word document, web page and text file into a [LeanCorpus](https://github.com/jordansrowles/LeanCorpus) index, one document a page. From then on a word takes milliseconds, and searching works while it is still reading.
+
+**Key Features:**
+- A bar for each book, from its first page to its last, with the page at the peak open beside it
+- A map of the library: books with alike words are near each other, and a search lights them up
+- An X-ray of one book: the people of a novel or the subjects of a textbook, and the pages they are on
+- Accents and capitals never matter, in Greek as in English
+- Reads in the background and continues where it stopped
+
+**SharpConsoleUI features on show:**
+- `PixelSurface` on a `CanvasControl` for everything on the four screens: covers, bars, glowing stars and text over them
+- An options dialog with a `NavigationView` rail, `RadioControl`, `SliderControl` and `CheckboxControl`, and the built-in folder picker
+- One theme derived with `Theme.From` that dresses the dialogs and the folder picker
+- Results and covers marshalled from background work with `EnqueueOnUIThread`, so the screen never waits
+- Tests that use the whole application through the `HeadlessConsoleDriver`
+
+| Search | Map | X-ray |
+|--------|-----|-------|
+| ![Search](images/examples/cxbooks-search.png) | ![Map](images/examples/cxbooks-map.png) | ![X-ray](images/examples/cxbooks-xray.png) |
+
+---
+
 ### CXFiles
 Explorer-style terminal file manager.
 

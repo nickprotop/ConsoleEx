@@ -185,6 +185,7 @@ internal static class Pages
 			("demoapp-windows.png", "Overlapping windows, dragged and resized"),
 			("serverhub-main.png", "ServerHub — a production server dashboard"),
 			("cxtop-screenshot.png", "cxtop — a system monitor"),
+			("cxbooks-map.png", "cxbooks — a map of a library, lit by a search"),
 			("demoapp-markup.png", "Markup, gradients and dialogs"),
 		];
 

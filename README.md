@@ -290,6 +290,13 @@ Start menu, taskbar, system tray, movable windows and an app store, with built-i
 Read and edit a running [Caddy](https://caddyserver.com/) server through its admin API: routes, handler chains, TLS certificates, upstream health and a visual routing map. Every change is atomic and snapshotted first, so nothing is one-way.
 [github.com/nickprotop/lazycaddy](https://github.com/nickprotop/lazycaddy)
 
+### cxbooks — search your books and documents
+
+![cxbooks](docs/images/examples/cxbooks-search.png)
+
+Reads your folders of PDF, EPUB, Word, HTML and text files, and shows where in each book a word is. A map puts alike books near each other, and an X-ray follows the people or subjects of one book from the first page to the last. Full-text search by [LeanCorpus](https://github.com/jordansrowles/LeanCorpus).
+[github.com/nickprotop/cxbooks](https://github.com/nickprotop/cxbooks)
+
 ### CXPost — terminal email client
 
 ![CXPost](docs/images/examples/cxpost-dashboard.png)
