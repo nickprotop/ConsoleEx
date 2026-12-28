@@ -33,6 +33,7 @@ unscrolled state as soon as an early tab is selected again.
 | `ActiveTab` | `TabPage?` | - | Currently active tab page (read-only) |
 | `TabPages` | `IReadOnlyList<TabPage>` | empty | Read-only collection of all tabs |
 | `TabCount` | `int` | `0` | Number of tabs in the control (read-only) |
+| `DisposeChildrenOnRemove` | `bool` | `false` | When `true`, removing the tab control also disposes everything inside it (see [Moving and Removing Containers](../PATTERNS.md#25-moving-and-removing-containers)) |
 | `HasTabs` | `bool` | `false` | Whether control has any tabs (read-only) |
 | `TabTitles` | `IEnumerable<string>` | - | All tab titles (read-only) |
 | `Height` | `int?` | `null` | Fixed height (minimum 2: 1 header + 1 content) |

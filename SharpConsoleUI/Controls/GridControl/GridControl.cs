@@ -43,7 +43,7 @@ namespace SharpConsoleUI.Controls
 	/// unexpected cell). The layout is always handed stable per-frame snapshots.
 	/// </para>
 	/// </remarks>
-	public partial class GridControl : BaseControl, IContainer, IContainerControl, IControlHost, IColorRoleableControl, IGridSource, IFillReportsMinimumHeight
+	public partial class GridControl : BaseControl, IContainer, IContainerControl, IControlHost, IColorRoleableControl, IGridSource, IFillReportsMinimumHeight, IDisposesChildrenOnRemove
 	{
 		/// <summary>Default number of columns assumed when no column definitions are supplied.</summary>
 		private const int DefaultColumnCount = 1;
@@ -300,6 +300,7 @@ namespace SharpConsoleUI.Controls
 			this.ReleaseFocusFrom(control);
 			control.Dock = Layout.Dock.None;
 			control.Container = null;
+			ControlRemoval.Release(control);
 			RebuildAndInvalidate();
 			return true;
 		}
@@ -433,6 +434,7 @@ namespace SharpConsoleUI.Controls
 
 			this.ReleaseFocusFrom(control);
 			control.Container = null;
+			ControlRemoval.Release(control);
 			RebuildAndInvalidate();
 		}
 
@@ -441,7 +443,11 @@ namespace SharpConsoleUI.Controls
 		{
 			foreach (var docked in DockedChildren.ToList())
 				Undock(docked);
+
+			var placed = Children;
 			ClearCells();
+			foreach (var control in placed)
+				ControlRemoval.Release(control);
 		}
 
 		/// <summary>Removes the content of every cell, and leaves the docked children.</summary>
@@ -497,6 +503,8 @@ namespace SharpConsoleUI.Controls
 			this.ReleaseFocusFrom(oldControl);
 			oldControl.Container = null;
 			newControl.Container = this;
+			if (!ReferenceEquals(oldControl, newControl))
+				ControlRemoval.Release(oldControl);
 			RebuildAndInvalidate();
 		}
 
@@ -523,6 +531,7 @@ namespace SharpConsoleUI.Controls
 			{
 				this.ReleaseFocusFrom(removed);
 				removed.Container = null;
+				ControlRemoval.Release(removed);
 			}
 			RebuildAndInvalidate();
 		}
@@ -751,6 +760,12 @@ namespace SharpConsoleUI.Controls
 		#endregion
 
 		#region Dispose
+
+		/// <summary>
+		/// Gets or sets whether removing this container from its window or parent also disposes everything
+		/// inside it, nested containers included. By default its children stay in it, alive.
+		/// </summary>
+		public bool DisposeChildrenOnRemove { get; set; }
 
 		/// <summary>
 		/// Disposes the grid's child controls so their own cleanup (event unsubscription, resource

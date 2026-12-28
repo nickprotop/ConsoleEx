@@ -60,6 +60,7 @@ NavigationView supports **headers**, **sub-items**, and **separators** in additi
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `NavPaneWidth` | `int` | `26` | Width of the left navigation column (minimum 10) |
+| `DisposeChildrenOnRemove` | `bool` | `false` | When `true`, removing the view also disposes everything inside it (see [Moving and Removing Containers](../PATTERNS.md#25-moving-and-removing-containers)) |
 | `PaneHeader` | `string?` | `null` | Markup text shown as the nav pane header |
 | `SelectedItemBackground` | `Color` | `rgb(40,50,80)` | Background color for the selected nav item |
 | `SelectedItemForeground` | `Color` | `White` | Foreground color for the selected nav item |

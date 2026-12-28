@@ -36,7 +36,7 @@ namespace SharpConsoleUI.Controls
 	/// </summary>
 	public partial class TabControl : BaseControl, IContainer,
 		IMouseAwareControl, IInteractiveControl, IContainerControl,
-		IFocusableControl, IFocusableContainerWithHeader, IColorRoleableControl
+		IFocusableControl, IFocusableContainerWithHeader, IColorRoleableControl, IDisposesChildrenOnRemove
 	{
 
 		#region ColorRole
@@ -549,6 +549,12 @@ namespace SharpConsoleUI.Controls
 
 			return new System.Drawing.Size(width, height);
 		}
+
+		/// <summary>
+		/// Gets or sets whether removing this container from its window or parent also disposes everything
+		/// inside it, nested containers included. By default its children stay in it, alive.
+		/// </summary>
+		public bool DisposeChildrenOnRemove { get; set; }
 
 		/// <inheritdoc/>
 		protected override void OnDisposing()

@@ -116,6 +116,7 @@ HorizontalGridControl.Create();
 | `Columns` | `List<ColumnContainer>` | empty | Snapshot copy of the columns in the grid (read-only snapshot) |
 | `Splitters` | `IReadOnlyList<SplitterControl>` | empty | Snapshot copy of the splitters in the grid (read-only) |
 | `FocusedContent` | `IInteractiveControl?` | `null` | Currently focused child control within the grid (read-only) |
+| `DisposeChildrenOnRemove` | `bool` | `false` | When `true`, removing the grid also disposes everything inside it (see [Moving and Removing Containers](../PATTERNS.md#25-moving-and-removing-containers)) |
 | `HorizontalAlignment` | `HorizontalAlignment` | `Left` | Horizontal alignment of the grid |
 | `VerticalAlignment` | `VerticalAlignment` | `Top` | Vertical alignment of the grid |
 | `BackgroundColor` | `Color?` | `null` | Background color (transparent when null) |

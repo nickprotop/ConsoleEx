@@ -7,6 +7,7 @@
 // -----------------------------------------------------------------------
 
 using SharpConsoleUI.Extensions;
+using SharpConsoleUI.Helpers;
 using SharpConsoleUI.Layout;
 
 namespace SharpConsoleUI.Controls
@@ -115,6 +116,7 @@ namespace SharpConsoleUI.Controls
 			{
 				this.ReleaseFocusFrom(detached);
 				detached.Container = null;
+				ControlRemoval.Release(detached);
 			}
 			if (attached != null)
 				attached.Container = this;

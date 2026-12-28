@@ -24,7 +24,7 @@ namespace SharpConsoleUI.Controls
 	/// </summary>
 	public partial class NavigationView : BaseControl, IInteractiveControl,
 		IFocusableControl, IMouseAwareControl, IContainer, IContainerControl,
-		IFocusScope, IColorRoleableControl
+		IFocusScope, IColorRoleableControl, IDisposesChildrenOnRemove
 	{
 
 		#region ColorRole
@@ -647,6 +647,12 @@ namespace SharpConsoleUI.Controls
 			int height = _grid.GetLogicalContentSize().Height + Margin.Top + Margin.Bottom;
 			return new System.Drawing.Size(width, height);
 		}
+
+		/// <summary>
+		/// Gets or sets whether removing this container from its window or parent also disposes everything
+		/// inside it, nested containers included. By default its children stay in it, alive.
+		/// </summary>
+		public bool DisposeChildrenOnRemove { get; set; }
 
 		/// <inheritdoc/>
 		protected override void OnDisposing()
