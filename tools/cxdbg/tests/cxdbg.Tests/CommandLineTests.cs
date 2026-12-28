@@ -31,6 +31,16 @@ public class CommandLineTests
 		Assert.Equal(2, line.Fields["depth"]!.GetValue<long>());
 	}
 
+	[Theory]
+	[InlineData("\"hello\"")]   // the quotes are the protocol's own way to say "type this"
+	[InlineData("7")]            // the key, not the number
+	[InlineData("Tab")]
+	public void AKeyIsSentAsItWasTyped(string spec)
+	{
+		Assert.Equal(spec, CommandLineParser.Parse(["key", "--spec", spec]).Fields["spec"]!.GetValue<string>());
+		Assert.Equal(spec, CommandLineParser.Parse(["key", $"--spec={spec}"]).Fields["spec"]!.GetValue<string>());
+	}
+
 	[Fact]
 	public void ABareFieldIsTrue()
 	{

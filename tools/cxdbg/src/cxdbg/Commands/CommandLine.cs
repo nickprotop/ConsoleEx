@@ -103,7 +103,7 @@ internal static class CommandLineParser
 			int eq = word.IndexOf('=', StringComparison.Ordinal);
 			if (eq > 2)
 			{
-				fields[word[2..eq]] = Value(word[(eq + 1)..]);
+				fields[word[2..eq]] = Value(verb, word[2..eq], word[(eq + 1)..]);
 				continue;
 			}
 
@@ -120,7 +120,7 @@ internal static class CommandLineParser
 				&& !args[i + 1].StartsWith("--", StringComparison.Ordinal)
 				&& !Own.Contains(args[i + 1]);
 
-			fields[name] = hasValue ? Value(args[++i]) : true;
+			fields[name] = hasValue ? Value(verb, name, args[++i]) : true;
 		}
 
 		return new CommandLine(verb, rest, fields, socket, json, noColor, appArgs);
@@ -141,8 +141,12 @@ internal static class CommandLineParser
 	/// is meant to be - the protocol does. A server reading "depth" as a number
 	/// gets a number; one reading "window" as a title gets the title.
 	/// </remarks>
-	private static JsonNode? Value(string word)
+	private static JsonNode? Value(string verb, string field, string word)
 	{
+		// The one field where the quotes are the value: they are how `key` tells text to type from the
+		// name of a key. A spec is always text as well, so 7 is that key and not a number.
+		if (verb == "key" && field == "spec") return word;
+
 		// A value the user quoted arrives with its quotes still on, because the
 		// prompt splits a line on spaces and does not know about them. Left in
 		// place they become part of the value: `seq --text "\e[200~hi\e[201~"`
