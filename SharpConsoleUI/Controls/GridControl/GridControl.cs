@@ -413,29 +413,34 @@ namespace SharpConsoleUI.Controls
 		/// <param name="control">The control to remove.</param>
 		public void RemoveControl(IWindowControl control)
 		{
-			bool removed;
+			if (DetachFromCell(control))
+				ControlRemoval.Release(control);
+			else
+				Undock(control);
+		}
+
+		/// <summary>
+		/// Takes a control out of its cell without disposing anything, so that it can be placed again.
+		/// </summary>
+		/// <param name="control">The control to take out.</param>
+		/// <returns><c>true</c> when the control was in a cell.</returns>
+		private protected bool DetachFromCell(IWindowControl control)
+		{
 			lock (_cellsLock)
 			{
 				int index = _cells.FindIndex(c => ReferenceEquals(c.Control, control));
-				removed = index >= 0;
-				if (removed)
-				{
-					_cells.RemoveAt(index);
-					_orderedCellsCache = null;
-					_allOrderedCellsCache = null;
-				}
-			}
+				if (index < 0)
+					return false;
 
-			if (!removed)
-			{
-				Undock(control);
-				return;
+				_cells.RemoveAt(index);
+				_orderedCellsCache = null;
+				_allOrderedCellsCache = null;
 			}
 
 			this.ReleaseFocusFrom(control);
 			control.Container = null;
-			ControlRemoval.Release(control);
 			RebuildAndInvalidate();
+			return true;
 		}
 
 		/// <summary>Removes all child controls from the grid, those docked to its edges included.</summary>

@@ -1023,5 +1023,6 @@ window.RemoveContent(details);           // the terminal is disposed too, and it
 ```
 
 This includes nested containers, whatever they are set to themselves. It works for any way of removing the
-container, except those meant for adding it again: `ColumnContainer.DetachContent` and `TabControl.ExtractTab`. Move
-a control you want to keep out of the container before you remove it.
+container, except those meant for adding it again: `ColumnContainer.DetachContent`, `TabControl.ExtractTab`, and a
+`FlowControl` that takes its `Placeholder` out while it shows a step. Move a control you want to keep out of the
+container before you remove it.

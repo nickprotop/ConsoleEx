@@ -58,6 +58,8 @@ IWindowControl? Placeholder { get; set; }
 
 The control displayed when the `FlowControl` is idle (before any `Run` call) and after a flow ends. `null` renders the control empty in those states. Setting the property while idle immediately updates the display; setting it during a running flow stores the value for restoration when the flow ends.
 
+A placeholder that is a container with `DisposeChildrenOnRemove = true` keeps its children while a step is shown. They are disposed when you set another placeholder (see [Moving and Removing Containers](../PATTERNS.md#25-moving-and-removing-containers)).
+
 ### Run overloads
 
 ```csharp
