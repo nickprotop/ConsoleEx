@@ -21,9 +21,11 @@ namespace SharpConsoleUI.Builders;
 public sealed class CheckboxBuilder : IControlBuilder<CheckboxControl>
 {
 	private string _label = "Checkbox";
-	private bool _isChecked = false;
+	private CheckState _checkState = CheckState.Unchecked;
+	private bool _isThreeState;
 	private string? _checkedCharacter;
 	private string? _uncheckedCharacter;
+	private string? _mixedCharacter;
 	private HorizontalAlignment _alignment = HorizontalAlignment.Left;
 	private VerticalAlignment _verticalAlignment = VerticalAlignment.Top;
 	private Margin _margin = new(0, 0, 0, 0);
@@ -37,6 +39,8 @@ public sealed class CheckboxBuilder : IControlBuilder<CheckboxControl>
 	private bool _outline;
 	private EventHandler<bool>? _checkedChangedHandler;
 	private WindowEventHandler<bool>? _checkedChangedWithWindowHandler;
+	private EventHandler<CheckState>? _checkStateChangedHandler;
+	private WindowEventHandler<CheckState>? _checkStateChangedWithWindowHandler;
 	private EventHandler? _gotFocusHandler;
 	private WindowEventHandler<EventArgs>? _gotFocusWithWindowHandler;
 	private EventHandler? _lostFocusHandler;
@@ -56,7 +60,30 @@ public sealed class CheckboxBuilder : IControlBuilder<CheckboxControl>
 	/// </summary>
 	public CheckboxBuilder Checked(bool isChecked = true)
 	{
-		_isChecked = isChecked;
+		_checkState = isChecked ? CheckState.Checked : CheckState.Unchecked;
+		return this;
+	}
+
+	/// <summary>
+	/// Sets the initial state, including <see cref="CheckState.Mixed"/>. The last call of this and
+	/// <see cref="Checked"/> wins.
+	/// </summary>
+	/// <param name="state">The initial state.</param>
+	/// <returns>The builder for chaining</returns>
+	public CheckboxBuilder WithCheckState(CheckState state)
+	{
+		_checkState = state;
+		return this;
+	}
+
+	/// <summary>
+	/// Lets the user choose <see cref="CheckState.Mixed"/> too, in the order unchecked, checked, mixed.
+	/// </summary>
+	/// <param name="isThreeState">Whether the user can choose the mixed state.</param>
+	/// <returns>The builder for chaining</returns>
+	public CheckboxBuilder ThreeState(bool isThreeState = true)
+	{
+		_isThreeState = isThreeState;
 		return this;
 	}
 
@@ -76,6 +103,18 @@ public sealed class CheckboxBuilder : IControlBuilder<CheckboxControl>
 	public CheckboxBuilder WithUncheckedCharacter(string character)
 	{
 		_uncheckedCharacter = character;
+		return this;
+	}
+
+	/// <summary>
+	/// Sets the character displayed inside the checkbox when its state is
+	/// <see cref="CheckState.Mixed"/> (default "-").
+	/// </summary>
+	/// <param name="character">Any single visible character.</param>
+	/// <returns>The builder for chaining</returns>
+	public CheckboxBuilder WithMixedCharacter(string character)
+	{
+		_mixedCharacter = character;
 		return this;
 	}
 
@@ -207,6 +246,28 @@ public sealed class CheckboxBuilder : IControlBuilder<CheckboxControl>
 	}
 
 	/// <summary>
+	/// Sets the handler for every change of state, including to and from <see cref="CheckState.Mixed"/>
+	/// </summary>
+	/// <param name="handler">Handler that receives the sender and the new state</param>
+	/// <returns>The builder for chaining</returns>
+	public CheckboxBuilder OnCheckStateChanged(EventHandler<CheckState> handler)
+	{
+		_checkStateChangedHandler = handler;
+		return this;
+	}
+
+	/// <summary>
+	/// Sets the handler for every change of state, with window access
+	/// </summary>
+	/// <param name="handler">Handler that receives the sender, the new state, and the window</param>
+	/// <returns>The builder for chaining</returns>
+	public CheckboxBuilder OnCheckStateChanged(WindowEventHandler<CheckState> handler)
+	{
+		_checkStateChangedWithWindowHandler = handler;
+		return this;
+	}
+
+	/// <summary>
 	/// Sets the GotFocus event handler
 	/// </summary>
 	/// <param name="handler">The event handler to invoke when the checkbox receives focus</param>
@@ -275,7 +336,7 @@ public sealed class CheckboxBuilder : IControlBuilder<CheckboxControl>
 	/// </summary>
 	public CheckboxControl Build()
 	{
-		var checkbox = new CheckboxControl(_label, _isChecked)
+		var checkbox = new CheckboxControl(_label)
 		{
 			HorizontalAlignment = _alignment,
 			VerticalAlignment = _verticalAlignment,
@@ -287,13 +348,17 @@ public sealed class CheckboxBuilder : IControlBuilder<CheckboxControl>
 			StickyPosition = _stickyPosition,
 			ColorRole = _role,
 			ColorRoleMode = _colorRoleMode,
-			Outline = _outline
+			Outline = _outline,
+			CheckState = _checkState,
+			IsThreeState = _isThreeState
 		};
 
 		if (_checkedCharacter != null)
 			checkbox.CheckedCharacter = _checkedCharacter;
 		if (_uncheckedCharacter != null)
 			checkbox.UncheckedCharacter = _uncheckedCharacter;
+		if (_mixedCharacter != null)
+			checkbox.MixedCharacter = _mixedCharacter;
 
 		// Attach standard handler
 		if (_checkedChangedHandler != null)
@@ -307,6 +372,19 @@ public sealed class CheckboxBuilder : IControlBuilder<CheckboxControl>
 				var window = (sender as IWindowControl)?.GetParentWindow();
 				if (window != null)
 					_checkedChangedWithWindowHandler(sender, isChecked, window);
+			};
+		}
+
+		if (_checkStateChangedHandler != null)
+			checkbox.CheckStateChanged += _checkStateChangedHandler;
+
+		if (_checkStateChangedWithWindowHandler != null)
+		{
+			checkbox.CheckStateChanged += (sender, state) =>
+			{
+				var window = (sender as IWindowControl)?.GetParentWindow();
+				if (window != null)
+					_checkStateChangedWithWindowHandler(sender, state, window);
 			};
 		}
 

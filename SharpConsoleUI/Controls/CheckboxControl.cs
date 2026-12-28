@@ -7,6 +7,7 @@
 // -----------------------------------------------------------------------
 
 using System.Drawing;
+using SharpConsoleUI.Configuration;
 using SharpConsoleUI.Drivers;
 using SharpConsoleUI.Events;
 using SharpConsoleUI.Extensions;
@@ -53,18 +54,20 @@ namespace SharpConsoleUI.Controls
 		#endregion
 
 		private Color? _backgroundColorValue;
-		private bool _checked = false;
-		private string _checkedCharacter = "X";
+		private string _checkedCharacter = ControlDefaults.CheckboxCheckedCharacter;
 		private Color? _checkmarkColorValue;
+		private CheckState _checkState = CheckState.Unchecked;
 		private Color? _disabledBackgroundColorValue;
 		private Color? _disabledForegroundColorValue;
 		private Color? _focusedBackgroundColorValue;
 		private Color? _focusedForegroundColorValue;
 		private Color? _foregroundColorValue;
 		private bool _isEnabled = true;
+		private bool _isThreeState;
 		private string _label = "Checkbox";
 		private LayoutRect _lastLayoutBounds;
-		private string _uncheckedCharacter = " ";
+		private string _mixedCharacter = ControlDefaults.CheckboxMixedCharacter;
+		private string _uncheckedCharacter = ControlDefaults.CheckboxUncheckedCharacter;
 
 		/// <summary>
 		/// Initializes a new instance of the <see cref="CheckboxControl"/> class.
@@ -74,16 +77,29 @@ namespace SharpConsoleUI.Controls
 		public CheckboxControl(string label = "Checkbox", bool isChecked = false)
 		{
 			_label = label;
-			_checked = isChecked;
+			_checkState = ToCheckState(isChecked);
 		}
 
 		/// <summary>
-		/// Occurs when the checked state of the checkbox changes.
+		/// Occurs when <see cref="Checked"/> changes.
 		/// </summary>
+		/// <remarks>
+		/// It carries a <c>bool</c>, so it cannot tell <see cref="Controls.CheckState.Mixed"/> from
+		/// unchecked, and it stays silent when the state moves between those two. A checkbox that uses
+		/// <see cref="Controls.CheckState.Mixed"/> should be watched with <see cref="CheckStateChanged"/>.
+		/// </remarks>
 		public event EventHandler<bool>? CheckedChanged;
 
 		/// <summary>Async counterpart of <see cref="CheckedChanged"/>.</summary>
 		public event Core.AsyncEventHandler<bool>? CheckedChangedAsync;
+
+		/// <summary>
+		/// Occurs on every change of <see cref="CheckState"/>, with the new state.
+		/// </summary>
+		public event EventHandler<CheckState>? CheckStateChanged;
+
+		/// <summary>Async counterpart of <see cref="CheckStateChanged"/>.</summary>
+		public event Core.AsyncEventHandler<CheckState>? CheckStateChangedAsync;
 
 		/// <summary>
 		/// Occurs when the checkbox is clicked with the mouse.
@@ -120,10 +136,20 @@ namespace SharpConsoleUI.Controls
 		/// </summary>
 		public override int? ContentWidth => GetCheckboxWidth() + Margin.Left + Margin.Right;
 
+		/// <summary>The mark for the current state.</summary>
+		private string CurrentCharacter => _checkState switch
+		{
+			CheckState.Checked => _checkedCharacter,
+			CheckState.Mixed => _mixedCharacter,
+			_ => _uncheckedCharacter
+		};
+
+		private static CheckState ToCheckState(bool isChecked) => isChecked ? CheckState.Checked : CheckState.Unchecked;
+
 		private int GetCheckboxWidth()
 		{
 			// Build content with decorators (same as rendering)
-			string checkmark = Parsing.MarkupParser.Escape(_checked ? _checkedCharacter : _uncheckedCharacter);
+			string checkmark = Parsing.MarkupParser.Escape(CurrentCharacter);
 			string content = $" [[{checkmark}]] {_label} ";
 
 			int minWidth = Parsing.MarkupParser.StripLength(content);
@@ -140,20 +166,65 @@ namespace SharpConsoleUI.Controls
 		}
 
 		/// <summary>
-		/// Gets or sets the checked state of the checkbox.
+		/// Gets or sets whether the checkbox is checked. A view of <see cref="CheckState"/>: it is
+		/// <c>false</c> for <see cref="Controls.CheckState.Mixed"/>, and setting it always leaves the
+		/// checkbox checked or unchecked.
 		/// </summary>
 		public bool Checked
 		{
-			get => _checked;
+			get => _checkState == CheckState.Checked;
+			set => CheckState = ToCheckState(value);
+		}
+
+		/// <summary>
+		/// Gets or sets the state of the checkbox, including <see cref="Controls.CheckState.Mixed"/>.
+		/// </summary>
+		/// <remarks>
+		/// Code can set <see cref="Controls.CheckState.Mixed"/> at any time; the user can choose it only
+		/// with <see cref="IsThreeState"/>. Every change raises <see cref="CheckStateChanged"/>;
+		/// <see cref="CheckedChanged"/> is raised before it, and only when <see cref="Checked"/> changed too.
+		/// </remarks>
+		public CheckState CheckState
+		{
+			get => _checkState;
 			set
 			{
-				if (_checked != value)
-				{
-					_checked = value;
-					OnPropertyChanged();
-					Invalidate(Invalidation.Repaint);
-					Core.AsyncEvent.Raise(CheckedChanged, CheckedChangedAsync, this, _checked, Container?.GetConsoleWindowSystem?.LogService);
-				}
+				if (_checkState == value) return;
+
+				bool wasChecked = Checked;
+				_checkState = value;
+				bool isChecked = Checked;
+
+				OnPropertyChanged();
+				if (isChecked != wasChecked)
+					OnPropertyChanged(nameof(Checked));
+				Invalidate(Invalidation.Repaint);
+
+				var log = Container?.GetConsoleWindowSystem?.LogService;
+				if (isChecked != wasChecked)
+					Core.AsyncEvent.Raise(CheckedChanged, CheckedChangedAsync, this, isChecked, log);
+				Core.AsyncEvent.Raise(CheckStateChanged, CheckStateChangedAsync, this, value, log);
+			}
+		}
+
+		/// <summary>
+		/// Gets or sets whether the user can choose <see cref="Controls.CheckState.Mixed"/> with Space,
+		/// Enter or a click. Default: <c>false</c>.
+		/// </summary>
+		/// <remarks>
+		/// Turn it on when mixed is an answer of its own, such as "leave as it is". Leave it off for a
+		/// "select all" checkbox: there mixed only reports that the items disagree, and a click should
+		/// check them all. Changing it never changes <see cref="CheckState"/>.
+		/// </remarks>
+		public bool IsThreeState
+		{
+			get => _isThreeState;
+			set
+			{
+				// Neither look nor layout depends on it, so there is nothing to repaint.
+				if (_isThreeState == value) return;
+				_isThreeState = value;
+				OnPropertyChanged();
 			}
 		}
 
@@ -165,7 +236,7 @@ namespace SharpConsoleUI.Controls
 		public string CheckedCharacter
 		{
 			get => _checkedCharacter;
-			set => SetProperty(ref _checkedCharacter, string.IsNullOrEmpty(value) ? "X" : value);
+			set => SetProperty(ref _checkedCharacter, string.IsNullOrEmpty(value) ? ControlDefaults.CheckboxCheckedCharacter : value);
 		}
 
 		/// <summary>
@@ -176,7 +247,18 @@ namespace SharpConsoleUI.Controls
 		public string UncheckedCharacter
 		{
 			get => _uncheckedCharacter;
-			set => SetProperty(ref _uncheckedCharacter, string.IsNullOrEmpty(value) ? " " : value);
+			set => SetProperty(ref _uncheckedCharacter, string.IsNullOrEmpty(value) ? ControlDefaults.CheckboxUncheckedCharacter : value);
+		}
+
+		/// <summary>
+		/// Gets or sets the character displayed inside the checkbox when its state is
+		/// <see cref="Controls.CheckState.Mixed"/>. Defaults to "-". Set to any single visible character.
+		/// Empty or null values fall back to the default.
+		/// </summary>
+		public string MixedCharacter
+		{
+			get => _mixedCharacter;
+			set => SetProperty(ref _mixedCharacter, string.IsNullOrEmpty(value) ? ControlDefaults.CheckboxMixedCharacter : value);
 		}
 
 		/// <summary>
@@ -281,7 +363,7 @@ namespace SharpConsoleUI.Controls
 			// Toggle checkbox state when Space or Enter is pressed
 			if (key.Key == ConsoleKey.Spacebar || key.Key == ConsoleKey.Enter)
 			{
-				Checked = !Checked; // Use property setter to trigger event
+				Toggle();
 				return true;
 			}
 
@@ -352,9 +434,8 @@ namespace SharpConsoleUI.Controls
 			if (args.HasFlag(MouseFlags.Button1Clicked))
 			{
 				// Focus is already set by FocusManager.HandleClick before ProcessMouseEvent is called.
-				// Toggle checked state (uses property setter to fire CheckedChanged event).
-				// The setter self-invalidates, so no explicit Invalidate is needed here (CLAUDE.md rule #5).
-				Checked = !Checked;
+				// Toggle raises the events and self-invalidates, so no explicit Invalidate is needed here (CLAUDE.md rule #5).
+				Toggle();
 
 				// Fire mouse click event
 				MouseClick?.Invoke(this, args);
@@ -378,11 +459,21 @@ namespace SharpConsoleUI.Controls
 		}
 
 		/// <summary>
-		/// Toggles the checked state of the checkbox.
+		/// Takes the checkbox to its next state, as the user's Space, Enter and click do.
 		/// </summary>
+		/// <remarks>
+		/// Unchecked and checked alternate, and a mixed checkbox becomes checked. With
+		/// <see cref="IsThreeState"/> the order is unchecked, checked, mixed, unchecked.
+		/// </remarks>
 		public void Toggle()
 		{
-			Checked = !Checked;
+			CheckState = (_checkState, _isThreeState) switch
+			{
+				(CheckState.Checked, true) => CheckState.Mixed,
+				(CheckState.Checked, false) => CheckState.Unchecked,
+				(CheckState.Mixed, true) => CheckState.Unchecked,
+				_ => CheckState.Checked
+			};
 		}
 
 		#region Color Resolution
@@ -456,7 +547,7 @@ namespace SharpConsoleUI.Controls
 		public override LayoutSize MeasureDOM(LayoutConstraints constraints)
 		{
 			// Build content with decorators (same as rendering)
-			string checkmark = Parsing.MarkupParser.Escape(_checked ? _checkedCharacter : _uncheckedCharacter);
+			string checkmark = Parsing.MarkupParser.Escape(CurrentCharacter);
 			string content = $" [[{checkmark}]] {_label} ";
 
 			int minWidth = Parsing.MarkupParser.StripLength(content);
@@ -493,7 +584,7 @@ namespace SharpConsoleUI.Controls
 			if (targetWidth <= 0) return;
 
 			// Build checkbox content
-			string checkmark = Parsing.MarkupParser.Escape(_checked ? _checkedCharacter : _uncheckedCharacter);
+			string checkmark = Parsing.MarkupParser.Escape(CurrentCharacter);
 			string tempContent = $" [[{checkmark}]] {_label} ";
 
 			// Calculate checkbox width with decorators
@@ -503,9 +594,9 @@ namespace SharpConsoleUI.Controls
 			string checkboxContent;
 
 			// Build checkmark display with optional color markup. Only tint with CheckmarkColor when
-			// ENABLED: a disabled+checked checkbox must dim its mark to the resolved (grey) disabled
+			// ENABLED: a disabled checked or mixed checkbox must dim its mark to the resolved (grey) disabled
 			// foreground like its label, not paint a vivid CheckmarkColor glyph that looks active.
-			string checkmarkDisplay = _checked && _isEnabled
+			string checkmarkDisplay = _checkState != CheckState.Unchecked && _isEnabled
 				? $"[{CheckmarkColor.ToMarkup()}]{checkmark}[/]"
 				: checkmark;
 
@@ -585,6 +676,7 @@ namespace SharpConsoleUI.Controls
 		{
 			base.DescribeState(w);
 			w.Write("checked", Checked);
+			w.WriteIf(_checkState == CheckState.Mixed, "checkState", _checkState.ToString());
 			w.Text(StateVocabulary.Shorten(Label));
 		}
 

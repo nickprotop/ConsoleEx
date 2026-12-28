@@ -318,14 +318,27 @@ namespace SharpConsoleUI.Controls.Forms
 			return (validate, required);
 		}
 
-		/// <summary>Adds a boolean checkbox field.</summary>
+		/// <summary>Adds a checkbox field, with three states when <c>threeState</c> is true.</summary>
 		private static void AddCheckboxField(FormControl form, XElement el)
 		{
-			form.AddCheckbox(
-				RequiredAttr(el, "name"),
-				Attr(el, "label") ?? "",
-				BoolAttr(el, "initial", false),
-				Attr(el, "hint"));
+			string name = RequiredAttr(el, "name");
+			string label = Attr(el, "label") ?? "";
+			bool initial = BoolAttr(el, "initial", false);
+			bool mixed = string.Equals(Attr(el, "initial")?.Trim(), "mixed", StringComparison.OrdinalIgnoreCase);
+			string? hint = Attr(el, "hint");
+
+			if (BoolAttr(el, "threeState", false))
+			{
+				form.AddCheckbox(name, label, mixed ? CheckState.Mixed : initial ? CheckState.Checked : CheckState.Unchecked, hint);
+				return;
+			}
+
+			if (mixed)
+			{
+				throw new FormXmlException(
+					$"<{el.Name.LocalName}> attribute 'initial' can be 'mixed' only with threeState='true'{At(el)}.");
+			}
+			form.AddCheckbox(name, label, initial, hint);
 		}
 
 		/// <summary>

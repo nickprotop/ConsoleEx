@@ -113,17 +113,19 @@ Multi-line editor (backed by `MultilineEditControl`).
 ### `<checkbox>`
 
 Boolean checkbox (backed by `CheckboxControl`). Its label rides in the editor column. Value is
-`"true"` / `"false"`.
+`"true"` / `"false"`, or `"mixed"` when it is in its third state.
 
 ```xml
 <checkbox name='ssl' label='Use SSL/TLS' initial='true' hint='encrypt the connection'/>
+<checkbox name='readonly' label='Read only' threeState='true' initial='mixed'/>
 ```
 
 | Attribute | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `name` | string | — (required) | Value key |
 | `label` | string | `""` | Checkbox label (editor column) |
-| `initial` | bool | `false` | Initial checked state |
+| `initial` | bool or `mixed` | `false` | Initial state; `mixed` needs `threeState` |
+| `threeState` | bool | `false` | Lets the user choose mixed too |
 | `hint` | string | — | Dim hint |
 
 ### `<dropdown>`

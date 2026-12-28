@@ -137,6 +137,7 @@ internal static class FormDemoWindow
 			.AddDropdown("driver", "Driver", new[] { "PostgreSQL", "MySQL", "SQLite", "SQL Server" }, initial: "PostgreSQL")
 			.AddSection("Advanced", collapsible: true, startCollapsed: true)
 			.AddCheckbox("ssl", "Use SSL/TLS", hint: "encrypt the connection")
+			.AddCheckbox("compress", "Compression", CheckState.Mixed, hint: "[-] lets the server decide")
 			.AddRadio("mode", "Mode", "Read-write", "Read-only", "Replica")
 			.AddSlider("timeout", "Timeout (s)", 0, 60, 30, hint: "connection timeout in seconds")
 			.WithButtons()

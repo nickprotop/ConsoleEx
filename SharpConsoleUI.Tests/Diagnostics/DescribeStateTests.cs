@@ -93,6 +93,16 @@ public class DescribeStateTests
 	}
 
 	[Fact]
+	public void OnlyAMixedCheckboxReportsItsCheckState()
+	{
+		var box = new CheckboxControl { CheckState = CheckState.Mixed };
+		Assert.Equal("Mixed", Describe(box)["checkState"]);
+
+		box.CheckState = CheckState.Checked;
+		Assert.DoesNotContain("checkState", Describe(box).Keys);
+	}
+
+	[Fact]
 	public void ACheckboxReportsItsCheckedState()
 	{
 		var box = new CheckboxControl { Label = "Agree", Checked = true };

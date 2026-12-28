@@ -382,13 +382,38 @@ namespace SharpConsoleUI.Controls
 		/// <param name="label">The checkbox's own label (shown in the editor column).</param>
 		/// <param name="initial">The initial checked state.</param>
 		/// <param name="hint">Optional dim hint text shown beneath the editor.</param>
-		/// <returns>This form, for fluent chaining. The value is <c>"true"</c>/<c>"false"</c>.</returns>
+		/// <returns>This form, for fluent chaining. The value is <c>"true"</c> or <c>"false"</c>, or <c>"mixed"</c> when code has set the checkbox to <see cref="CheckState.Mixed"/>.</returns>
 		public FormControl AddCheckbox(string name, string label, bool initial = false, string? hint = null)
 		{
-			var checkbox = new CheckboxControl(label, initial);
-			// Checkbox carries its own label in the editor column; form label column stays empty.
-			return AddField(name, string.Empty, checkbox, () => checkbox.Checked ? "true" : "false", hint: hint);
+			return AddCheckboxField(name, new CheckboxControl(label, initial), hint);
 		}
+
+		/// <summary>
+		/// Adds a field whose checkbox lets the user choose between checked, unchecked and mixed
+		/// (<see cref="CheckboxControl.IsThreeState"/>). Use it when mixed is an answer of its own, such as
+		/// "leave as it is", and say so in the label or the hint.
+		/// </summary>
+		/// <param name="name">The field key.</param>
+		/// <param name="label">The checkbox's own label (shown in the editor column).</param>
+		/// <param name="initial">The initial state.</param>
+		/// <param name="hint">Optional dim hint text shown beneath the editor.</param>
+		/// <returns>This form, for fluent chaining. The value is <c>"true"</c>, <c>"false"</c> or <c>"mixed"</c>.</returns>
+		public FormControl AddCheckbox(string name, string label, CheckState initial, string? hint = null)
+		{
+			return AddCheckboxField(name, new CheckboxControl(label) { CheckState = initial, IsThreeState = true }, hint);
+		}
+
+		/// <summary>The checkbox carries its own label in the editor column; the form's label column stays empty.</summary>
+		private FormControl AddCheckboxField(string name, CheckboxControl checkbox, string? hint)
+			=> AddField(name, string.Empty, checkbox, () => CheckboxValue(checkbox), hint: hint);
+
+		/// <summary>A checkbox as a form value. Mixed has its own word: "false" would lose it silently.</summary>
+		private static string CheckboxValue(CheckboxControl checkbox) => checkbox.CheckState switch
+		{
+			CheckState.Checked => "true",
+			CheckState.Mixed => "mixed",
+			_ => "false"
+		};
 
 		/// <summary>Adds a single-select field backed by a <see cref="DropdownControl"/>.</summary>
 		/// <param name="name">The field key.</param>
@@ -743,7 +768,7 @@ namespace SharpConsoleUI.Controls
 		/// <remarks>
 		/// Setting this to <c>true</c> subscribes all existing and future fields to their editor's native
 		/// change event where one exists: <see cref="PromptControl.InputChanged"/>,
-		/// <see cref="MultilineEditControl.ContentChanged"/>, <see cref="CheckboxControl.CheckedChanged"/>,
+		/// <see cref="MultilineEditControl.ContentChanged"/>, <see cref="CheckboxControl.CheckStateChanged"/>,
 		/// <see cref="DropdownControl.SelectedValueChanged"/>, <see cref="SliderControl.ValueChanged"/>, and
 		/// <see cref="RadioGroup{T}.SelectionChanged"/>.
 		/// </remarks>
@@ -835,7 +860,7 @@ namespace SharpConsoleUI.Controls
 					mle.ContentChanged += (_, _) => ValidateField(field);
 					break;
 				case CheckboxControl checkbox:
-					checkbox.CheckedChanged += (_, _) => ValidateField(field);
+					checkbox.CheckStateChanged += (_, _) => ValidateField(field);
 					break;
 				case DropdownControl dropdown:
 					dropdown.SelectedValueChanged += (_, _) => ValidateField(field);

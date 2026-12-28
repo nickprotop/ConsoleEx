@@ -64,6 +64,16 @@ public sealed class FormBuilder : IControlBuilder<FormControl>
 	}
 
 	/// <summary>
+	/// Adds a field whose checkbox lets the user choose between checked, unchecked and mixed.
+	/// The value is <c>"true"</c>, <c>"false"</c> or <c>"mixed"</c>.
+	/// </summary>
+	public FormBuilder AddCheckbox(string name, string label, CheckState initial, string? hint = null)
+	{
+		_form.AddCheckbox(name, label, initial, hint);
+		return this;
+	}
+
+	/// <summary>
 	/// Adds a single-select field backed by a <see cref="DropdownControl"/>.
 	/// </summary>
 	public FormBuilder AddDropdown(string name, string label, IEnumerable<string> options, string? initial = null, string? hint = null)

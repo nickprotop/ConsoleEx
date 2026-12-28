@@ -30,11 +30,15 @@ internal static class DisabledStatesWindow
 			.WithMargin(1, 0, 1, 0)
 			.Build();
 
+		var live = MakeCheckboxes(enabled: true);
+		var locked = MakeCheckboxes(enabled: false);
+
 		var enabledColumn = Controls.ScrollablePanel()
 			.AddControl(Controls.Markup("[bold underline]Enabled[/]").WithMargin(1, 1, 1, 1).Build())
 			.AddControl(Controls.Button("Click me").WithMargin(1, 0, 1, 1).Build())
-			.AddControl(MakeCheckbox("Enable notifications", checkd: true, enabled: true))
-			.AddControl(MakeCheckbox("Auto-save", checkd: false, enabled: true))
+			.AddControl(live[0])
+			.AddControl(live[1])
+			.AddControl(live[2])
 			.AddControl(MakeDropdown(enabled: true))
 			.AddControl(MakeList(enabled: true))
 			.WithVerticalAlignment(VerticalAlignment.Fill)
@@ -43,8 +47,9 @@ internal static class DisabledStatesWindow
 		var disabledColumn = Controls.ScrollablePanel()
 			.AddControl(Controls.Markup("[bold underline]Disabled[/]").WithMargin(1, 1, 1, 1).Build())
 			.AddControl(Controls.Button("Click me").Disabled().WithMargin(1, 0, 1, 1).Build())
-			.AddControl(MakeCheckbox("Enable notifications", checkd: true, enabled: false))
-			.AddControl(MakeCheckbox("Auto-save", checkd: false, enabled: false))
+			.AddControl(locked[0])
+			.AddControl(locked[1])
+			.AddControl(locked[2])
 			.AddControl(MakeDropdown(enabled: false))
 			.AddControl(MakeList(enabled: false))
 			.WithVerticalAlignment(VerticalAlignment.Fill)
@@ -74,6 +79,44 @@ internal static class DisabledStatesWindow
 			.BuildAndShow();
 		DemoTheme.ApplyThemeGradient(window, ws);
 		return window;
+	}
+
+	/// <summary>
+	/// Two checkboxes under one that stands for both: it shows [-] while they disagree.
+	/// </summary>
+	private static IWindowControl[] MakeCheckboxes(bool enabled)
+	{
+		var items = new[]
+		{
+			MakeCheckbox("Enable notifications", checkd: true, enabled),
+			MakeCheckbox("Auto-save", checkd: false, enabled),
+		};
+		var all = Controls.Checkbox("All options").WithCheckState(CheckState.Mixed).WithMargin(1, 0, 1, 0).Build();
+		all.IsEnabled = enabled;
+		bool syncing = false;
+
+		void Sync(Action change)
+		{
+			if (syncing) return;
+			syncing = true;
+			change();
+			syncing = false;
+		}
+
+		all.CheckedChanged += (_, isChecked) => Sync(() =>
+		{
+			foreach (var item in items) item.Checked = isChecked;
+		});
+		foreach (var item in items)
+		{
+			item.CheckedChanged += (_, _) => Sync(() =>
+			{
+				int on = items.Count(i => i.Checked);
+				all.CheckState = on == 0 ? CheckState.Unchecked : on == items.Length ? CheckState.Checked : CheckState.Mixed;
+			});
+		}
+
+		return [all, .. items];
 	}
 
 	private static CheckboxControl MakeCheckbox(string label, bool checkd, bool enabled)

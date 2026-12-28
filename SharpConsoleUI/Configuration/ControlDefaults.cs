@@ -1333,6 +1333,15 @@ namespace SharpConsoleUI.Configuration
 		/// <summary>Cells the checkbox column takes in a TableControl's checkbox mode, room for <c>"[x] "</c> (default: 4).</summary>
 		public const int TableCheckboxColumnWidth = 4;
 
+		/// <summary>Default mark of a checked <see cref="Controls.CheckboxControl"/>.</summary>
+		public const string CheckboxCheckedCharacter = "X";
+
+		/// <summary>Default mark of an unchecked <see cref="Controls.CheckboxControl"/>.</summary>
+		public const string CheckboxUncheckedCharacter = " ";
+
+		/// <summary>Default mark of a mixed <see cref="Controls.CheckboxControl"/>. One column wide in every terminal.</summary>
+		public const string CheckboxMixedCharacter = "-";
+
 		/// <summary>The checkbox cell for a checked row. Exactly TableCheckboxColumnWidth wide.</summary>
 		public const string TableCheckboxChecked = "[x] ";
 

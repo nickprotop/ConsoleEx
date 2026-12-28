@@ -120,7 +120,7 @@ representative list — all backed by the control's change notification):
 
 | Control | Two-way property |
 |---|---|
-| `CheckboxControl` | `Checked` |
+| `CheckboxControl` | `Checked`, `CheckState` |
 | `SliderControl` | `Value` |
 | `RangeSliderControl` | `LowValue`, `HighValue` |
 | `DropdownControl` | `SelectedIndex` |

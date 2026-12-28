@@ -78,10 +78,13 @@ form.AddMultilineEdit("notes", "Notes:", initial: "", height: 4,
 
 ### Checkbox — `AddCheckbox`
 
-Backed by `CheckboxControl`. Value is `"true"` or `"false"`. The checkbox carries its own label in the editor column; the form's label column is left blank.
+Backed by `CheckboxControl`. Value is `"true"` or `"false"`, or `"mixed"` when its `CheckState` is `Mixed`. The checkbox carries its own label in the editor column; the form's label column is left blank.
 
 ```csharp
 form.AddCheckbox("tls", "Use TLS", initial: true);
+
+// A CheckState as the start value lets the user choose mixed too
+form.AddCheckbox("readonly", "Read only", CheckState.Mixed, hint: "[-] leaves each file as it is");
 ```
 
 | Parameter | Type | Default | Description |
@@ -295,7 +298,7 @@ Raises `Cancelled` directly, without validation.
 |--------|-------------|
 | `.AddText(name, label, initial, validate, required, hint)` | Single-line text field |
 | `.AddMultilineEdit(name, label, initial, height, hint)` | Multi-line editor |
-| `.AddCheckbox(name, label, initial, hint)` | Boolean checkbox |
+| `.AddCheckbox(name, label, initial, hint)` | Boolean checkbox; three states when `initial` is a `CheckState` |
 | `.AddDropdown(name, label, options, initial, hint)` | Dropdown selection |
 | `.AddRadio<T>(name, label, options, hint)` | Typed radio group |
 | `.AddRadio(name, label, params string[] options)` | String radio shorthand |
