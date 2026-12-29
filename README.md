@@ -1,7 +1,10 @@
 # SharpConsoleUI
 
 <p align="center">
-  <img src="docs/images/logo.svg" alt="SharpConsoleUI Logo" width="400">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
+    <img src="docs/images/logo.svg" alt="SharpConsoleUI" width="480">
+  </picture>
 </p>
 
 <p align="center">
