@@ -250,88 +250,116 @@ See the [schost guide](https://nickprotop.github.io/ConsoleEx/docs/SCHOST.html) 
 
 ## Built with SharpConsoleUI
 
-### cxagent — terminal AI coding agent
+**[cxshell](https://github.com/nickprotop/cxshell)**, a desktop in your terminal
 
-![cxagent](docs/images/examples/cxagent-session.png)
+[![cxshell](docs/images/examples/cxshell-desktop.png)](https://github.com/nickprotop/cxshell)
 
-Give it a goal in plain language: it reads your files, works out what to change, and changes them — with permission-gated file, shell and HTTP tools, sub-agent reports, and a live session panel. Bring your own model (Ollama, any OpenAI-compatible endpoint, or Anthropic).
-[github.com/nickprotop/cxagent](https://github.com/nickprotop/cxagent)
+Start menu, taskbar, movable windows and an app store. Other terminal apps run inside its windows: above, LazyDotIDE, cxtop and cxgpu, each live in its own. Made for SSH: a real desktop on a remote machine, without X11.
 
-### cxshell — a desktop in your terminal
+<table>
+<tr>
+<td width="50%" valign="top">
 
-![cxshell](docs/images/examples/cxshell-desktop.png)
+**[cxagent](https://github.com/nickprotop/cxagent)**
 
-Start menu, taskbar, system tray, movable windows and an app store, with built-in apps for files, settings and a terminal. Other TUI apps run inside its windows — above, LazyDotIDE, cxtop and cxgpu are each hosted live in their own window. Made for SSH: a real desktop on a remote machine without a single pixel of X11.
-[github.com/nickprotop/cxshell](https://github.com/nickprotop/cxshell)
+<a href="https://github.com/nickprotop/cxagent"><img src="docs/images/examples/cxagent-session.png" alt="cxagent" width="100%"></a>
 
-### LazyCaddy — Caddy server dashboard
+An AI coding agent. It asks before it changes a file or runs a command, and works with Ollama, any OpenAI-compatible endpoint, or Anthropic.
 
-Read and edit a running [Caddy](https://caddyserver.com/) server through its admin API: routes, handler chains, TLS certificates, upstream health and a visual routing map. Every change is atomic and snapshotted first, so nothing is one-way.
-[github.com/nickprotop/lazycaddy](https://github.com/nickprotop/lazycaddy)
+</td>
+<td width="50%" valign="top">
 
-### cxbooks — search your books and documents
+**[cxbooks](https://github.com/nickprotop/cxbooks)**
 
-![cxbooks](docs/images/examples/cxbooks-search.png)
+<a href="https://github.com/nickprotop/cxbooks"><img src="docs/images/examples/cxbooks-search.png" alt="cxbooks" width="100%"></a>
 
-Reads your folders of PDF, EPUB, Word, HTML and text files, and shows where in each book a word is. A map puts alike books near each other, and an X-ray follows the people or subjects of one book from the first page to the last. Full-text search by [LeanCorpus](https://github.com/jordansrowles/LeanCorpus).
-[github.com/nickprotop/cxbooks](https://github.com/nickprotop/cxbooks)
+Search your books and documents, and see where in each book a word is. Full-text search by [LeanCorpus](https://github.com/jordansrowles/LeanCorpus).
 
-### CXPost — terminal email client
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
 
-![CXPost](docs/images/examples/cxpost-dashboard.png)
+**[LazyDotIDE](https://github.com/nickprotop/lazydotide)**
 
-Multi-account IMAP/SMTP, conversation threading, HTML rendering, attachments, offline cache.
-[github.com/nickprotop/cxpost](https://github.com/nickprotop/cxpost)
+<a href="https://github.com/nickprotop/lazydotide"><img src="docs/images/examples/lazydotide-intellisense.png" alt="LazyDotIDE" width="100%"></a>
 
-### cxtop — system monitor
+A .NET IDE: IntelliSense through LSP, a built-in terminal, and git. Works over SSH and in containers.
 
-![cxtop](docs/images/examples/cxtop-screenshot.png)
+</td>
+<td width="50%" valign="top">
 
-htop/btop-inspired. Hardware identity dashboard, sparkline graphs, process management. Cross-platform.
-[github.com/nickprotop/cxtop](https://github.com/nickprotop/cxtop)
+**[ServerHub](https://github.com/nickprotop/ServerHub)**
 
-### cxnet — network throughput monitor
+<a href="https://github.com/nickprotop/ServerHub"><img src="docs/images/examples/serverhub-main.png" alt="ServerHub" width="100%"></a>
 
-![cxnet](docs/images/examples/cxnet-demo.gif)
+A Linux server control panel with 14 widgets: CPU, memory, disk, network, Docker, systemd.
 
-Live download/upload Braille waveforms, session peaks and daily totals, per-interface pickers, a speed-reactive border — over an alpha-blended, animated desktop background. Cross-platform.
-[github.com/nickprotop/cxnet](https://github.com/nickprotop/cxnet)
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
 
-### cxgpu — multi-vendor GPU monitor
+**[CXPost](https://github.com/nickprotop/cxpost)**
 
-![cxgpu](docs/images/examples/cxgpu-overview.png)
+<a href="https://github.com/nickprotop/cxpost"><img src="docs/images/examples/cxpost-dashboard.png" alt="CXPost" width="100%"></a>
 
-NVIDIA and AMD side by side. Live gauges with Braille sparkline history, a multi-GPU fleet dashboard, a process tree with signal actions, throttle detection, and Prometheus metrics.
-[github.com/nickprotop/cxgpu](https://github.com/nickprotop/cxgpu)
+An email client: several IMAP accounts, conversations, HTML mail, attachments, and an offline cache.
 
-### LazyDotIDE — a .NET IDE in the terminal
+</td>
+<td width="50%" valign="top">
 
-![LazyDotIDE with IntelliSense](docs/images/examples/lazydotide-intellisense.png)
+**[CXFiles](https://github.com/nickprotop/cxfiles)**
 
-LSP-powered IntelliSense, built-in PTY terminal, git integration.
-Works over SSH and in containers.
-[github.com/nickprotop/lazydotide](https://github.com/nickprotop/lazydotide)
+<a href="https://github.com/nickprotop/cxfiles"><img src="docs/images/examples/cxfiles-screenshot.png" alt="CXFiles" width="100%"></a>
 
-### ServerHub — Linux server control panel
+A file manager with a folder tree, tabs, details, image preview, and trash support.
 
-![ServerHub Dashboard](docs/images/examples/serverhub-main.png)
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
 
-14 monitoring widgets. Real-time CPU, memory, disk, network, Docker, systemd.
-[github.com/nickprotop/ServerHub](https://github.com/nickprotop/ServerHub)
+**[cxtop](https://github.com/nickprotop/cxtop)**
 
-### CXFiles — terminal file manager
+<a href="https://github.com/nickprotop/cxtop"><img src="docs/images/examples/cxtop-screenshot.png" alt="cxtop" width="100%"></a>
 
-![CXFiles](docs/images/examples/cxfiles-screenshot.png)
+A system monitor inspired by htop and btop: hardware, graphs, and processes. Cross-platform.
 
-Explorer-style three-pane layout with folder tree, file list, and detail panel. Tabs, image preview with Kitty graphics protocol, properties dialog, trash support.
-[github.com/nickprotop/cxfiles](https://github.com/nickprotop/cxfiles)
+</td>
+<td width="50%" valign="top">
 
-### LazyNuGet — NuGet package manager TUI
+**[cxgpu](https://github.com/nickprotop/cxgpu)**
 
-![LazyNuGet](docs/images/examples/lazynuget-dashboard.png)
+<a href="https://github.com/nickprotop/cxgpu"><img src="docs/images/examples/cxgpu-overview.png" alt="cxgpu" width="100%"></a>
 
-lazygit-inspired. Browse, update, install, search NuGet.org. Cross-platform.
-[github.com/nickprotop/lazynuget](https://github.com/nickprotop/lazynuget)
+A monitor for NVIDIA and AMD cards side by side: gauges, history, processes, and Prometheus metrics.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+**[cxnet](https://github.com/nickprotop/cxnet)**
+
+<a href="https://github.com/nickprotop/cxnet"><img src="docs/images/examples/cxnet-demo.gif" alt="cxnet" width="100%"></a>
+
+A network monitor: live waveforms, session peaks, and daily totals, over an animated desktop.
+
+</td>
+<td width="50%" valign="top">
+
+**[LazyNuGet](https://github.com/nickprotop/lazynuget)**
+
+<a href="https://github.com/nickprotop/lazynuget"><img src="docs/images/examples/lazynuget-dashboard.png" alt="LazyNuGet" width="100%"></a>
+
+A NuGet package manager inspired by lazygit: browse, update, install, and search NuGet.org.
+
+</td>
+</tr>
+</table>
+
+And **[LazyCaddy](https://github.com/nickprotop/lazycaddy)**, a dashboard for a running [Caddy](https://caddyserver.com/) server: routes, TLS certificates, upstream health and a visual routing map. A snapshot is taken before every change.
 
 ---
 
