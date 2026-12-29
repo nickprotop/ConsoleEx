@@ -888,6 +888,22 @@ dotnet run --project Examples/MenuDemo
 
 ---
 
+### ControlBoard
+
+The common controls in one window, each in a box with its name: a live chart, a heatmap, a form, a tree, a code
+editor, a pixel canvas, a table with 100,000 rows, bars and markup.
+
+![ControlBoard](images/examples/control-board.png)
+
+**What it shows:** a `GridControl` as the frame of a window, `PanelControl` boxes with titles, a chart that moves on
+the UI thread, and a table that asks only for the rows it shows. Add `--headless` to run it without a terminal.
+
+```bash
+dotnet run --project Examples/ControlBoard
+```
+
+---
+
 ## More Examples
 
 These examples demonstrate specific features without full screenshots.
@@ -926,6 +942,7 @@ These examples demonstrate specific features without full screenshots.
 | MultiDashboard | ✅ | | | | | |
 | FigletShowcaseExample | | | | | | |
 | MenuDemo | | | ✅ | | | |
+| ControlBoard | ✅ | | ✅ | | | |
 | FrameRateDemo | | | | | | |
 | FullScreenExample | | | ✅ | | | |
 | StartMenuDemo | | | ✅ | | ✅ | |

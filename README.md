@@ -390,25 +390,17 @@ And **[LazyCaddy](https://github.com/nickprotop/lazycaddy)**, a dashboard for a 
 
 ## Controls
 
-47 built-in controls, including:
+![One window with a chart, a heatmap, a form, a tree, a code editor, a pixel drawing, a table and bars, each titled with its name](docs/images/examples/control-board.png)
 
-**Input:** Button, Checkbox, Prompt, MultilineEdit (syntax highlighting, ~64 languages),
-Slider, RangeSlider, DatePicker, TimePicker, Dropdown, Menu, Toolbar
+One window, from [an example you can run](Examples/ControlBoard/Board.cs). There are 47 controls:
 
-**Display:** MarkupControl (Spectre-compatible markup everywhere), FigletControl,
-LogViewer, SpectreRenderableControl, Chart, LineGraph, SparklineControl, BarGraph
+- **Show data:** tables with sorting, filters and editing in the cell, trees, lists, charts, sparklines
+- **Ask for something:** text, dates, times, sliders, dropdowns, checkboxes, whole forms
+- **Write and read:** a code editor for about 64 languages, Markdown, web pages, logs
+- **Arrange:** grids, tabs, splitters, scrolling panels, menus, toolbars, a navigation pane
+- **Draw and play:** a pixel canvas, images, video, a terminal with a real shell
 
-**Layout:** NavigationView (WinUI-inspired, responsive), TabControl,
-HorizontalGrid, ScrollablePanel, ScrollbarControl (standalone, can drive multiple views),
-SplitterControl, StatusBarControl
-
-**Drawing:** CanvasControl (30+ cell primitives, plus `PixelSurface` for half-block pixel art at double vertical resolution), ImageControl (Kitty graphics protocol + half-block fallback),
-VideoControl (FFmpeg — Kitty graphics + half-block/ASCII/braille fallbacks), TerminalControl (a real shell, on Linux and Windows)
-
-**Selection:** ListControl, TableControl (virtual data, 10k+ rows, sort, filter,
-inline edit), TreeTableControl (nested rows, tree-aware sort and filter), TreeControl
-
-Full reference: [nickprotop.github.io/ConsoleEx/docs/CONTROLS.html](https://nickprotop.github.io/ConsoleEx/docs/CONTROLS.html)
+**[See them all, with a page each](https://nickprotop.github.io/ConsoleEx/docs/CONTROLS.html)**
 
 ---
 
