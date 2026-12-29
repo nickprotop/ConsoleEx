@@ -456,24 +456,37 @@ MIT — [Nikolaos Protopapas](https://github.com/nickprotop), a
 
 SharpConsoleUI is an independent project.
 
+## Contributors
+
+<p>
+  <a href="https://github.com/DerPeit"><img src="https://github.com/DerPeit.png?size=120" width="60" height="60" alt="DerPeit" title="DerPeit"></a>
+  <a href="https://github.com/HarryCordewener"><img src="https://github.com/HarryCordewener.png?size=120" width="60" height="60" alt="HarryCordewener" title="HarryCordewener"></a>
+  <a href="https://github.com/3x0dv5"><img src="https://github.com/3x0dv5.png?size=120" width="60" height="60" alt="3x0dv5" title="3x0dv5"></a>
+  <a href="https://github.com/OzeroHAX"><img src="https://github.com/OzeroHAX.png?size=120" width="60" height="60" alt="OzeroHAX" title="OzeroHAX"></a>
+  <a href="https://github.com/joezearing"><img src="https://github.com/joezearing.png?size=120" width="60" height="60" alt="joezearing" title="joezearing"></a>
+  <a href="https://github.com/changlv"><img src="https://github.com/changlv.png?size=120" width="60" height="60" alt="changlv" title="changlv"></a>
+  <a href="https://github.com/voida6"><img src="https://github.com/voida6.png?size=120" width="60" height="60" alt="voida6" title="voida6"></a>
+  <a href="https://github.com/FilipNowakowicz"><img src="https://github.com/FilipNowakowicz.png?size=120" width="60" height="60" alt="FilipNowakowicz" title="FilipNowakowicz"></a>
+  <a href="https://github.com/borasarii"><img src="https://github.com/borasarii.png?size=120" width="60" height="60" alt="borasarii" title="borasarii"></a>
+  <a href="https://github.com/nanov"><img src="https://github.com/nanov.png?size=120" width="60" height="60" alt="nanov" title="nanov"></a>
+</p>
+
+- **[DerPeit](https://github.com/DerPeit):** TreeTableControl and the extensible TableControl it stands on, scrolling, focus and panel fixes, a private security report
+- **[HarryCordewener](https://github.com/HarryCordewener):** editor scrolling, line breaking rules, mouse events, tabs, syntax styles, and image renderers of your own
+- **[3x0dv5](https://github.com/3x0dv5):** a safe start and end on any terminal, the clipboard on Linux, a log viewer that follows, terminals without color
+- **[OzeroHAX](https://github.com/OzeroHAX):** streaming Markdown without growing memory, and scroll notifications
+- **[joezearing](https://github.com/joezearing):** selecting many table rows with mouse and keyboard, column sizes, scrollbars, a thread safety fix
+- **[changlv](https://github.com/changlv):** Chinese text and wide characters, theme colors and roles, spinners, markup, and dozens of ideas and reports
+- **[voida6](https://github.com/voida6):** containers that dispose their children when they are removed
+- **[FilipNowakowicz](https://github.com/FilipNowakowicz):** the folder picker opens the right folder
+- **[borasarii](https://github.com/borasarii):** tabs that fill their page with their color
+- **[nanov](https://github.com/nanov):** a fix for a crash on Macs with Apple processors
+
+Thanks also to those who reported problems and proposed ideas: [krokots](https://github.com/krokots), [davidkudera](https://github.com/davidkudera), [wokket](https://github.com/wokket), [richardcarrmaker](https://github.com/richardcarrmaker), [CarrnellTech](https://github.com/CarrnellTech) and [sqlnew](https://github.com/sqlnew).
+
+Want to join them? Start with a [good first issue](https://github.com/nickprotop/ConsoleEx/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) and [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Acknowledgments
-
-**Contributors**
-
-- [@changlv](https://github.com/changlv) — CJK and wide-character handling, theme derivation and
-  control colour roles, markup and CollapsiblePanel behaviour
-- [@DerPeit](https://github.com/DerPeit) — TreeTableControl and the extensible TableControl it
-  stands on, scrolling, focus and panel fixes, a private security report
-- [@OzeroHAX](https://github.com/OzeroHAX) — MarkupControl parse-cache lifetime: obsolete
-  documents are released when content is replaced, which is what streaming Markdown does on
-  every token
-- [@joezearing](https://github.com/joezearing) — mouse input decoding, column sizing, scrollbars
-- [@3x0dv5](https://github.com/3x0dv5) — LogViewerControl auto-follow, no-colour terminal handling
-- [@HarryCordewener](https://github.com/HarryCordewener) — TabControl header overflow: the active
-  tab stays visible when the header row runs out of room
-- [@nanov](https://github.com/nanov) — macOS ARM64 ioctl crash fix
-
-**Prior art and analysis**
 
 - [Spectre.Console](https://github.com/spectreconsole/spectre.console) integration via SpectreRenderableControl
 - Unix raw I/O approach inspired by [Terminal.Gui v2](https://github.com/gui-cs/Terminal.Gui)
