@@ -205,4 +205,36 @@ public class LogTableDataSourceTests
 		Assert.Single(displayed);
 		Assert.Equal("err3", displayed[0].Message);
 	}
+
+	/// <summary>
+	/// A full buffer drops a line for each new one, so the rows are read from it again. Once is enough for all
+	/// the lines that wait: a rebuild for each of them froze the screen during a burst.
+	/// </summary>
+	[Fact]
+	public void ABurstIntoAFullBuffer_RebuildsOnce()
+	{
+		const int Capacity = 100;
+		var system = new ConsoleWindowSystem(new SharpConsoleUI.Drivers.HeadlessConsoleDriver(80, 25));
+		system.LogService.MinimumLevel = LogLevel.Trace;
+		system.LogService.MaxBufferSize = Capacity;
+		for (int i = 0; i < Capacity; i++) system.LogService.Log(LogLevel.Information, $"old {i}", "Cat");
+		using var ds = new LogTableDataSource(system.LogService);
+		ds.AttachSystem(system);
+		int changes = 0;
+		ds.CollectionChanged += (_, _) => changes++;
+
+		for (int i = 0; i < 1000; i++) system.LogService.Log(LogLevel.Information, $"new {i}", "Cat");
+		system.DrainUiThreadQueueForTests();
+
+		Assert.Equal(1, changes);
+		Assert.Equal(Capacity, ds.RowCount);
+		Assert.Equal("new 999", ds.EntryAt(ds.RowCount - 1)!.Message);
+		Assert.Equal("new 900", ds.EntryAt(0)!.Message);
+
+		// And the next line is not forgotten.
+		system.LogService.Log(LogLevel.Information, "one more", "Cat");
+		system.DrainUiThreadQueueForTests();
+		Assert.Equal(2, changes);
+		Assert.Equal("one more", ds.EntryAt(ds.RowCount - 1)!.Message);
+	}
 }

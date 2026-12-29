@@ -42,6 +42,9 @@ internal sealed class LogTableDataSource : ITableDataSource, IDisposable
 	private bool _subscribed;
 	private bool _disposed;
 
+	// A rebuild waits its turn on the UI thread. Read and written only there.
+	private bool _rebuildWaiting;
+
 	// Sort state. null = the buffer's own order (oldest first), which is what a log reader
 	// wants by default and what tail-follow assumes.
 	private int _sortColumn = -1;
@@ -398,9 +401,18 @@ internal sealed class LogTableDataSource : ITableDataSource, IDisposable
 		// This keeps _displayed a true subset of the source (so it can never exceed MaxBufferSize) and
 		// drops evicted entries eagerly. Below capacity, nothing is evicted, so take the fast incremental
 		// Add path. RebuildProjection raises CollectionChanged outside the lock (its own guarantee).
+		//
+		// One rebuild serves every line that is already waiting, because it reads them all from the source.
+		// It goes to the end of the queue, behind them: a rebuild for each line of a burst froze the screen.
 		if (_logService.Count >= _logService.MaxBufferSize)
 		{
-			RebuildProjection();
+			if (_rebuildWaiting) return;
+			_rebuildWaiting = true;
+			Marshal(() =>
+			{
+				_rebuildWaiting = false;
+				RebuildProjection();
+			});
 			return;
 		}
 
