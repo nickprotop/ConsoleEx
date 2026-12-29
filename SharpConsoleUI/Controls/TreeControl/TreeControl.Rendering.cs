@@ -152,15 +152,6 @@ namespace SharpConsoleUI.Controls
 			// Calculate max item width
 			int maxItemWidth = WidestNode(snapshot, _expandedIndicatorMarkup);
 
-			// Calculate width based on content or explicit width
-			int contentBasedWidth = (Width ?? maxItemWidth) + Margin.Left + Margin.Right;
-
-			// For Stretch alignment, request full available width
-			// For other alignments, request only what content needs
-			int width = HorizontalAlignment == HorizontalAlignment.Stretch
-				? constraints.MaxWidth
-				: contentBasedWidth;
-
 			// Calculate height based on visible items
 			int effectiveMaxVisibleItems;
 			if (MaxVisibleItems.HasValue)
@@ -186,6 +177,16 @@ namespace SharpConsoleUI.Controls
 			{
 				height = _height.Value;
 			}
+
+			// A content-sized tree must grow by the scrollbar column; an explicit Width and Stretch keep theirs.
+			int scrollbarWidth = showScrollbar ? 1 : 0;
+			int contentBasedWidth = (Width ?? (maxItemWidth + scrollbarWidth)) + Margin.Left + Margin.Right;
+
+			// For Stretch alignment, request full available width
+			// For other alignments, request only what content needs
+			int width = HorizontalAlignment == HorizontalAlignment.Stretch
+				? constraints.MaxWidth
+				: contentBasedWidth;
 
 			return new LayoutSize(
 				Math.Clamp(width, constraints.MinWidth, constraints.MaxWidth),
