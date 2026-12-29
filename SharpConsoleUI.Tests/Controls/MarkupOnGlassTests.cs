@@ -199,6 +199,28 @@ namespace SharpConsoleUI.Tests.Controls
 			Assert.Equal(expected, screen[28, 9].Background);
 		}
 
+		[Theory]
+		[InlineData(SharpConsoleUI.Controls.TabHeaderStyle.Classic)]
+		[InlineData(SharpConsoleUI.Controls.TabHeaderStyle.Separator)]
+		[InlineData(SharpConsoleUI.Controls.TabHeaderStyle.AccentedSeparator)]
+		public void TheArrowsInTheTabRowHaveTheColorOfTheRow(SharpConsoleUI.Controls.TabHeaderStyle style)
+		{
+			var color = new Color(40, 70, 140, 120);
+			var tabs = SharpConsoleUI.Builders.Controls.TabControl()
+				.AddTab("One", SharpConsoleUI.Builders.Controls.Markup("some text").Build())
+				.AddTab("Two", SharpConsoleUI.Builders.Controls.Markup("some text").Build())
+				.WithBackgroundColor(color)
+				.WithAlignment(SharpConsoleUI.Layout.HorizontalAlignment.Stretch)
+				.Fill()
+				.Build();
+			tabs.HeaderStyle = style;
+			var screen = Draw(Under, tabs);
+			var (arrow, row) = Find(screen, '←');
+			var expected = Color.Blend(color, Under);
+			for (int x = arrow - 4; x < arrow + 4; x++)
+				Assert.Equal(expected, screen[x, row].Background);
+		}
+
 		[Fact]
 		public void TabsWithoutABackgroundColorLeaveThePageAlone()
 		{
