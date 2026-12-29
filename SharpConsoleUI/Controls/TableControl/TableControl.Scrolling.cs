@@ -242,10 +242,11 @@ public partial class TableControl
 		int used = 0;
 		int rows = 0;
 		bool separators = _showRowSeparators && _borderStyle != BorderStyle.None;
+		var wrapping = WrappingColumnsAndWidths();
 
 		for (int r = Math.Max(0, firstRow); r < rowCount; r++)
 		{
-			int h = GetRowHeight(r) + (separators ? 1 : 0);
+			int h = GetRowHeight(r, wrapping) + (separators ? 1 : 0);
 			if (used + h > availableLines) break;
 			used += h;
 			rows++;
@@ -297,10 +298,11 @@ public partial class TableControl
 		int used = 0;
 		int offset = row;
 		bool separators = _showRowSeparators && _borderStyle != BorderStyle.None;
+		var wrapping = WrappingColumnsAndWidths();
 
 		for (int r = row; r >= 0; r--)
 		{
-			int h = GetRowHeight(r) + (separators ? 1 : 0);
+			int h = GetRowHeight(r, wrapping) + (separators ? 1 : 0);
 			if (r < row && used + h > lines) break;
 			used += h;
 			offset = r;

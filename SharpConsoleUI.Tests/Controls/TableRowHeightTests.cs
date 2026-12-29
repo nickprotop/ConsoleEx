@@ -39,8 +39,7 @@ public class TableRowHeightTests
 		return (new TableRowHeightCache(), cols);
 	}
 
-	private static Func<int, IList<string>> Rows(params string[][] rows) =>
-		r => rows[r];
+	private static string[][] Rows(params string[][] rows) => rows;
 
 	[Fact]
 	public void RowHeight_IsOneWhenNoColumnWraps()
@@ -48,7 +47,7 @@ public class TableRowHeightTests
 		var (cache, cols) = Build(wrap: false);
 
 		int height = cache.GetHeight(0, new[] { 4, 20 },
-			Rows(new[] { "7", FourLinesAtTwenty }), cols);
+			Rows(new[] { "7", FourLinesAtTwenty })[0], cols);
 
 		Assert.Equal(1, height);
 	}
@@ -59,7 +58,7 @@ public class TableRowHeightTests
 		var (cache, cols) = Build(wrap: true);
 
 		int height = cache.GetHeight(0, new[] { 4, 20 },
-			Rows(new[] { "7", FourLinesAtTwenty }), cols);
+			Rows(new[] { "7", FourLinesAtTwenty })[0], cols);
 
 		Assert.Equal(4, height);
 	}
@@ -70,7 +69,7 @@ public class TableRowHeightTests
 		var (cache, cols) = Build(wrap: true, maxLines: 2);
 
 		int height = cache.GetHeight(0, new[] { 4, 20 },
-			Rows(new[] { "7", FourLinesAtTwenty }), cols);
+			Rows(new[] { "7", FourLinesAtTwenty })[0], cols);
 
 		Assert.Equal(2, height);
 	}
@@ -80,7 +79,7 @@ public class TableRowHeightTests
 	{
 		var (cache, cols) = Build(wrap: true);
 
-		int height = cache.GetHeight(0, new[] { 4, 20 }, Rows(new[] { "7", "   " }), cols);
+		int height = cache.GetHeight(0, new[] { 4, 20 }, Rows(new[] { "7", "   " })[0], cols);
 
 		Assert.Equal(1, height);
 	}
@@ -90,7 +89,7 @@ public class TableRowHeightTests
 	{
 		var (cache, cols) = Build(wrap: true);
 
-		int height = cache.GetHeight(0, new[] { 4, 20 }, Rows(new[] { "7", "" }), cols);
+		int height = cache.GetHeight(0, new[] { 4, 20 }, Rows(new[] { "7", "" })[0], cols);
 
 		Assert.Equal(1, height);
 	}
@@ -104,8 +103,8 @@ public class TableRowHeightTests
 		var cells = Rows(new[] { "7", FourLinesAtTwenty });
 
 		Assert.Equal(
-			plain.GetHeight(0, new[] { 4, 20 }, cells, plainCols),
-			wrapped.GetHeight(0, new[] { 4, 20 }, cells, wrapCols));
+			plain.GetHeight(0, new[] { 4, 20 }, cells[0], plainCols),
+			wrapped.GetHeight(0, new[] { 4, 20 }, cells[0], wrapCols));
 	}
 
 	[Fact]
@@ -114,8 +113,8 @@ public class TableRowHeightTests
 		var (cache, cols) = Build(wrap: true);
 		var cells = Rows(new[] { "7", FourLinesAtTwenty });
 
-		cache.GetHeight(0, new[] { 4, 20 }, cells, cols);
-		cache.GetHeight(0, new[] { 4, 20 }, cells, cols);
+		cache.GetHeight(0, new[] { 4, 20 }, cells[0], cols);
+		cache.GetHeight(0, new[] { 4, 20 }, cells[0], cols);
 
 		Assert.Equal(1, cache.MeasureCount);
 	}
@@ -126,8 +125,8 @@ public class TableRowHeightTests
 		var (cache, cols) = Build(wrap: true);
 		var cells = Rows(new[] { "7", FourLinesAtTwenty });
 
-		int narrow = cache.GetHeight(0, new[] { 4, 20 }, cells, cols);
-		int wide = cache.GetHeight(0, new[] { 4, 40 }, cells, cols);
+		int narrow = cache.GetHeight(0, new[] { 4, 20 }, cells[0], cols);
+		int wide = cache.GetHeight(0, new[] { 4, 40 }, cells[0], cols);
 
 		Assert.Equal(2, cache.MeasureCount);
 		Assert.True(wide < narrow, $"a wider column should need fewer lines, got {wide} vs {narrow}");
@@ -141,14 +140,14 @@ public class TableRowHeightTests
 			new[] { "1", FourLinesAtTwenty },
 			new[] { "2", "short" });
 
-		cache.GetHeight(0, new[] { 4, 20 }, cells, cols);
-		cache.GetHeight(1, new[] { 4, 20 }, cells, cols);
-		cache.GetHeight(0, new[] { 4, 20 }, cells, cols);
-		cache.GetHeight(1, new[] { 4, 20 }, cells, cols);
+		cache.GetHeight(0, new[] { 4, 20 }, cells[0], cols);
+		cache.GetHeight(1, new[] { 4, 20 }, cells[1], cols);
+		cache.GetHeight(0, new[] { 4, 20 }, cells[0], cols);
+		cache.GetHeight(1, new[] { 4, 20 }, cells[1], cols);
 
 		Assert.Equal(2, cache.MeasureCount);
-		Assert.Equal(4, cache.GetHeight(0, new[] { 4, 20 }, cells, cols));
-		Assert.Equal(1, cache.GetHeight(1, new[] { 4, 20 }, cells, cols));
+		Assert.Equal(4, cache.GetHeight(0, new[] { 4, 20 }, cells[0], cols));
+		Assert.Equal(1, cache.GetHeight(1, new[] { 4, 20 }, cells[1], cols));
 	}
 
 	[Fact]
@@ -157,9 +156,9 @@ public class TableRowHeightTests
 		var (cache, cols) = Build(wrap: true);
 		var cells = Rows(new[] { "1", FourLinesAtTwenty });
 
-		cache.GetHeight(0, new[] { 4, 20 }, cells, cols);
+		cache.GetHeight(0, new[] { 4, 20 }, cells[0], cols);
 		cache.InvalidateAll();
-		cache.GetHeight(0, new[] { 4, 20 }, cells, cols);
+		cache.GetHeight(0, new[] { 4, 20 }, cells[0], cols);
 
 		Assert.Equal(2, cache.MeasureCount);
 	}
@@ -171,7 +170,7 @@ public class TableRowHeightTests
 		// One cell wide, so the value wraps to one line per character: far past the ceiling.
 		string long_ = new string('x', ControlDefaults.TableMaxWrapLines * 4);
 
-		int height = cache.GetHeight(0, new[] { 4, 1 }, Rows(new[] { "7", long_ }), cols);
+		int height = cache.GetHeight(0, new[] { 4, 1 }, Rows(new[] { "7", long_ })[0], cols);
 
 		Assert.True(height <= ControlDefaults.TableMaxWrapLines,
 			$"height {height} is past the {ControlDefaults.TableMaxWrapLines}-line ceiling");
@@ -183,7 +182,7 @@ public class TableRowHeightTests
 		// More columns than widths happens mid-resize; it must not throw.
 		var (cache, cols) = Build(wrap: true);
 
-		int height = cache.GetHeight(0, new[] { 4 }, Rows(new[] { "7", FourLinesAtTwenty }), cols);
+		int height = cache.GetHeight(0, new[] { 4 }, Rows(new[] { "7", FourLinesAtTwenty })[0], cols);
 
 		Assert.Equal(1, height);
 	}
@@ -195,7 +194,7 @@ public class TableRowHeightTests
 		var cache = new TableRowHeightCache();
 
 		int height = cache.GetHeight(0, new[] { 4, 20 },
-			Rows(new[] { "7", FourLinesAtTwenty }), null);
+			Rows(new[] { "7", FourLinesAtTwenty })[0], null);
 
 		Assert.Equal(1, height);
 	}

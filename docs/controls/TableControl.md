@@ -386,7 +386,8 @@ screenful per frame rather than all of them. A table with no wrapping column mea
 runs the code it always did, which is why the default is off.
 
 A wrapping table also reports its real height when measured, so it can be hosted in a
-`ScrollablePanelControl` and the panel will scroll to the end of it.
+`ScrollablePanelControl` and the panel will scroll to the end of it. That height needs every row
+wrapped once, and once more when the column widths or the cells change.
 
 > `TableColumn.NoWrap` is the inverse of `Wrap` and shares one backing field with it. Before the
 > release that added `Wrap`, `NoWrap` was read by nothing: it reported `false` while no column
@@ -430,11 +431,12 @@ public interface ITableDataSource : INotifyCollectionChanged
 When `DataSource` is set:
 - Internal `_rows`/`_columns` lists are ignored
 - Only visible rows are queried via `GetCellValue()`
-- Column widths auto-measure from visible rows
+- Column widths auto-measure from visible rows (see [Virtual Rendering](#virtual-rendering) for a table drawn at its full height)
 - Sorting delegates to `DataSource.Sort()` if `CanSort()` returns true; clearing the sort calls `DataSource.ClearSort()` so the source can restore its own order
 - Filtering is handed to the source when `CanFilter` is true — see [Letting the data source filter](#letting-the-data-source-filter)
 - Raising `CollectionChanged` triggers re-measure and re-render; `Reset` also returns the selection to the first row
-- A filter over the source follows its changes: a client-side filter is scanned again, and display rows supplied through `TryApplyFilterToDataSource` are asked for again, also after the source sorts itself
+- When the number of rows isn't known up front, report the ones there are and raise `CollectionChanged` with `Add` as more arrive, on the UI thread
+- A filter over the source follows its changes: a client-side filter reads only the rows that were added or removed when the event says which, and everything again otherwise; display rows supplied through `TryApplyFilterToDataSource` are asked for again, also after the source sorts itself
 - `AddRow()`/`ClearRows()` throw if DataSource is set
 
 ## Builder Methods
@@ -841,6 +843,8 @@ public sealed class DraftAwareTable : TableControl
 Regardless of data mode or ReadOnly state, TableControl always uses virtual rendering: only visible rows are measured and painted. This means 10,000+ row tables render instantly with no performance penalty.
 
 Column widths are computed using sample-based measurement (header + visible rows + a small buffer), cached and invalidated on significant scroll or data changes. Auto columns are shrunk proportionally to fit, subject to any `MinWidth` floor — see [Column Widths](#column-widths).
+
+A table without `VerticalAlignment.Fill` or a `Height` can be drawn at its full height, and the window or panel around it scrolls. It still paints only the rows on screen. Its column widths come from all its rows up to 1,000 of them, and past that from the first rows, the last rows and the ones on screen. For large data, `VerticalAlignment.Fill` is the better choice: the table scrolls itself and its header stays in view.
 
 ## Scrollbars
 

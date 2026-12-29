@@ -273,10 +273,11 @@ public partial class TableControl
 			dataContentWidth2 = Math.Max(1, contentWidth - cbWidth - (hasBorder ? 1 : 0));
 
 		int[] colWidths;
+		int? fullHeightRow = FullHeightRow(0) == null ? null : _paintedFullHeightRow;
 		if (_dataSource != null)
-			colWidths = ComputeColumnWidthsFromDataSource(dataContentWidth2, _scrollOffset, GetVisibleRowCount());
+			colWidths = ComputeColumnWidthsFromDataSource(dataContentWidth2, _scrollOffset, GetVisibleRowCount(), fullHeightRow);
 		else
-			colWidths = ComputeColumnWidths(dataContentWidth2, colSnapshot!, rowSnapshot!, _scrollOffset, GetVisibleRowCount(), _rowView.Map);
+			colWidths = ComputeColumnWidths(dataContentWidth2, colSnapshot!, rowSnapshot!, _scrollOffset, GetVisibleRowCount(), _rowView.Map, fullHeightRow);
 
 		int borderOverhead = hasBorder ? (colCount + 1)
 			: (_columnSeparator.HasValue ? Math.Max(0, colCount - 1) * SeparatorWidth : 0);
@@ -297,7 +298,7 @@ public partial class TableControl
 
 		// Calculate height
 		int rowCount = RowCount;
-		int height = 0;
+		long height = 0; // rows and their separators can be more than an int holds
 		if (!string.IsNullOrEmpty(_title)) height++;
 		if (hasBorder) height++; // top border
 		if (_showHeader) height++;
@@ -328,16 +329,16 @@ public partial class TableControl
 		if (HasWrappingColumns && colSnapshot != null && rowSnapshot != null)
 		{
 			int shown = Math.Min(rowCount, visibleRows);
-			for (int displayR = 0; displayR < shown; displayR++)
+			// Stops at the height there is to give: rows past it cannot change the answer, and wrapping
+			// them all made a read-only table in a window measure every row it had.
+			for (int displayR = 0; displayR < shown && height < constraints.MaxHeight; displayR++)
 			{
 				int dataR = MapDisplayToData(displayR);
 				if (dataR < 0 || dataR >= rowSnapshot.Count) { height++; continue; }
 
 				// Keyed by DATA index, as GetRowHeight is, so the two agree and a remapped
 				// display order cannot hand back the height of a different row.
-				int rowCopy = dataR;
-				height += _rowHeights.GetHeight(dataR, colWidths,
-					_ => rowSnapshot[rowCopy].Cells, colSnapshot);
+				height += _rowHeights.GetHeight(dataR, colWidths, rowSnapshot[dataR].Cells, colSnapshot);
 			}
 		}
 		else
@@ -384,7 +385,7 @@ public partial class TableControl
 
 		return new LayoutSize(
 			Math.Clamp(width, constraints.MinWidth, constraints.MaxWidth),
-			Math.Clamp(height, constraints.MinHeight, constraints.MaxHeight)
+			(int)Math.Clamp(height, constraints.MinHeight, constraints.MaxHeight)
 		);
 	}
 
@@ -456,10 +457,12 @@ public partial class TableControl
 		}
 
 		int[] dataColWidths;
+		int? fullHeightRow = FullHeightRow(clipRect.Y - bounds.Y);
+		RecordFullHeightRow(fullHeightRow);
 		if (_dataSource != null)
-			dataColWidths = ComputeColumnWidthsFromDataSource(dataContentWidth, _scrollOffset, GetVisibleRowCount());
+			dataColWidths = ComputeColumnWidthsFromDataSource(dataContentWidth, _scrollOffset, GetVisibleRowCount(), fullHeightRow);
 		else
-			dataColWidths = ComputeColumnWidths(dataContentWidth, colSnapshot!, rowSnapshot!, _scrollOffset, GetVisibleRowCount(), _rowView.Map);
+			dataColWidths = ComputeColumnWidths(dataContentWidth, colSnapshot!, rowSnapshot!, _scrollOffset, GetVisibleRowCount(), _rowView.Map, fullHeightRow);
 
 		// Prepend silent checkbox column to colWidths so all drawing infrastructure handles it
 		int[] colWidths;
@@ -672,15 +675,56 @@ public partial class TableControl
 		// for something nothing will read, and should keep resolving clicks against the live
 		// scroll offset rather than against the last paint.
 		var rowBands = wrapsAnything
-			? new List<(int Row, int FirstLine, int Height)>(Math.Max(0, endRow - startRow))
+			? new List<(int Row, int FirstLine, int Height)>()
 			: null;
 
-		for (int displayR = startRow; displayR < endRow && currentY < maxY; displayR++)
+		// ONLY WHAT THE CLIP SHOWS. A table drawn at its full height inside a container that scrolls is
+		// mostly outside the clip, and drawing those rows reads and measures every one of them to put
+		// nothing on screen. Their lines are still counted, so what comes after them lands in its place.
+		bool separated = _showRowSeparators && hasBorder;
+		int firstRow = startRow;
+		int endOfRows = -1;
+		if (!wrapsAnything)
 		{
+			// Every row is one line, so where a row is and where they all end is arithmetic.
+			int linesPerRow = separated ? 2 : 1;
+			int skipped = Math.Clamp((clipRect.Y - dataStartY) / linesPerRow, 0, Math.Max(0, endRow - startRow));
+			if (skipped > 0)
+			{
+				firstRow += skipped;
+				currentY = Math.Min(maxY, dataStartY + skipped * linesPerRow - (separated ? 1 : 0));
+			}
+			long rowLines = Math.Max(0, (long)(endRow - startRow) * linesPerRow - (separated ? 1 : 0));
+			endOfRows = (int)Math.Min(maxY, dataStartY + rowLines);
+		}
+
+		for (int displayR = firstRow; displayR < endRow && currentY < maxY; displayR++)
+		{
+			// Below the clip there is nothing left to draw, only to know where the rows end.
+			if (endOfRows >= 0 && currentY >= clipRect.Bottom)
+			{
+				currentY = Math.Max(currentY, endOfRows);
+				break;
+			}
+
 			int dataR = MapDisplayToData(displayR);
 			// Guard against snapshot/data race — dataR may be invalid if _rows changed after snapshot
 			if (rowSnapshot != null && (dataR < 0 || dataR >= rowSnapshot.Count))
 				continue;
+
+			// A wrapped row outside the clip only takes its lines. The row being edited is left to be
+			// drawn: its cell stays one line while it is typed in, whatever its value would wrap to.
+			if (wrapsAnything && !(_isEditing && displayR == _selectedRowIndex))
+			{
+				int lines = _rowHeights.GetHeight(dataR, dataColWidths, rowSnapshot![dataR].Cells, colSnapshot!);
+				int separator = separated && displayR > startRow ? 1 : 0;
+				bool outside = currentY + separator + lines <= clipRect.Y || currentY >= clipRect.Bottom;
+				if (outside && currentY + separator + lines <= maxY)
+				{
+					currentY += separator + lines;
+					continue;
+				}
+			}
 
 			// Row separator (between rows, not before first)
 			if (displayR > startRow && _showRowSeparators && hasBorder && currentY < maxY)

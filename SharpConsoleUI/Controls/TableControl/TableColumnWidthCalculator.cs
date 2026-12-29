@@ -33,6 +33,7 @@ internal sealed class TableColumnWidthCalculator
 	private int[]? _cachedWidths;
 	private int _cachedForWidth = -1;
 	private int _cachedScrollBucket = -1;
+	private int? _cachedFullHeightRow;
 
 	/// <summary>Creates a calculator measuring text through the table's own cache.</summary>
 	internal TableColumnWidthCalculator(TextMeasurementCache measurementCache)
@@ -63,7 +64,8 @@ internal sealed class TableColumnWidthCalculator
 
 		// Check cache - invalidate on significant scroll change
 		int scrollBucket = layout.ScrollOffset / Math.Max(1, layout.VisibleRowCount / 2);
-		if (useCache && _cachedWidths != null && _cachedForWidth == layout.AvailableWidth && _cachedScrollBucket == scrollBucket)
+		if (useCache && _cachedWidths != null && _cachedForWidth == layout.AvailableWidth
+			&& _cachedScrollBucket == scrollBucket && _cachedFullHeightRow == layout.FullHeightRow)
 			return _cachedWidths;
 
 		int separatorOverhead = layout.HasBorder ? (colCount + 1)
@@ -74,9 +76,9 @@ internal sealed class TableColumnWidthCalculator
 		var widths = new int[colCount];
 		int autoCount = 0;
 
-		// Determine sample range for auto-width columns
-		int sampleStart = Math.Max(0, layout.ScrollOffset);
-		int sampleEnd = Math.Min(source.RowCount, layout.ScrollOffset + Math.Max(ControlDefaults.TableColumnWidthSampleRows, layout.VisibleRowCount));
+		// Determine the rows sampled for auto-width columns
+		Span<(int Start, int End)> sample = stackalloc (int, int)[3];
+		sample = sample[..SampleRanges(source.RowCount, layout, sample)];
 
 		for (int c = 0; c < colCount; c++)
 		{
@@ -94,15 +96,18 @@ internal sealed class TableColumnWidthCalculator
 				// and hashing a value that may hold a whole file.
 				int maxW = _measurementCache.GetCappedLength(source.GetHeader(c), contentWidth);
 
-				for (int r = sampleStart; r < sampleEnd; r++)
+				foreach (var (start, end) in sample)
 				{
-					if (source.GetCell(r, c) is string cell)
+					for (int r = start; r < end; r++)
 					{
-						// A prefix drawn in front of the value is part of the cell's width.
-						int cellW = _measurementCache.GetCappedLength(cell, contentWidth);
-						if (source.GetCellPrefix(r, c) is string prefix)
-							cellW += _measurementCache.GetCachedLength(prefix);
-						if (cellW > maxW) maxW = cellW;
+						if (source.GetCell(r, c) is string cell)
+						{
+							// A prefix drawn in front of the value is part of the cell's width.
+							int cellW = _measurementCache.GetCappedLength(cell, contentWidth);
+							if (source.GetCellPrefix(r, c) is string prefix)
+								cellW += _measurementCache.GetCachedLength(prefix);
+							if (cellW > maxW) maxW = cellW;
+						}
 					}
 				}
 
@@ -159,9 +164,51 @@ internal sealed class TableColumnWidthCalculator
 			_cachedWidths = widths;
 			_cachedForWidth = layout.AvailableWidth;
 			_cachedScrollBucket = scrollBucket;
+			_cachedFullHeightRow = layout.FullHeightRow;
 		}
 
 		return widths;
+	}
+
+	/// <summary>
+	/// The rows to sample, as ranges that do not overlap. Never more than two times
+	/// <see cref="ControlDefaults.TableColumnWidthMaxSampleRows"/> rows, whatever the table holds.
+	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// A table that scrolls itself samples the rows on screen. One drawn at its full height calls all its
+	/// rows visible, and sampling them all read a virtual source from end to end on every frame.
+	/// </para>
+	/// <para>
+	/// So past the limit it samples its first rows, its last rows and the ones its container has scrolled
+	/// to. The first and last are in every sample, which holds the widths still while it scrolls, and a
+	/// numbered column is as wide as its last number from the start.
+	/// </para>
+	/// </remarks>
+	/// <returns>How many of <paramref name="ranges"/> were filled.</returns>
+	private static int SampleRanges(int rowCount, in TableWidthLayout layout, Span<(int Start, int End)> ranges)
+	{
+		const int most = ControlDefaults.TableColumnWidthMaxSampleRows;
+		int first = Math.Clamp(layout.ScrollOffset, 0, rowCount);
+		int rowsLeft = rowCount - first;
+
+		if (layout.FullHeightRow is not { } onScreen || rowsLeft <= most)
+		{
+			int rows = Math.Clamp(layout.VisibleRowCount, ControlDefaults.TableColumnWidthSampleRows, most);
+			ranges[0] = (first, first + Math.Min(rows, rowsLeft));
+			return 1;
+		}
+
+		int firstEnd = first + most / 2;
+		int lastStart = rowCount - most / 2;
+		ranges[0] = (first, firstEnd);
+		ranges[1] = (lastStart, rowCount);
+
+		int start = Math.Clamp(onScreen, firstEnd, lastStart);
+		int end = start + Math.Min(most, lastStart - start);
+		if (start == end || onScreen <= first) return 2;
+		ranges[2] = (start, end);
+		return 3;
 	}
 
 	/// <summary>
@@ -381,6 +428,10 @@ internal readonly struct TableDataSourceWidthSource : ITableWidthSource
 /// <param name="Stretch">Whether spare width is handed out to the columns.</param>
 /// <param name="ScrollOffset">First row on screen, where content sampling starts.</param>
 /// <param name="VisibleRowCount">Rows on screen, which sets how far sampling reaches.</param>
+/// <param name="FullHeightRow">
+/// For a table drawn at its full height, the row its container has scrolled to. Null for one that scrolls
+/// itself.
+/// </param>
 internal readonly record struct TableWidthLayout(
 	int AvailableWidth,
 	bool HasBorder,
@@ -388,4 +439,5 @@ internal readonly record struct TableWidthLayout(
 	int SeparatorWidth,
 	bool Stretch,
 	int ScrollOffset,
-	int VisibleRowCount);
+	int VisibleRowCount,
+	int? FullHeightRow);

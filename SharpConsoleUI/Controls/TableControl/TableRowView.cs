@@ -215,6 +215,13 @@ internal sealed class TableRowView
 	/// possible and cheaper than computing them again — or reuses them when nothing changed.
 	/// </summary>
 	/// <param name="key">What the rows are computed from; the last result is only reused under the same key.</param>
+	/// <param name="dataRowCount">
+	/// How many data rows there are now. A count the recorded change does not explain is not trusted.
+	/// </param>
+	/// <param name="changesAreRecorded">
+	/// Whether no recorded change means nothing changed. False for a data source, which may change its
+	/// values without announcing it.
+	/// </param>
 	/// <param name="matches">Whether a data row passes the filter, or null when there is none.</param>
 	/// <param name="order">The total order of the display rows, ties already broken.</param>
 	/// <param name="rows">The updated display rows.</param>
@@ -224,7 +231,8 @@ internal sealed class TableRowView
 	/// something of its own changed, an expanded row say; its own part is cheap to redo, and the
 	/// filter and sort underneath it need not be.
 	/// </remarks>
-	internal bool TryUpdateComputed(in DisplayRowsKey key, Func<int, bool>? matches, Comparison<int> order, out int[] rows)
+	internal bool TryUpdateComputed(in DisplayRowsKey key, int dataRowCount, bool changesAreRecorded,
+		Func<int, bool>? matches, Comparison<int> order, out int[] rows)
 	{
 		rows = Array.Empty<int>();
 		var last = _lastComputed;
@@ -234,16 +242,23 @@ internal sealed class TableRowView
 		if (_pendingChangeCount == 0)
 		{
 			rows = last.Rows;
-			return true;
+			return changesAreRecorded && dataRowCount == last.DataRowCount;
 		}
 
 		if (_pendingChangeCount != 1)
 			return false;
 
 		var change = _pendingChange;
+		int added = change.Kind == RowChangeKind.Remove ? -change.Count : change.Count;
+		if (dataRowCount != last.DataRowCount + added)
+			return false;
+
 		switch (change.Kind)
 		{
-			case RowChangeKind.Insert when change.Count <= ControlDefaults.TableIncrementalUpdateMaxRows:
+			// Rows added at the end of an unsorted table all go after the last one, so there is no batch
+			// too large: only the new rows are looked at.
+			case RowChangeKind.Insert when change.Count <= ControlDefaults.TableIncrementalUpdateMaxRows
+				|| (key.SortColumn < 0 && (last.Rows.Length == 0 || last.Rows[^1] < change.Index)):
 				rows = InsertRows(last.Rows, change.Index, change.Count, matches, order);
 				return true;
 
@@ -257,9 +272,9 @@ internal sealed class TableRowView
 	}
 
 	/// <summary>Remembers display rows just computed, so the next change can update them.</summary>
-	internal void RememberComputed(in DisplayRowsKey key, int[] rows)
+	internal void RememberComputed(in DisplayRowsKey key, int[] rows, int dataRowCount)
 	{
-		_lastComputed = new ComputedRows(key, rows);
+		_lastComputed = new ComputedRows(key, rows, dataRowCount);
 		_pendingChangeCount = 0;
 	}
 
@@ -331,7 +346,7 @@ internal sealed class TableRowView
 
 	private readonly record struct RowChange(RowChangeKind Kind, int Index, int Count);
 
-	private sealed record ComputedRows(DisplayRowsKey Key, int[] Rows);
+	private sealed record ComputedRows(DisplayRowsKey Key, int[] Rows, int DataRowCount);
 
 	#endregion
 }

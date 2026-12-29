@@ -557,6 +557,7 @@ public partial class TableControl : BaseControl, IInteractiveControl, IFocusable
 	/// </remarks>
 	private void OnDataSourceCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
 	{
+		RecordSourceChange(e);
 		if (_sourceCallDepth == 0)
 			RefreshSourceFilterMap();
 		FollowSourceAnimations(e);
@@ -601,6 +602,20 @@ public partial class TableControl : BaseControl, IInteractiveControl, IFocusable
 		_rowHeights.InvalidateAll();
 		FollowNewRows();
 		Invalidate(Invalidation.Relayout);
+	}
+
+	/// <summary>
+	/// Tells the display rows what the source changed, so a filter over them is brought up to date by the
+	/// rows that came or went, where that is all that happened, instead of by reading the source again.
+	/// </summary>
+	private void RecordSourceChange(NotifyCollectionChangedEventArgs e)
+	{
+		if (e.Action == NotifyCollectionChangedAction.Add && e.NewStartingIndex >= 0 && e.NewItems != null)
+			_rowView.RecordInsert(e.NewStartingIndex, e.NewItems.Count);
+		else if (e.Action == NotifyCollectionChangedAction.Remove && e.OldStartingIndex >= 0 && e.OldItems != null)
+			_rowView.RecordRemove(e.OldStartingIndex, e.OldItems.Count);
+		else
+			_rowView.RecordReset();
 	}
 
 	/// <summary>Keeps the cursor and the selection on their rows when others are inserted above them.</summary>
@@ -1047,31 +1062,48 @@ public partial class TableControl : BaseControl, IInteractiveControl, IFocusable
 	/// is no display-map change that has to remember to invalidate this - and there are fourteen
 	/// places that change it.
 	/// </remarks>
-	internal int GetRowHeight(int displayRow)
+	internal int GetRowHeight(int displayRow) => GetRowHeight(displayRow, WrappingColumnsAndWidths());
+
+	/// <summary>
+	/// <see cref="GetRowHeight(int)"/> for a caller that asks about many rows, which takes
+	/// <see cref="WrappingColumnsAndWidths"/> once instead of once for each of them.
+	/// </summary>
+	private int GetRowHeight(int displayRow, (List<TableColumn> Columns, int[] Widths)? wrapping)
 	{
-		if (!HasWrappingColumns) return 1;
+		if (wrapping is not { } known) return 1;
 
 		// Indexed under the lock rather than copied: this is called once per row examined, and
 		// GetVisibleRowCount is called several times a frame, so copying the row list here cost a
 		// full copy of the table per row on the paint path.
 		int dataRow = _rowView.MapDisplayToData(displayRow);
 
-		List<TableColumn> cols;
 		IList<string> cells;
 		lock (_tableLock)
 		{
 			if (dataRow < 0 || dataRow >= _rows.Count) return 1;
-			cols = _columns.ToList();
 			cells = _rows[dataRow].Cells;
 		}
 
-		// The widths the last paint used. Before the first paint they are 0, and a 0-wide column
-		// wraps to nothing, so the row is one line until there is a real layout to measure
-		// against - which is the right answer for a table that has not been drawn yet.
-		var widths = new int[cols.Count];
-		for (int c = 0; c < cols.Count; c++) widths[c] = cols[c].RenderedWidth;
+		return _rowHeights.GetHeight(dataRow, known.Widths, cells, known.Columns);
+	}
 
-		return _rowHeights.GetHeight(dataRow, widths, _ => cells, cols);
+	/// <summary>
+	/// The columns and the widths the last paint gave them, or null when every row is one line: no column
+	/// wraps, or nothing has been painted yet.
+	/// </summary>
+	/// <remarks>
+	/// Before the first paint the widths are 0, and a 0-wide column wraps to nothing, so a row is one line
+	/// until there is a real layout to measure against. Not asked of the height cache, which would forget
+	/// what the first measure has just put in it.
+	/// </remarks>
+	private (List<TableColumn> Columns, int[] Widths)? WrappingColumnsAndWidths()
+	{
+		if (!HasWrappingColumns) return null;
+
+		List<TableColumn> cols;
+		lock (_tableLock) { cols = _columns.ToList(); }
+		var widths = cols.Select(col => col.RenderedWidth).ToArray();
+		return Array.Exists(widths, width => width > 0) ? (cols, widths) : null;
 	}
 
 	/// <summary>
@@ -1140,24 +1172,64 @@ public partial class TableControl : BaseControl, IInteractiveControl, IFocusable
 	/// The display map to sample through, so the rows measured are the rows shown; null samples
 	/// <paramref name="rows"/> in data order.
 	/// </param>
-	internal int[] ComputeColumnWidths(int availableWidth, List<TableColumn> cols, List<TableRow>? rows, int scrollOffset = 0, int visibleRowCount = ControlDefaults.TableColumnWidthSampleRows, int[]? displayRows = null)
+	/// <param name="fullHeightRow">See <see cref="FullHeightRow"/>.</param>
+	internal int[] ComputeColumnWidths(int availableWidth, List<TableColumn> cols, List<TableRow>? rows, int scrollOffset = 0, int visibleRowCount = ControlDefaults.TableColumnWidthSampleRows, int[]? displayRows = null, int? fullHeightRow = null)
 		=> _widthCalculator.Compute(new TableColumnWidthSource(cols, rows, displayRows, _cellPrefixOf),
-			CreateWidthLayout(availableWidth, scrollOffset, visibleRowCount), useCache: true);
+			CreateWidthLayout(availableWidth, scrollOffset, visibleRowCount, fullHeightRow), useCache: true);
 
 	/// <summary>
 	/// Computes column widths for DataSource mode, sampling the rows displayed.
 	/// </summary>
-	internal int[] ComputeColumnWidthsFromDataSource(int availableWidth, int scrollOffset = 0, int visibleRowCount = ControlDefaults.TableColumnWidthSampleRows)
+	internal int[] ComputeColumnWidthsFromDataSource(int availableWidth, int scrollOffset = 0, int visibleRowCount = ControlDefaults.TableColumnWidthSampleRows, int? fullHeightRow = null)
 	{
 		if (_dataSource == null) return Array.Empty<int>();
 
 		return _widthCalculator.Compute(new TableDataSourceWidthSource(_dataSource, _columnWidthOverrides, _rowView.Map, _cellPrefixOf),
-			CreateWidthLayout(availableWidth, scrollOffset, visibleRowCount), useCache: false);
+			CreateWidthLayout(availableWidth, scrollOffset, visibleRowCount, fullHeightRow), useCache: false);
 	}
 
-	private TableWidthLayout CreateWidthLayout(int availableWidth, int scrollOffset, int visibleRowCount)
+	private TableWidthLayout CreateWidthLayout(int availableWidth, int scrollOffset, int visibleRowCount, int? fullHeightRow)
 		=> new(availableWidth, _borderStyle != BorderStyle.None, _columnSeparator, SeparatorWidth,
-			HorizontalAlignment == HorizontalAlignment.Stretch, scrollOffset, visibleRowCount);
+			HorizontalAlignment == HorizontalAlignment.Stretch, scrollOffset, visibleRowCount, fullHeightRow);
+
+	/// <summary>
+	/// For a table drawn at its full height, the row its container has scrolled to, in steps of half a
+	/// sample so the column widths hold still between them. Null for a table that scrolls itself.
+	/// </summary>
+	/// <param name="linesAboveClip">How many of the table's lines are above what is being painted.</param>
+	/// <remarks>
+	/// A wrapping table always answers 0: its widths decide the height of every row, so widths that follow
+	/// the scroll would move the rows being scrolled.
+	/// </remarks>
+	private int? FullHeightRow(int linesAboveClip)
+	{
+		if (_height.HasValue || VerticalAlignment == VerticalAlignment.Fill
+			|| GetVisibleRowCount() <= ControlDefaults.TableColumnWidthMaxSampleRows)
+			return null;
+		if (HasWrappingColumns) return 0;
+
+		const int step = ControlDefaults.TableColumnWidthMaxSampleRows / 2;
+		int linesPerRow = _showRowSeparators && _borderStyle != BorderStyle.None ? 2 : 1;
+		int rowsAbove = Math.Max(0, linesAboveClip - ChromeHeight()) / linesPerRow;
+		return rowsAbove / step * step;
+	}
+
+	/// <summary>The <see cref="FullHeightRow"/> of the last paint, which the next measure samples too.</summary>
+	private int _paintedFullHeightRow;
+
+	/// <summary>
+	/// Records the rows a paint sampled. A table as wide as its content took its width before it knew
+	/// them, so it needs one more layout to make room for a wider value there. The next paint is at the
+	/// same rows and asks for nothing.
+	/// </summary>
+	private void RecordFullHeightRow(int? row)
+	{
+		int painted = row ?? 0;
+		if (_paintedFullHeightRow == painted) return;
+		_paintedFullHeightRow = painted;
+		if (HorizontalAlignment != HorizontalAlignment.Stretch && !Width.HasValue)
+			Invalidate(Invalidation.Relayout);
+	}
 
 	#endregion
 

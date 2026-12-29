@@ -26,23 +26,15 @@ namespace SharpConsoleUI.Controls;
 /// resize or a reflow, so per-row bookkeeping would cost more than the rewrap it saved.
 /// </para>
 /// <para>
-/// Only rows that are painted are ever measured, which is what keeps a ten-thousand-row virtual
-/// source affordable. Entries are capped so a long scroll cannot grow this without limit; past
-/// the cap the oldest answers are dropped, since the rows being scrolled away from are the ones
-/// least likely to be asked about again.
+/// One byte for each row, and every row it was asked about is remembered. A table drawn at its full
+/// height needs the height of all its rows in every layout, so a limit on what is kept made it wrap the
+/// whole table again on each frame.
 /// </para>
 /// </remarks>
 internal sealed class TableRowHeightCache
 {
-	/// <summary>
-	/// Rows to remember before dropping the oldest. A few screens' worth: enough that scrolling
-	/// back and forth over the same region is free, small enough to stay negligible beside the
-	/// row data itself.
-	/// </summary>
-	private const int MaxEntries = 512;
-
-	private readonly Dictionary<int, int> _heights = new();
-	private readonly Queue<int> _order = new();
+	/// <summary>The height of each data row, 0 where it is not known. Grows with the highest row asked about.</summary>
+	private byte[] _heights = Array.Empty<byte>();
 	private int[]? _widths;
 
 	/// <summary>
@@ -56,36 +48,34 @@ internal sealed class TableRowHeightCache
 	/// </summary>
 	/// <param name="dataRow">The row, in DATA order: it follows the row through a sort or filter.</param>
 	/// <param name="colWidths">The widths this paint is using, one per data column.</param>
-	/// <param name="cellsForRow">Fetches a row's cell values; called only on a miss.</param>
+	/// <param name="cells">The row's cell values; read only on a miss.</param>
 	/// <param name="cols">
 	/// The columns, to read Wrap and MaxLines from. <c>null</c> in DataSource mode, which has no
 	/// TableColumn objects and so no column that can wrap: every row is then one line.
 	/// </param>
 	/// <returns>At least 1, never more than <see cref="ControlDefaults.TableMaxWrapLines"/>.</returns>
 	internal int GetHeight(int dataRow, int[] colWidths,
-		Func<int, IList<string>> cellsForRow, IReadOnlyList<TableColumn>? cols)
+		IList<string> cells, IReadOnlyList<TableColumn>? cols)
 	{
 		if (cols == null) return 1;
 
 		// A paint at new widths answers every question differently, so the old answers go.
 		if (!SameWidths(colWidths))
 		{
-			_heights.Clear();
-			_order.Clear();
+			Array.Clear(_heights);
 			_widths = (int[])colWidths.Clone();
 		}
 
-		if (_heights.TryGetValue(dataRow, out int cached))
-			return cached;
+		if (dataRow >= _heights.Length)
+			Array.Resize(ref _heights, Math.Max(dataRow + 1, _heights.Length * 2));
+		if (_heights[dataRow] != 0)
+			return _heights[dataRow];
 
-		int height = Measure(dataRow, colWidths, cellsForRow, cols);
+		int height = Measure(colWidths, cells, cols);
 		MeasureCount++;
 
-		if (_heights.Count >= MaxEntries && _order.Count > 0)
-			_heights.Remove(_order.Dequeue());
-
-		_heights[dataRow] = height;
-		_order.Enqueue(dataRow);
+		// Fits: a height is never more than TableMaxWrapLines.
+		_heights[dataRow] = (byte)height;
 		return height;
 	}
 
@@ -100,8 +90,7 @@ internal sealed class TableRowHeightCache
 	/// </remarks>
 	internal void InvalidateAll()
 	{
-		_heights.Clear();
-		_order.Clear();
+		Array.Clear(_heights);
 		_widths = null;
 	}
 
@@ -111,14 +100,12 @@ internal sealed class TableRowHeightCache
 	/// </summary>
 	internal void InvalidateFrom(int dataRow)
 	{
-		if (_heights.Keys.Any(row => row >= dataRow)) InvalidateAll();
+		if (dataRow < _heights.Length) Array.Clear(_heights, dataRow, _heights.Length - dataRow);
 	}
 
 	/// <summary>The tallest wrapped cell in the row, which is the row's height.</summary>
-	private static int Measure(int dataRow, int[] colWidths,
-		Func<int, IList<string>> cellsForRow, IReadOnlyList<TableColumn> cols)
+	private static int Measure(int[] colWidths, IList<string> cells, IReadOnlyList<TableColumn> cols)
 	{
-		var cells = cellsForRow(dataRow);
 		int tallest = 1;
 
 		for (int c = 0; c < cols.Count; c++)

@@ -1371,6 +1371,13 @@ namespace SharpConsoleUI.Configuration
 		public const int TableColumnWidthSampleRows = 50;
 
 		/// <summary>
+		/// Most rows a TableControl samples when sizing an auto-width column from its content (default: 1000).
+		/// More than any screen shows, so it only matters to a table that is drawn at its full height, or
+		/// that has no height yet.
+		/// </summary>
+		public const int TableColumnWidthMaxSampleRows = 1000;
+
+		/// <summary>
 		/// Ends the last line of a wrapping table cell whose content did not fit in the column's
 		/// MaxLines (default: U+2026 HORIZONTAL ELLIPSIS).
 		/// </summary>
