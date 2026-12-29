@@ -108,7 +108,7 @@ Next: the [tutorials](https://nickprotop.github.io/ConsoleEx/docs/tutorials/READ
 
 ## Highlights
 
-![A video plays in a window, over an animated desktop, in a terminal](docs/images/examples/consoleex-matrix-background.gif)
+![A video plays in a window, over an animated desktop, in a terminal](docs/images/examples/consoleex-matrix-background.webp)
 
 A video player, in a window, over an animated desktop. In a terminal.
 
@@ -357,7 +357,7 @@ A monitor for NVIDIA and AMD cards side by side: gauges, history, processes, and
 
 **[cxnet](https://github.com/nickprotop/cxnet)**
 
-<a href="https://github.com/nickprotop/cxnet"><img src="docs/images/examples/cxnet-demo.gif" alt="cxnet" width="100%"></a>
+<a href="https://github.com/nickprotop/cxnet"><img src="docs/images/examples/cxnet-demo.webp" alt="cxnet" width="100%"></a>
 
 A network monitor: live waveforms, session peaks, and daily totals, over an animated desktop.
 

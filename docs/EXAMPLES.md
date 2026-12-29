@@ -88,7 +88,7 @@ A Start menu, taskbar, system tray and movable windows, with an app manager that
 ### cxnet
 Real-time network throughput monitor for the terminal.
 
-![cxnet demo](images/examples/cxnet-demo.gif)
+![cxnet demo](images/examples/cxnet-demo.webp)
 
 **Project:** [github.com/nickprotop/cxnet](https://github.com/nickprotop/cxnet)
 
@@ -799,7 +799,7 @@ dotnet run --project Examples/DemoApp
 ### Desktop Background (DemoApp)
 Configurable desktop backgrounds with solid colors, gradients, patterns, and animated effects.
 
-![Desktop Background](images/examples/consoleex-matrix-background.gif)
+![Desktop Background](images/examples/consoleex-matrix-background.webp)
 
 ```bash
 dotnet run --project Examples/DemoApp

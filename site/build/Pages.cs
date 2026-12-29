@@ -190,7 +190,7 @@ internal static class Pages
 		[
 			// Motion first: a still cannot show a video playing inside a window
 			// over an animated desktop background.
-			("examples/consoleex-matrix-background.gif",
+			("examples/consoleex-matrix-background.webp",
 				"A video playing in a window over an animated, alpha-blended desktop"),
 			("controls/HtmlControl.png", "A web page in a terminal"),
 			("examples/controls-transition.webp", "Two applications, one after the other"),
