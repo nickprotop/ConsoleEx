@@ -81,7 +81,7 @@ new WindowBuilder(system).WithTitle("Requests per second").WithSize(74, 15).AtPo
     .BuildAndShow();
 
 new WindowBuilder(system).WithTitle("Glass").WithSize(34, 7).AtPosition(34, 7)
-    .WithBackgroundColor(new Color(40, 90, 200, 150))    // the last number makes it see-through
+    .WithBackgroundColor(new Color(40, 90, 200, 150))    // 150 of 255: see-through
     .AddControl(Controls.Markup("The chart moves [bold]behind[/] me.")
         .WithMargin(1, 1, 1, 1).Build())
     .AddControl(Controls.Button("Say hello").WithMargin(1, 0, 0, 0)
