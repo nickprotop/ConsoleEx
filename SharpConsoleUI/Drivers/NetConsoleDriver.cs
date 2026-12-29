@@ -270,23 +270,14 @@ namespace SharpConsoleUI.Drivers
 				{
 					_originalOutputConsoleMode = mode;
 					_outputModeCaptured = true;
-
-					const uint needed = ENABLE_VIRTUAL_TERMINAL_PROCESSING | DISABLE_NEWLINE_AUTO_RETURN;
-					if ((mode & needed) != needed)
-					{
-						mode |= needed;
-						SetConsoleMode(_outputHandle, mode);
-					}
 				}
 
-				if (_errorModeCaptured && GetConsoleMode(_errorHandle, out mode))
-				{
-					if ((mode & DISABLE_NEWLINE_AUTO_RETURN) < DISABLE_NEWLINE_AUTO_RETURN)
-					{
-						mode |= DISABLE_NEWLINE_AUTO_RETURN;
-						SetConsoleMode(_errorHandle, mode);
-					}
-				}
+				// Only captured here, like the input mode above. Start applies the drawing
+				// modes: a program that is ended with Ctrl+C before Run never reaches the
+				// ProcessExit cleanup, so changing the output mode in the constructor left
+				// the parent console with VT processing and DISABLE_NEWLINE_AUTO_RETURN
+				// still on (issue #112). Until Start, the application may still print
+				// normally and expect the shell's mode.
 			}
 
 			_consoleKeys = new Input.PassedOnSequenceReader(
@@ -448,6 +439,15 @@ namespace SharpConsoleUI.Drivers
 			_useDirectAnsi = isUnix;
 			_hasStarted = true;
 
+			// The Windows drawing modes are applied here, not in the constructor (issue #112),
+			// and before anything is drawn or written.
+			if (!isUnix)
+				ApplyDrawingModes();
+
+			// A title or pointer shape set before Start was held back rather than written
+			// without VT processing, where it would have printed as text. Apply it now.
+			ApplyPendingTitleAndPointer();
+
 			// Enter raw mode before creating console buffer (so ioctl is available)
 			if (_useDirectAnsi)
 			{
@@ -608,6 +608,43 @@ namespace SharpConsoleUI.Drivers
 
 			var resizeTask = Task.Run(() => RunDriverLoop("Resize", ResizeLoop));
 		}
+
+		/// <summary>
+		/// Puts the Windows output and error consoles in the mode drawing needs. Called from
+		/// <see cref="Start"/> only: the constructor merely captures the shell's modes, so a
+		/// program ended before <c>Run</c> leaves the console exactly as it found it (issue #112).
+		/// <see cref="Cleanup"/> puts the shell's modes back.
+		/// </summary>
+		private void ApplyDrawingModes()
+		{
+			if (_outputModeCaptured)
+				SetConsoleMode(_outputHandle, DrawingOutputMode(_originalOutputConsoleMode));
+
+			if (_errorModeCaptured)
+			{
+				// Read again, now the output mode is set: stdout and stderr are usually the
+				// same screen buffer and share one mode, so deriving the error mode from the
+				// value saved in the constructor would turn VT processing back off (a shell
+				// mode of 0x0003 would end at 0x000B). This mirrors the constructor's order.
+				uint errorMode = GetConsoleMode(_errorHandle, out uint current)
+					? current
+					: _originalErrorConsoleMode;
+				SetConsoleMode(_errorHandle, DrawingErrorMode(errorMode));
+			}
+		}
+
+		/// <summary>The output mode for drawing: VT processing for escape sequences, and no
+		/// automatic newline return, which would scroll the last line.</summary>
+		/// <param name="shellMode">The mode the console was in.</param>
+		internal static uint DrawingOutputMode(uint shellMode)
+			=> shellMode | ENABLE_VIRTUAL_TERMINAL_PROCESSING | DISABLE_NEWLINE_AUTO_RETURN;
+
+		/// <summary>The error mode for drawing: only the newline behaviour changes, because
+		/// stderr is never written escape sequences by the driver. Applied to the mode read
+		/// back after the output mode is set, so a shared screen buffer keeps VT processing.</summary>
+		/// <param name="currentMode">The mode the error console is in when this is applied.</param>
+		internal static uint DrawingErrorMode(uint currentMode)
+			=> currentMode | DISABLE_NEWLINE_AUTO_RETURN;
 
 		/// <summary>
 		/// Puts the Windows console in the mode keys are read in. <see cref="Cleanup"/> puts the shell's
@@ -885,12 +922,25 @@ namespace SharpConsoleUI.Drivers
 
 		private bool _titlePushed;
 		private bool _pointerSet;
+		private string? _pendingTitle;
+		private bool _hasPendingTitle;
+		private string? _pendingPointerShape;
+		private bool _hasPendingPointerShape;
 
 		/// <inheritdoc/>
 		public void SetTitle(string? title)
 		{
 			lock (_consoleLock)
 			{
+				// Before Start there is no VT processing on Windows yet, so the sequence
+				// would print as text. Hold it and let Start apply it.
+				if (!_hasStarted)
+				{
+					_pendingTitle = title;
+					_hasPendingTitle = title != null;
+					return;
+				}
+
 				if (title == null)
 				{
 					if (_titlePushed)
@@ -917,9 +967,41 @@ namespace SharpConsoleUI.Drivers
 			if (sequence == null) return;
 			lock (_consoleLock)
 			{
+				// As SetTitle: held until Start, when VT processing is on.
+				if (!_hasStarted)
+				{
+					_pendingPointerShape = shape;
+					_hasPendingPointerShape = shape != null;
+					return;
+				}
+
 				WriteOutput(sequence);
 				_pointerSet = shape != null;
 			}
+		}
+
+		/// <summary>Applies a title or pointer shape that was set before <see cref="Start"/>,
+		/// once the drawing modes (and with them VT processing) are on.</summary>
+		private void ApplyPendingTitleAndPointer()
+		{
+			string? title;
+			bool hasTitle;
+			string? shape;
+			bool hasShape;
+			lock (_consoleLock)
+			{
+				title = _pendingTitle;
+				hasTitle = _hasPendingTitle;
+				shape = _pendingPointerShape;
+				hasShape = _hasPendingPointerShape;
+				_pendingTitle = null;
+				_hasPendingTitle = false;
+				_pendingPointerShape = null;
+				_hasPendingPointerShape = false;
+			}
+
+			if (hasTitle) SetTitle(title);
+			if (hasShape) SetPointerShape(shape);
 		}
 
 		private void RestoreTitleAndPointer()
@@ -1221,9 +1303,10 @@ namespace SharpConsoleUI.Drivers
 			if (_terminalHandedBack) return;
 			_terminalHandedBack = true;
 
-			// Unix has nothing to give back before Start. The codes would only end up in the output of a
-			// script that checked its input and stopped. Windows changes the console in the constructor.
-			if (!_hasStarted && !RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) return;
+			// Nothing to give back before Start, on any OS: the constructor only captures the
+			// Windows console modes, and Start is what changes them (issue #112). The codes would
+			// only end up in the output of a script that checked its input and stopped.
+			if (!_hasStarted) return;
 
 			try
 			{

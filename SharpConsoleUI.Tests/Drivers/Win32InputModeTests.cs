@@ -332,6 +332,36 @@ public class Win32InputModeTests
 		Assert.Equal(expected, NetConsoleDriver.KeyReadingMode(shell, vtInput));
 	}
 
+	// Issue #112: the drawing modes are derived from the shell's mode and applied in Start,
+	// not in the constructor, so Ctrl+C before Run leaves the parent console untouched.
+	[Theory]
+	[InlineData(0x0007u, 0x000Fu)] // conhost/Windows Terminal shell mode gains VT processing + no newline return
+	[InlineData(0x0003u, 0x000Fu)]
+	[InlineData(0x000Fu, 0x000Fu)] // already in the drawing mode
+	public void DrawingOutputMode_IsMadeFromTheModeTheShellHad(uint shell, uint expected)
+	{
+		Assert.Equal(expected, NetConsoleDriver.DrawingOutputMode(shell));
+	}
+
+	[Theory]
+	[InlineData(0x0007u, 0x000Fu)] // error handle gains only DISABLE_NEWLINE_AUTO_RETURN
+	[InlineData(0x000Fu, 0x000Fu)]
+	public void DrawingErrorMode_IsMadeFromTheModeTheShellHad(uint shell, uint expected)
+	{
+		Assert.Equal(expected, NetConsoleDriver.DrawingErrorMode(shell));
+	}
+
+	// stdout and stderr are usually the same screen buffer, so ApplyDrawingModes reads the
+	// error mode again after setting the output mode. From a shell mode of 0x0003 the error
+	// mode is therefore derived from 0x000F, not from 0x0003: deriving it from the saved
+	// value would give 0x000B and turn VT processing back off.
+	[Fact]
+	public void DrawingErrorMode_AfterTheOutputMode_KeepsVtProcessing()
+	{
+		uint afterOutput = NetConsoleDriver.DrawingOutputMode(0x0003u);
+		Assert.Equal(0x000Fu, NetConsoleDriver.DrawingErrorMode(afterOutput));
+	}
+
 	[Theory]
 	[InlineData("")]
 	[InlineData("79")]
