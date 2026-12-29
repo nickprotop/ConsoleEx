@@ -13,24 +13,6 @@ namespace SharpConsoleUI.Controls
 {
 	public partial class MultilineEditControl
 	{
-		#region Syntax Cache Helpers
-
-		// Removes cached tokens for lines >= lineIndex and cached states for lines > lineIndex.
-		// State at lineIndex itself (= end-state of line lineIndex-1) is preserved so that
-		// EnsureStateUpToLine can resume from there without re-scanning from 0.
-		private void InvalidateSyntaxFromLine(int lineIndex)
-		{
-			if (_syntaxTokenCache != null)
-				foreach (var k in _syntaxTokenCache.Keys.Where(k => k >= lineIndex).ToList())
-					_syntaxTokenCache.Remove(k);
-
-			if (_lineStateCache != null)
-				foreach (var k in _lineStateCache.Keys.Where(k => k > lineIndex).ToList())
-					_lineStateCache.Remove(k);
-		}
-
-		#endregion
-
 		#region Content CRUD
 
 		/// <summary>
@@ -46,8 +28,7 @@ namespace SharpConsoleUI.Controls
 
 			lock (_contentLock)
 			{
-				int dirtyFromLine = Math.Max(0, _lines.Count - 1);
-				InvalidateSyntaxFromLine(dirtyFromLine);
+				BeginChangeWithoutUndo();
 
 				// Split the content into lines
 				var newLines = content.Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.None);
@@ -83,6 +64,7 @@ namespace SharpConsoleUI.Controls
 					}
 				}
 
+				EndChangeWithoutUndo();
 				InvalidateWrappedLinesCache();
 			}
 
@@ -114,8 +96,7 @@ namespace SharpConsoleUI.Controls
 
 			lock (_contentLock)
 			{
-				int dirtyFromLine = Math.Max(0, _lines.Count - 1);
-				InvalidateSyntaxFromLine(dirtyFromLine);
+				BeginChangeWithoutUndo();
 
 				// If the last line in existing content is empty, replace it with first line of new content
 				if (_lines.Count > 0 && string.IsNullOrEmpty(_lines[_lines.Count - 1]))
@@ -151,6 +132,7 @@ namespace SharpConsoleUI.Controls
 					}
 				}
 
+				EndChangeWithoutUndo();
 				InvalidateWrappedLinesCache();
 			}
 
@@ -202,14 +184,9 @@ namespace SharpConsoleUI.Controls
 					}
 				}
 
-				InvalidateSyntaxFromLine(0);
 				InvalidateWrappedLinesCache();
 				ClearSelection();
-				_undoStack.Clear();
-				_redoStack.Clear();
-				_isModified = false;
-				_savedContent = null;
-				_pendingUndoBefore = null;
+				ClearUndo();
 
 				_cursorX = 0;
 				_cursorY = 0;
@@ -249,14 +226,9 @@ namespace SharpConsoleUI.Controls
 					}
 				}
 
-				InvalidateSyntaxFromLine(0);
 				InvalidateWrappedLinesCache();
 				ClearSelection();
-				_undoStack.Clear();
-				_redoStack.Clear();
-				_isModified = false;
-				_savedContent = null;
-				_pendingUndoBefore = null;
+				ClearUndo();
 
 				_cursorX = 0;
 				_cursorY = 0;
@@ -291,7 +263,9 @@ namespace SharpConsoleUI.Controls
 				if (text.Length == 0)
 					return;
 
+				BeginChangeWithoutUndo();
 				InsertTextAtCursor(text);
+				EndChangeWithoutUndo();
 				InvalidateWrappedLinesCache();
 			}
 
@@ -306,12 +280,14 @@ namespace SharpConsoleUI.Controls
 		{
 			if (_readOnly || string.IsNullOrEmpty(text)) return;
 			text = SanitizeInputText(text);
-			if (_hasSelection) DeleteSelectedText();
-			text = TruncateToMaxLength(text);
-			if (text.Length == 0) return;
-			InsertTextAtCursor(text);
-			CommitUndoAction();
-			InvalidateWrappedLinesCache();
+			lock (_contentLock)
+			{
+				BeginUndoAction();
+				if (_hasSelection) DeleteSelectedText();
+				InsertTextAtCursor(TruncateToMaxLength(text));
+				if (!CommitUndoAction()) return;
+				InvalidateWrappedLinesCache();
+			}
 			EnsureCursorVisible();
 			Invalidate(Invalidation.Relayout);
 			RaiseContentChanged();
@@ -330,10 +306,10 @@ namespace SharpConsoleUI.Controls
 				int toDelete = Math.Min(count, _cursorX);
 				if (toDelete == 0) return;
 
+				BeginChangeWithoutUndo();
 				_lines[_cursorY] = _lines[_cursorY].Remove(_cursorX - toDelete, toDelete);
 				_cursorX -= toDelete;
-
-				InvalidateSyntaxFromLine(_cursorY);
+				EndChangeWithoutUndo();
 				InvalidateWrappedLinesCache();
 			}
 
@@ -349,9 +325,7 @@ namespace SharpConsoleUI.Controls
 		/// </summary>
 		private void InsertTextAtCursor(string text)
 		{
-			int dirtyCursorY = _cursorY;
 			var textLines = text.Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.None);
-			InvalidateSyntaxFromLine(dirtyCursorY);
 
 			if (textLines.Length == 1)
 			{
@@ -366,15 +340,10 @@ namespace SharpConsoleUI.Controls
 
 				_lines[_cursorY] = beforeCursor + textLines[0];
 
-				for (int i = 1; i < textLines.Length - 1; i++)
-				{
-					_lines.Insert(_cursorY + i, textLines[i]);
-				}
-
-				_lines.Insert(_cursorY + textLines.Length - 1, textLines[textLines.Length - 1] + afterCursor);
-
+				_cursorX = textLines[^1].Length;
+				textLines[^1] += afterCursor;
+				_lines.InsertRange(_cursorY + 1, textLines[1..]);
 				_cursorY += textLines.Length - 1;
-				_cursorX = textLines[textLines.Length - 1].Length;
 			}
 		}
 
@@ -383,7 +352,6 @@ namespace SharpConsoleUI.Controls
 			if (!_hasSelection) return;
 			if (_lines.Count == 0) return;
 
-			InvalidateSyntaxFromLine(Math.Min(_selectionStartY, _selectionEndY));
 			var (startX, startY, endX, endY) = GetOrderedSelectionBounds();
 
 			// Validate bounds
@@ -472,24 +440,6 @@ namespace SharpConsoleUI.Controls
 			return sb.ToString();
 		}
 
-		// Returns the maximum line DISPLAY WIDTH (terminal columns), not char count.
-		// All call sites compare this against contentWidth/effectiveWidth (columns) or use
-		// it for horizontal scrollbar thumb sizing and arrow-scroll clamping, all of which
-		// are column-based — so this must measure display width, not string.Length.
-		private int GetMaxLineLength()
-		{
-			List<string> linesSnapshot;
-			lock (_contentLock) { linesSnapshot = _lines.ToList(); }
-			int maxWidth = 0;
-			foreach (var line in linesSnapshot)
-			{
-				int w = SharpConsoleUI.Helpers.UnicodeWidth.GetStringWidth(line);
-				if (w > maxWidth)
-					maxWidth = w;
-			}
-			return maxWidth;
-		}
-
 		/// <summary>
 		/// Returns the number of characters available for insertion before MaxLength is reached.
 		/// Returns int.MaxValue if no limit is set.
@@ -521,82 +471,6 @@ namespace SharpConsoleUI.Controls
 			if (remaining <= 0)
 				return string.Empty;
 			return text.Substring(0, remaining);
-		}
-
-		#endregion
-
-		#region Undo/Redo Infrastructure
-
-		private sealed class UndoAction
-		{
-			public required string OldText { get; init; }
-			public required string NewText { get; init; }
-			public required int CursorXBefore { get; init; }
-			public required int CursorYBefore { get; init; }
-			public required int CursorXAfter { get; init; }
-			public required int CursorYAfter { get; init; }
-		}
-
-		private void BeginUndoAction()
-		{
-			_pendingUndoBefore = GetContent();
-			_pendingCursorXBefore = _cursorX;
-			_pendingCursorYBefore = _cursorY;
-		}
-
-		private void CommitUndoAction()
-		{
-			if (_pendingUndoBefore == null) return;
-			string after = GetContent();
-			if (after == _pendingUndoBefore) { _pendingUndoBefore = null; return; }
-
-			_undoStack.Push(new UndoAction
-			{
-				OldText = _pendingUndoBefore,
-				NewText = after,
-				CursorXBefore = _pendingCursorXBefore,
-				CursorYBefore = _pendingCursorYBefore,
-				CursorXAfter = _cursorX,
-				CursorYAfter = _cursorY
-			});
-
-			// Trim stack to limit
-			if (_undoStack.Count > _undoLimit)
-			{
-				var temp = _undoStack.ToArray();
-				_undoStack.Clear();
-				for (int i = _undoLimit - 1; i >= 0; i--) // newest first in the array, so it goes back last
-					_undoStack.Push(temp[i]);
-			}
-
-			_redoStack.Clear();
-			_pendingUndoBefore = null;
-			_isModified = _savedContent != after;
-		}
-
-		/// <summary>
-		/// Sets content without clearing undo/redo stacks or firing events.
-		/// Used internally by undo/redo operations.
-		/// </summary>
-		private void SetContentInternal(string content)
-		{
-			lock (_contentLock)
-			{
-				_lines = content.Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.None).ToList();
-				if (_lines.Count == 0)
-					_lines.Add(string.Empty);
-				InvalidateSyntaxFromLine(0);
-				InvalidateWrappedLinesCache();
-			}
-		}
-
-		/// <summary>
-		/// Marks the current content as the saved state for IsModified tracking.
-		/// </summary>
-		public void MarkAsSaved()
-		{
-			_savedContent = GetContent();
-			_isModified = false;
 		}
 
 		#endregion

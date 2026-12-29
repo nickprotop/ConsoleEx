@@ -48,7 +48,7 @@ namespace SharpConsoleUI.Controls
 			// the last paint's width is the old one, and the scrollbar would be decided a frame late.
 			bool needsVerticalScrollbar = _verticalScrollbarVisibility == ScrollbarVisibility.Always ||
 				(_verticalScrollbarVisibility == ScrollbarVisibility.Auto &&
-				 GetWrappedLineCount(baseWidth - gutterWidth) > effectiveViewport);
+				 TakesMoreRowsThan(effectiveViewport, baseWidth - gutterWidth));
 			int scrollbarWidth = needsVerticalScrollbar ? 1 : 0;
 			int contentWidth = baseWidth - scrollbarWidth - gutterWidth;
 
@@ -64,7 +64,7 @@ namespace SharpConsoleUI.Controls
 				// Horizontal scrollbar reduces viewport by 1, which may trigger vertical scrollbar
 				if (!needsVerticalScrollbar &&
 					_verticalScrollbarVisibility == ScrollbarVisibility.Auto &&
-					GetWrappedLineCount(contentWidth) > effectiveViewport - 1)
+					TakesMoreRowsThan(effectiveViewport - 1, contentWidth))
 				{
 					needsVerticalScrollbar = true;
 					scrollbarWidth = 1;
@@ -85,6 +85,7 @@ namespace SharpConsoleUI.Controls
 		public override void PaintDOM(CharacterBuffer buffer, LayoutRect bounds, LayoutRect clipRect, Color defaultFg, Color defaultBg)
 		{
 			SetActualBounds(bounds);
+			_syntaxWantedLine = -1; // the lines about to be drawn say how far the colors are needed
 
 			// Snapshot collections under lock for thread safety
 			List<string> linesSnapshot;
@@ -131,7 +132,7 @@ namespace SharpConsoleUI.Controls
 			// Counted at this paint's width: _effectiveWidth still holds the previous paint's.
 			bool needsVerticalScrollbar = _verticalScrollbarVisibility == ScrollbarVisibility.Always ||
 				(_verticalScrollbarVisibility == ScrollbarVisibility.Auto &&
-				 GetWrappedLineCount(targetWidth - gutterWidth) > effectiveViewport);
+				 TakesMoreRowsThan(effectiveViewport, targetWidth - gutterWidth));
 
 			int scrollbarWidth = needsVerticalScrollbar ? 1 : 0;
 			int effectiveWidth = targetWidth - scrollbarWidth - gutterWidth;
@@ -148,7 +149,7 @@ namespace SharpConsoleUI.Controls
 
 				if (!needsVerticalScrollbar &&
 					_verticalScrollbarVisibility == ScrollbarVisibility.Auto &&
-					GetWrappedLineCount(effectiveWidth) > effectiveViewport)
+					TakesMoreRowsThan(effectiveViewport, effectiveWidth))
 				{
 					needsVerticalScrollbar = true;
 					scrollbarWidth = 1;
@@ -825,66 +826,6 @@ namespace SharpConsoleUI.Controls
 				thumbX += Math.Min((int)Math.Round((double)_horizontalScrollOffset / (maxLineLength - _effectiveWidth) * maxThumbPos), maxThumbPos);
 			}
 			return (_effectiveWidth, thumbX, thumbWidth);
-		}
-
-		private SyntaxToken? GetSyntaxToken(int lineIndex, int charIndex)
-		{
-			if (_syntaxHighlighter == null) return null;
-			var tokens = GetOrComputeTokens(lineIndex);
-			foreach (var token in tokens)
-				if (charIndex >= token.StartIndex && charIndex < token.StartIndex + token.Length)
-					return token;
-			return null;
-		}
-
-		private IReadOnlyList<SyntaxToken> GetOrComputeTokens(int lineIndex)
-		{
-			lock (_contentLock)
-			{
-				_syntaxTokenCache ??= new Dictionary<int, IReadOnlyList<SyntaxToken>>();
-				_lineStateCache ??= new Dictionary<int, SyntaxLineState>();
-
-				if (_syntaxTokenCache.TryGetValue(lineIndex, out var cached))
-					return cached;
-			}
-
-			EnsureStateUpToLine(lineIndex);
-
-			lock (_contentLock)
-			{
-				return _syntaxTokenCache != null && _syntaxTokenCache.TryGetValue(lineIndex, out var result)
-					? result : Array.Empty<SyntaxToken>();
-			}
-		}
-
-		private void EnsureStateUpToLine(int lineIndex)
-		{
-			lock (_contentLock)
-			{
-				_syntaxTokenCache ??= new Dictionary<int, IReadOnlyList<SyntaxToken>>();
-				_lineStateCache ??= new Dictionary<int, SyntaxLineState>();
-
-				// Find the furthest line whose start-state is already known
-				int startFrom = lineIndex;
-				while (startFrom > 0 && !_lineStateCache.ContainsKey(startFrom))
-					startFrom--;
-
-				for (int i = startFrom; i <= lineIndex; i++)
-				{
-					if (_syntaxTokenCache.ContainsKey(i))
-						continue; // tokens already computed; end-state is stored as cache[i+1]
-
-					var startState = (i == 0)
-						? SyntaxLineState.Initial
-						: (_lineStateCache.TryGetValue(i, out var s) ? s : SyntaxLineState.Initial);
-
-					var lineText = i < _lines.Count ? _lines[i] : string.Empty;
-					var (tokens, endState) = _syntaxHighlighter!.Tokenize(lineText, i, startState);
-
-					_syntaxTokenCache[i] = tokens;
-					_lineStateCache[i + 1] = endState; // state at the START of the next line
-				}
-			}
 		}
 
 		#endregion

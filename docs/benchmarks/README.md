@@ -294,12 +294,15 @@ without an older run to compare with.
 | Tree | 191 μs | 1,863 μs | 202 μs | 2,349 μs | 189 μs | 1,865 μs |
 | List | 289 μs | 486 μs | 318 μs | 1,859 μs | 293 μs | 1,916 μs |
 | Log viewer | 22 μs | 22 μs | 394 μs | 1,914 μs | 315 μs | 330 μs |
-| Editor | 241 μs | 2,065 μs | 2,797 μs | **292,773 μs** | 229 μs | 310 μs |
+| Editor | 241 μs | 371 μs | 247 μs | 1,808 μs | 236 μs | 355 μs |
 
-> ⚠️ **Finding — typing in a large text.** The editor's change is one letter typed and deleted, two edits. At
-> 100,000 lines that takes 293 ms and allocates 75 MB, about a hundred times what it takes at 1,000 lines.
+> ✅ **Fixed the day it was found.** The editor's change is one letter typed and deleted, two edits. At 100,000
+> lines that took 292,773 μs and allocated 75 MB: each key copied the whole text for undo, and each letter
+> wrapped every line again. The editor now compares its lines with the ones before the edit, and wraps,
+> measures, colors and keeps for undo only those that changed. Its rows here were measured after that fix,
+> the others in the full run before it.
 >
-> The other rows that grow copy or add up their items once in a layout, which stays near 2 ms at 100,000.
+> The rows that still grow copy or add up their items once in a layout, which stays near 2 ms at 100,000.
 
 ### ManyItemsFirstFrameBenchmarks (macro — showing a control that is already full)
 
@@ -314,7 +317,7 @@ From the filled control to its first frame. Building the items is not timed.
 | Tree | 3.6 ms | 34.7 ms |
 | List | 4.8 ms | 36.3 ms |
 | Log viewer | 6.1 ms | 7.6 ms |
-| Editor | 14.2 ms | 185.7 ms |
+| Editor | 7.9 ms | 94.6 ms |
 
 *Notes:* the tree and the list measure each item once, the first time they are shown.
 
@@ -330,10 +333,10 @@ through the ones before it.
 | List | 0.17 ms | 2.71 ms | 16× |
 | Table, own rows | 0.15 ms | 4.01 ms | 27× |
 | Table, own rows, sorted | 1.25 ms | 82.71 ms | 66× |
-| Editor, `AppendContent` | 2.55 ms | **481.91 ms** | **189×** |
+| Editor, `AppendContent` | 0.13 ms | 2.06 ms | 16× |
 
-> ⚠️ **Finding — `AppendContent` in a loop.** 10,000 lines take half a second and allocate 1.3 GB. Setting the
-> content once does not have this cost.
+> ✅ **Fixed with the editor above:** 10,000 lines took 481.91 ms and allocated 1.3 GB, because each call put the
+> whole text together for an event nobody listened to.
 
 ### TextMeasurementCacheBenchmarks (micro)
 

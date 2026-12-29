@@ -143,8 +143,7 @@ namespace SharpConsoleUI.Controls
 		private readonly Stack<UndoAction> _redoStack = new();
 		private int _undoLimit = ControlDefaults.DefaultUndoLimit;
 		private bool _isModified = false;
-		private string? _savedContent = null;
-		private string? _pendingUndoBefore;
+		private List<string>? _savedLines;
 		private int _pendingCursorXBefore;
 		private int _pendingCursorYBefore;
 
@@ -180,12 +179,11 @@ namespace SharpConsoleUI.Controls
 
 		// Syntax highlighting
 		private ISyntaxHighlighter? _syntaxHighlighter;
-		private Dictionary<int, IReadOnlyList<SyntaxToken>>? _syntaxTokenCache;
-		private Dictionary<int, SyntaxLineState>? _lineStateCache;
 
 		// Wrapping cache - invalidated on content change, resize, or wrap mode change
 		private List<WrappedLineInfo>? _wrappedLinesCache;
 		private int _wrappedLinesCacheWidth = -1;
+		private WrapMode _wrappedLinesCacheMode;
 
 		// Row count at one width other than the painted one (see GetWrappedLineCount)
 		private int _wrappedCountCache;
@@ -235,6 +233,16 @@ namespace SharpConsoleUI.Controls
 		private void RaiseContentChanged()
 		{
 			OnPropertyChanged(nameof(Content));
+			RaiseContentChangedEvent();
+		}
+
+		/// <summary>
+		/// Raises <see cref="ContentChanged"/> with the text, which is only put together for someone who
+		/// listens: for a large text that is megabytes, on every letter.
+		/// </summary>
+		private void RaiseContentChangedEvent()
+		{
+			if (ContentChanged == null && ContentChangedAsync == null) return;
 			Core.AsyncEvent.Raise(ContentChanged, ContentChangedAsync, this, GetContent(), Container?.GetConsoleWindowSystem?.LogService);
 		}
 
@@ -350,21 +358,7 @@ namespace SharpConsoleUI.Controls
 		/// content would occupy if it were never wrapped or scrolled — a preference, not a
 		/// constraint; see <see cref="ContentWidth"/> for the minimum the control needs.
 		/// </summary>
-		public int LongestLineWidth
-		{
-			get
-			{
-				List<string> linesSnapshot;
-				lock (_contentLock) { linesSnapshot = _lines.ToList(); }
-				int maxLength = 0;
-				foreach (var line in linesSnapshot)
-				{
-					int lineWidth = UnicodeWidth.GetStringWidth(line);
-					if (lineWidth > maxLength) maxLength = lineWidth;
-				}
-				return maxLength;
-			}
-		}
+		public int LongestLineWidth => GetMaxLineLength();
 
 		/// <summary>
 		/// Gets or sets the background color when the control is not focused.
@@ -1004,8 +998,7 @@ namespace SharpConsoleUI.Controls
 				lock (_contentLock)
 				{
 					_syntaxHighlighter = value;
-					_syntaxTokenCache = null;
-					_lineStateCache = null;
+					ForgetSyntax();
 				}
 				OnPropertyChanged();
 				Invalidate(Invalidation.Repaint);
@@ -1024,8 +1017,7 @@ namespace SharpConsoleUI.Controls
 		{
 			lock (_contentLock)
 			{
-				_syntaxTokenCache = null;
-				_lineStateCache = null;
+				ForgetSyntax();
 			}
 			Invalidate(Invalidation.Repaint);
 		}

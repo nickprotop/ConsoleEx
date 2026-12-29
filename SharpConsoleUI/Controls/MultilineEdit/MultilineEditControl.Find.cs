@@ -172,7 +172,6 @@ namespace SharpConsoleUI.Controls
 				_cursorY = match.Line;
 				ReplaceMatch(match, SplitLines(replacement));
 
-				InvalidateSyntaxFromLine(match.Line);
 				InvalidateWrappedLinesCache();
 				CommitUndoAction();
 			}
@@ -196,7 +195,7 @@ namespace SharpConsoleUI.Controls
 
 			EnsureCursorVisible();
 			Invalidate(Invalidation.Relayout);
-			Core.AsyncEvent.Raise(ContentChanged, ContentChangedAsync, this, GetContent(), Container?.GetConsoleWindowSystem?.LogService);
+			RaiseContentChangedEvent();
 
 			if (oldCount != newCount)
 				MatchCountChanged?.Invoke(this, newCount);
@@ -236,7 +235,6 @@ namespace SharpConsoleUI.Controls
 				}
 
 				replacementCount = matches.Count;
-				int lowestLine = matches.Count > 0 ? matches[0].Line : int.MaxValue;
 				var replacementLines = SplitLines(replacement);
 				ClearSelection();
 
@@ -244,8 +242,6 @@ namespace SharpConsoleUI.Controls
 				for (int i = matches.Count - 1; i >= 0; i--)
 					ReplaceMatch(matches[i], replacementLines);
 
-				if (lowestLine < int.MaxValue)
-					InvalidateSyntaxFromLine(lowestLine);
 				InvalidateWrappedLinesCache();
 				CommitUndoAction();
 			}
@@ -259,7 +255,7 @@ namespace SharpConsoleUI.Controls
 
 			EnsureCursorVisible();
 			Invalidate(Invalidation.Relayout);
-			Core.AsyncEvent.Raise(ContentChanged, ContentChangedAsync, this, GetContent(), Container?.GetConsoleWindowSystem?.LogService);
+			RaiseContentChangedEvent();
 
 			if (oldCount != newCount)
 				MatchCountChanged?.Invoke(this, newCount);
@@ -463,10 +459,22 @@ namespace SharpConsoleUI.Controls
 		{
 			if (_searchMatches.Count == 0) return (false, false);
 
-			for (int i = 0; i < _searchMatches.Count; i++)
+			// The matches are in the order of the text. A paint asks for each character it draws, so with a
+			// match on every line of a large text, going through them all took seconds.
+			int first = 0;
+			int after = _searchMatches.Count;
+			while (first < after)
+			{
+				int middle = first + ((after - first) >> 1);
+				if (_searchMatches[middle].Line < lineIndex)
+					first = middle + 1;
+				else
+					after = middle;
+			}
+
+			for (int i = first; i < _searchMatches.Count && _searchMatches[i].Line == lineIndex; i++)
 			{
 				var m = _searchMatches[i];
-				if (m.Line != lineIndex) continue;
 				if (charIndex >= m.StartCol && charIndex < m.StartCol + m.Length)
 					return (true, i == _currentMatchIndex);
 			}

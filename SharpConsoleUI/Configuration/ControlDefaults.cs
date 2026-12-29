@@ -1310,6 +1310,21 @@ namespace SharpConsoleUI.Configuration
 		/// <summary>Lines of tokenized output retained per grammar before the least-recently-used is dropped.</summary>
 		public const int SyntaxTokenCacheSize = 4096;
 
+		/// <summary>
+		/// Most lines a text editor colors at once to reach the line it draws (default: 500). Further down it
+		/// shows a guess and goes on in the background.
+		/// </summary>
+		public const int SyntaxLinesAtOnce = 500;
+
+		/// <summary>How many lines above the first one it draws a text editor starts guessing its colors (default: 100).</summary>
+		public const int SyntaxGuessLinesAbove = 100;
+
+		/// <summary>Longest a text editor colors in the background before it lets the UI thread go on, in milliseconds (default: 10).</summary>
+		public const int SyntaxSliceMs = 10;
+
+		/// <summary>The pause between two such slices, in milliseconds (default: 3).</summary>
+		public const int SyntaxSlicePauseMs = 3;
+
 		/// <summary>Minimum text columns a multiline editor needs beside its gutter and scrollbar.</summary>
 		public const int MultilineEditMinimumTextColumns = 8;
 

@@ -379,6 +379,8 @@ var editor = Controls.MultilineEdit()
 
 Token colors come from the active theme via `ITheme.SyntaxColors`, so highlighted code matches the surrounding UI and follows theme switches. See the [Syntax Highlighting](../SYNTAX_HIGHLIGHTING.md) guide for theming and the full contract.
 
+A line's colors can depend on anything above it, such as an open comment. After a jump far down a large text (more than 500 lines past the last colored one), the editor first shows a guess made from the 100 lines above, and replaces it when the lines in between are done. They are colored in short slices on the UI thread, so keys and frames go on meanwhile. An edit colors only the lines it affects.
+
 Tokenized lines are cached, so repainting an unchanged editor costs nothing. If you mutate a highlighter **in place** (for example layering LSP semantic tokens onto a decorator), call `RefreshSyntaxHighlighting()` to drop the cache — re-assigning `SyntaxHighlighter` to the same instance is a no-op:
 
 ```csharp

@@ -270,7 +270,6 @@ namespace SharpConsoleUI.Controls
 									_selectionStartY = _selectionStartY == sY ? sY - 1 : _selectionStartY - 1;
 									_selectionEndY = _selectionEndY == sY ? sY - 1 : _selectionEndY - 1;
 									_cursorY--;
-									InvalidateSyntaxFromLine(sY - 1);
 									contentChanged = true;
 								}
 							}
@@ -278,7 +277,6 @@ namespace SharpConsoleUI.Controls
 							{
 								(_lines[_cursorY], _lines[_cursorY - 1]) = (_lines[_cursorY - 1], _lines[_cursorY]);
 								_cursorY--;
-								InvalidateSyntaxFromLine(_cursorY);
 								contentChanged = true;
 							}
 						}
@@ -320,7 +318,6 @@ namespace SharpConsoleUI.Controls
 									_selectionStartY = _selectionStartY == sY ? sY + 1 : _selectionStartY + 1;
 									_selectionEndY = _selectionEndY == sY ? sY + 1 : _selectionEndY + 1;
 									_cursorY++;
-									InvalidateSyntaxFromLine(sY);
 									contentChanged = true;
 								}
 							}
@@ -328,7 +325,6 @@ namespace SharpConsoleUI.Controls
 							{
 								(_lines[_cursorY], _lines[_cursorY + 1]) = (_lines[_cursorY + 1], _lines[_cursorY]);
 								_cursorY++;
-								InvalidateSyntaxFromLine(_cursorY - 1);
 								contentChanged = true;
 							}
 						}
@@ -713,23 +709,17 @@ namespace SharpConsoleUI.Controls
 										InvalidateWrappedLinesCache();
 										EnsureCursorVisible();
 										Invalidate(Invalidation.Relayout);
-										Core.AsyncEvent.Raise(ContentChanged, ContentChangedAsync, this, GetContent(), Container?.GetConsoleWindowSystem?.LogService);
+										RaiseContentChangedEvent();
 									}
 									return true;
 
 								case ConsoleKey.Z:
 									if (_undoStack.Count > 0)
 									{
-										var action = _undoStack.Pop();
-										_redoStack.Push(action);
-										SetContentInternal(action.OldText);
-										_cursorX = action.CursorXBefore;
-										_cursorY = action.CursorYBefore;
-										ClearSelection();
-										_isModified = _savedContent != action.OldText;
+										UndoStep();
 										EnsureCursorVisible();
 										Invalidate(Invalidation.Relayout);
-										Core.AsyncEvent.Raise(ContentChanged, ContentChangedAsync, this, GetContent(), Container?.GetConsoleWindowSystem?.LogService);
+										RaiseContentChangedEvent();
 									}
 									return true;
 
@@ -747,9 +737,7 @@ namespace SharpConsoleUI.Controls
 												neededCapacity += _lines[ln].Length + Environment.NewLine.Length;
 											if (GetRemainingCapacity() >= neededCapacity)
 											{
-												for (int ln = 0; ln < lineCount; ln++)
-													_lines.Insert(eY + 1 + ln, _lines[sY + ln]);
-												InvalidateSyntaxFromLine(eY + 1);
+												_lines.InsertRange(eY + 1, _lines.GetRange(sY, lineCount));
 												contentChanged = true;
 											}
 										}
@@ -760,7 +748,6 @@ namespace SharpConsoleUI.Controls
 											{
 												_lines.Insert(_cursorY + 1, _lines[_cursorY]);
 												_cursorY++;
-												InvalidateSyntaxFromLine(_cursorY);
 												contentChanged = true;
 											}
 										}
@@ -771,16 +758,10 @@ namespace SharpConsoleUI.Controls
 								case ConsoleKey.Y:
 									if (_redoStack.Count > 0)
 									{
-										var action = _redoStack.Pop();
-										_undoStack.Push(action);
-										SetContentInternal(action.NewText);
-										_cursorX = action.CursorXAfter;
-										_cursorY = action.CursorYAfter;
-										ClearSelection();
-										_isModified = _savedContent != action.NewText;
+										RedoStep();
 										EnsureCursorVisible();
 										Invalidate(Invalidation.Relayout);
-										Core.AsyncEvent.Raise(ContentChanged, ContentChangedAsync, this, GetContent(), Container?.GetConsoleWindowSystem?.LogService);
+										RaiseContentChangedEvent();
 									}
 									return true;
 
@@ -863,7 +844,7 @@ namespace SharpConsoleUI.Controls
 			if (contentChanged)
 			{
 				Invalidate(Invalidation.Relayout);
-				Core.AsyncEvent.Raise(ContentChanged, ContentChangedAsync, this, GetContent(), Container?.GetConsoleWindowSystem?.LogService);
+				RaiseContentChangedEvent();
 			}
 
 			// Fire cursor position changed event
