@@ -164,13 +164,52 @@ namespace SharpConsoleUI.Tests.Controls
 		[Fact]
 		public void TextInTabsKeepsTheColorOfTheTabs()
 		{
-			// Tabs do not fill the area behind their pages, so the text still brings the color.
+			// Tabs fill the area behind their pages when a color is set, so text leaves it alone instead of blending it twice.
 			var color = new Color(200, 40, 40, 120);
 			var tabs = SharpConsoleUI.Builders.Controls.TabControl().AddTab("one", SharpConsoleUI.Builders.Controls.Markup("some text").Build()).Build();
 			tabs.BackgroundColor = color;
 			var screen = Draw(Under, tabs);
 			var (column, row) = Find(screen, 'm');
 			Assert.Equal(Color.Blend(color, Under), screen[column, row].Background);
+		}
+
+		[Theory]
+		[InlineData(120, 0)]
+		[InlineData(255, 0)]
+		[InlineData(120, 1)]
+		[InlineData(255, 1)]
+		public void TabsWithABackgroundColorFillTheWholePage(byte alpha, int activeTab)
+		{
+			var color = new Color(40, 70, 140, alpha);
+			var tabs = SharpConsoleUI.Builders.Controls.TabControl()
+				.AddTab("Text", SharpConsoleUI.Builders.Controls.Markup("some text").Build())
+				.AddTab("Checkbox", SharpConsoleUI.Builders.Controls.Checkbox("choice").Build())
+				.WithBackgroundColor(color)
+				.WithAlignment(SharpConsoleUI.Layout.HorizontalAlignment.Stretch)
+				.Fill()
+				.Build();
+			tabs.ActiveTabIndex = activeTab;
+			var expected = Color.Blend(color, Under);
+
+			var screen = Draw(Under, tabs);
+			// Window inner area is x=5..32, y=4..9; row 4 is the tab header, rows 5..9 are the page.
+			Assert.Equal(expected, screen[6, 5].Background);
+			Assert.Equal(expected, screen[28, 5].Background);
+			Assert.Equal(expected, screen[6, 9].Background);
+			Assert.Equal(expected, screen[28, 9].Background);
+		}
+
+		[Fact]
+		public void TabsWithoutABackgroundColorLeaveThePageAlone()
+		{
+			var tabs = SharpConsoleUI.Builders.Controls.TabControl()
+				.AddTab("Checkbox", SharpConsoleUI.Builders.Controls.Checkbox("choice").Build())
+				.WithAlignment(SharpConsoleUI.Layout.HorizontalAlignment.Stretch)
+				.Fill()
+				.Build();
+			var screen = Draw(Under, tabs);
+			Assert.Equal(Under, screen[28, 5].Background);
+			Assert.Equal(Under, screen[28, 9].Background);
 		}
 
 		private static (int Column, int Row) Find(ICellSurface screen, char character)

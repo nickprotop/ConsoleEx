@@ -14,7 +14,7 @@ namespace SharpConsoleUI.Controls
 	/// </summary>
 	/// <remarks>
 	/// A child of such a container must not paint a see-through color of the container again: blended twice,
-	/// it is stronger than the area around the child. Containers that do not fill, such as tabs, leave the
+	/// it is stronger than the area around the child. Containers that do not fill leave the
 	/// color to their children, and do not implement this.
 	/// </remarks>
 	internal interface IBackgroundFiller

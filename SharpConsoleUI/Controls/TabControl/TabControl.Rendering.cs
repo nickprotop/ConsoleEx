@@ -35,11 +35,29 @@ namespace SharpConsoleUI.Controls
 		{
 			SetActualBounds(bounds);
 
+			FillPage(buffer, bounds, clipRect, defaultFg);
+
 			// Paint tab headers at Y=0
 			if (_showTabHeader)
 				PaintTabHeaders(buffer, bounds, defaultFg, defaultBg);
 
 			// Tab content painted by layout system
+		}
+
+		/// <summary>
+		/// Fills the area under the header with the control's own background color, when one is set.
+		/// </summary>
+		private void FillPage(CharacterBuffer buffer, LayoutRect bounds, LayoutRect clipRect, Color fg)
+		{
+			if (_backgroundColor == null) return;
+			int top = bounds.Y + Margin.Top + TabHeaderHeight;
+			var page = new LayoutRect(
+				bounds.X + Margin.Left,
+				top,
+				Math.Max(0, bounds.Width - Margin.Left - Margin.Right),
+				Math.Max(0, bounds.Bottom - Margin.Bottom - top)).Intersect(clipRect);
+			if (page.Width > 0 && page.Height > 0)
+				ControlRenderingHelpers.FillRect(buffer, page, fg, _backgroundColor.Value);
 		}
 
 		private void PaintTabHeaders(CharacterBuffer buffer, LayoutRect bounds,
