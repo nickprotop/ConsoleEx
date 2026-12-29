@@ -309,18 +309,14 @@ namespace SharpConsoleUI.Drivers
 
 		internal event Action<KeyInputEvent>? KeyTransition;
 		private AnsiInputParser? _rawParser;
-		private bool _reportingTransitions;
 
 		/// <summary>Requests distinct key transitions only for controls that consume them.</summary>
 		/// <remarks>Keep ordinary text input in the default terminal mode. Pop before leaving the alternate screen.</remarks>
 		/// <param name="enabled">True while the focused control needs release events.</param>
 		internal void SetKeyReporting(bool enabled)
 		{
-			if (!_useDirectAnsi || _rawParser == null || enabled == _reportingTransitions) return;
-			// Kitty flags 1 + 2 + 8. Enter and Space require report-all for releases.
-			if (enabled) _rawParser.ReportsKeyEvents = true;
-			TerminalRawMode.WriteStdout(enabled ? "\x1b[>11u" : "\x1b[<u");
-			_reportingTransitions = enabled;
+			if (_useDirectAnsi)
+				_rawParser?.KeyboardReporting.Update(enabled, TerminalRawMode.WriteStdout);
 		}
 
 		/// <inheritdoc/>
@@ -746,6 +742,7 @@ namespace SharpConsoleUI.Drivers
 
 			// Give the shell back its title, pointer and cursor while output still goes to the terminal.
 			SetKeyReporting(false);
+			_rawParser = null;
 			RestoreTitleAndPointer();
 			ResetCursorShape();
 

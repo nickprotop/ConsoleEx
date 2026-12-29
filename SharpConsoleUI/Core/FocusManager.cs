@@ -29,6 +29,78 @@ public class FocusManager
 	public event EventHandler<FocusChangedEventArgs>? FocusChanged;
 
 	private long _focusChangeSequence;
+	private bool _trackKeyRelease;
+	private ConsoleKeyInfo _pressedKey;
+
+	/// <summary>Requests release events for this window. Off by default.</summary>
+	/// <remarks>
+	/// Enable this for controls that opt in through <see cref="IInteractiveControl.WantsKeyRelease"/>.
+	/// The request alone does not guarantee terminal support. Check <see cref="PressedControl"/>
+	/// when handling the press to decide whether to wait for a release.
+	/// </remarks>
+	public bool TrackKeyRelease
+	{
+		get => _trackKeyRelease;
+		set
+		{
+			_trackKeyRelease = value;
+			if (!value) CancelKeyPress();
+		}
+	}
+
+	/// <summary>The control holding Enter or Space, or <c>null</c> outside a tracked press.</summary>
+	public IInteractiveControl? PressedControl { get; private set; }
+
+	internal bool WantsKeyRelease => TrackKeyRelease &&
+		FocusedControl is IInteractiveControl { IsEnabled: true, WantsKeyRelease: true };
+
+	/// <summary>Offers a press to the focused control after shortcut and preview processing.</summary>
+	/// <remarks>Only a physical press with a corresponding release can arm a control.</remarks>
+	/// <param name="control">The enabled control selected by the window dispatcher.</param>
+	/// <param name="key">The key delivered to the control.</param>
+	/// <param name="reportsRelease">True for a driver-reported press that has a release phase.</param>
+	internal bool ProcessKey(IInteractiveControl control, ConsoleKeyInfo key, bool reportsRelease)
+	{
+		if (!reportsRelease || key.Key is not (ConsoleKey.Enter or ConsoleKey.Spacebar)
+			|| !WantsKeyRelease || !ReferenceEquals(control, FocusedControl))
+			return control.ProcessKey(key);
+
+		// Hold only one activation gesture at a time, even if both keys are down.
+		if (PressedControl != null) return true;
+		_pressedKey = key;
+		PressedControl = control;
+		bool handled = false;
+		try
+		{
+			handled = control.ProcessKey(key);
+			return handled;
+		}
+		finally
+		{
+			// A declined press may bubble to an ancestor. It owns no release.
+			if (!handled && ReferenceEquals(PressedControl, control)) PressedControl = null;
+		}
+	}
+
+	/// <summary>Completes a tracked press once, regardless of changes to modifier keys.</summary>
+	/// <remarks>Call only for physical releases. Unmatched releases have no effect.</remarks>
+	/// <param name="key">The released physical key.</param>
+	internal void ReleaseKey(ConsoleKey key)
+	{
+		if (PressedControl != null && _pressedKey.Key == key)
+			EndKeyPress(cancelled: !WantsKeyRelease);
+	}
+
+	/// <summary>Clears the held state without activating the control.</summary>
+	/// <remarks>Cancel when keyboard ownership changes, even if focus may return before key-up.</remarks>
+	internal void CancelKeyPress() => EndKeyPress(cancelled: true);
+
+	private void EndKeyPress(bool cancelled)
+	{
+		if (PressedControl is not { } control) return;
+		PressedControl = null;
+		control.ProcessKeyRelease(_pressedKey, cancelled);
+	}
 
 	/// <summary>Initializes a new <see cref="FocusManager"/> for the given window.</summary>
 	public FocusManager(Window window)
@@ -75,6 +147,7 @@ public class FocusManager
 
 		FocusedControl = control;
 		FocusPath = BuildFocusPath(control);
+		CancelKeyPress();
 
 		// Scroll any IScrollableContainer ancestor to show the newly focused control.
 		// Skipped for Mouse reason — the user clicked a visible location, so scrolling

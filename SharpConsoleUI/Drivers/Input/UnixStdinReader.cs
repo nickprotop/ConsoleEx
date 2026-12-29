@@ -145,7 +145,7 @@ namespace SharpConsoleUI.Drivers.Input
 					// Konsole can emit a synthetic up immediately before each auto-repeat.
 					// Keep the pair together even if it straddles two reads from the PTY.
 					if (pendingRelease != null && !cancellationToken.IsCancellationRequested
-						&& (_waitForInput == null || !_waitForInput(20)))
+						&& (_waitForInput == null || !_waitForInput(Configuration.ControlDefaults.KeyRepeatPairTimeoutMs)))
 						FlushRelease();
 				}
 			}

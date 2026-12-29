@@ -22,6 +22,8 @@ namespace SharpConsoleUI.Drivers.Input
 	/// </remarks>
 	internal class AnsiInputParser
 	{
+		private const int FirstModifierKey = 57441;
+		private const int LastModifierKey = 57454;
 		private const int MaxPendingBytes = 256;
 		private const int Utf8MaxBytes = 4;
 		private const int X10MouseByteCount = 3; // button, x, y
@@ -60,8 +62,7 @@ namespace SharpConsoleUI.Drivers.Input
 		/// </summary>
 		public bool ReportsFocus { get; init; }
 
-		// Once enabled, keep filtering late releases even after focus returns to an editor.
-		internal volatile bool ReportsKeyEvents;
+		internal KittyKeyboardReporting KeyboardReporting { get; } = new();
 
 		private static readonly byte[] PasteEnd = { 0x1b, (byte)'[', (byte)'2', (byte)'0', (byte)'1', (byte)'~' };
 
@@ -668,29 +669,39 @@ namespace SharpConsoleUI.Drivers.Input
 			return true;
 		}
 
+		private bool TryDispatchTransition(char finalByte, string raw, string parameters, List<InputEvent> events)
+		{
+			var fields = raw.Split(';');
+			string? action = fields.Length > 1 ? fields[1].Split(':').ElementAtOrDefault(1) : null;
+			if (finalByte == 'u' && int.TryParse(fields[0].Split(':')[0], out int code))
+			{
+				// Kitty sends standalone modifiers in report-all mode. They produce no text.
+				if (code is >= FirstModifierKey and <= LastModifierKey) return true;
+				if (code is '\r' or ' ' && (KeyboardReporting.Enabled || action == "2"))
+				{
+					ParseModifiers(parameters, out _, out bool shift, out bool alt, out bool ctrl);
+					var phase = action switch { "3" => KeyPhase.Up, "2" => KeyPhase.Repeat, _ => KeyPhase.Down };
+					events.Add(KeyFromCodePoint(code, shift, alt, ctrl) with { Phase = phase });
+					return true;
+				}
+			}
+
+			// Keep ordinary presses and repeats on the existing path, but never type a release.
+			return action == "3";
+		}
+
 		private void DispatchCsi(char finalByte, List<InputEvent> events)
 		{
 			string raw = _csiParams.ToString();
 			string paramStr = WithoutSubParameters(raw);
-			if (ReportsKeyEvents && !_csiIsPrivate && !_csiIsSgr)
-			{
-				var fields = raw.Split(';');
-				var action = fields.Length > 1 ? fields[1].Split(':').ElementAtOrDefault(1) : null;
-				if (finalByte == 'u' && int.TryParse(fields[0].Split(':')[0], out int code))
-				{
-					// Report-all includes standalone modifier transitions. They produce no text.
-					if (code is >= 57441 and <= 57454) return;
-					if (code is 13 or 32)
-					{
-						ParseModifiers(paramStr, out _, out bool shiftKey, out bool altKey, out bool ctrlKey);
-						var phase = action switch { "3" => KeyPhase.Up, "2" => KeyPhase.Repeat, _ => KeyPhase.Down };
-						events.Add(KeyFromCodePoint(code, shiftKey, altKey, ctrlKey) with { Phase = phase });
-						return;
-					}
-				}
-				// Other controls still receive ordinary presses and repeats, never a second press on key-up.
-				if (action == "3") return;
-			}
+			if (_csiIsPrivate && finalByte == 'u' && _pending.Count == raw.Length + "\x1b[?u".Length
+				&& _pending[2] == '?' && KeyboardReporting.AcceptReply(raw))
+				return;
+
+			// A release can arrive after focus has moved and the reporting mode has been popped.
+			if (KeyboardReporting.Supported && !_csiIsPrivate && !_csiIsSgr
+				&& (finalByte == 'u' || raw.Contains(':')) && TryDispatchTransition(finalByte, raw, paramStr, events))
+				return;
 
 			// SGR mouse: ESC [ < params M/m
 			if (_csiIsSgr && (finalByte == 'M' || finalByte == 'm'))
@@ -1390,6 +1401,10 @@ namespace SharpConsoleUI.Drivers.Input
 			if (parts.Length >= 2)
 				DecodeXtermModifier(parts[1], out shift, out alt, out ctrl);
 
+			// CSI u identifies the unshifted key. Preserve the physical key and modifiers,
+			// but supply the character a text control expects for e.g. Shift+A (97;2u).
+			if (shift && codePoint is >= 'a' and <= 'z')
+				codePoint = char.ToUpperInvariant((char)codePoint);
 			events.Add(KeyFromCodePoint(codePoint, shift, alt, ctrl));
 		}
 

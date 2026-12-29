@@ -129,8 +129,9 @@ namespace SharpConsoleUI.Input
 
 				if (!DeliverDueKey()) break;
 			}
+			var target = ReleaseTarget();
 			if (_consoleDriver is NetConsoleDriver driver)
-				driver.SetKeyReporting(ActivationTarget != null);
+				driver.SetKeyReporting(target != null);
 		}
 
 		/// <summary>Handles the next paste, if one is due.</summary>
@@ -148,10 +149,16 @@ namespace SharpConsoleUI.Input
 			return delivered;
 		}
 
-		private Controls.IActivationKeyTarget? ActivationTarget =>
-			_context.DesktopPortalService.TopCapturingPortal == null
-				? _context.ActiveWindow?.FocusManager.FocusedControl as Controls.IActivationKeyTarget
-				: null;
+		private FocusManager? ReleaseTarget()
+		{
+			var focus = _context.ActiveWindow?.FocusManager;
+			if (focus?.WantsKeyRelease == true && _context.DesktopPortalService.TopCapturingPortal == null)
+				return focus;
+
+			// A control can be disabled or a portal can take the keyboard without moving focus.
+			focus?.CancelKeyPress();
+			return null;
+		}
 
 		/// <summary>Handles the next key, if one is due.</summary>
 		private bool DeliverDueKey()
@@ -161,20 +168,23 @@ namespace SharpConsoleUI.Input
 			bool delivered = false;
 			_inputStateService.KeysInFlight.While(() =>
 			{
-				if (_inputStateService.DequeueDueKey() is not { } key) return;
+				if (_inputStateService.DequeueDueKey() is not { } input) return;
 				delivered = true;
-				// A held button must not auto-submit a field that later receives focus.
-				if (key.Phase == KeyPhase.Repeat) return;
-				if (key.Phase != KeyPhase.Legacy && ActivationTarget is { } target)
-					target.OnActivationKey(key.Key, key.Phase == KeyPhase.Up);
-				else if (key.Phase != KeyPhase.Up)
-					HandleKey(key.Key);
+				if (input.Phase == KeyPhase.Up)
+				{
+					ReleaseTarget()?.ReleaseKey(input.KeyInfo.Key);
+					return;
+				}
+
+				// Repeats of a held activation key must not submit a newly focused field.
+				if (input.Phase != KeyPhase.Repeat)
+					HandleKey(input.KeyInfo, reportsRelease: input.Phase == KeyPhase.Down);
 			});
 			return delivered;
 		}
 
 		/// <summary>Routes one key to a popup, a shortcut or the active window.</summary>
-		private void HandleKey(ConsoleKeyInfo keyInfo)
+		private void HandleKey(ConsoleKeyInfo keyInfo, bool reportsRelease)
 		{
 			// Taped here, where a key enters the dispatch, for the same
 			// reason a pointing event is taped after the recognizer: this
@@ -196,6 +206,7 @@ namespace SharpConsoleUI.Input
 			var topPortal = _context.DesktopPortalService.TopCapturingPortal;
 			if (topPortal != null)
 			{
+				_context.ActiveWindow?.FocusManager.CancelKeyPress();
 				bool handled = false;
 				if (topPortal.Content is Controls.IInteractiveControl interactive)
 				{
@@ -250,7 +261,7 @@ namespace SharpConsoleUI.Input
 			// Route to active window
 			else if (_context.ActiveWindow != null)
 			{
-				bool handled = _context.ActiveWindow.EventDispatcher?.ProcessInput(keyInfo) ?? false;
+				bool handled = _context.ActiveWindow.EventDispatcher?.ProcessInput(keyInfo, reportsRelease) ?? false;
 
 				if (!handled)
 				{

@@ -85,7 +85,7 @@ namespace SharpConsoleUI.Core
 
 		// One queue per kind of input, and one count across them: each item carries its place in the
 		// order everything arrived in, so a click between two keys is handled between them.
-		private readonly ConcurrentQueue<((ConsoleKeyInfo Key, KeyPhase Phase) Item, long Order)> _inputQueue = new();
+		private readonly ConcurrentQueue<((ConsoleKeyInfo KeyInfo, KeyPhase Phase) Item, long Order)> _inputQueue = new();
 		private readonly ConcurrentQueue<(string Item, long Order)> _pasteQueue = new();
 		private readonly ConcurrentQueue<(MouseReport Item, long Order)> _mouseQueue = new();
 		private long _lastOrder;
@@ -206,13 +206,17 @@ namespace SharpConsoleUI.Core
 		#region Input Queue Management
 
 		/// <summary>
-		/// Enqueues a key for processing
+		/// Enqueues a key for processing.
 		/// </summary>
-		public void EnqueueKey(ConsoleKeyInfo key)
+		/// <remarks>Use for ordinary input, including synthetic keys without a release.</remarks>
+		/// <param name="key">The key and modifiers to deliver through normal shortcut and focus handling.</param>
+		public void EnqueueKey(ConsoleKeyInfo key) => EnqueueKey(key, KeyPhase.Legacy);
+
+		private void EnqueueKey(ConsoleKeyInfo key, KeyPhase phase)
 		{
 			lock (_lock)
 			{
-				_inputQueue.Enqueue(((key, KeyPhase.Legacy), ++_lastOrder));
+				_inputQueue.Enqueue(((key, phase), ++_lastOrder));
 				_lastKeyTime = DateTime.UtcNow;
 				_lastModifiers = key.Modifiers;
 
@@ -292,7 +296,8 @@ namespace SharpConsoleUI.Core
 		}
 
 		/// <summary>Dequeues the next key, unless a mouse report that arrived before it is still waiting.</summary>
-		internal (ConsoleKeyInfo Key, KeyPhase Phase)? DequeueDueKey() =>
+		/// <remarks>Call after pending paste delivery to preserve arrival order.</remarks>
+		internal (ConsoleKeyInfo KeyInfo, KeyPhase Phase)? DequeueDueKey() =>
 			NextOrder(_inputQueue) < NextOrder(_mouseQueue) && _inputQueue.TryDequeue(out var next) ? next.Item : null;
 
 		/// <summary>Queues a transition in the same order as regular keys, mouse reports and paste.</summary>
@@ -300,6 +305,12 @@ namespace SharpConsoleUI.Core
 		/// <param name="transition">The activation key and its phase from the terminal.</param>
 		internal void EnqueueTransition(KeyInputEvent transition)
 		{
+			if (transition.Phase == KeyPhase.Down)
+			{
+				EnqueueKey(transition.KeyInfo, transition.Phase);
+				return;
+			}
+
 			lock (_lock) _inputQueue.Enqueue(((transition.KeyInfo, transition.Phase), ++_lastOrder));
 			_wakeCallback?.Invoke();
 		}
@@ -323,7 +334,7 @@ namespace SharpConsoleUI.Core
 		{
 			foreach (var (key, _) in _inputQueue)
 			{
-				if (key.Phase != KeyPhase.Up && match(key.Key)) return true;
+				if (key.Phase != KeyPhase.Up && match(key.KeyInfo)) return true;
 			}
 			return false;
 		}
@@ -334,7 +345,7 @@ namespace SharpConsoleUI.Core
 		/// <returns>The key, or null if queue is empty</returns>
 		public ConsoleKeyInfo? DequeueKey()
 		{
-			return _inputQueue.TryDequeue(out var next) ? next.Item.Key : null;
+			return _inputQueue.TryDequeue(out var next) ? next.Item.KeyInfo : null;
 		}
 
 		/// <summary>
@@ -343,7 +354,7 @@ namespace SharpConsoleUI.Core
 		/// <returns>The key, or null if queue is empty</returns>
 		public ConsoleKeyInfo? PeekKey()
 		{
-			return _inputQueue.TryPeek(out var next) ? next.Item.Key : null;
+			return _inputQueue.TryPeek(out var next) ? next.Item.KeyInfo : null;
 		}
 
 		/// <summary>

@@ -46,7 +46,7 @@ public class ModifiedKeySequenceTests
 	[InlineData(32)]
 	public void ActivationPhases(int code)
 	{
-		var parser = new AnsiInputParser { ReportsKeyEvents = true };
+		var parser = ReportingParser();
 		var bytes = Encoding.ASCII.GetBytes($"\x1b[{code}u\x1b[{code};1:2u\x1b[{code};1:3u\x1b[9;1:3u\x1b[1;1:3A\x1b[57441;2u\r");
 		var keys = parser.Parse(bytes, bytes.Length).Cast<KeyInputEvent>().ToArray();
 		Assert.Equal(new[] { KeyPhase.Down, KeyPhase.Repeat, KeyPhase.Up, KeyPhase.Legacy }, keys.Select(k => k.Phase));
@@ -64,7 +64,7 @@ public class ModifiedKeySequenceTests
 		const string first = "\x1b[32u\x1b[32;1:3u";
 		const string rest = "\x1b[32;1:2u\x1b[32;1:3u\x1b[32;1:2u\x1b[32;1:3u\x1b[13u\x1b[13;1:3u";
 		using var stream = new SplitInput(Encoding.ASCII.GetBytes(first + rest), split ? first.Length : int.MaxValue);
-		using var reader = new UnixStdinReader(stream, new AnsiInputParser { ReportsKeyEvents = true }, _ => true);
+		using var reader = new UnixStdinReader(stream, ReportingParser(), _ => true);
 		var phases = new List<KeyPhase>();
 		reader.ReadLoop(System.Threading.CancellationToken.None, _ => { }, (_, _) => { }, _ => { }, (_, _) => { },
 			onTransition: key => phases.Add(key.Phase));
@@ -76,6 +76,77 @@ public class ModifiedKeySequenceTests
 		/// <inheritdoc/>
 		public override int Read(byte[] buffer, int offset, int count) =>
 			base.Read(buffer, offset, Position == 0 ? Math.Min(count, firstRead) : count);
+	}
+
+	/// <summary>Checks that only an answer to a pending query enables releases.</summary>
+	/// <remarks>Exercise a split reply, silent fallback and repeated requests across focus changes.</remarks>
+	[Fact]
+	public void KeyboardModeNeedsAReplyAndBalancesPushAndPop()
+	{
+		var parser = new AnsiInputParser();
+		var writes = new List<string>();
+		var reporting = parser.KeyboardReporting;
+		reporting.Update(false, writes.Add);
+		Assert.Empty(writes);
+		Assert.IsType<UnknownSequenceEvent>(Assert.Single(Feed(parser, "\x1b[?0u")));
+
+		reporting.Update(true, writes.Add);
+		reporting.Update(true, writes.Add);
+		Assert.Equal(new[] { "\x1b[?u" }, writes);
+		Assert.False(reporting.Enabled);
+		Assert.Equal(KeyPhase.Legacy, Assert.IsType<KeyInputEvent>(Assert.Single(Feed(parser, "\r"))).Phase);
+		Assert.IsType<UnknownSequenceEvent>(Assert.Single(Feed(parser, "\x1b[>1u")));
+		Assert.IsType<UnknownSequenceEvent>(Assert.Single(Feed(parser, "\x1b[?1;2u")));
+		Assert.False(reporting.Supported);
+
+		// Moving focus while the query is outstanding must not push the mode on reply.
+		reporting.Update(false, writes.Add);
+		Assert.Empty(Feed(parser, "\x1b[?"));
+		Assert.Empty(Feed(parser, "1u"));
+		Assert.True(reporting.Supported);
+		reporting.Update(false, writes.Add);
+		Assert.False(reporting.Enabled);
+		reporting.Update(true, writes.Add);
+		reporting.Update(true, writes.Add);
+		Assert.True(reporting.Enabled);
+		reporting.Update(false, writes.Add);
+		reporting.Update(false, writes.Add);
+		Assert.Equal(new[] { "\x1b[?u", "\x1b[>11u", "\x1b[<u" }, writes);
+		Assert.Empty(Feed(parser, "\x1b[13;1:3u"));
+		Assert.Equal(KeyPhase.Legacy, Assert.IsType<KeyInputEvent>(Assert.Single(Feed(parser, "\x1b[13u"))).Phase);
+	}
+
+	/// <summary>Checks the character, physical key and modifiers when the terminal reports all keys.</summary>
+	/// <remarks>Exercise normal and repeated Shift+A and a release that must produce no text.</remarks>
+	[Fact]
+	public void ReportAll_ShiftA_TypesUppercaseOnPressAndRepeatOnly()
+	{
+		var parser = ReportingParser();
+		var keys = Feed(parser, "\x1b[97;2u\x1b[97;2:2u\x1b[97;2:3u").Cast<KeyInputEvent>().ToArray();
+		Assert.Equal(2, keys.Length);
+		Assert.All(keys, key =>
+		{
+			Assert.Equal('A', key.KeyInfo.KeyChar);
+			Assert.Equal(ConsoleKey.A, key.KeyInfo.Key);
+			Assert.Equal(ConsoleModifiers.Shift, key.KeyInfo.Modifiers);
+		});
+		Assert.Equal('a', SingleKey("\x1b[97u").KeyChar);
+		Assert.Equal('Z', SingleKey("\x1b[122;2u").KeyChar);
+	}
+
+	private static AnsiInputParser ReportingParser()
+	{
+		var parser = new AnsiInputParser();
+		parser.KeyboardReporting.Update(true, _ => { });
+		Assert.Empty(Feed(parser, "\x1b[?0u"));
+		parser.KeyboardReporting.Update(true, _ => { });
+		return parser;
+	}
+
+	private static List<InputEvent> Feed(AnsiInputParser parser, string sequence)
+	{
+		byte[] bytes = Encoding.ASCII.GetBytes(sequence);
+		return parser.Parse(bytes, bytes.Length);
 	}
 
 	private static List<InputEvent> Decode(string sequence)
