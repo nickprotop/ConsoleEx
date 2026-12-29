@@ -444,6 +444,10 @@ namespace SharpConsoleUI.Drivers
 			if (!isUnix)
 				ApplyDrawingModes();
 
+			// A title or pointer shape set before Start was held back rather than written
+			// without VT processing, where it would have printed as text. Apply it now.
+			ApplyPendingTitleAndPointer();
+
 			// Enter raw mode before creating console buffer (so ioctl is available)
 			if (_useDirectAnsi)
 			{
@@ -616,7 +620,16 @@ namespace SharpConsoleUI.Drivers
 				SetConsoleMode(_outputHandle, DrawingOutputMode(_originalOutputConsoleMode));
 
 			if (_errorModeCaptured)
-				SetConsoleMode(_errorHandle, DrawingErrorMode(_originalErrorConsoleMode));
+			{
+				// Read again, now the output mode is set: stdout and stderr are usually the
+				// same screen buffer and share one mode, so deriving the error mode from the
+				// value saved in the constructor would turn VT processing back off (a shell
+				// mode of 0x0003 would end at 0x000B). This mirrors the constructor's order.
+				uint errorMode = GetConsoleMode(_errorHandle, out uint current)
+					? current
+					: _originalErrorConsoleMode;
+				SetConsoleMode(_errorHandle, DrawingErrorMode(errorMode));
+			}
 		}
 
 		/// <summary>The output mode for drawing: VT processing for escape sequences, and no
@@ -626,10 +639,11 @@ namespace SharpConsoleUI.Drivers
 			=> shellMode | ENABLE_VIRTUAL_TERMINAL_PROCESSING | DISABLE_NEWLINE_AUTO_RETURN;
 
 		/// <summary>The error mode for drawing: only the newline behaviour changes, because
-		/// stderr is never written escape sequences by the driver.</summary>
-		/// <param name="shellMode">The mode the console was in.</param>
-		internal static uint DrawingErrorMode(uint shellMode)
-			=> shellMode | DISABLE_NEWLINE_AUTO_RETURN;
+		/// stderr is never written escape sequences by the driver. Applied to the mode read
+		/// back after the output mode is set, so a shared screen buffer keeps VT processing.</summary>
+		/// <param name="currentMode">The mode the error console is in when this is applied.</param>
+		internal static uint DrawingErrorMode(uint currentMode)
+			=> currentMode | DISABLE_NEWLINE_AUTO_RETURN;
 
 		/// <summary>
 		/// Puts the Windows console in the mode keys are read in. <see cref="Cleanup"/> puts the shell's
@@ -907,12 +921,25 @@ namespace SharpConsoleUI.Drivers
 
 		private bool _titlePushed;
 		private bool _pointerSet;
+		private string? _pendingTitle;
+		private bool _hasPendingTitle;
+		private string? _pendingPointerShape;
+		private bool _hasPendingPointerShape;
 
 		/// <inheritdoc/>
 		public void SetTitle(string? title)
 		{
 			lock (_consoleLock)
 			{
+				// Before Start there is no VT processing on Windows yet, so the sequence
+				// would print as text. Hold it and let Start apply it.
+				if (!_hasStarted)
+				{
+					_pendingTitle = title;
+					_hasPendingTitle = title != null;
+					return;
+				}
+
 				if (title == null)
 				{
 					if (_titlePushed)
@@ -939,9 +966,41 @@ namespace SharpConsoleUI.Drivers
 			if (sequence == null) return;
 			lock (_consoleLock)
 			{
+				// As SetTitle: held until Start, when VT processing is on.
+				if (!_hasStarted)
+				{
+					_pendingPointerShape = shape;
+					_hasPendingPointerShape = shape != null;
+					return;
+				}
+
 				WriteOutput(sequence);
 				_pointerSet = shape != null;
 			}
+		}
+
+		/// <summary>Applies a title or pointer shape that was set before <see cref="Start"/>,
+		/// once the drawing modes (and with them VT processing) are on.</summary>
+		private void ApplyPendingTitleAndPointer()
+		{
+			string? title;
+			bool hasTitle;
+			string? shape;
+			bool hasShape;
+			lock (_consoleLock)
+			{
+				title = _pendingTitle;
+				hasTitle = _hasPendingTitle;
+				shape = _pendingPointerShape;
+				hasShape = _hasPendingPointerShape;
+				_pendingTitle = null;
+				_hasPendingTitle = false;
+				_pendingPointerShape = null;
+				_hasPendingPointerShape = false;
+			}
+
+			if (hasTitle) SetTitle(title);
+			if (hasShape) SetPointerShape(shape);
 		}
 
 		private void RestoreTitleAndPointer()
