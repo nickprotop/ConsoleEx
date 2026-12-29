@@ -1377,6 +1377,9 @@ namespace SharpConsoleUI.Configuration
 		/// </summary>
 		public const int TableColumnWidthMaxSampleRows = 1000;
 
+		/// <summary>Cells a ListControl keeps free after its widest item when it sizes itself (default: 4).</summary>
+		public const int ListItemTrailingSpace = 4;
+
 		/// <summary>
 		/// Ends the last line of a wrapping table cell whose content did not fit in the column's
 		/// MaxLines (default: U+2026 HORIZONTAL ELLIPSIS).

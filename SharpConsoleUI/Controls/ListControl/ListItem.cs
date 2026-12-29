@@ -7,6 +7,8 @@
 // -----------------------------------------------------------------------
 
 
+using SharpConsoleUI.Helpers;
+
 namespace SharpConsoleUI.Controls
 {
 	/// <summary>
@@ -20,6 +22,9 @@ namespace SharpConsoleUI.Controls
 		/// control re-renders. Null when the item is not attached to a control.
 		/// </summary>
 		internal ListControl? Owner;
+
+		/// <summary>The width of <see cref="Text"/>, measured by the list that shows it.</summary>
+		internal MeasuredWidth TextWidth;
 
 		private List<string>? _lines;
 		private string _text;

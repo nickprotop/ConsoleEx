@@ -53,6 +53,12 @@ namespace SharpConsoleUI.Controls
 		/// </summary>
 		public ReadOnlyCollection<TreeNode> Children => _children.AsReadOnly();
 
+		/// <summary>The child nodes themselves, for the control, which walks all of them in every layout.</summary>
+		internal List<TreeNode> ChildList => _children;
+
+		/// <summary>The width of <see cref="Text"/>, measured by the tree that shows it.</summary>
+		internal Helpers.MeasuredWidth TextWidth;
+
 		/// <summary>
 		/// Gets or sets whether this node is expanded.
 		/// </summary>
@@ -158,7 +164,7 @@ namespace SharpConsoleUI.Controls
 				node.ParentNode = this;
 				node.SetOwnerRecursive(Owner);
 			}
-			Owner?.OnNodeStructureChanged();
+			Owner?.OnNodeStructureChanged(addedTo: this);
 			return node;
 		}
 

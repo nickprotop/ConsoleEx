@@ -131,10 +131,70 @@ namespace SharpConsoleUI.Controls
 				node.Depth = depth;
 				node.IsLastSibling = i == nodes.Count - 1;
 				_flattenedNodes.Add(node);
+				_listedNodes++;
 
 				if (node.IsExpanded)
-					FlattenNodes(node.Children, depth + 1);
+					FlattenNodes(node.ChildList, depth + 1);
 			}
+		}
+
+		private int _listedNodes;
+
+		/// <summary>How many nodes were put into the rows shown since the tree was created. Test-visible.</summary>
+		internal int ListedNodeCountForTest => _listedNodes;
+
+		/// <summary>The rows shown, each as its depth, its text and whether it is its parent's last. Test-visible.</summary>
+		internal List<string> ShownRowsForTest()
+		{
+			lock (_treeLock)
+				return _flattenedNodes.Select(node => $"{node.Depth} {node.Text} {node.IsLastSibling}").ToList();
+		}
+
+		/// <summary>
+		/// Brings the rows shown up to date after a node was added as the last of its siblings: by the new
+		/// node alone when its place is the end of them, and by listing them all again otherwise.
+		/// </summary>
+		/// <remarks>
+		/// Called inside _treeLock. Filling a tree in order adds every node at the end, and listing the whole
+		/// tree again for each made that take minutes at a hundred thousand nodes.
+		/// </remarks>
+		/// <param name="siblings">The list the node was added to, with the node in it.</param>
+		/// <param name="parent">The parent, or null for a root node.</param>
+		private void ListAddedNode(List<TreeNode> siblings, TreeNode? parent)
+		{
+			// With nothing selected the first node becomes the selection, which the full listing takes care of.
+			if (_flattenedNodes.Count == 0 || _selectedIndex < 0 || _selectedIndex >= _flattenedNodes.Count)
+			{
+				UpdateFlattenedNodes();
+				return;
+			}
+
+			// Under a collapsed node the rows stay as they are.
+			if (parent is { IsExpanded: false }) return;
+
+			// The row the new one goes under: the last one shown of the sibling before it, or the parent.
+			var previous = siblings.Count > 1 ? siblings[^2] : null;
+			var above = previous ?? parent;
+			if (previous != null)
+			{
+				while (above!.IsExpanded && above.ChildList.Count > 0)
+					above = above.ChildList[^1];
+			}
+
+			if (!ReferenceEquals(_flattenedNodes[^1], above))
+			{
+				UpdateFlattenedNodes();
+				return;
+			}
+
+			if (previous != null) previous.IsLastSibling = false;
+			var node = siblings[^1];
+			node.Depth = parent == null ? 0 : parent.Depth + 1;
+			node.IsLastSibling = true;
+			_flattenedNodes.Add(node);
+			_listedNodes++;
+			if (node.IsExpanded)
+				FlattenNodes(node.ChildList, node.Depth + 1);
 		}
 
 		/// <summary>

@@ -164,19 +164,7 @@ namespace SharpConsoleUI.Controls
 
 				if (snapshot.Count == 0) return Margin.Left + Margin.Right;
 
-				int maxLength = 0;
-				var guideChars = GetGuideChars();
-				foreach (var node in snapshot)
-				{
-					int depth = node.Depth;
-					bool[] ancestorIsLast = GetAncestorIsLastArray(node);
-					string prefix = BuildTreePrefix(depth, ancestorIsLast, guideChars);
-					string displayText = node.Text ?? string.Empty;
-					string expandIndicator = node.Children.Count > 0 ? " [[-]]" : "";
-					int length = GetCachedTextLength(prefix + displayText + expandIndicator);
-					if (length > maxLength) maxLength = length;
-				}
-				return maxLength + Margin.Left + Margin.Right;
+				return WidestNode(snapshot, " [[-]]") + Margin.Left + Margin.Right;
 			}
 		}
 
@@ -426,7 +414,7 @@ namespace SharpConsoleUI.Controls
 				// routing through OnNodeStructureChanged would double the work.
 				node.SetOwnerRecursive(this);
 				_rootNodes.Add(node);
-				UpdateFlattenedNodes();
+				ListAddedNode(_rootNodes, parent: null);
 			}
 			if (_deferredSelectionChanged != null)
 				Core.AsyncEvent.Raise(SelectedNodeChanged, SelectedNodeChangedAsync, this, _deferredSelectionChanged, Container?.GetConsoleWindowSystem?.LogService);
@@ -446,7 +434,7 @@ namespace SharpConsoleUI.Controls
 			{
 				node.SetOwnerRecursive(this);
 				_rootNodes.Add(node);
-				UpdateFlattenedNodes();
+				ListAddedNode(_rootNodes, parent: null);
 			}
 			if (_deferredSelectionChanged != null)
 				Core.AsyncEvent.Raise(SelectedNodeChanged, SelectedNodeChangedAsync, this, _deferredSelectionChanged, Container?.GetConsoleWindowSystem?.LogService);
@@ -464,7 +452,8 @@ namespace SharpConsoleUI.Controls
 		/// Mirrors <see cref="AddRootNode(TreeNode)"/>'s discipline: <see cref="UpdateFlattenedNodes"/>
 		/// runs inside <c>_treeLock</c>; <c>Container?.Invalidate</c> (lock-free) runs outside it.
 		/// </remarks>
-		internal void OnNodeStructureChanged()
+		/// <param name="addedTo">The node that got a new last child, or null for any other change.</param>
+		internal void OnNodeStructureChanged(TreeNode? addedTo = null)
 		{
 			// Re-entrancy guard: if this thread already holds _treeLock, the control is performing
 			// its own mutation (e.g. AddRootNode, CollapseAll) and will flatten + invalidate itself.
@@ -475,7 +464,10 @@ namespace SharpConsoleUI.Controls
 			_deferredSelectionChanged = null;
 			lock (_treeLock)
 			{
-				UpdateFlattenedNodes();
+				if (addedTo != null)
+					ListAddedNode(addedTo.ChildList, addedTo);
+				else
+					UpdateFlattenedNodes();
 			}
 			if (_deferredSelectionChanged != null)
 				Core.AsyncEvent.Raise(SelectedNodeChanged, SelectedNodeChangedAsync, this, _deferredSelectionChanged, Container?.GetConsoleWindowSystem?.LogService);

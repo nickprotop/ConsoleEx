@@ -48,15 +48,10 @@ namespace SharpConsoleUI.Controls
 			get
 			{
 				// Calculate based on content
-				int maxItemWidth = 0;
+				int maxItemWidth;
 				List<ListItem> itemSnapshot;
 				lock (_itemsLock) { itemSnapshot = _items.ToList(); }
-				foreach (var item in itemSnapshot)
-				{
-					if (item == null) continue; // defensive: guard against concurrent modification
-					int itemLength = GetCachedTextLength(item.Text + "    ");
-					if (itemLength > maxItemWidth) maxItemWidth = itemLength;
-				}
+				maxItemWidth = WidestItem(itemSnapshot);
 
 				// Calculate indicator space: needed in CheckboxMode
 				int indicatorSpace = (_isSelectable && _checkboxMode) ? 5 : 0;
@@ -85,6 +80,24 @@ namespace SharpConsoleUI.Controls
 			set => SetProperty(ref _itemFormatter, value);
 		}
 
+		private int _measuredItems;
+
+		/// <summary>How many item texts were measured since the list was created. Test-visible.</summary>
+		internal int MeasuredItemCountForTest => _measuredItems;
+
+		/// <summary>The width the widest item asks for, with the space kept free after its text.</summary>
+		private int WidestItem(List<ListItem> items)
+		{
+			int terminal = MeasuredWidth.Terminal;
+			int widest = -1;
+			foreach (var item in items)
+			{
+				if (item == null) continue; // defensive: guard against concurrent modification
+				widest = Math.Max(widest, item.TextWidth.Of(item.Text, terminal, ref _measuredItems));
+			}
+			return widest < 0 ? 0 : widest + ControlDefaults.ListItemTrailingSpace;
+		}
+
 		/// <inheritdoc/>
 		public override System.Drawing.Size GetLogicalContentSize()
 		{
@@ -93,7 +106,7 @@ namespace SharpConsoleUI.Controls
 			int titleHeight = hasTitle ? 1 : 0;
 			int itemsHeight = 0;
 			int scrollOffset = CurrentScrollOffset;
-			int maxItemWidth = 0;
+			int maxItemWidth;
 
 			// Calculate indicator space: needed in CheckboxMode
 			int indicatorSpace = (_isSelectable && _checkboxMode) ? 5 : 0;
@@ -109,11 +122,7 @@ namespace SharpConsoleUI.Controls
 						itemsHeight += _items[itemIndex].Lines.Count;
 				}
 
-				foreach (var item in _items)
-				{
-					int itemLength = GetCachedTextLength(item.Text + "    ");
-					if (itemLength > maxItemWidth) maxItemWidth = itemLength;
-				}
+				maxItemWidth = WidestItem(_items);
 			}
 
 			int height = titleHeight + itemsHeight + Margin.Top + Margin.Bottom;
@@ -134,15 +143,9 @@ namespace SharpConsoleUI.Controls
 			int indicatorSpace = (_isSelectable && _checkboxMode) ? 5 : 0;
 
 			// Calculate max item width (thread-safe snapshot)
-			int maxItemWidth = 0;
 			List<ListItem> measureSnapshot;
 			lock (_itemsLock) { measureSnapshot = _items.ToList(); }
-			foreach (var item in measureSnapshot)
-			{
-				if (item == null) continue;
-				int itemLength = GetCachedTextLength(item.Text + "    ");
-				if (itemLength > maxItemWidth) maxItemWidth = itemLength;
-			}
+			int maxItemWidth = WidestItem(measureSnapshot);
 
 			// Calculate list width
 			int listWidth;
@@ -162,15 +165,7 @@ namespace SharpConsoleUI.Controls
 			}
 
 			if (_autoAdjustWidth)
-			{
-				int contentWidth = 0;
-				foreach (var item in measureSnapshot)
-				{
-					int itemLength = GetCachedTextLength(item.Text + "    ");
-					contentWidth = Math.Max(contentWidth, itemLength);
-				}
-				listWidth = Math.Max(listWidth, contentWidth + indicatorSpace + 4);
-			}
+				listWidth = Math.Max(listWidth, maxItemWidth + indicatorSpace + 4);
 
 			int width = listWidth + Margin.Left + Margin.Right;
 

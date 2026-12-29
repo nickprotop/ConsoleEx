@@ -21,6 +21,10 @@ public class TextMeasurementCache
 	private readonly ConcurrentDictionary<string, int> _cache = new();
 	private readonly Func<string, int> _measurementFunc;
 
+	// Counted here because the dictionary's own Count takes every one of its locks: asked for each new
+	// text, it cost many times what measuring the text does. Only a limit, so close is good enough.
+	private int _entries;
+
 	/// <summary>
 	/// Creates a new text measurement cache with the specified measurement function.
 	/// </summary>
@@ -44,9 +48,10 @@ public class TextMeasurementCache
 			return cachedLength;
 
 		int length = _measurementFunc(text);
-		if (_cache.Count >= MaxCacheEntries)
-			_cache.Clear();
-		_cache[text] = length;
+		if (Volatile.Read(ref _entries) >= MaxCacheEntries)
+			InvalidateCache();
+		if (_cache.TryAdd(text, length))
+			Interlocked.Increment(ref _entries);
 		return length;
 	}
 
@@ -118,6 +123,7 @@ public class TextMeasurementCache
 	public void InvalidateCache()
 	{
 		_cache.Clear();
+		Volatile.Write(ref _entries, 0);
 	}
 
 	/// <summary>
@@ -126,8 +132,8 @@ public class TextMeasurementCache
 	/// <param name="text">The text whose cached measurement should be removed</param>
 	public void InvalidateCachedEntry(string text)
 	{
-		if (!string.IsNullOrEmpty(text))
-			_cache.TryRemove(text, out _);
+		if (!string.IsNullOrEmpty(text) && _cache.TryRemove(text, out _))
+			Interlocked.Decrement(ref _entries);
 	}
 
 	/// <summary>
