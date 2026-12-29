@@ -36,9 +36,9 @@ tables here, updating the "Captured on" line.
 
 ## Baseline
 
-> **Captured on:** 2026-11-05, **SharpConsoleUI v2.10.8** (`a8a94c3c`). AMD Ryzen 7 8845HS
-> (8 physical / 16 logical cores), Ubuntu 26.04, .NET 10.0.9 (RyuJIT x86-64-v4),
-> BenchmarkDotNet v0.15.8. **`--job short`** (3 warmup + 3 iterations) — a fast pass, so the
+> **Captured on:** 2026-12-29, **SharpConsoleUI v2.16.2 plus two commits** (`92ec9c74`). AMD Ryzen 7
+> 8845HS (8 physical / 16 logical cores), Ubuntu 26.04, .NET 10.0.15 (RyuJIT x86-64-v4),
+> BenchmarkDotNet v0.15.8. The whole suite takes about 14 minutes. **`--job short`** (3 warmup + 3 iterations) — a fast pass, so the
 > `Error` column is wide; treat these as order-of-magnitude baselines, not precise figures.
 > Re-run with the default job for tighter numbers before drawing fine conclusions. Numbers are
 > hardware-specific; only compare runs from the same machine.
@@ -50,20 +50,20 @@ tables here, updating the "Captured on" line.
 
 `MarkupParser.Parse` / `StripLength` / `Truncate` over four input shapes.
 
-| Method      | Markup               | Mean (v2.10.8) | Allocated |
+| Method      | Markup               | Mean       | Allocated |
 |------------ |--------------------- |-----------:|----------:|
-| Parse       | heavy-nested [78]    | 1,634.2 ns |    2456 B |
-| StripLength | heavy-nested [78]    |   358.5 ns |       0 B |
-| Truncate    | heavy-nested [78]    |   574.9 ns |    1256 B |
-| Parse       | moderate [51]        | 1,868.5 ns |    2728 B |
-| StripLength | moderate [51]        |   660.9 ns |       0 B |
+| Parse       | heavy-nested [78]    | 1,637.0 ns |    2456 B |
+| StripLength | heavy-nested [78]    |   349.1 ns |       0 B |
+| Truncate    | heavy-nested [78]    |   574.3 ns |    1256 B |
+| Parse       | moderate [51]        | 1,898.7 ns |    2728 B |
+| StripLength | moderate [51]        |   664.3 ns |       0 B |
 | Truncate    | moderate [51]        |   409.1 ns |     464 B |
-| Parse       | wide-unicode [52]    | 2,722.3 ns |    4656 B |
-| StripLength | wide-unicode [52]    |   950.2 ns |       0 B |
-| Truncate    | wide-unicode [52]    |   361.9 ns |     416 B |
-| Parse       | plain text [58]      | 3,802.0 ns |    4248 B |
-| StripLength | plain text [58]      | 1,592.0 ns |       0 B |
-| Truncate    | plain text [58]      |   336.5 ns |     184 B |
+| Parse       | wide-unicode [52]    | 2,536.9 ns |    4656 B |
+| StripLength | wide-unicode [52]    |   944.2 ns |       0 B |
+| Truncate    | wide-unicode [52]    |   356.6 ns |     416 B |
+| Parse       | plain text [58]      | 3,854.2 ns |    4248 B |
+| StripLength | plain text [58]      | 1,597.1 ns |       0 B |
+| Truncate    | plain text [58]      |   334.7 ns |     184 B |
 
 *Notes:* `StripLength` is zero-allocation. The **plain-text** row has the largest absolute
 `Parse`/`StripLength` time, but that is an artifact of the inputs not being length-matched: it is
@@ -78,10 +78,10 @@ an earlier revision did, and it was wrong.
 
 | Method         | Text                 | Mean       | Allocated |
 |--------------- |--------------------- |-----------:|----------:|
-| GetStringWidth | emoji+vs16 [25]      |   502.3 ns |       0 B |
-| GetStringWidth | combining marks [27] |   732.6 ns |       0 B |
-| GetStringWidth | ascii [54]           | 1,467.0 ns |       0 B |
-| GetStringWidth | cjk wide [27]        |   996.8 ns |       0 B |
+| GetStringWidth | emoji+vs16 [25]      |   516.2 ns |       0 B |
+| GetStringWidth | combining marks [27] |   772.3 ns |       0 B |
+| GetStringWidth | ascii [54]           | 1,460.5 ns |       0 B |
+| GetStringWidth | cjk wide [27]        | 1,001.8 ns |       0 B |
 
 *Notes:* Zero-allocation across the board. Cost tracks rune **count**, not display width — the
 54-rune ASCII string costs more than the 27-rune CJK string despite being half the columns.
@@ -95,10 +95,10 @@ measurement.)*
 
 | Method          | Mean     | Allocated | Alloc Ratio |
 |---------------- |---------:|----------:|------------:|
-| NoChange        | 22.67 μs |   7.99 KB |        1.00 |
-| ScatteredChange | 29.44 μs |  12.68 KB |        1.59 |
+| NoChange        | 21.24 μs |   7.86 KB |        1.00 |
+| ScatteredChange | 27.73 μs |  12.57 KB |        1.60 |
 
-*Notes:* Dirty tracking shows up in **allocations** (an unchanged frame allocates ~25% less) but
+*Notes:* Dirty tracking shows up in **allocations** (an unchanged frame allocates ~37% less) but
 not in wall-clock at this size — the harness's per-call layout + `List<string>` snapshot dominates
 the timing.
 
@@ -108,40 +108,32 @@ the timing.
 `MarkupControl` leaves), parameterized by depth × breadth. **`CreateSubtree` is inside the
 measured region** because the real renderer rebuilds layout subtrees per frame.
 
-| Method              | Depth | Breadth | Mean          | Allocated    |
-|-------------------- |------ |-------- |--------------:|-------------:|
-| Measure             | 2     | 2       |       6.79 μs |      4.19 KB |
-| MeasureArrange      | 2     | 2       |       7.17 μs |      5.92 KB |
-| MeasureArrangePaint | 2     | 2       |      37.36 μs |     18.34 KB |
-| Measure             | 2     | 3       |      12.40 μs |      6.76 KB |
-| MeasureArrangePaint | 2     | 3       |      72.80 μs |     31.80 KB |
-| Measure             | 3     | 2       |      28.34 μs |     18.53 KB |
-| MeasureArrangePaint | 3     | 2       |     200.85 μs |    113.02 KB |
-| Measure             | 3     | 3       |      83.83 μs |     42.32 KB |
-| MeasureArrangePaint | 3     | 3       |     596.49 μs |    275.15 KB |
-| Measure             | 4     | 2       |     230.22 μs |    136.97 KB |
-| MeasureArrangePaint | 4     | 2       |   1,533.50 μs |    859.72 KB |
-| Measure             | 4     | 3       |   1,112.63 μs |    469.68 KB |
-| MeasureArrangePaint | 4     | 3       |   5,996.21 μs |   2653.21 KB |
+| Method              | Depth | Breadth | Mean        | Allocated |
+|-------------------- |------ |-------- |------------:|----------:|
+| Measure             | 2     | 2       |     6.00 μs |   4.50 KB |
+| MeasureArrange      | 2     | 2       |     6.66 μs |   6.45 KB |
+| MeasureArrangePaint | 2     | 2       |     8.76 μs |   6.45 KB |
+| Measure             | 2     | 3       |    11.31 μs |   7.47 KB |
+| MeasureArrangePaint | 2     | 3       |    16.57 μs |  10.28 KB |
+| Measure             | 3     | 2       |    16.50 μs |  13.69 KB |
+| MeasureArrangePaint | 3     | 2       |    22.21 μs |  18.23 KB |
+| Measure             | 3     | 3       |    45.73 μs |  31.92 KB |
+| MeasureArrangePaint | 3     | 3       |    61.24 μs |  41.06 KB |
+| Measure             | 4     | 2       |    49.42 μs |  45.19 KB |
+| MeasureArrangePaint | 4     | 2       |    61.39 μs |  54.91 KB |
+| Measure             | 4     | 3       |   420.75 μs | 295.73 KB |
+| MeasureArrangePaint | 4     | 3       |   444.53 μs | 323.86 KB |
 
 *(Abridged — `MeasureArrange` tracks `Measure` closely; see the full report for every row.)*
 
-> ⚠️ **Finding — the layout engine scales super-linearly with node count.** Leaves grow as
-> `Breadth^Depth`, and time grows faster. From (depth 3, breadth 3) to (depth 4, breadth 3) the
-> node count grows ~3× but `Measure` time grows ~13× (84 μs → 1,113 μs) and
-> `MeasureArrangePaint` ~10× (596 μs → 5,996 μs). Paint dominates throughout: it is 5-7× the
-> cost of measure alone at every size. This is the per-frame `CreateSubtree` rebuild plus
-> redundant layout traversals. (Params are capped at depth 4 / breadth 3 for this reason; the
-> growth is exponential in node count and super-linear in time.)
+> ✅ **Improved since 2.10.8.** At depth 4, breadth 3, `MeasureArrangePaint` went from 5,996 μs and
+> 2,653 KB to 445 μs and 324 KB, and painting is no longer the largest part: it adds little time and no
+> allocation. Checked against the packages: the same leaves are painted in 2.10.8, 2.14.0 and 2.16.2, and
+> the change came between the last two.
 >
-> **This table did not move for either scroll-panel fix** (`1a1db9de`, `a8a94c3c`) — re-measured
-> after both: D4/B3 `MeasureArrangePaint` read 5,998 → 5,985 → 5,996 μs across the three commits.
-> That is informative rather than disappointing, and it is why the check was worth running: this tree is
-> all-nested-`ScrollablePanelControl`, but with only 2–3 children per node, and a per-child hook
-> doing per-panel work only compounds when ONE panel holds MANY children. That is the
-> `ScrollBenchmarks` shape (2,000 under one panel), not this one, where the same fixes are worth
-> 5–14×. The super-linearity above is therefore a **separate, still-open problem**, dominated by
-> `CreateSubtree` rebuilding subtrees per frame rather than by anything in the paint walk.
+> **Still open:** `Measure` grows faster than the tree. From (depth 3, breadth 3) to (depth 4, breadth 3)
+> the node count grows ~3× and the time ~9× (46 μs → 421 μs). (Params are capped at depth 4 / breadth 3
+> because the node count itself is exponential.)
 
 #### ScrollLayout refactor — before / after (historical)
 
@@ -178,13 +170,13 @@ as a count via `MarkupControl.TotalParseCount`, which does not move with machine
 
 | Lines  | NoOpRepaint        | AppendOneLine        | Alloc ratio |
 |------- |-------------------:|---------------------:|------------:|
-| 1,000  |  683.3 μs / 26.58 KB |  2,716.6 μs /  189.07 KB |   7.1× |
-| 5,000  |  679.7 μs / 26.58 KB |  7,167.2 μs /  831.10 KB |  31.3× |
-| 20,000 |  685.3 μs / 26.58 KB | 16,949.1 μs / 3133.03 KB | 117.9× |
+| 1,000  |  682.6 μs / 24.66 KB |  2,619.1 μs /  187.18 KB |   7.6× |
+| 5,000  |  677.2 μs / 24.66 KB |  7,895.1 μs /  829.21 KB |  33.6× |
+| 20,000 |  681.3 μs / 24.66 KB | 19,557.0 μs / 3132.48 KB | 127.0× |
 
 > ⚠️ **Finding — an append costs the whole buffer, not the line.** `NoOpRepaint` is flat in N
-> (26.58 KB at every size — the cache works), but one appended line into a 20,000-line control
-> costs **16.9 ms and 3.1 MB**, 118× the no-op. The parse cache is keyed on a content version
+> (24.66 KB at every size — the cache works), but one appended line into a 20,000-line control
+> costs **19.6 ms and 3.1 MB**, 127 times what the no-op allocates. The parse cache is keyed on a content version
 > that every mutator bumps, so appending invalidates the parse of the entire buffer; the
 > multiplier is ~2N because the scroll-panel overflow probe measures children at two widths per
 > layout pass. This is the cost a long-running transcript pays on every token, and it is the
@@ -204,14 +196,18 @@ Scrolling a long markup document: a chat transcript, a log pane, a file view. Th
 stays warm throughout, so this measures layout + paint + diff, never parsing. `NoScrollReRender`
 is the control — the same window re-rendered without moving.
 
-| Method           | Lines | Mean       | Gen1    | Allocated | Alloc ratio |
-|----------------- |------ |-----------:|--------:|----------:|------------:|
-| ScrollByOneLine  | 200   |   461.9 μs |  0.4883 |  98.71 KB |       1.57× |
-| ScrollPageDown   | 200   |   449.5 μs |  0.4883 |  98.18 KB |       1.56× |
-| NoScrollReRender | 200   |   259.3 μs |       - |  62.80 KB |       1.00× |
-| ScrollByOneLine  | 2,000 | 3,617.5 μs | 27.3438 | 686.97 KB |       2.05× |
-| ScrollPageDown   | 2,000 | 3,391.0 μs | 31.2500 | 686.45 KB |       2.04× |
-| NoScrollReRender | 2,000 | 1,245.6 μs | 13.6719 | 335.91 KB |       1.00× |
+| Method           | Lines | Mean       | Allocated  | Alloc ratio |
+|----------------- |------ |-----------:|-----------:|------------:|
+| ScrollByOneLine  | 200   |   359.3 μs |  131.16 KB |       2.05× |
+| ScrollPageDown   | 200   |   362.8 μs |  130.63 KB |       2.04× |
+| NoScrollReRender | 200   |   164.8 μs |   63.98 KB |       1.00× |
+| ScrollByOneLine  | 2,000 | 2,375.4 μs | 1015.10 KB |       2.89× |
+| ScrollPageDown   | 2,000 | 2,374.4 μs | 1014.53 KB |       2.89× |
+| NoScrollReRender | 2,000 |   320.6 μs |  351.24 KB |       1.00× |
+
+> **Since 2.10.8** every row is faster, a frame without scrolling at 2,000 lines by almost four times. A
+> scroll allocates more than it did, though: 1,015 KB against 687 KB at 2,000 lines. Nobody has looked
+> into that yet.
 
 > ✅ **Fixed 2026-11-05, in two steps — `GetPaintClipRect` was quadratic twice over.** It runs
 > once per child during the paint walk, including for children scrolled out of view, so anything
@@ -253,11 +249,11 @@ token rather than a new line being added, so the buffer changes many times per v
 
 | Scrollback | NoOpRepaint         | StreamTokenBurst        | Alloc ratio |
 |----------- |--------------------:|------------------------:|------------:|
-| 200        |  858.7 μs / 41.33 KB | 12,280.4 μs /  803.27 KB |      19.4× |
-| 2,000      |  824.9 μs / 41.33 KB | 38,801.1 μs / 3818.51 KB |      92.4× |
+| 200        |  862.2 μs / 39.13 KB | 13,134.7 μs /  785.14 KB |      20.1× |
+| 2,000      |  885.7 μs / 39.13 KB | 36,991.1 μs / 3714.83 KB |      94.9× |
 
 > ⚠️ **Finding — the per-token cost grows with the history above the cursor.** Ten tokens into a
-> 200-line transcript cost 12.3 ms; the same ten into a 2,000-line one cost 38.8 ms and 4.7× the
+> 200-line transcript cost 13.1 ms; the same ten into a 2,000-line one cost 37.0 ms and 4.7× the
 > allocation. A session therefore gets slower the longer it runs, which is the same whole-buffer
 > re-parse `MarkupAppendBenchmarks` documents, paid per token instead of per line. Pre-sizing the
 > assembly lists (`c7fb3968`) cut allocation 21–28% here with **no** change in time, which is the
@@ -270,15 +266,87 @@ via `Window.RenderAndGetVisibleContent()`.
 
 | Method       | Mean      | Allocated |
 |------------- |----------:|----------:|
-| NoOpReRender |  74.01 μs |  19.37 KB |
-| FullRebuild  |  74.59 μs |  21.24 KB |
+| NoOpReRender |  64.56 μs |  18.62 KB |
+| FullRebuild  |  68.47 μs |  21.64 KB |
 
-*Notes:* `NoOpReRender` and `FullRebuild` cost nearly the same here (the rebuild adds ~3% time and
-~9% allocation). `RenderAndGetVisibleContent()`
+*Notes:* `NoOpReRender` and `FullRebuild` cost nearly the same here (the rebuild adds ~6% time and
+~16% allocation). `RenderAndGetVisibleContent()`
 performs a full layout + paint + snapshot pass regardless of dirty state — i.e. this **test seam**
 does not exercise the dirty-tracking fast path. The live render loop (`ConsoleWindowSystem.Run()`)
 gates on `shouldRender` *before* calling render, so in production an idle frame does no work; this
 benchmark measures the cost of a frame *once render is invoked*, not the idle-skip path.
+
+### ManyItemsBenchmarks (macro — a control that holds a lot)
+
+One key press, one changed item and one new layout, each with the frame after it, in a control that holds
+1,000 or 100,000 items.
+
+**Read the shape, not the numbers.** Only a screenful is ever shown, so both sizes should cost about the
+same. Where the second is far above the first, something goes through every item again, and you can see it
+without an older run to compare with.
+
+| Control | Key, 1,000 | Key, 100,000 | Change, 1,000 | Change, 100,000 | Layout, 1,000 | Layout, 100,000 |
+|---|---:|---:|---:|---:|---:|---:|
+| Table over a source | 218 μs | 219 μs | 273 μs | 272 μs | 216 μs | 214 μs |
+| Table, full height | 406 μs | 415 μs | 1,488 μs | 1,707 μs | 405 μs | 420 μs |
+| Table, own rows | 274 μs | 767 μs | 280 μs | 756 μs | 273 μs | 752 μs |
+| Table, wrapping | 317 μs | 812 μs | 455 μs | 1,111 μs | 311 μs | 818 μs |
+| Tree | 191 μs | 1,863 μs | 202 μs | 2,349 μs | 189 μs | 1,865 μs |
+| List | 289 μs | 486 μs | 318 μs | 1,859 μs | 293 μs | 1,916 μs |
+| Log viewer | 22 μs | 22 μs | 394 μs | 1,914 μs | 315 μs | 330 μs |
+| Editor | 241 μs | 2,065 μs | 2,797 μs | **292,773 μs** | 229 μs | 310 μs |
+
+> ⚠️ **Finding — typing in a large text.** The editor's change is one letter typed and deleted, two edits. At
+> 100,000 lines that takes 293 ms and allocates 75 MB, about a hundred times what it takes at 1,000 lines.
+>
+> The other rows that grow copy or add up their items once in a layout, which stays near 2 ms at 100,000.
+
+### ManyItemsFirstFrameBenchmarks (macro — showing a control that is already full)
+
+From the filled control to its first frame. Building the items is not timed.
+
+| Control | 1,000 | 100,000 |
+|---|---:|---:|
+| Table over a source | 6.1 ms | 5.9 ms |
+| Table, full height | 7.1 ms | 7.5 ms |
+| Table, own rows | 4.0 ms | 6.3 ms |
+| Table, wrapping | 4.0 ms | 5.8 ms |
+| Tree | 3.6 ms | 34.7 ms |
+| List | 4.8 ms | 36.3 ms |
+| Log viewer | 6.1 ms | 7.6 ms |
+| Editor | 14.2 ms | 185.7 ms |
+
+*Notes:* the tree and the list measure each item once, the first time they are shown.
+
+### FillOneByOneBenchmarks (macro — a loop that adds)
+
+Ten times the items should take about ten times as long. Around a hundred times means that each item goes
+through the ones before it.
+
+| Filled with | 1,000 | 10,000 | Growth |
+|---|---:|---:|---:|
+| Tree, root nodes | 0.04 ms | 0.88 ms | 21× |
+| Tree, children of one node | 0.05 ms | 1.05 ms | 19× |
+| List | 0.17 ms | 2.71 ms | 16× |
+| Table, own rows | 0.15 ms | 4.01 ms | 27× |
+| Table, own rows, sorted | 1.25 ms | 82.71 ms | 66× |
+| Editor, `AppendContent` | 2.55 ms | **481.91 ms** | **189×** |
+
+> ⚠️ **Finding — `AppendContent` in a loop.** 10,000 lines take half a second and allocate 1.3 GB. Setting the
+> content once does not have this cost.
+
+### TextMeasurementCacheBenchmarks (micro)
+
+The width cache that the table, the tree and the list measure through, against measuring directly.
+
+| Method          | Mean     | Allocated |
+|---------------- |---------:|----------:|
+| MeasureDirectly | 281.3 ns |       0 B |
+| NewText         | 405.4 ns |     174 B |
+| KnownText       |   5.7 ns |       0 B |
+
+*Notes:* a text it knows costs almost nothing, and a new one costs a little more than measuring. Up to
+2.16.2 a new text took about 7,500 ns, because the cache asked its dictionary for the count each time.
 
 ## Adding a benchmark
 
