@@ -49,7 +49,7 @@ internal static class Shell
 		sb.AppendLine("<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">");
 		sb.AppendLine("<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>");
 		sb.AppendLine("<link href=\"https://fonts.googleapis.com/css2?family=Fragment+Mono:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=Fira+Code:wght@400;500&display=swap\" rel=\"stylesheet\">");
-		sb.AppendLine($"<link rel=\"icon\" href=\"{up}images/logo.svg\">");
+		sb.AppendLine($"<link rel=\"icon\" href=\"{up}images/icon.svg\">");
 		sb.AppendLine($"<link rel=\"stylesheet\" href=\"{up}styles/site.css\">");
 
 		// Before first paint, so a reader who chose light never sees a dark
@@ -219,6 +219,18 @@ internal static class Shell
 		sb.AppendLine("      els.forEach(function(e){io.observe(e);});");
 		sb.AppendLine("    }");
 		sb.AppendLine("  }");
+		// The video plays in the place of its opening picture.
+		sb.AppendLine("  var vid=document.getElementById('heroVideo');");
+		sb.AppendLine("  if(vid)vid.addEventListener('click',function(e){");
+		sb.AppendLine("    if(e.ctrlKey||e.metaKey||e.shiftKey||e.button)return;");
+		sb.AppendLine("    e.preventDefault();");
+		sb.AppendLine("    var f=document.createElement('iframe');");
+		sb.AppendLine("    f.src='https://www.youtube-nocookie.com/embed/DXEQlOmgL84?autoplay=1&rel=0';");
+		sb.AppendLine("    f.title='SharpConsoleUI video';f.allow='autoplay; fullscreen; encrypted-media; picture-in-picture';");
+		sb.AppendLine("    f.referrerPolicy='strict-origin-when-cross-origin';");
+		sb.AppendLine("    vid.replaceWith(f);f.focus();");
+		sb.AppendLine("  });");
+
 		sb.AppendLine("  var car=document.getElementById('heroCarousel');");
 		sb.AppendLine("  if(!car)return;");
 		sb.AppendLine("  var slides=car.querySelectorAll('.carousel-slide');");
@@ -298,12 +310,13 @@ internal static class Shell
 
 		sb.AppendLine("<header class=\"site-header\"><div class=\"site-header-inner\">");
 		sb.AppendLine($"<a class=\"site-brand\" href=\"{up}index.html\">"
-			+ "<span class=\"mark\">▎</span><span class=\"full\">SharpConsoleUI</span></a>");
+			+ $"<img class=\"mark\" src=\"{up}images/icon.svg\" alt=\"\" width=\"26\" height=\"26\">"
+			+ "<span class=\"full\">SharpConsoleUI</span></a>");
 		sb.AppendLine("<nav class=\"site-nav\">");
 		sb.AppendLine($"<a href=\"{up}controls.html\"{A("controls")}>Controls</a>");
 		sb.AppendLine($"<a href=\"{up}showcase.html\"{A("showcase")}>Showcase</a>");
 		sb.AppendLine($"<a href=\"{up}docs/index.html\"{A("docs")}>Docs</a>");
-		sb.AppendLine($"<a href=\"{up}api/index.html\">API</a>");
+		sb.AppendLine($"<a class=\"wide\" href=\"{up}api/index.html\">API</a>");
 		sb.AppendLine("<a href=\"https://github.com/nickprotop/ConsoleEx\">GitHub</a>");
 		sb.AppendLine("<button class=\"theme-toggle\" id=\"themeToggle\" type=\"button\" "
 			+ "aria-label=\"Switch between light and dark\" title=\"Switch between light and dark\">");

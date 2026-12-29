@@ -42,10 +42,9 @@ internal static class Pages
 		// header, where a mark belongs.
 		sb.AppendLine("<span class=\"eyebrow\">SharpConsoleUI</span>");
 		sb.AppendLine("<h1>A terminal GUI framework<br>for .NET.</h1>");
-		sb.AppendLine("<p class=\"hero-sub\">Overlapping windows with per-cell alpha blending, a "
-			+ "Measure&rarr;Arrange&rarr;Paint layout pipeline, and a compositor that only redraws "
-			+ "what changed. A single UI thread owns rendering and input; work that must not "
-			+ "block it goes on a per-window background task.</p>");
+		sb.AppendLine("<p class=\"hero-sub\">Build complete applications that run in a terminal: overlapping "
+			+ "windows, 47 controls, mouse, animation and real transparency, written in C#. They run in "
+			+ "any modern terminal, and over SSH.</p>");
 		sb.AppendLine("<div class=\"hero-actions\">");
 		sb.AppendLine("<a class=\"btn btn-primary\" href=\"docs/tutorials/README.html\">Get started</a>");
 		sb.AppendLine("<a class=\"btn btn-ghost\" href=\"controls.html\">Browse controls</a>");
@@ -59,50 +58,46 @@ internal static class Pages
 		sb.AppendLine("</div>");
 
 		sb.AppendLine("<div class=\"hero-media reveal\">");
-		sb.AppendLine(Carousel());
+		sb.AppendLine(Video());
 		sb.AppendLine("</div>");
 		sb.AppendLine("</section>");
 
-		// Three claims, each with the thing that backs it.
+		// What there is to build with, before anything about how it works.
+		sb.AppendLine("<section class=\"board reveal\">");
+		sb.AppendLine("<div class=\"page-head\"><span class=\"eyebrow\">Controls</span>"
+			+ "<h2>Everything an application needs</h2>"
+			+ "<p>Tables, trees, forms, charts, a code editor, a pixel canvas. One window, from an example "
+			+ "you can run.</p></div>");
+		sb.AppendLine(Term("images/examples/control-board.png", "ControlBoard",
+			"One window with a chart, a heatmap, a form, a tree, a code editor, a drawing, a table and bars"));
+		sb.AppendLine("<p class=\"more\"><a href=\"controls.html\">See all 47 controls &rarr;</a></p>");
+		sb.AppendLine("</section>");
+
+		// Six claims, each with the page that backs it.
 		sb.AppendLine("<section class=\"pillars reveal\">");
-		sb.AppendLine(Pillar("A real compositor",
-			"Each window owns a cell buffer. The compositor merges them with occlusion culling and "
-			+ "per-cell Porter-Duff alpha, so transparency and overlap are a property of the system "
-			+ "rather than something each control fakes.",
+		sb.AppendLine(Pillar("Real windows",
+			"Every window draws into its own buffer, and a compositor merges them. That is why windows can "
+			+ "overlap, be see-through, and blur what is under them.",
 			"docs/ALPHA_BLENDING.html", "Alpha blending"));
-		sb.AppendLine(Pillar("Diff-based output",
-			"Rendering goes to a cell buffer, not to stdout. Only changed cells are written, so the "
-			+ "output is as clean over SSH as it is locally — latency follows what changed, not the "
-			+ "size of the screen.",
+		sb.AppendLine(Pillar("Quick over SSH",
+			"Only the cells that changed are sent to the terminal. A blinking cursor costs one cell, not a "
+			+ "whole screen.",
 			"docs/RENDERING_PIPELINE.html", "Rendering pipeline"));
-		sb.AppendLine(Pillar("Inspectable from outside",
-			"A running app answers questions over a socket: what the screen shows, what layout "
-			+ "believes, why a control is the size it is. Then it takes real keys and clicks.",
-			"docs/DEBUGGING.html", "The socket protocol"));
-		sb.AppendLine(Pillar("Forty-seven controls",
-			"Tables with virtual data sources, trees, charts with two axes, an HTML browser, a "
-			+ "terminal emulator. Every one themeable, every one a page of its own.",
-			"controls.html", "Browse them"));
-		sb.AppendLine(Pillar("Themed by role",
-			"A control declares what it IS - Primary, Success, Danger - and the theme decides what "
-			+ "that looks like. One choice, coordinated colours, derived per theme.",
+		sb.AppendLine(Pillar("Tests without a terminal",
+			"The whole application runs headless: type, click and check the screen, also in CI. It can even "
+			+ "be shown in a browser.",
+			"docs/DRIVERS.html", "Drivers"));
+		sb.AppendLine(Pillar("Themes that follow",
+			"A control says what it is: primary, success, danger. The theme decides the colors, for every "
+			+ "control at once.",
 			"docs/THEMES.html", "Theming"));
 		sb.AppendLine(Pillar("Markup everywhere",
-			"Twenty-nine controls parse inline styling: colour, weight, slant, gradients across a "
-			+ "run of text, and links that open. Not a separate rich-text widget.",
+			"Colors, bold text, gradients, links and Markdown, written inside the text of twenty-nine "
+			+ "controls.",
 			"docs/MARKUP_SYNTAX.html", "Markup syntax"));
-		sb.AppendLine(Pillar("A UI thread, and a task per window",
-			"A single UI thread owns rendering and input; work that must not block it goes on a "
-			+ "per-window background task, with marshalling back to the UI thread handled "
-			+ "for you. A slow window does not freeze the others.",
-			"docs/THREADING_AND_ASYNC.html", "Threading"));
-		sb.AppendLine(Pillar("Runs headless",
-			"No terminal, no pty. The same application serves a browser, answers a socket, or runs "
-			+ "in CI with nothing attached to it.",
-			"docs/DRIVERS.html", "Drivers"));
-		sb.AppendLine(Pillar("NativeAOT",
-			"The full control set publishes as a self-contained native binary - verified on every "
-			+ "push by a gate that publishes it and runs it.",
+		sb.AppendLine(Pillar("One native file",
+			"NativeAOT turns the application into one native binary. Every push publishes one and "
+			+ "runs it.",
 			"docs/AOT.html", "NativeAOT"));
 		sb.AppendLine("</section>");
 
@@ -126,7 +121,7 @@ internal static class Pages
 		// The three controls that have no business existing in a terminal.
 		sb.AppendLine("<section class=\"feature reveal\">");
 		sb.AppendLine("<div class=\"feature-media\">"
-			+ Term("images/controls/HtmlControl.png", "HtmlControl", "A web page rendered in a terminal")
+			+ Carousel()
 			+ "</div>");
 		sb.AppendLine("<div class=\"feature-text\">");
 		sb.AppendLine("<span class=\"eyebrow\">Advanced controls</span>");
@@ -150,15 +145,23 @@ internal static class Pages
 			+ "<h2>Applications people actually run</h2>"
 			+ "<p>Not demos. Dashboards, IDEs, system monitors and database clients, "
 			+ "shipped as real tools.</p></div>");
-		sb.AppendLine("<div class=\"mini-grid\">");
+		sb.AppendLine("<div class=\"mini-grid apps\">");
 
-		foreach (var app in Examples.Read(root, "Real-World Applications").Where(a => a.Hero != null).Take(4))
+		string[] shown = ["cxagent", "cxshell", "cxbooks", "LazyDotIDE", "cxgpu", "cxnet"];
+
+		foreach (var app in Examples.Read(root, "Real-World Applications")
+			.Where(a => a.Hero != null && shown.Contains(a.Name))
+			.OrderBy(a => Array.IndexOf(shown, a.Name)))
 			sb.AppendLine($"<a class=\"mini\" href=\"showcase.html#{Slug(app.Name)}\">"
 				+ $"<img src=\"{app.Hero}\" alt=\"{Shell.Esc(app.Name)}\" loading=\"lazy\">"
 				+ $"<div class=\"mini-text\"><h3>{Shell.Esc(app.Name)}</h3>"
 				+ $"<p>{Shell.Esc(app.Tagline)}</p></div></a>");
 
 		sb.AppendLine("</div>");
+		sb.AppendLine("<p class=\"more\">Also used by <a href=\"https://github.com/Cratis/cli\">Cratis</a>, "
+			+ "<a href=\"https://github.com/managedcode/dotnet-skills\">dotnet-skills</a>, "
+			+ "<a href=\"https://github.com/SharpMUSH/SharpMUTerm\">SharpMUTerm</a> and "
+			+ "<a href=\"https://github.com/nickprotop/ConsoleEx#used-by\">other projects</a>.</p>");
 		sb.AppendLine("<p class=\"more\"><a href=\"showcase.html\">See the whole showcase &rarr;</a></p>");
 		sb.AppendLine("</section>");
 
@@ -171,22 +174,29 @@ internal static class Pages
 		$"<div class=\"pillar\"><h3>{Shell.Esc(title)}</h3><p>{body}</p>"
 		+ $"<a href=\"{href}\">{Shell.Esc(link)} &rarr;</a></div>";
 
+	/// <summary>The showcase video: its opening moves by itself, and a click plays the video in its place.</summary>
+	/// <remarks>
+	/// Nothing is asked of YouTube until that click, so a visitor who does not play it gets none of its
+	/// cookies. Without scripts the link opens the video on YouTube.
+	/// </remarks>
+	private static string Video() =>
+		"<div class=\"term video\"><a id=\"heroVideo\" href=\"https://www.youtube.com/watch?v=DXEQlOmgL84\">"
+		+ "<img src=\"images/showcase.webp\" fetchpriority=\"high\" alt=\"Watch the video: every app in it is "
+		+ "built with one .NET library\"></a></div>";
+
 	private static string Carousel()
 	{
 		(string Img, string Alt)[] slides =
 		[
-			// Motion first. A still cannot show a video playing inside a window
-			// over an animated desktop background with the rain visible THROUGH
-			// it - which is the compositor's whole argument, in one frame. It
-			// is also the lightest of the full-motion captures at 3.3 MB.
-			("consoleex-matrix-background.gif",
+			// Motion first: a still cannot show a video playing inside a window
+			// over an animated desktop background.
+			("examples/consoleex-matrix-background.gif",
 				"A video playing in a window over an animated, alpha-blended desktop"),
-			("lazydotide-intellisense.png", "LazyDotIDE — an IDE with IntelliSense, in a terminal"),
-			("demoapp-windows.png", "Overlapping windows, dragged and resized"),
-			("serverhub-main.png", "ServerHub — a production server dashboard"),
-			("cxtop-screenshot.png", "cxtop — a system monitor"),
-			("cxbooks-map.png", "cxbooks — a map of a library, lit by a search"),
-			("demoapp-markup.png", "Markup, gradients and dialogs"),
+			("controls/HtmlControl.png", "A web page in a terminal"),
+			("examples/controls-transition.webp", "Two applications, one after the other"),
+			("examples/demoapp-windows.png", "Overlapping windows, dragged and resized"),
+			("examples/cxbooks-map.png", "cxbooks: a map of a library, lit by a search"),
+			("examples/demoapp-markup.png", "Markup, gradients and dialogs"),
 		];
 
 		var sb = new StringBuilder();
@@ -201,13 +211,8 @@ internal static class Pages
 		{
 			string cls = i == 0 ? "carousel-slide active" : "carousel-slide";
 
-			// The first slide is the hero and is fetched eagerly; the rest wait,
-			// so a 3.3 MB animation does not queue behind four screenshots
-			// nobody has scrolled to yet.
-			string load = i == 0 ? "eager\" fetchpriority=\"high" : "lazy";
-
-			sb.AppendLine($"<img class=\"{cls}\" src=\"images/examples/{slides[i].Img}\" "
-				+ $"loading=\"{load}\" alt=\"{Shell.Esc(slides[i].Alt)}\">");
+			sb.AppendLine($"<img class=\"{cls}\" src=\"images/{slides[i].Img}\" "
+				+ $"loading=\"lazy\" alt=\"{Shell.Esc(slides[i].Alt)}\">");
 		}
 
 		sb.AppendLine("<button type=\"button\" class=\"carousel-nav prev\" "

@@ -158,7 +158,7 @@ body::before {
     white-space: nowrap;
 }
 
-.site-brand .mark { color: var(--accent); }
+.site-brand .mark { display: block; }
 
 .site-nav { display: flex; gap: 4px; margin-left: auto; align-items: center; }
 
@@ -514,11 +514,18 @@ a.card:hover {
     .doc-layout { grid-template-columns: 1fr; gap: 28px; }
     .doc-side { position: static; max-height: none; }
     .site-nav a { padding: 7px 9px; font-size: 0.85rem; }
+}
+
+@media (max-width: 640px) {
     .site-brand span.full { display: none; }
 }
 
 @media (max-width: 560px) {
     .container, .site-header-inner, .site-footer-inner { padding: 0 18px; }
+    .site-header-inner { gap: 8px; }
+    .site-nav { gap: 0; }
+    .site-nav a { padding: 7px 6px; }
+    .site-nav a.wide { display: none; }
     .gallery { grid-template-columns: 1fr; }
 }
 
@@ -550,7 +557,6 @@ a.card:hover {
     padding: 72px 0 88px;
 }
 
-.hero-logo { height: 42px; width: auto; margin-bottom: 26px; }
 .hero h1 { margin-bottom: 20px; }
 
 .hero-sub {
@@ -578,6 +584,13 @@ a.card:hover {
     display: inline-block;
     color: var(--text-1);
 }
+
+/* ── Home: video and board ───────────────────────────────────────────── */
+
+.video a, .video img { display: block; width: 100%; }
+.video img { height: auto; }
+.video iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
+.board { padding-bottom: 72px; }
 
 /* ── Home: carousel ──────────────────────────────────────────────────── */
 
@@ -864,6 +877,9 @@ section { position: relative; z-index: 1; }
 /* Compact, because the home page is a signpost: the big treatment belongs on
    the showcase page, and four full-width screenshots broke the scroll. */
 .mini-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+
+/* The six applications of the front page, three in a row. */
+.mini-grid.apps { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
 
 /* Text cards hold a paragraph, not a tagline. */
 .mini-grid.wide { grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); margin-bottom: 48px; }
