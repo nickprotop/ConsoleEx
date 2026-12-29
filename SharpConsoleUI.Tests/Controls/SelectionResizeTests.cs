@@ -108,4 +108,71 @@ public class SelectionResizeTests
 
 		Assert.Contains("row 15", Render(window));
 	}
+
+	private static (Window Window, TableControl Table) ShowWrappingTable(params string[] texts)
+	{
+		var system = TestWindowSystemBuilder.CreateTestSystem(80, 30);
+		var window = new Window(system) { Left = 0, Top = 0, Width = 60, Height = Tall };
+		var table = new TableControl
+		{
+			ReadOnly = false,
+			HorizontalAlignment = HorizontalAlignment.Stretch,
+			VerticalAlignment = VerticalAlignment.Fill
+		};
+		table.AddColumn("Name");
+		table.AddColumn(new TableColumn("Text") { Wrap = true });
+		for (int i = 0; i < 100; i++) table.AddRow($"q{i:D2}", texts[i % texts.Length]);
+		window.AddControl(table);
+		system.AddWindow(window);
+		Render(window);
+		return (window, table);
+	}
+
+	private const string WrappedText = "some words that are long enough to wrap in a narrow column of a table";
+
+	[Theory]
+	[InlineData(60, 12)]
+	[InlineData(40, 25)]
+	[InlineData(40, 20)]
+	[InlineData(40, 12)]
+	[InlineData(34, 24)]
+	[InlineData(75, 12)]
+	public void ResizingATableWithWrappedCellsKeepsTheSelectedRowInView(int width, int height)
+	{
+		var (window, table) = ShowWrappingTable(WrappedText, "short", WrappedText + " " + WrappedText);
+		table.SelectedRowIndex = 7;
+		Assert.Contains("q07", Render(window));
+
+		window.SetSize(width, height);
+
+		Assert.Contains("q07", Render(window));
+		table.Invalidate();
+		Assert.Contains("q07", Render(window));
+	}
+
+	[Fact]
+	public void NarrowingATableWithWrappedCellsAfterWheelingAwayDoesNotJumpBack()
+	{
+		var (window, table) = ShowWrappingTable(WrappedText);
+		table.SelectedRowIndex = 0;
+		Assert.True(table.ProcessMouseEvent(ContainerTestHelpers.CreateWheelDown(5, 5)));
+		Assert.DoesNotContain("q00", Render(window));
+
+		window.SetSize(40, Tall);
+
+		Assert.DoesNotContain("q00", Render(window));
+	}
+
+	[Fact]
+	public void NarrowingATableWithWrappedCellsKeepsFollowingItsEnd()
+	{
+		var (window, table) = ShowWrappingTable(WrappedText);
+		table.AutoScroll = true;
+		table.AddRow("end", WrappedText);
+		Assert.Contains("end", Render(window));
+
+		window.SetSize(40, Tall);
+
+		Assert.Contains("end", Render(window));
+	}
 }

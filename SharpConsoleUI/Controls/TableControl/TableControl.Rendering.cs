@@ -376,10 +376,12 @@ public partial class TableControl
 	/// <inheritdoc/>
 	public override void PaintDOM(CharacterBuffer buffer, LayoutRect bounds, LayoutRect clipRect, Color defaultFg, Color defaultBg)
 	{
-		bool keepSelection = bounds.Height < ActualHeight && !IsFollowing &&
+		// Wrapped rows get taller in a narrower table, so its width matters as its height does.
+		bool rewrapped = HasWrappingColumns && ActualWidth > 0 && bounds.Width != ActualWidth;
+		bool keepSelection = (rewrapped || bounds.Height < ActualHeight) && !IsFollowing &&
 			ScrollingHelper.WasVisible(_selectedRowIndex, _scrollOffset, GetVisibleRowCount());
 		SetActualBounds(bounds);
-		if (keepSelection) EnsureSelectedRowVisible();
+		if (keepSelection && !rewrapped) EnsureSelectedRowVisible();
 
 		// How many rows fit is known only here, so a table that was resized, filtered or not shown before
 		// settles at its end now. No notification from a paint: nothing changed that a caller did.
@@ -557,6 +559,13 @@ public partial class TableControl
 				int sepW = hasBorder ? 1 : SeparatorWidth;
 				logical += dataColWidths[c] + (addSep ? sepW : 0);
 			}
+		}
+
+		// The rows have their new heights only now that the columns have their new widths.
+		if (rewrapped)
+		{
+			if (IsFollowing) _scrollOffset = MaxScrollOffset();
+			else if (keepSelection) EnsureSelectedRowVisible();
 		}
 
 		// Top border

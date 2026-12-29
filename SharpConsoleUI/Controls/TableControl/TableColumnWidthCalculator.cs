@@ -255,6 +255,9 @@ internal sealed class TableColumnWidthCalculator
 		{
 			// Enough room for the fixed columns: distribute what is left across the auto ones.
 			double ratio = (double)autoTarget / autoTotal;
+			bool anyWraps = false; // a data source is measured on every paint, and none of its columns wrap
+			for (int c = 0; c < colCount && !anyWraps; c++) anyWraps = source.Wraps(c);
+			int[]? natural = anyWraps ? (int[])widths.Clone() : null;
 			int assigned = fixedTotal;
 			int lastAutoCol = -1;
 			for (int c = 0; c < colCount; c++)
@@ -267,6 +270,8 @@ internal sealed class TableColumnWidthCalculator
 			// Rounding leftovers go to the last auto column so the row fills exactly.
 			if (lastAutoCol >= 0)
 				widths[lastAutoCol] = Math.Max(Floor(lastAutoCol), widths[lastAutoCol] + (contentWidth - assigned));
+
+			if (natural != null) GiveBackFromWrapping(widths, natural, autoTarget, source, Floor);
 		}
 		else
 		{
@@ -279,6 +284,35 @@ internal sealed class TableColumnWidthCalculator
 				assigned += widths[c];
 			}
 			widths[colCount - 1] = Math.Max(Floor(colCount - 1), contentWidth - assigned);
+		}
+	}
+
+	/// <summary>
+	/// Gives the columns that do not wrap the width they lost, from the ones that do.
+	/// </summary>
+	/// <remarks>
+	/// One ratio for every column cut a three letter name to make room for a text that can go on in the
+	/// next line. A wrapping column gives only what it has above an equal share of the space, so a long
+	/// value beside it cannot squeeze it. The shortest column comes first: it is whole again soonest.
+	/// </remarks>
+	private static void GiveBackFromWrapping<TSource>(int[] widths, int[] natural, int autoTarget, TSource source, Func<int, int> floor)
+		where TSource : ITableWidthSource
+	{
+		var auto = Enumerable.Range(0, widths.Length).Where(c => !source.GetFixedWidth(c).HasValue).ToList();
+		int share = autoTarget / auto.Count;
+		int Spare(int c) => Math.Max(0, widths[c] - Math.Max(share, floor(c)));
+
+		foreach (int cut in auto.Where(c => !source.Wraps(c)).OrderBy(c => natural[c]))
+		{
+			while (widths[cut] < natural[cut])
+			{
+				int giver = auto.Where(source.Wraps).OrderByDescending(Spare).FirstOrDefault(-1);
+				if (giver < 0 || Spare(giver) == 0) return;
+
+				int given = Math.Min(natural[cut] - widths[cut], Spare(giver));
+				widths[giver] -= given;
+				widths[cut] += given;
+			}
 		}
 	}
 }
@@ -304,6 +338,9 @@ internal interface ITableWidthSource
 
 	/// <summary>The auto-width column's floor, or null for none.</summary>
 	int? GetMinWidth(int column);
+
+	/// <summary>Whether the column's text goes on in the next line when it does not fit.</summary>
+	bool Wraps(int column);
 
 	/// <summary>The column's header text.</summary>
 	string GetHeader(int column);
@@ -348,6 +385,9 @@ internal readonly struct TableColumnWidthSource : ITableWidthSource
 
 	/// <inheritdoc/>
 	public int? GetMinWidth(int column) => _columns[column].MinWidth;
+
+	/// <inheritdoc/>
+	public bool Wraps(int column) => _columns[column].Wrap;
 
 	/// <inheritdoc/>
 	public string GetHeader(int column) => _columns[column].Header;
@@ -405,6 +445,9 @@ internal readonly struct TableDataSourceWidthSource : ITableWidthSource
 
 	/// <inheritdoc/>
 	public int? GetMinWidth(int column) => _dataSource.GetColumnMinWidth(column);
+
+	/// <inheritdoc/>
+	public bool Wraps(int column) => false;
 
 	/// <inheritdoc/>
 	public string GetHeader(int column) => _dataSource.GetColumnHeader(column);

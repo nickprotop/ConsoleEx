@@ -327,7 +327,8 @@ for both:
 ```
 
 **Give a wrapping column a width.** An auto-width column is sized from its content, so it has
-nothing to wrap at.
+nothing to wrap at until the columns no longer fit. Then the wrapping columns give up width first, down to
+an equal share, so a short column beside them keeps its text.
 
 ### How it wraps
 
