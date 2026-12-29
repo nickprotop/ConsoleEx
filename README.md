@@ -471,6 +471,7 @@ SharpConsoleUI is an independent project.
   <a href="https://github.com/nourddinak"><img src="https://github.com/nourddinak.png?size=120" width="60" height="60" alt="nourddinak" title="nourddinak"></a>
   <a href="https://github.com/sarthakshetty94"><img src="https://github.com/sarthakshetty94.png?size=120" width="60" height="60" alt="sarthakshetty94" title="sarthakshetty94"></a>
   <a href="https://github.com/Pybsama"><img src="https://github.com/Pybsama.png?size=120" width="60" height="60" alt="Pybsama" title="Pybsama"></a>
+  <a href="https://github.com/GrampHoang"><img src="https://github.com/GrampHoang.png?size=120" width="60" height="60" alt="GrampHoang" title="GrampHoang"></a>
   <a href="https://github.com/nanov"><img src="https://github.com/nanov.png?size=120" width="60" height="60" alt="nanov" title="nanov"></a>
 </p>
 
@@ -486,6 +487,7 @@ SharpConsoleUI is an independent project.
 - **[nourddinak](https://github.com/nourddinak):** no more strange titles inside tmux
 - **[sarthakshetty94](https://github.com/sarthakshetty94):** a Windows console that stays as it was when a program stops early
 - **[Pybsama](https://github.com/Pybsama):** the selected row stays in view when a table, list or tree gets shorter
+- **[GrampHoang](https://github.com/GrampHoang):** a tree whose scrollbar no longer covers the end of its widest rows
 - **[nanov](https://github.com/nanov):** a fix for a crash on Macs with Apple processors
 
 Thanks also to those who reported problems and proposed ideas: [krokots](https://github.com/krokots), [davidkudera](https://github.com/davidkudera), [wokket](https://github.com/wokket), [richardcarrmaker](https://github.com/richardcarrmaker), [CarrnellTech](https://github.com/CarrnellTech), [alex09x](https://github.com/alex09x) and [sqlnew](https://github.com/sqlnew).
