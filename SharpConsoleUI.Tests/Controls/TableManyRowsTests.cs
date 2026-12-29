@@ -322,4 +322,121 @@ public class TableManyRowsTests
 						$"({x},{y}) in clip {clip.Y}..{clip.Bottom}: '{whole.GetCell(x, y).Character}' became '{part.GetCell(x, y).Character}'");
 		}
 	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void Redraw_AllocatesNoMoreForManyRows(bool appendEachTime)
+	{
+		long few = BytesPerRedraw(1_000, appendEachTime);
+		long many = BytesPerRedraw(Many, appendEachTime);
+
+		// A copy of the row list is 800,000 bytes here.
+		Assert.True(many < few + 100_000, $"1,000 rows: {few:N0} bytes a redraw, {Many:N0} rows: {many:N0}");
+	}
+
+	private static long BytesPerRedraw(int rows, bool append)
+	{
+		const int redraws = 20;
+		var table = new TableControl { ReadOnly = false, VerticalAlignment = VerticalAlignment.Fill };
+		table.AddColumn("A");
+		table.SetData(Enumerable.Range(0, rows).Select(i => new TableRow($"r{i}")));
+		var window = Show(table);
+		// The first append makes room in the list, which is not part of a redraw.
+		table.AddRow("first");
+		Render(window);
+
+		long before = GC.GetAllocatedBytesForCurrentThread();
+		for (int i = 0; i < redraws; i++)
+		{
+			if (append) table.AddRow("more");
+			Render(window);
+		}
+		return (GC.GetAllocatedBytesForCurrentThread() - before) / redraws;
+	}
+
+	[Theory]
+	[InlineData("add")]
+	[InlineData("insert")]
+	[InlineData("remove")]
+	[InlineData("replace")]
+	[InlineData("clear")]
+	public void RowsBeingRead_StayAsTheyWere_WhenTheTableChanges(string change)
+	{
+		var table = new TableControl();
+		table.AddColumn("A");
+		table.SetData(Enumerable.Range(0, 5).Select(i => new TableRow($"r{i}")));
+		string[] before = ["r0", "r1", "r2", "r3", "r4"];
+		TableControl.RowReading Read() { lock (table._tableLock) return table.ReadRowsLocked(); }
+		string[] Texts(IEnumerable<TableRow> rows) => rows.Select(row => row.Cells[0]).ToArray();
+
+		var outer = Read();
+		var inner = Read();
+		inner.Dispose();
+		switch (change)
+		{
+			case "add": table.AddRow("new"); break;
+			case "insert": table.InsertRow(0, "new"); break;
+			case "remove": table.RemoveRow(0); break;
+			case "replace": table.SetData([new TableRow("new")]); break;
+			case "clear": table.ClearRows(); break;
+		}
+		string[] after = Texts(table.Rows);
+
+		Assert.Equal(before, Texts(outer.Rows));
+		Assert.NotEqual(before, after);
+
+		// The end of a reading that lost its list must not end the reading of the new one.
+		var next = Read();
+		outer.Dispose();
+		table.AddRow("last");
+		Assert.Equal(after, Texts(next.Rows));
+		Assert.Equal([.. after, "last"], Texts(table.Rows));
+		next.Dispose();
+
+		// Nobody reads any more, so the list itself changes again.
+		var reading = Read();
+		var list = reading.Rows;
+		reading.Dispose();
+		table.AddRow("in place");
+		using var last = Read();
+		Assert.Same(list, last.Rows);
+	}
+
+	[Fact]
+	public void Drawing_WhileAnotherThreadChangesTheRows_NeverFails()
+	{
+		var table = new TableControl { ReadOnly = false, VerticalAlignment = VerticalAlignment.Fill };
+		table.AddColumn("A");
+		table.SetData(Enumerable.Range(0, 200).Select(i => new TableRow($"r{i}")));
+		const int width = 40, height = 20;
+		var bounds = new LayoutRect(0, 0, width, height);
+		var buffer = new CharacterBuffer(width, height);
+		bool stop = false;
+		var changes = Task.Run(() =>
+		{
+			for (int i = 0; !Volatile.Read(ref stop); i++)
+			{
+				table.InsertRow(0, $"n{i}");
+				table.RemoveRow(table.RowCount - 1);
+				if (i % 50 == 0) table.SetData(Enumerable.Range(0, 200).Select(r => new TableRow($"s{r}")));
+			}
+		});
+
+		try
+		{
+			for (int i = 0; i < 500; i++)
+			{
+				table.MeasureDOM(new LayoutConstraints(0, width, 0, height));
+				table.PaintDOM(buffer, bounds, bounds, Color.White, Color.Black);
+			}
+		}
+		finally
+		{
+			Volatile.Write(ref stop, true);
+		}
+		Assert.True(changes.Wait(TimeSpan.FromSeconds(10)));
+
+		Assert.Equal(200, table.RowCount);
+	}
 }

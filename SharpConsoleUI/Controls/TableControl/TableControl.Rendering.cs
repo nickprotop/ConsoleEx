@@ -240,23 +240,7 @@ public partial class TableControl
 	/// <inheritdoc/>
 	public override LayoutSize MeasureDOM(LayoutConstraints constraints)
 	{
-		int colCount;
-		List<TableColumn>? colSnapshot = null;
-		List<TableRow>? rowSnapshot = null;
-
-		if (_dataSource != null)
-		{
-			colCount = _dataSource.ColumnCount;
-		}
-		else
-		{
-			lock (_tableLock)
-			{
-				colSnapshot = _columns.ToList();
-				rowSnapshot = _rows.ToList();
-				colCount = colSnapshot.Count;
-			}
-		}
+		using var reading = ReadForFrame(out int colCount, out var colSnapshot, out var rowSnapshot);
 
 		int targetWidth = Width ?? constraints.MaxWidth;
 		int contentWidth = targetWidth - Margin.Left - Margin.Right;
@@ -408,23 +392,7 @@ public partial class TableControl
 		// Fill margins
 		ControlRenderingHelpers.FillTopMargin(buffer, bounds, clipRect, bounds.Y + Margin.Top, fgColor, effectiveBg);
 
-		int colCount;
-		List<TableColumn>? colSnapshot = null;
-		List<TableRow>? rowSnapshot = null;
-
-		if (_dataSource != null)
-		{
-			colCount = _dataSource.ColumnCount;
-		}
-		else
-		{
-			lock (_tableLock)
-			{
-				colSnapshot = _columns.ToList();
-				rowSnapshot = _rows.ToList();
-				colCount = colSnapshot.Count;
-			}
-		}
+		using var reading = ReadForFrame(out int colCount, out var colSnapshot, out var rowSnapshot);
 
 		int targetWidth = bounds.Width - Margin.Left - Margin.Right;
 

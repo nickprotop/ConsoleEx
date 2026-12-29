@@ -454,6 +454,7 @@ public partial class TableControl
 		{
 			index = Math.Clamp(index, 0, _rows.Count);
 			foreach (var row in rows) row.Owner = this;
+			PrepareRowsForChangeLocked();
 			_rows.InsertRange(index, rows);
 			_rowHeights.InvalidateFrom(index);
 			_rowView.RecordInsert(index, rows.Count);
@@ -491,6 +492,7 @@ public partial class TableControl
 
 			for (int i = index; i < index + count; i++)
 				_rows[i].Owner = null;
+			PrepareRowsForChangeLocked();
 			_rows.RemoveRange(index, count);
 			_rowHeights.InvalidateFrom(index);
 			_rowView.RecordRemove(index, count);
@@ -523,7 +525,7 @@ public partial class TableControl
 		{
 			oldRows = _rows;
 			foreach (var oldRow in oldRows) oldRow.Owner = null;
-			_rows = new List<TableRow>(rows);
+			ReplaceRowsLocked(new List<TableRow>(rows));
 			foreach (var row in _rows) row.Owner = this;
 			_rowHeights.InvalidateAll();
 			_rowView.RecordReset();
