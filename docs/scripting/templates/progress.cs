@@ -1,5 +1,5 @@
 #!/usr/bin/env dotnet
-#:package SharpConsoleUI@2.16.1
+#:package SharpConsoleUI@2.16.2
 
 // progress.cs — Run a subprocess while showing an indeterminate progress bar.
 //
