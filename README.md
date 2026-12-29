@@ -101,7 +101,7 @@ Next: the [tutorials](https://nickprotop.github.io/ConsoleEx/docs/tutorials/READ
 
 ---
 
-## What you get
+## Highlights
 
 ![A video plays in a window, over an animated desktop, in a terminal](docs/images/examples/consoleex-matrix-background.gif)
 
