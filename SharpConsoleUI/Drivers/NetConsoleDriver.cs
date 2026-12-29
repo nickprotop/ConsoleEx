@@ -544,13 +544,14 @@ namespace SharpConsoleUI.Drivers
 			if (_useDirectAnsi && Options.KeyboardEnableSequence is { } keyboardOn)
 				WriteOutput(keyboardOn);
 
+			// Detect SSH / tmux / screen, for the kitty graphics probe and the clipboard (OSC 52).
+			Helpers.TerminalCapabilities.DetectClipboardEnvironment();
+
 			// Probe terminal VS16 widening support before input loops start.
 			// Uses DSR cursor position query to measure actual emoji width.
 			ProbeTerminalCapabilities();
 
-			// Detect SSH / tmux / screen for clipboard (OSC 52) decisions, and wire the emitter
-			// so ClipboardHelper can route OSC 52 through this driver's locked output.
-			Helpers.TerminalCapabilities.DetectClipboardEnvironment();
+			// Wire the emitter so ClipboardHelper can route OSC 52 through this driver's locked output.
 			Helpers.ClipboardHelper.RegisterOsc52Emitter(WriteClipboardOsc52);
 
 			_resizeWatch = new ResizeWatch(screenSize);

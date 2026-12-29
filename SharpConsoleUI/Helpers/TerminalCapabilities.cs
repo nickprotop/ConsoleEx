@@ -179,6 +179,11 @@ namespace SharpConsoleUI.Helpers
 			{
 				_supportsKittyGraphics = kitty;
 			}
+			else if (IsTmux)
+			{
+				// tmux does not pass a plain query on, and shows its text as the pane title.
+				_supportsKittyGraphics = IsKittyTerminalByEnvironment();
+			}
 			else
 			{
 				try
