@@ -27,6 +27,7 @@ namespace SharpConsoleUI.Tests.Helpers;
 /// (VS16 and ZWJ default to true, Unicode 16.0 to false). A caller who knows better states the
 /// truth; a caller who supplies nothing is probed exactly as before.</para>
 /// </summary>
+[Collection("EnvSerial")] // shares the static state of TerminalCapabilities
 public class TerminalCapabilityOverrideTests
 {
 	/// <summary>The ZWJ probe's test glyph: the family emoji, man-woman-girl-boy joined by ZWJ.</summary>

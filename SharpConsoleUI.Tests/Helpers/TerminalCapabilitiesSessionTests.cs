@@ -3,6 +3,10 @@ using Xunit;
 
 namespace SharpConsoleUI.Tests.Helpers;
 
+/// <summary>
+/// Tests that change something the whole process shares, one at a time: an environment variable, or the static
+/// state of <see cref="TerminalCapabilities"/> or the clipboard.
+/// </summary>
 [CollectionDefinition("EnvSerial", DisableParallelization = true)]
 public class EnvSerialCollection { }
 

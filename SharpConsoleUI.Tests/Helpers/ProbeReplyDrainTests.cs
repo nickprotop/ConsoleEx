@@ -26,6 +26,7 @@ namespace SharpConsoleUI.Tests.Helpers;
 /// recognisable and can be discarded downstream, but a tail whose ESC was already eaten by a probe
 /// reader is indistinguishable from typed text.</para>
 /// </summary>
+[Collection("EnvSerial")] // shares the static state of TerminalCapabilities
 public class ProbeReplyDrainTests
 {
 	/// <summary>A byte source that replays a script, then reports "nothing there" (-1) forever.</summary>

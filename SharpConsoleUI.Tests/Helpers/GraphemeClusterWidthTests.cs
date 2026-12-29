@@ -7,6 +7,7 @@ using Xunit;
 
 namespace SharpConsoleUI.Tests.Helpers;
 
+[Collection("EnvSerial")] // shares the static state of TerminalCapabilities
 public class GraphemeClusterWidthTests
 {
 	// U+1F468 U+200D U+1F469 U+200D U+1F467 U+200D U+1F466 — family ZWJ sequence (one rendered glyph).
