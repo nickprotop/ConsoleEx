@@ -35,8 +35,11 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # The whole history: the sitemap tells search engines when each page last changed.
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4

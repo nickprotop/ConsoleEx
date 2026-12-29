@@ -29,7 +29,7 @@
 **A terminal application framework for .NET.** The terminal, as an application surface.
 
 Build complete applications that run in a terminal: overlapping windows, 47 controls, mouse, animation and
-real transparency, written in C#. They run in any modern terminal, and over SSH.
+real transparency, written in C#. They run on Linux, macOS and Windows, and over SSH.
 
 <p align="center">
   <a href="https://www.youtube.com/watch?v=DXEQlOmgL84"><img src="docs/images/showcase.webp" alt="Most people think terminals are just for text. Then the apps appear: a map of books, a game, a desktop. One .NET library." width="800"></a><br>

@@ -27,6 +27,14 @@ Then open <http://localhost:8099>.
 
 Output goes to `_site/`, which is gitignored and is the only thing published.
 
+## Search engines
+
+`build/Seo.cs` writes what they read: `sitemap.xml`, one canonical address a page, the description (the first
+paragraph of the markdown) and the structured data. `images/social.png` is shown when someone shares a link.
+
+There is no `robots.txt`: search engines read it only at the root of a domain, which here belongs to GitHub.
+The sitemap is submitted in Google Search Console instead.
+
 ## Navigation
 
 `build/Nav.cs` holds the six groups and their order. A markdown file that is

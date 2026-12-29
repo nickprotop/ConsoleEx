@@ -7,7 +7,6 @@
 // -----------------------------------------------------------------------
 
 using System.Text;
-using System.Text.RegularExpressions;
 using Markdig;
 using Markdig.Extensions.AutoIdentifiers;
 using SharpConsoleUI.SiteBuild;
@@ -41,6 +40,7 @@ if (Directory.Exists(outDir)) Directory.Delete(outDir, recursive: true);
 Directory.CreateDirectory(outDir);
 
 int pages = 0;
+var sitemap = new List<(string Path, string? Source)>();
 
 // ── Assets ───────────────────────────────────────────────────────────────
 
@@ -98,36 +98,54 @@ foreach (string md in Directory.EnumerateFiles(Path.Combine(root, "docs"), "*.md
 
 // ── Hand-written pages ───────────────────────────────────────────────────
 
+const string HomeDescription = "Cross-platform terminal applications (TUI) in C#, for Linux, macOS and Windows: 47 controls, mouse, "
+	+ "animation, and windows that overlap. Also over SSH.";
+
 Write("index.html", Shell.Render(
-	"A terminal GUI framework for .NET",
-	"Overlapping windows with per-cell alpha blending, a Measure-Arrange-Paint layout pipeline, "
-	+ "and a compositor that only redraws what changed.",
-	Pages.Home(root), active: null, depth: 0));
+	"SharpConsoleUI: terminal UI framework for .NET and C#",
+	HomeDescription,
+	Pages.Home(root), active: null, depth: 0, "index.html", Seo.Home(HomeDescription)), "site/build/Pages.cs");
 
 Write("controls.html", Shell.Render(
-	"Controls",
-	"Forty-seven controls, from a button to an embedded terminal emulator.",
-	Pages.Controls(root), active: "controls", depth: 0));
+	"47 terminal UI controls for .NET",
+	"Tables, trees, forms, charts, a code editor, menus, a pixel canvas, video and an embedded terminal: all the "
+	+ "controls of SharpConsoleUI, with a page each.",
+	Pages.Controls(root), active: "controls", depth: 0, "controls.html"), "docs/CONTROLS.md");
 
 Write("showcase.html", Shell.Render(
-	"Showcase",
-	"Real applications built with SharpConsoleUI: IDEs, dashboards, system monitors.",
-	Pages.Showcase(root), active: "showcase", depth: 0));
+	"Terminal applications built in C#",
+	"Real applications that run in a terminal: a .NET IDE, a file manager, an email client, system and GPU monitors, "
+	+ "a desktop, and an AI coding agent.",
+	Pages.Showcase(root), active: "showcase", depth: 0, "showcase.html"), "docs/EXAMPLES.md");
+
+// Shown for an address that does not exist.
+File.WriteAllText(Path.Combine(outDir, "404.html"), Shell.Render(
+	"Page not found",
+	"This page does not exist.",
+	"<div class=\"container page\"><div class=\"page-head\"><span class=\"eyebrow\">404</span>"
+	+ "<h1>There is nothing here</h1><p>The page may have moved. Try the <a href=\"docs/index.html\">documentation</a>, "
+	+ "the <a href=\"controls.html\">controls</a> or the <a href=\"index.html\">front page</a>.</p></div></div>",
+	active: null, depth: 0, path: null));
 
 // The index gets the same sidebar as the pages it lists. Without it, the one
 // page whose whole job is to show the shape of the documentation was also the
 // one page that did not show it, and arriving here lost the map.
 Write("docs/index.html", Shell.Render(
 	"Documentation",
-	"Guides, references and tutorials for SharpConsoleUI.",
+	"Guides, references and tutorials for SharpConsoleUI: windows, layout, controls, themes, threading, testing without "
+	+ "a terminal, and the debugger.",
 	"<div class=\"container page\"><div class=\"doc-layout\">"
 	+ Pages.Sidebar("index.md", 1, root)
 	+ "<article class=\"prose\">" + Pages.DocsIndex(root, placed, rendered) + "</article>"
 	+ "</div></div>",
-	active: "docs", depth: 1));
+	active: "docs", depth: 1, "docs/index.html", Seo.Breadcrumbs(("Home", "index.html"), ("Documentation", "docs/index.html"))),
+	"site/build/Nav.cs");
 
 // The same map, for an assistant: one line a page, linking to the markdown.
 File.WriteAllText(Path.Combine(outDir, "llms.txt"), Llms.Render(root));
+
+if (File.Exists(Path.Combine(outDir, "api", "index.html"))) sitemap.Add(("api/index.html", null));
+File.WriteAllText(Path.Combine(outDir, "sitemap.xml"), Seo.Sitemap(sitemap, root));
 
 Console.WriteLine($"built {pages} pages into {outDir}");
 return 0;
@@ -187,11 +205,19 @@ void RenderDoc(string rel, string title, string? from = null)
 		+ toc
 		+ "</div></div>";
 
-	Write(outRel, Shell.Render(title, Summary(md, title), body, "docs", depth));
+	// "TableControl" alone says little in a list of search results.
+	bool control = rel.StartsWith("controls/", StringComparison.Ordinal);
+	string found = control ? $"{title} for .NET terminal apps" : title;
+	string crumbs = control
+		? Seo.Breadcrumbs(("Home", "index.html"), ("Controls", "controls.html"), (title, outRel))
+		: Seo.Breadcrumbs(("Home", "index.html"), ("Documentation", "docs/index.html"), (title, outRel));
+
+	Write(outRel, Shell.Render(found, Seo.Description(md, title), body, "docs", depth, outRel, crumbs), from ?? "docs/" + rel);
 }
 
-void Write(string rel, string html)
+void Write(string rel, string html, string? source)
 {
+	sitemap.Add((rel, source));
 	string path = Path.Combine(outDir, rel.Replace('/', Path.DirectorySeparatorChar));
 	Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 	File.WriteAllText(path, html);
@@ -219,56 +245,4 @@ static string TitleFrom(string path, string rel)
 	}
 
 	return Path.GetFileNameWithoutExtension(rel).Replace('_', ' ').Replace('-', ' ');
-}
-
-/// <summary>The first real sentence, for the description meta tag.</summary>
-static string Summary(string md, string fallback)
-{
-	foreach (string line in md.Split('\n'))
-	{
-		string t = line.Trim();
-
-		if (t.Length == 0 || t.StartsWith('#') || t.StartsWith('!') || t.StartsWith('[')
-			|| t.StartsWith('|') || t.StartsWith("```", StringComparison.Ordinal)
-			|| t.StartsWith('>') || t.StartsWith('-'))
-		{
-			continue;
-		}
-
-		// Strip the inline markup a meta description should not carry.
-		t = Regex.Replace(t, @"\[([^\]]+)\]\([^)]+\)", "$1");
-		t = t.Replace("`", "").Replace("**", "").Replace("*", "");
-
-		return Trim(t);
-	}
-
-	return fallback + " — SharpConsoleUI documentation.";
-}
-
-/// <summary>Cuts a meta description at a sentence or word boundary.</summary>
-/// <remarks>
-/// A hard cut at a character count ends a shared link mid-word ("No pri..."),
-/// and a lead-in like "What you'll build:" labels what follows rather than
-/// describing the page, so the text after it is the description.
-/// </remarks>
-static string Trim(string text)
-{
-	const int Max = 180;
-
-	string t = text.Trim();
-
-	int lead = t.IndexOf(':');
-	if (lead > 0 && lead < 32 && lead + 1 < t.Length)
-	{
-		string after = t[(lead + 1)..].Trim();
-		if (after.Length > 0) t = char.ToUpperInvariant(after[0]) + after[1..];
-	}
-
-	if (t.Length <= Max) return t;
-
-	int stop = t.LastIndexOfAny(['.', '!', '?'], Math.Min(Max, t.Length) - 1);
-	if (stop > Max / 3) return t[..(stop + 1)];
-
-	int space = t.LastIndexOf(' ', Math.Min(Max, t.Length) - 1);
-	return (space > 0 ? t[..space] : t[..Max]).TrimEnd(',', ';', ':', '-') + "...";
 }

@@ -41,10 +41,10 @@ internal static class Pages
 		// says, and shrunk to hero size it reads as a smudge. It stays in the
 		// header, where a mark belongs.
 		sb.AppendLine("<span class=\"eyebrow\">SharpConsoleUI</span>");
-		sb.AppendLine("<h1>A terminal GUI framework<br>for .NET.</h1>");
+		sb.AppendLine("<h1>A terminal GUI framework <br>for .NET.</h1>");
 		sb.AppendLine("<p class=\"hero-sub\">Build complete applications that run in a terminal: overlapping "
-			+ "windows, 47 controls, mouse, animation and real transparency, written in C#. They run in "
-			+ "any modern terminal, and over SSH.</p>");
+			+ "windows, 47 controls, mouse, animation and real transparency, written in C#. They run on "
+			+ "Linux, macOS and Windows, and over SSH.</p>");
 		sb.AppendLine("<div class=\"hero-actions\">");
 		sb.AppendLine("<a class=\"btn btn-primary\" href=\"docs/tutorials/README.html\">Get started</a>");
 		sb.AppendLine("<a class=\"btn btn-ghost\" href=\"controls.html\">Browse controls</a>");

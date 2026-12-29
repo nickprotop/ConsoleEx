@@ -20,8 +20,6 @@ namespace SharpConsoleUI.SiteBuild;
 /// </remarks>
 internal static class Shell
 {
-	/// <summary>Where the site lives, for canonical URLs and social cards.</summary>
-	private const string BaseUrl = "https://nickprotop.github.io/ConsoleEx";
 
 	/// <summary>Wraps a body in the site frame.</summary>
 	/// <param name="title">The page title, without the site name.</param>
@@ -29,8 +27,13 @@ internal static class Shell
 	/// <param name="body">The page's own markup.</param>
 	/// <param name="active">Which nav item to mark, or null for none.</param>
 	/// <param name="depth">How many directories deep the page sits, for relative links.</param>
-	internal static string Render(string title, string description, string body, string? active, int depth)
+	/// <param name="path">The page's own path on the site, or null for a page that is not to be found by search.</param>
+	/// <param name="data">Structured data for search engines, as a script element.</param>
+	internal static string Render(string title, string description, string body, string? active, int depth,
+		string? path, string data = "")
 	{
+		// The front page's title starts with the name; the others end with it.
+		string full = title.StartsWith("SharpConsoleUI", StringComparison.Ordinal) ? title : title + " | SharpConsoleUI";
 		string up = depth == 0 ? "" : string.Concat(Enumerable.Repeat("../", depth));
 
 		var sb = new StringBuilder();
@@ -40,17 +43,35 @@ internal static class Shell
 		sb.AppendLine("<head>");
 		sb.AppendLine("<meta charset=\"UTF-8\">");
 		sb.AppendLine("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">");
-		sb.AppendLine($"<title>{Esc(title)} — SharpConsoleUI</title>");
+		sb.AppendLine($"<title>{Esc(full)}</title>");
 		sb.AppendLine($"<meta name=\"description\" content=\"{Esc(description)}\">");
-		sb.AppendLine($"<meta property=\"og:title\" content=\"{Esc(title)} — SharpConsoleUI\">");
+		if (path != null)
+		{
+			sb.AppendLine($"<link rel=\"canonical\" href=\"{Seo.Address(path)}\">");
+			sb.AppendLine($"<meta property=\"og:url\" content=\"{Seo.Address(path)}\">");
+		}
+		else
+		{
+			// Shown for any address that does not exist, so its links cannot be relative to it.
+			sb.AppendLine("<meta name=\"robots\" content=\"noindex\">");
+			sb.AppendLine($"<base href=\"{Seo.BaseUrl}/\">");
+		}
+		sb.AppendLine("<meta property=\"og:type\" content=\"website\">");
+		sb.AppendLine("<meta property=\"og:site_name\" content=\"SharpConsoleUI\">");
+		sb.AppendLine($"<meta property=\"og:title\" content=\"{Esc(full)}\">");
 		sb.AppendLine($"<meta property=\"og:description\" content=\"{Esc(description)}\">");
-		sb.AppendLine($"<meta property=\"og:image\" content=\"{BaseUrl}/images/showcase-full.png\">");
+		sb.AppendLine($"<meta property=\"og:image\" content=\"{Seo.BaseUrl}/images/social.png\">");
+		sb.AppendLine("<meta property=\"og:image:width\" content=\"1280\">");
+		sb.AppendLine("<meta property=\"og:image:height\" content=\"640\">");
+		sb.AppendLine("<meta property=\"og:image:alt\" content=\"SharpConsoleUI: one terminal window with charts, a form, a code editor and a table\">");
 		sb.AppendLine("<meta name=\"twitter:card\" content=\"summary_large_image\">");
 		sb.AppendLine("<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">");
 		sb.AppendLine("<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>");
 		sb.AppendLine("<link href=\"https://fonts.googleapis.com/css2?family=Fragment+Mono:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=Fira+Code:wght@400;500&display=swap\" rel=\"stylesheet\">");
 		sb.AppendLine($"<link rel=\"icon\" href=\"{up}images/icon.svg\">");
 		sb.AppendLine($"<link rel=\"stylesheet\" href=\"{up}styles/site.css\">");
+
+		if (data.Length > 0) sb.AppendLine(data);
 
 		// Before first paint, so a reader who chose light never sees a dark
 		// flash on the way in. Inline and synchronous for the same reason.
