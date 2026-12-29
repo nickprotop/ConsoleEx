@@ -344,12 +344,22 @@ public class Win32InputModeTests
 	}
 
 	[Theory]
-	[InlineData(0x0007u, 0x000Fu)]
-	[InlineData(0x0003u, 0x000Bu)] // error handle gains only DISABLE_NEWLINE_AUTO_RETURN
+	[InlineData(0x0007u, 0x000Fu)] // error handle gains only DISABLE_NEWLINE_AUTO_RETURN
 	[InlineData(0x000Fu, 0x000Fu)]
 	public void DrawingErrorMode_IsMadeFromTheModeTheShellHad(uint shell, uint expected)
 	{
 		Assert.Equal(expected, NetConsoleDriver.DrawingErrorMode(shell));
+	}
+
+	// stdout and stderr are usually the same screen buffer, so ApplyDrawingModes reads the
+	// error mode again after setting the output mode. From a shell mode of 0x0003 the error
+	// mode is therefore derived from 0x000F, not from 0x0003: deriving it from the saved
+	// value would give 0x000B and turn VT processing back off.
+	[Fact]
+	public void DrawingErrorMode_AfterTheOutputMode_KeepsVtProcessing()
+	{
+		uint afterOutput = NetConsoleDriver.DrawingOutputMode(0x0003u);
+		Assert.Equal(0x000Fu, NetConsoleDriver.DrawingErrorMode(afterOutput));
 	}
 
 	[Theory]
