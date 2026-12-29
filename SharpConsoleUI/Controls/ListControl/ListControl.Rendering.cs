@@ -241,9 +241,13 @@ namespace SharpConsoleUI.Controls
 			return result;
 		}
 
+		private int _lastPaintedVisibleItems;
+
 		/// <inheritdoc/>
 		public override void PaintDOM(CharacterBuffer buffer, LayoutRect bounds, LayoutRect clipRect, Color defaultFg, Color defaultBg)
 		{
+			bool keepSelection = bounds.Height < ActualHeight &&
+				ScrollingHelper.WasVisible(CurrentSelectedIndex, CurrentScrollOffset, _lastPaintedVisibleItems);
 			SetActualBounds(bounds);
 
 			// Thread-safe snapshot: _items may be modified concurrently from background threads
@@ -283,10 +287,12 @@ namespace SharpConsoleUI.Controls
 
 			// Items may have come or gone, or the list been resized, since the offset was set: the last
 			// page stays full.
+			if (keepSelection) EnsureSelectedItemVisible();
 			_scrollOffset = Math.Min(_scrollOffset, MaxScrollOffset());
 
 			// Reserve 1 column for scrollbar when shown
 			int visibleItems = GetEffectiveVisibleItems();
+			_lastPaintedVisibleItems = visibleItems;
 			bool showScrollbar = ShouldShowScrollbar(items.Count, visibleItems);
 			int scrollbarWidth = showScrollbar ? 1 : 0;
 			int listWidth = fullListWidth - scrollbarWidth;

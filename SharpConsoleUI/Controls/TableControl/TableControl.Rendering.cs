@@ -376,7 +376,10 @@ public partial class TableControl
 	/// <inheritdoc/>
 	public override void PaintDOM(CharacterBuffer buffer, LayoutRect bounds, LayoutRect clipRect, Color defaultFg, Color defaultBg)
 	{
+		bool keepSelection = bounds.Height < ActualHeight && !IsFollowing &&
+			ScrollingHelper.WasVisible(_selectedRowIndex, _scrollOffset, GetVisibleRowCount());
 		SetActualBounds(bounds);
+		if (keepSelection) EnsureSelectedRowVisible();
 
 		// How many rows fit is known only here, so a table that was resized, filtered or not shown before
 		// settles at its end now. No notification from a paint: nothing changed that a caller did.
