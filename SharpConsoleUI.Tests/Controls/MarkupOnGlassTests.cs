@@ -63,6 +63,124 @@ namespace SharpConsoleUI.Tests.Controls
 					Assert.True(screen[x, y].Background != twice, $"{what} at {x},{y}");
 		}
 
+		private static readonly Color Under = new(10, 10, 10);
+
+		/// <summary>Everything that can hold controls and has a color of its own.</summary>
+		private static SharpConsoleUI.Controls.IWindowControl Host(string kind, Color color, SharpConsoleUI.Controls.IWindowControl inside)
+		{
+			switch (kind)
+			{
+				case "panel":
+					return SharpConsoleUI.Builders.Controls.Panel().WithBackgroundColor(color).AddControl(inside).Build();
+				case "collapsible":
+					var collapsible = new SharpConsoleUI.Controls.CollapsiblePanel { BackgroundColor = color, ShowHeader = false, Collapsible = false };
+					collapsible.AddControl(inside);
+					return collapsible;
+				case "scrollable":
+					var scrollable = SharpConsoleUI.Builders.Controls.ScrollablePanel().Build();
+					scrollable.BackgroundColor = color;
+					scrollable.AddControl(inside);
+					return scrollable;
+				case "column":
+					var columns = new SharpConsoleUI.Controls.HorizontalGridControl();
+					var column = new SharpConsoleUI.Controls.ColumnContainer(columns) { BackgroundColor = color, Width = 26 };
+					column.AddContent(inside);
+					columns.AddColumn(column);
+					return columns;
+				default:
+					var grid = SharpConsoleUI.Builders.Controls.Grid()
+						.Columns(SharpConsoleUI.Layout.GridLength.Star(1)).Rows(SharpConsoleUI.Layout.GridLength.Auto())
+						.Place(inside, 0, 0).WithAlignment(SharpConsoleUI.Layout.HorizontalAlignment.Stretch).Build();
+					grid.BackgroundColor = color;
+					return grid;
+			}
+		}
+
+		public static TheoryData<string, byte> Hosts
+		{
+			get
+			{
+				var data = new TheoryData<string, byte>();
+				foreach (string kind in new[] { "panel", "collapsible", "scrollable", "column", "grid" })
+					foreach (byte alpha in new byte[] { 40, 120, 240, 255 })
+						data.Add(kind, alpha);
+				return data;
+			}
+		}
+
+		[Theory]
+		[MemberData(nameof(Hosts))]
+		public void TextHasTheColorOfThePanelAroundIt(string kind, byte alpha)
+		{
+			var color = new Color(200, 40, 40, alpha);
+			var screen = Draw(Under, Host(kind, color, SharpConsoleUI.Builders.Controls.Markup("some text").Build()));
+			var (column, row) = Find(screen, 'm');
+			Assert.Equal(Color.Blend(color, Under), screen[column, row].Background);
+			Assert.Equal(Color.Blend(color, Under), screen[column + 12, row].Background);
+		}
+
+		[Theory]
+		[MemberData(nameof(Others))]
+		public void NoControlPaintsASeeThroughPanelTwice(string what, SharpConsoleUI.Controls.IWindowControl control)
+		{
+			var color = new Color(200, 40, 40, 120);
+			var twice = Color.Blend(color, Color.Blend(color, Under));
+			var screen = Draw(Under, Host("panel", color, control));
+			for (int y = 4; y < 9; y++)
+				for (int x = 5; x < 32; x++)
+					Assert.True(screen[x, y].Background != twice, $"{what} at {x},{y}");
+		}
+
+		[Theory]
+		[InlineData(120)]
+		[InlineData(255)]
+		public void ACollapsiblePanelWithoutABorderFillsItsBody(byte alpha)
+		{
+			var color = new Color(200, 40, 40, alpha);
+			var panel = new SharpConsoleUI.Controls.CollapsiblePanel { Title = "Title", BackgroundColor = color };
+			panel.AddControl(SharpConsoleUI.Builders.Controls.Checkbox("some choice").Build());
+			panel.AddControl(SharpConsoleUI.Builders.Controls.Markup("text").Build());
+			var screen = Draw(Under, panel);
+			var expected = Color.Blend(color, Under);
+			var (_, choice) = Find(screen, 'h');
+			Assert.Equal(expected, screen[28, choice].Background);
+			Assert.Equal(expected, screen[28, choice + 1].Background);
+
+			// The panel ends after its last control, and so does its color.
+			Assert.Equal(Under, screen[28, choice + 2].Background);
+		}
+
+		[Fact]
+		public void ACollapsedPanelLeavesNoColorBehind()
+		{
+			var color = new Color(200, 40, 40);
+			var panel = new SharpConsoleUI.Controls.CollapsiblePanel { Title = "Title", BackgroundColor = color, IsExpanded = false };
+			panel.AddControl(SharpConsoleUI.Builders.Controls.Markup("text").Build());
+			var screen = Draw(Under, panel);
+			for (int y = 7; y < 10; y++)
+				Assert.Equal(Under, screen[20, y].Background);
+		}
+
+		[Fact]
+		public void TextInTabsKeepsTheColorOfTheTabs()
+		{
+			// Tabs do not fill the area behind their pages, so the text still brings the color.
+			var color = new Color(200, 40, 40, 120);
+			var tabs = SharpConsoleUI.Builders.Controls.TabControl().AddTab("one", SharpConsoleUI.Builders.Controls.Markup("some text").Build()).Build();
+			tabs.BackgroundColor = color;
+			var screen = Draw(Under, tabs);
+			var (column, row) = Find(screen, 'm');
+			Assert.Equal(Color.Blend(color, Under), screen[column, row].Background);
+		}
+
+		private static (int Column, int Row) Find(ICellSurface screen, char character)
+		{
+			for (int y = 4; y < 11; y++)
+				for (int x = 5; x < 33; x++)
+					if (screen[x, y].Character.ToString() == character.ToString()) return (x, y);
+			throw new Xunit.Sdk.XunitException($"'{character}' is not on the screen");
+		}
+
 		[Fact]
 		public void TextInASeeThroughPanelKeepsTheColorOfThePanel()
 		{

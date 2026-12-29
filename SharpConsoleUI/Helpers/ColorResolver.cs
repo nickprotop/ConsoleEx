@@ -40,10 +40,9 @@ namespace SharpConsoleUI.Helpers
 		/// The background a control paints when it has none of its own: its container's.
 		/// </summary>
 		/// <remarks>
-		/// The window has already filled its area with its own background. Painting a see-through one
-		/// again blends it twice, which leaves a stronger patch behind the control, so that one color
-		/// becomes <see cref="Color.Transparent"/>. A panel's color is kept, see-through or not,
-		/// because a panel does not always fill the area behind its children.
+		/// Most containers have already filled their area with that color. Painting a see-through one again
+		/// blends it twice, which leaves a stronger patch behind the control, so there it becomes
+		/// <see cref="Color.Transparent"/>. The color of a container that does not fill is kept.
 		/// </remarks>
 		/// <returns>The color to paint, or null without a container.</returns>
 		public static Color? InheritedBackground(IContainer? container)
@@ -51,7 +50,8 @@ namespace SharpConsoleUI.Helpers
 			if (container == null) return null;
 			var background = container.BackgroundColor;
 			if (background.A == byte.MaxValue) return background;
-			var window = container as Window ?? (container as Controls.IWindowControl)?.GetParentWindow();
+			if (container is Controls.IBackgroundFiller { FillsBackground: true }) return Color.Transparent;
+			var window = (container as Controls.IWindowControl)?.GetParentWindow();
 			return window != null && background == window.BackgroundColor ? Color.Transparent : background;
 		}
 

@@ -21,7 +21,7 @@ namespace SharpConsoleUI.Controls
 	/// ScrollablePanelControl, etc.) with layout, mouse routing, keyboard delegation,
 	/// and focus tracking.
 	/// </summary>
-	public class PortalContentContainer : PortalContentBase, IContainer, IContainerControl
+	public class PortalContentContainer : PortalContentBase, IContainer, IBackgroundFiller, IContainerControl
 	{
 		#region Fields
 

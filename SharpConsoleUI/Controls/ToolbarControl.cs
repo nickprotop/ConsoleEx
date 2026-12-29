@@ -24,7 +24,7 @@ namespace SharpConsoleUI.Controls
 	/// A horizontal toolbar control that contains buttons, separators, and other controls.
 	/// Supports Tab navigation between focusable items and Enter key activation of buttons.
 	/// </summary>
-	public class ToolbarControl : BaseControl, IContainer, IInteractiveControl, IFocusableControl, IMouseAwareControl, IContainerControl, ILogicalCursorProvider, ICursorShapeProvider, IFocusScope, IColorRoleableControl, IDisposesChildrenOnRemove
+	public class ToolbarControl : BaseControl, IContainer, IBackgroundFiller, IInteractiveControl, IFocusableControl, IMouseAwareControl, IContainerControl, ILogicalCursorProvider, ICursorShapeProvider, IFocusScope, IColorRoleableControl, IDisposesChildrenOnRemove
 	{
 
 		#region ColorRole
@@ -100,6 +100,10 @@ namespace SharpConsoleUI.Controls
 			total += Margin.Left + Margin.Right;
 			return total;
 		}
+
+		/// <summary>The strip is filled for a color of its own or a role, not for the color of the theme.</summary>
+		bool IBackgroundFiller.FillsBackground => _backgroundColorValue != null
+			|| ColorResolver.ColorRoleBackground(ColorRole, Container, Outline, CurrentRoleState, mode: ColorRoleMode) != null;
 
 		/// <summary>
 		/// Gets or sets the background color of the toolbar.
