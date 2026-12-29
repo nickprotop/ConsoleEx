@@ -306,15 +306,30 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 		// inner width makes a Wrap=true control report a taller height; the Auto row sizes are then
 		// recomputed from those wrapped heights below. Column widths drove the wrap, so they are not
 		// re-derived (wrapping does not change how wide a column is, only how tall the cell becomes).
-		bool anyReflow = RemeasureCellsAgainstCellExtent(node, colDefs, rowDefs, colSizes, rowSizes, columnGap, rowGap);
-
-		if (anyReflow)
+		void Reflow()
 		{
+			if (!RemeasureCellsAgainstCellExtent(node, colDefs, rowDefs, colSizes, rowSizes, columnGap, rowGap)) return;
+
 			// Recompute ROW auto-content from the NEW (wrapped) DesiredSize heights so Auto rows grow to
 			// fit the reflowed text. Columns are unaffected, so colSizes is reused as-is.
-			int[] autoContentRowSizes2 = AutoContentSizes(node, measureRowDefs, isColumn: false, starsHaveSize: !constraints.IsHeightEffectivelyUnbounded);
+			int[] wrappedRowSizes = AutoContentSizes(node, measureRowDefs, isColumn: false, starsHaveSize: !constraints.IsHeightEffectivelyUnbounded);
 
-			rowSizes = GridTrackSizer.Size(measureRowDefs, autoContentRowSizes2, starAvailH, _source.RowGap);
+			rowSizes = GridTrackSizer.Size(measureRowDefs, wrappedRowSizes, starAvailH, _source.RowGap);
+		}
+
+		int? starHeight = constraints.IsHeightEffectivelyUnbounded ? null : availH;
+		bool MeasureTallCells() =>
+			MeasureCellsTallerThanTheirRows(node, colDefs, rowDefs, colSizes, rowSizes, columnGap, rowGap, availW, starHeight);
+
+		Reflow();
+
+		// PASS 3: a cell taller than its row learns the height it gets. When that made it wider, for a
+		// scrollbar, its Auto column grows and the others reflow once more in what is left.
+		if (MeasureTallCells() && GrowAutoColumns(node, measureColDefs, autoContentColSizes, starsHaveWidth: !constraints.IsWidthEffectivelyUnbounded))
+		{
+			colSizes = GridTrackSizer.Size(measureColDefs, autoContentColSizes, starAvailW, _source.ColumnGap);
+			Reflow();
+			MeasureTallCells();
 		}
 
 		int colGaps = colCount > 1 ? (colCount - 1) * Math.Max(0, _source.ColumnGap) : 0;
@@ -540,6 +555,96 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 		}
 
 		return anyReflow;
+	}
+
+	/// <summary>
+	/// Pass-3 measure helper: measures the cells that asked for more height than their row has once more,
+	/// at the height they get. Pass 2 leaves the height open so that text can wrap into an Auto row, and a
+	/// control that scrolls then thinks that all of it fits and keeps no room for its scrollbar.
+	/// </summary>
+	/// <remarks>
+	/// Only where the row does not size to its cells: Fixed and Star rows. Where a Star row reports its
+	/// content (<see cref="IGridSource.StarTracksSelfSizeToContentInMeasure"/>), its real height comes with
+	/// the arrange, and all there is to know now is that it is at most <paramref name="starHeight"/>.
+	/// That is null when the height is open, and then only Fixed rows have one.
+	/// </remarks>
+	/// <returns><c>true</c> if at least one cell was measured again.</returns>
+	private bool MeasureCellsTallerThanTheirRows(
+		LayoutNode node,
+		IReadOnlyList<GridLength> colDefs,
+		IReadOnlyList<GridLength> rowDefs,
+		int[] colSizes,
+		int[] rowSizes,
+		int columnGap,
+		int rowGap,
+		int availW,
+		int? starHeight)
+	{
+		var cells = _source.OrderedCells;
+		int pairCount = Math.Min(node.Children.Count, cells.Count);
+
+		bool any = false;
+		for (int i = 0; i < pairCount; i++)
+		{
+			LayoutNode child = node.Children[i];
+			if (!child.IsVisible) continue;
+
+			GridPlacement placement = cells[i].Placement;
+			int first = Math.Clamp(placement.Row, 0, rowDefs.Count - 1);
+			int last = Math.Min(rowDefs.Count, first + Math.Max(1, placement.RowSpan)) - 1;
+			bool coversAuto = false, coversStar = false;
+			for (int r = first; r <= last; r++)
+			{
+				coversAuto |= rowDefs[r].Type == GridUnitType.Auto;
+				coversStar |= rowDefs[r].Type == GridUnitType.Star;
+			}
+			if (coversAuto || (coversStar && starHeight == null)) continue;
+
+			(int innerW, int innerH) = CellInnerExtent(
+				placement, colSizes, rowSizes, colDefs.Count, rowDefs.Count, columnGap, rowGap, child);
+			Margin margin = child.Control?.Margin ?? default;
+			int height = coversStar && _source.StarTracksSelfSizeToContentInMeasure
+				? starHeight!.Value - CellChrome(placement).Height
+				: innerH + margin.Top + margin.Bottom;
+			if (innerW <= 0 || innerH <= 0 || height <= 0 || child.DesiredSize.Height <= height) continue;
+
+			// An Auto column is as wide as its cells were before the scrollbar was known, so it may grow,
+			// but not past the grid.
+			int width = innerW + margin.Left + margin.Right;
+			if (CoversAuto(colDefs, placement.Col, placement.ColSpan))
+				width = Math.Max(width, Math.Min(width + ScrollbarColumn, availW - CellChrome(placement).Width));
+			child.Measure(LayoutConstraints.Loose(width, height));
+			any = true;
+		}
+
+		return any;
+	}
+
+	/// <summary>The column a vertical scrollbar takes.</summary>
+	private const int ScrollbarColumn = 1;
+
+	private static bool CoversAuto(IReadOnlyList<GridLength> defs, int start, int span)
+	{
+		for (int t = Math.Max(0, start); t < Math.Min(defs.Count, start + Math.Max(1, span)); t++)
+			if (defs[t].Type == GridUnitType.Auto) return true;
+		return false;
+	}
+
+	/// <summary>
+	/// Raises the content size of each Auto column to what its cells ask for now, and never lowers it.
+	/// </summary>
+	/// <returns><c>true</c> if a column grew.</returns>
+	private bool GrowAutoColumns(LayoutNode node, IReadOnlyList<GridLength> colDefs, int[] contentSizes, bool starsHaveWidth)
+	{
+		int[] now = AutoContentSizes(node, colDefs, isColumn: true, starsHaveWidth);
+		bool grew = false;
+		for (int c = 0; c < contentSizes.Length; c++)
+		{
+			if (now[c] <= contentSizes[c]) continue;
+			contentSizes[c] = now[c];
+			grew = true;
+		}
+		return grew;
 	}
 
 	/// <summary>
