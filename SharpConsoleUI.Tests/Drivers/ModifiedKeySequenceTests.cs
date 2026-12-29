@@ -38,6 +38,46 @@ namespace SharpConsoleUI.Tests.Drivers;
 /// </remarks>
 public class ModifiedKeySequenceTests
 {
+	/// <summary>Checks that activation phases stay distinct while unrelated releases produce no input.</summary>
+	/// <remarks>Include a legacy byte to verify fallback input remains distinguishable.</remarks>
+	/// <param name="code">The Kitty code point for Enter or Space.</param>
+	[Theory]
+	[InlineData(13)]
+	[InlineData(32)]
+	public void ActivationPhases(int code)
+	{
+		var parser = new AnsiInputParser { ReportsKeyEvents = true };
+		var bytes = Encoding.ASCII.GetBytes($"\x1b[{code}u\x1b[{code};1:2u\x1b[{code};1:3u\x1b[9;1:3u\x1b[1;1:3A\x1b[57441;2u\r");
+		var keys = parser.Parse(bytes, bytes.Length).Cast<KeyInputEvent>().ToArray();
+		Assert.Equal(new[] { KeyPhase.Down, KeyPhase.Repeat, KeyPhase.Up, KeyPhase.Legacy }, keys.Select(k => k.Phase));
+		Assert.All(keys.Take(3), k => Assert.Equal(code == 13 ? ConsoleKey.Enter : ConsoleKey.Spacebar, k.KeyInfo.Key));
+	}
+
+	/// <summary>Checks that a Konsole auto-repeat pair cannot activate a held button.</summary>
+	/// <remarks>Exercise both a single read and a split between the synthetic release and repeat.</remarks>
+	/// <param name="split">Whether to split the first pair across reads.</param>
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void KonsoleRepeatKeepsOnlyFinalRelease(bool split)
+	{
+		const string first = "\x1b[32u\x1b[32;1:3u";
+		const string rest = "\x1b[32;1:2u\x1b[32;1:3u\x1b[32;1:2u\x1b[32;1:3u\x1b[13u\x1b[13;1:3u";
+		using var stream = new SplitInput(Encoding.ASCII.GetBytes(first + rest), split ? first.Length : int.MaxValue);
+		using var reader = new UnixStdinReader(stream, new AnsiInputParser { ReportsKeyEvents = true }, _ => true);
+		var phases = new List<KeyPhase>();
+		reader.ReadLoop(System.Threading.CancellationToken.None, _ => { }, (_, _) => { }, _ => { }, (_, _) => { },
+			onTransition: key => phases.Add(key.Phase));
+		Assert.Equal(new[] { KeyPhase.Down, KeyPhase.Repeat, KeyPhase.Repeat, KeyPhase.Up, KeyPhase.Down, KeyPhase.Up }, phases);
+	}
+
+	private sealed class SplitInput(byte[] data, int firstRead) : System.IO.MemoryStream(data)
+	{
+		/// <inheritdoc/>
+		public override int Read(byte[] buffer, int offset, int count) =>
+			base.Read(buffer, offset, Position == 0 ? Math.Min(count, firstRead) : count);
+	}
+
 	private static List<InputEvent> Decode(string sequence)
 	{
 		var parser = new AnsiInputParser();

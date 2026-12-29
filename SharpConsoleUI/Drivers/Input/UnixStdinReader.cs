@@ -52,6 +52,16 @@ namespace SharpConsoleUI.Drivers.Input
 		/// Blocking read loop that reads from stdin and dispatches events.
 		/// Runs on a dedicated background thread.
 		/// </summary>
+		/// <remarks>Supply the transition callback when the parser reports activation key releases.</remarks>
+		/// <param name="cancellationToken">Stops the loop when the driver shuts down.</param>
+		/// <param name="onKey">Receives ordinary keystrokes.</param>
+		/// <param name="onMouse">Receives mouse flags and the terminal position.</param>
+		/// <param name="onPaste">Receives each bracketed paste as a single string.</param>
+		/// <param name="continuousButtonPressedHandler">Handles held mouse buttons.</param>
+		/// <param name="onFocus">Receives optional terminal focus notifications.</param>
+		/// <param name="onUnknown">Receives unrecognised escape sequences if supplied.</param>
+		/// <param name="onError">Receives errors from input handlers if supplied.</param>
+		/// <param name="onTransition">Routes Enter and Space phases separately. Without it only presses and repeats go to onKey.</param>
 		public void ReadLoop(
 			CancellationToken cancellationToken,
 			Action<ConsoleKeyInfo> onKey,
@@ -60,13 +70,17 @@ namespace SharpConsoleUI.Drivers.Input
 			Action<MouseFlags, Point> continuousButtonPressedHandler,
 			Action<bool>? onFocus = null,
 			Action<byte[]>? onUnknown = null,
-			Action<Exception>? onError = null)
+			Action<Exception>? onError = null,
+			Action<KeyInputEvent>? onTransition = null)
 		{
 			var buffer = new byte[ReadBufferSize];
+			KeyInputEvent? pendingRelease = null;
 
 			try
 			{
 				ReadUntilStopped();
+				if (!cancellationToken.IsCancellationRequested)
+					FlushRelease();
 			}
 			finally
 			{
@@ -127,7 +141,21 @@ namespace SharpConsoleUI.Drivers.Input
 
 						Dispatch(moreBytes > 0 ? _parser.Parse(buffer.AsSpan(), moreBytes) : _parser.Flush());
 					}
+
+					// Konsole can emit a synthetic up immediately before each auto-repeat.
+					// Keep the pair together even if it straddles two reads from the PTY.
+					if (pendingRelease != null && !cancellationToken.IsCancellationRequested
+						&& (_waitForInput == null || !_waitForInput(20)))
+						FlushRelease();
 				}
+			}
+
+			void FlushRelease()
+			{
+				if (pendingRelease is not { } release) return;
+				pendingRelease = null;
+				try { DispatchOne(release); }
+				catch (Exception ex) { onError?.Invoke(ex); }
 			}
 
 			void Dispatch(List<InputEvent> events)
@@ -141,7 +169,16 @@ namespace SharpConsoleUI.Drivers.Input
 					// event, not every keystroke after it: this thread is the only one reading stdin.
 					try
 					{
-						DispatchOne(evt);
+						if (evt is KeyInputEvent { Phase: KeyPhase.Repeat } repeat
+							&& pendingRelease?.KeyInfo.Key == repeat.KeyInfo.Key)
+							pendingRelease = null;
+						else
+							FlushRelease();
+
+						if (evt is KeyInputEvent { Phase: KeyPhase.Up } up)
+							pendingRelease = up;
+						else
+							DispatchOne(evt);
 					}
 					catch (Exception ex)
 					{
@@ -155,7 +192,10 @@ namespace SharpConsoleUI.Drivers.Input
 				switch (evt)
 				{
 					case KeyInputEvent keyEvt:
-						onKey(keyEvt.KeyInfo);
+						if (keyEvt.Phase != KeyPhase.Legacy && onTransition != null)
+							onTransition(keyEvt);
+						else if (keyEvt.Phase != KeyPhase.Up)
+							onKey(keyEvt.KeyInfo);
 						break;
 
 					case PasteInputEvent pasteEvt:

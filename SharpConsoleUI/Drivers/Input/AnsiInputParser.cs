@@ -60,6 +60,9 @@ namespace SharpConsoleUI.Drivers.Input
 		/// </summary>
 		public bool ReportsFocus { get; init; }
 
+		// Once enabled, keep filtering late releases even after focus returns to an editor.
+		internal volatile bool ReportsKeyEvents;
+
 		private static readonly byte[] PasteEnd = { 0x1b, (byte)'[', (byte)'2', (byte)'0', (byte)'1', (byte)'~' };
 
 		/// <summary>
@@ -667,7 +670,27 @@ namespace SharpConsoleUI.Drivers.Input
 
 		private void DispatchCsi(char finalByte, List<InputEvent> events)
 		{
-			string paramStr = WithoutSubParameters(_csiParams.ToString());
+			string raw = _csiParams.ToString();
+			string paramStr = WithoutSubParameters(raw);
+			if (ReportsKeyEvents && !_csiIsPrivate && !_csiIsSgr)
+			{
+				var fields = raw.Split(';');
+				var action = fields.Length > 1 ? fields[1].Split(':').ElementAtOrDefault(1) : null;
+				if (finalByte == 'u' && int.TryParse(fields[0].Split(':')[0], out int code))
+				{
+					// Report-all includes standalone modifier transitions. They produce no text.
+					if (code is >= 57441 and <= 57454) return;
+					if (code is 13 or 32)
+					{
+						ParseModifiers(paramStr, out _, out bool shiftKey, out bool altKey, out bool ctrlKey);
+						var phase = action switch { "3" => KeyPhase.Up, "2" => KeyPhase.Repeat, _ => KeyPhase.Down };
+						events.Add(KeyFromCodePoint(code, shiftKey, altKey, ctrlKey) with { Phase = phase });
+						return;
+					}
+				}
+				// Other controls still receive ordinary presses and repeats, never a second press on key-up.
+				if (action == "3") return;
+			}
 
 			// SGR mouse: ESC [ < params M/m
 			if (_csiIsSgr && (finalByte == 'M' || finalByte == 'm'))

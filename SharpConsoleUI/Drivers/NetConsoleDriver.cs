@@ -307,6 +307,22 @@ namespace SharpConsoleUI.Drivers
 		/// <inheritdoc/>
 		public event EventHandler<ConsoleKeyInfo>? KeyPressed;
 
+		internal event Action<KeyInputEvent>? KeyTransition;
+		private AnsiInputParser? _rawParser;
+		private bool _reportingTransitions;
+
+		/// <summary>Requests distinct key transitions only for controls that consume them.</summary>
+		/// <remarks>Keep ordinary text input in the default terminal mode. Pop before leaving the alternate screen.</remarks>
+		/// <param name="enabled">True while the focused control needs release events.</param>
+		internal void SetKeyReporting(bool enabled)
+		{
+			if (!_useDirectAnsi || _rawParser == null || enabled == _reportingTransitions) return;
+			// Kitty flags 1 + 2 + 8. Enter and Space require report-all for releases.
+			if (enabled) _rawParser.ReportsKeyEvents = true;
+			TerminalRawMode.WriteStdout(enabled ? "\x1b[>11u" : "\x1b[<u");
+			_reportingTransitions = enabled;
+		}
+
 		/// <inheritdoc/>
 		public event EventHandler<string>? Paste;
 
@@ -572,7 +588,7 @@ namespace SharpConsoleUI.Drivers
 				}
 				if (ttyStream != null)
 				{
-					var parser = new AnsiInputParser { ReportsFocus = reportFocus };
+					var parser = _rawParser = new AnsiInputParser { ReportsFocus = reportFocus };
 					var reader = new UnixStdinReader(ttyStream, parser, TerminalRawMode.CanWaitForInput() ? TerminalRawMode.WaitForInput : null);
 					var cts = _rawInputCts;
 
@@ -594,7 +610,8 @@ namespace SharpConsoleUI.Drivers
 						continuousButtonPressedHandler: RepeatMouse,
 						onFocus: focused => FocusChanged?.Invoke(this, new Core.TerminalFocusEventArgs(focused)),
 						onUnknown: bytes => UnrecognizedInput?.Invoke(this, new UnrecognizedInputEventArgs(bytes)),
-						onError: LogInputHandlerFailure);
+						onError: LogInputHandlerFailure,
+						onTransition: key => KeyTransition?.Invoke(key));
 					});
 				}
 			}
@@ -728,6 +745,7 @@ namespace SharpConsoleUI.Drivers
 			bool wasDirectAnsi = _useDirectAnsi;
 
 			// Give the shell back its title, pointer and cursor while output still goes to the terminal.
+			SetKeyReporting(false);
 			RestoreTitleAndPointer();
 			ResetCursorShape();
 
@@ -1337,6 +1355,7 @@ namespace SharpConsoleUI.Drivers
 		{
 			try
 			{
+				SetKeyReporting(false);
 				RestoreTitleAndPointer();
 				ResetCursorShape();
 

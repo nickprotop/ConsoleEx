@@ -9,6 +9,7 @@
 using System.Drawing;
 using SharpConsoleUI.Core;
 using SharpConsoleUI.Drivers;
+using SharpConsoleUI.Drivers.Input;
 using SharpConsoleUI.Helpers;
 using SharpConsoleUI.Logging;
 using SharpConsoleUI.Windows;
@@ -63,6 +64,7 @@ namespace SharpConsoleUI.Input
 		public void RegisterEventHandlers(EventHandler<ConsoleKeyInfo> keyPressedHandler)
 		{
 			_consoleDriver.KeyPressed += keyPressedHandler;
+			if (_consoleDriver is NetConsoleDriver driver) driver.KeyTransition += _inputStateService.EnqueueTransition;
 			_consoleDriver.MouseEvent += HandleMouseEvent;
 		}
 
@@ -73,6 +75,7 @@ namespace SharpConsoleUI.Input
 		public void UnregisterEventHandlers(EventHandler<ConsoleKeyInfo> keyPressedHandler)
 		{
 			_consoleDriver.KeyPressed -= keyPressedHandler;
+			if (_consoleDriver is NetConsoleDriver driver) driver.KeyTransition -= _inputStateService.EnqueueTransition;
 			_consoleDriver.MouseEvent -= HandleMouseEvent;
 		}
 
@@ -126,6 +129,8 @@ namespace SharpConsoleUI.Input
 
 				if (!DeliverDueKey()) break;
 			}
+			if (_consoleDriver is NetConsoleDriver driver)
+				driver.SetKeyReporting(ActivationTarget != null);
 		}
 
 		/// <summary>Handles the next paste, if one is due.</summary>
@@ -143,6 +148,11 @@ namespace SharpConsoleUI.Input
 			return delivered;
 		}
 
+		private Controls.IActivationKeyTarget? ActivationTarget =>
+			_context.DesktopPortalService.TopCapturingPortal == null
+				? _context.ActiveWindow?.FocusManager.FocusedControl as Controls.IActivationKeyTarget
+				: null;
+
 		/// <summary>Handles the next key, if one is due.</summary>
 		private bool DeliverDueKey()
 		{
@@ -153,7 +163,12 @@ namespace SharpConsoleUI.Input
 			{
 				if (_inputStateService.DequeueDueKey() is not { } key) return;
 				delivered = true;
-				HandleKey(key);
+				// A held button must not auto-submit a field that later receives focus.
+				if (key.Phase == KeyPhase.Repeat) return;
+				if (key.Phase != KeyPhase.Legacy && ActivationTarget is { } target)
+					target.OnActivationKey(key.Key, key.Phase == KeyPhase.Up);
+				else if (key.Phase != KeyPhase.Up)
+					HandleKey(key.Key);
 			});
 			return delivered;
 		}
