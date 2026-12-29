@@ -332,6 +332,26 @@ public class Win32InputModeTests
 		Assert.Equal(expected, NetConsoleDriver.KeyReadingMode(shell, vtInput));
 	}
 
+	// Issue #112: the drawing modes are derived from the shell's mode and applied in Start,
+	// not in the constructor, so Ctrl+C before Run leaves the parent console untouched.
+	[Theory]
+	[InlineData(0x0007u, 0x000Fu)] // conhost/Windows Terminal shell mode gains VT processing + no newline return
+	[InlineData(0x0003u, 0x000Fu)]
+	[InlineData(0x000Fu, 0x000Fu)] // already in the drawing mode
+	public void DrawingOutputMode_IsMadeFromTheModeTheShellHad(uint shell, uint expected)
+	{
+		Assert.Equal(expected, NetConsoleDriver.DrawingOutputMode(shell));
+	}
+
+	[Theory]
+	[InlineData(0x0007u, 0x000Fu)]
+	[InlineData(0x0003u, 0x000Bu)] // error handle gains only DISABLE_NEWLINE_AUTO_RETURN
+	[InlineData(0x000Fu, 0x000Fu)]
+	public void DrawingErrorMode_IsMadeFromTheModeTheShellHad(uint shell, uint expected)
+	{
+		Assert.Equal(expected, NetConsoleDriver.DrawingErrorMode(shell));
+	}
+
 	[Theory]
 	[InlineData("")]
 	[InlineData("79")]
