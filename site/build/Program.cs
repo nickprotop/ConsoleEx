@@ -104,7 +104,8 @@ const string HomeDescription = "Cross-platform terminal applications (TUI) in C#
 Write("index.html", Shell.Render(
 	"SharpConsoleUI: terminal UI framework for .NET and C#",
 	HomeDescription,
-	Pages.Home(root), active: null, depth: 0, "index.html", Seo.Home(HomeDescription)), "site/build/Pages.cs");
+	Pages.Home(root), active: null, depth: 0, "index.html",
+	Seo.GoogleVerification + "\n" + Seo.Home(HomeDescription)), "site/build/Pages.cs");
 
 Write("controls.html", Shell.Render(
 	"47 terminal UI controls for .NET",

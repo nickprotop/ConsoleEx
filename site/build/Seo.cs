@@ -22,6 +22,10 @@ internal static class Seo
 	private const string Repository = "https://github.com/nickprotop/ConsoleEx";
 	private const string VideoId = "DXEQlOmgL84";
 
+	/// <summary>Shows Google that the site is ours. Search Console looks for it again from time to time, so it stays.</summary>
+	internal const string GoogleVerification =
+		"<meta name=\"google-site-verification\" content=\"6rFc-94ydYXZKN02tN1q6qLD5Jfyv_6xCjeFU5UL7jQ\">";
+
 	/// <summary>Search results show about this many characters of a description.</summary>
 	private const int MaxDescription = 160;
 
