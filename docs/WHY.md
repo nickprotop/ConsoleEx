@@ -224,10 +224,10 @@ does that more thoroughly, on .NET 10.
 
 **It needs .NET 8 or newer.** Nothing older.
 
-**It is small.** One maintainer, a handful of contributors, and a NuGet package
-that a growing number of projects depend on. That is a real risk and worth
-weighing. What you get in exchange is a framework that moves quickly and
-answers its own bug reports.
+**It has one maintainer.** Several people contribute, and a growing number of
+projects depend on it, but one person decides and releases. That is worth
+weighing. What you get in exchange is a framework that moves quickly and fixes
+its bugs fast.
 
 ## What it does that the others do not
 

@@ -34,6 +34,8 @@ real transparency, written in C#. They run in any modern terminal, and over SSH.
   Books, games, files, coding agents and a desktop over SSH, all built with SharpConsoleUI. One minute.
 </p>
 
+Also [used by](#used-by) Cratis, dotnet-skills, SharpMUTerm and other projects.
+
 ## Quick start
 
 See it before reading about it:
@@ -117,6 +119,16 @@ A video player, in a window, over an animated desktop. In a terminal.
 More to watch: [cxshell, a desktop in the terminal](https://www.youtube.com/watch?v=LOH_yuFBHss) · [the DemoApp](https://www.youtube.com/watch?v=Oz8Yo50GfOs) ·
 [Cratis Chronicle Workbench](https://www.youtube.com/watch?v=4jStrJD_EFU), a product built on it ·
 [the examples](https://www.youtube.com/watch?v=sl5C9jrJknM)
+
+---
+
+## Is it for you?
+
+- **Yes,** if you are building an application that stays open: a dashboard, an editor, a client, a monitor, a tool for a server.
+- **No,** if you want colors, a table or a progress bar in a command-line tool. [Spectre.Console](https://spectreconsole.net) does that better.
+- **Think about it,** if a large community matters most to you. [Terminal.Gui](https://github.com/gui-cs/Terminal.Gui) is older, and has more people around it.
+
+More, just as honest: [Why SharpConsoleUI](https://nickprotop.github.io/ConsoleEx/docs/WHY.html).
 
 ---
 
@@ -365,45 +377,14 @@ And **[LazyCaddy](https://github.com/nickprotop/lazycaddy)**, a dashboard for a 
 
 ### Used by
 
-#### Cratis CLI — Chronicle Workbench
-
-Interactive TUI dashboard for the [Chronicle](https://github.com/Cratis/Chronicle) event-sourcing platform. Live-updating views for observers, jobs, projections, event types, failed partitions, and more. Invoked via `cratis chronicle workbench`.
-[github.com/Cratis/cli](https://github.com/Cratis/cli)
-
-#### dotnet-skills — installable .NET skill catalog
-
-Interactive CLI for managing skills across AI coding tools (Codex, Claude Code, GitHub Copilot, Gemini). By [ManagedCode](https://github.com/managedcode).
-[github.com/managedcode/dotnet-skills](https://github.com/managedcode/dotnet-skills)
-
-#### SharpMUTerm — MU* terminal client
-
-Cross-platform TUI client for MUSH/MUCK/MUD worlds: telnet negotiation, ANSI/MXP/Pueblo parsing, Lua scripting, and inline Kitty-protocol graphics. Split panes, tabs and resizable windows on SharpConsoleUI; renders its own documentation screenshots through the `HeadlessConsoleDriver`. By [SharpMUSH](https://github.com/SharpMUSH).
-[github.com/SharpMUSH/SharpMUTerm](https://github.com/SharpMUSH/SharpMUTerm)
-
-#### CxSql — terminal SQL client
-
-Cross-platform database client bringing a Navicat-like management workflow to the terminal. A heavy user of the data-grid surface: `ITableDataSource` virtualization, modal dialogs, portals, and the result-grid filter. By [dameng324](https://github.com/dameng324).
-[github.com/dameng324/CxSql](https://github.com/dameng324/CxSql)
-
-#### WinASM65 — 6502 assembler and monitor
-
-Assembler for 6502 based systems with an interactive monitor: a file tree, a tabbed source editor with its own 6502 syntax highlighter and a listing gutter, and a RAM pane fed by emulator write watchpoints rather than polling. Drives Mesen2 and MesenCE over a Lua bridge. By [CodewinBzn](https://github.com/CodewinBzn).
-[github.com/CodewinBzn/WinASM65](https://github.com/CodewinBzn/WinASM65)
-
-#### besm6.net: BESM-6 emulator
-
-The console of a Soviet BESM-6 computer: registers, memory, lamps, printers, punch cards and the job queue of its operating system, with a code editor that highlights BESM-6 assembler. Tests its UI with the `HeadlessConsoleDriver`. By [EntityFX](https://github.com/EntityFX).
-[github.com/EntityFX/besm6.net](https://github.com/EntityFX/besm6.net)
-
-#### anya-assistant: personal AI assistant
-
-A Russian-language assistant for everyday tasks. Its terminal chat is built on `ChatTranscriptControl`, with Markdown answers, input history and command suggestions. By [anya27007](https://github.com/anya27007).
-[github.com/anya27007/anya-assistant](https://github.com/anya27007/anya-assistant)
-
-#### qairt-tui — Snapdragon NPU model runner
-
-Keyboard-driven .NET 10 console for taking HuggingFace models onto a Qualcomm Snapdragon X2 Elite NPU via the `geniex` runtime — find, convert, pull, chat, serve, and benchmark. Self-contained win-arm64/x64 releases, built on compositor windows, dialogs, toasts, and markup. By [Forrest Technologies](https://github.com/Forrest-Technologies).
-[github.com/Forrest-Technologies/geniex-qairt-tools](https://github.com/Forrest-Technologies/geniex-qairt-tools)
+- **[Cratis CLI](https://github.com/Cratis/cli):** the Workbench of the [Chronicle](https://github.com/Cratis/Chronicle) event sourcing platform.
+- **[dotnet-skills](https://github.com/managedcode/dotnet-skills):** a catalog of .NET skills for AI coding tools, by ManagedCode.
+- **[SharpMUTerm](https://github.com/SharpMUSH/SharpMUTerm):** a client for MUSH, MUCK and MUD worlds, by SharpMUSH.
+- **[CxSql](https://github.com/dameng324/CxSql):** a database client, by dameng324.
+- **[WinASM65](https://github.com/CodewinBzn/WinASM65):** a 6502 assembler with an interactive monitor, by CodewinBzn.
+- **[besm6.net](https://github.com/EntityFX/besm6.net):** an emulator of the Soviet BESM-6 computer, by EntityFX.
+- **[anya-assistant](https://github.com/anya27007/anya-assistant):** a personal AI assistant in Russian, by anya27007.
+- **[qairt-tui](https://github.com/Forrest-Technologies/geniex-qairt-tools):** runs AI models on Snapdragon NPUs, by Forrest Technologies.
 
 ---
 
@@ -422,12 +403,7 @@ HorizontalGrid, ScrollablePanel, ScrollbarControl (standalone, can drive multipl
 SplitterControl, StatusBarControl
 
 **Drawing:** CanvasControl (30+ cell primitives, plus `PixelSurface` for half-block pixel art at double vertical resolution), ImageControl (Kitty graphics protocol + half-block fallback),
-VideoControl (FFmpeg — Kitty graphics + half-block/ASCII/braille fallbacks), TerminalControl (PTY, Linux)
-
-Images decode as PNG, JPEG, BMP, GIF and TGA, identified by content rather than by file
-extension. TIFF is not decodable at all: images often arrive from somewhere the application does
-not control, and TIFF decoders have carried two heap out-of-bounds writes and a header that never
-terminates, so no TIFF decoder is linked into the library.
+VideoControl (FFmpeg — Kitty graphics + half-block/ASCII/braille fallbacks), TerminalControl (a real shell, on Linux and Windows)
 
 **Selection:** ListControl, TableControl (virtual data, 10k+ rows, sort, filter,
 inline edit), TreeTableControl (nested rows, tree-aware sort and filter), TreeControl
@@ -438,77 +414,15 @@ Full reference: [nickprotop.github.io/ConsoleEx/docs/CONTROLS.html](https://nick
 
 ## How it works
 
-A single UI thread owns rendering and input; work that must not block it goes on
-a per-window background task, with built-in marshalling back to the UI
-thread. A DOM-based layout engine measures, arranges, and paints a tree of controls,
-including responsive panes and flexible grids with fixed, auto-sized, and proportional
-tracks, spans, and splitters. The compositor merges per-window buffers with per-cell
-alpha blending, so overlapping windows, animated backgrounds, and tween/easing
-animations all composite cleanly. A portal system for dropdowns, overlays, and toast
-notifications. 47 controls (including an embedded PTY terminal that runs a real shell,
-a video player, data tables, tree views, and markdown), a plugin architecture, and
-NativeAOT-ready.
+Every window draws into its own buffer, and a compositor merges them, the way a desktop does. That is why windows can
+overlap, be see-through, and blur or fade what is under them. Only the cells that changed are sent to the terminal, so
+it stays quick over SSH.
 
-SharpConsoleUI gives each window its own `CharacterBuffer`. A compositor merges
-them — with occlusion culling, per-cell Porter-Duff alpha blending, and a
-Measure→Arrange→Paint layout pipeline. A single UI thread owns rendering and
-input; work that must not block it goes on a per-window background task.
-Gradient backgrounds propagate through every transparent control automatically.
+One UI thread draws and handles input, and slow work runs in the background. What finally shows the screen is a
+replaceable driver: a real terminal, nothing at all in tests, or [a browser](Examples/WebHost/README.md).
 
-Because rendering goes through a diff-based cell buffer rather than writing
-directly to stdout, the output is equally clean over a local terminal or an
-SSH connection — latency and flicker are determined by what actually changed,
-not by a full-screen repaint.
-
-This architecture makes things possible that other .NET terminal libraries
-don't do: transparent windows that blend with whatever is under them, animated
-desktop backgrounds, and compositor hooks for blur, fade, and custom effects.
-It is also what the exotic controls are built on: a canvas with a half-block
-pixel surface you draw into in memory, an HTML control that renders real web
-pages with images, video playback with Kitty graphics and cell-based fallbacks,
-and a terminal control with a real shell running inside it.
-
-Everything it draws ends at a [**console driver**](docs/DRIVERS.md): the layer that turns
-cells into bytes and terminal bytes back into keys and mouse events. One drives a real
-terminal; one drives nothing at all. That second one is not a stub — `HeadlessConsoleDriver`
-runs the full system with no terminal and no pty, which is what makes an app
-scriptable in CI, and what lets [**WebHost**](Examples/WebHost/README.md) run the demo
-unmodified in a browser: every frame rendered to PNG, every click and keystroke coming back
-as real input. The interface is public, so a third driver is yours to write.
-
-A running application can also be **inspected and driven from outside**, over a local
-socket: read the screen as text or as a PNG, read what the layout engine believes, ask why a
-control is the size it is, then send real keys and clicks. [**cxdbg**](tools/cxdbg/README.md)
-is the debugger that speaks it — `dotnet tool install -g cxdbg` — and the wire protocol
-underneath it is documented in [Debugging](docs/DEBUGGING.md), so a script or an agent can
-talk to an app directly.
-
-It's also [NativeAOT-compatible](docs/AOT.md) — the full control set runs as a
-self-contained native binary, verified on every push by a publish-and-run CI gate.
-
-| Capability | Built on | More |
-|---|---|---|
-| Overlapping windows with drag, resize, minimize, maximize | Per-window buffers merged by a compositor | [Windows](docs/WINDOWS.md) |
-| Transparent windows and translucent controls | Per-cell alpha blending between window buffers | [Alpha Blending](docs/ALPHA_BLENDING.md) |
-| Blur, fade and custom post-processing | `PreBufferPaint` / `PostBufferPaint` hooks | [Compositor Effects](docs/COMPOSITOR_EFFECTS.md) |
-| Hidden regions cost nothing to render | Occlusion culling in the compositor | [Rendering Pipeline](docs/RENDERING_PIPELINE.md) |
-| Dropdowns and overlays that escape their window | Portal system | [Portals](docs/PORTAL_SYSTEM.md) |
-| A per-window background task | A UI thread model with marshalling | [Threading & Async](docs/THREADING_AND_ASYNC.md) |
-| A real shell running inside a control | PTY-backed terminal emulator | [Examples](docs/EXAMPLES.md) |
-| Video playback, not still frames | Kitty graphics with cell-based fallback | [Video Playback](docs/VIDEO_PLAYBACK.md) |
-| Animated desktop backgrounds | Gradient and pattern compositing | [Desktop Background](docs/DESKTOP_BACKGROUND.md) |
-| Themes, controls, windows and services as plugins | Plugin architecture | [Plugins](docs/PLUGINS.md) |
-| The composed desktop is a buffer, not a stream of escapes | `ConsoleBuffer` sits between the compositor and the device, so the app never writes to a terminal directly | [Rendering Pipeline](docs/RENDERING_PIPELINE.md) |
-| Anything that accepts cells can be the display | `IConsoleDriver` — a terminal, a headless buffer, or a browser canvas | [Drivers](docs/DRIVERS.md) · [WebHost](Examples/WebHost/README.md) |
-| The same app with no terminal at all | Headless driver + a hosted or background loop | [Drivers](docs/DRIVERS.md) |
-| Inspect and drive a running app from outside | Diagnostics socket — text, PNG, layout tree, real input | [Debugging](docs/DEBUGGING.md) |
-| Export a window, a region or the desktop | `ICellSurface` → PNG, TGA, JPEG, ANSI or markup | [Screen Export](docs/EXPORT.md) |
-
-What makes this work is *where* the blending happens: between per-window buffers, during
-compositing, rather than inside a single shared one. That is what overlapping translucent
-windows and compositor effects are built on, and it is the reason they cost nothing until a
-cell actually changes. [Why SharpConsoleUI](https://nickprotop.github.io/ConsoleEx/docs/WHY.html)
-explains the architecture, and is candid about what the framework is not.
+More: [the rendering pipeline](https://nickprotop.github.io/ConsoleEx/docs/RENDERING_PIPELINE.html) · [threading](https://nickprotop.github.io/ConsoleEx/docs/THREADING_AND_ASYNC.html) ·
+[drivers](https://nickprotop.github.io/ConsoleEx/docs/DRIVERS.html)
 
 ---
 
@@ -527,32 +441,16 @@ explains the architecture, and is candid about what the framework is not.
 
 | | |
 |---|---|
-| [Get Started](https://nickprotop.github.io/ConsoleEx/docs/BUILDERS.html) | Fluent builder API reference |
-| [Tutorials](https://nickprotop.github.io/ConsoleEx/docs/tutorials/README.html) | Three step-by-step tutorials |
-| [Controls](https://nickprotop.github.io/ConsoleEx/docs/CONTROLS.html) | All 47 controls |
-| [Examples](https://nickprotop.github.io/ConsoleEx/docs/EXAMPLES.html) | 20+ runnable example projects |
-| [Alpha Blending](https://nickprotop.github.io/ConsoleEx/docs/ALPHA_BLENDING.html) | Transparent windows & TransparencyBrush |
-| [Rendering Pipeline](docs/RENDERING_PIPELINE.md) | The layers a frame passes through: DOM layout, compositor, buffers, driver |
-| [Compositor Effects](https://nickprotop.github.io/ConsoleEx/docs/COMPOSITOR_EFFECTS.html) | PreBufferPaint / PostBufferPaint |
-| [Video Playback](https://nickprotop.github.io/ConsoleEx/docs/VIDEO_PLAYBACK.html) | VideoControl reference |
-| [Panel System](https://nickprotop.github.io/ConsoleEx/docs/PANELS.html) | Taskbar, Start Menu, Clock |
-| [Desktop Background](https://nickprotop.github.io/ConsoleEx/docs/DESKTOP_BACKGROUND.html) | Gradients, patterns, animations |
-| [Plugins](https://nickprotop.github.io/ConsoleEx/docs/PLUGINS.html) | Extending the framework |
-| [State Services](https://nickprotop.github.io/ConsoleEx/docs/STATE-SERVICES.html) | All 11 built-in services |
-| [Notifications](https://nickprotop.github.io/ConsoleEx/docs/NOTIFICATIONS.html) | Corner toasts (ToastService) + modal notifications |
-| [Dialogs](docs/DIALOGS.md) | Standalone Confirm / Prompt / Progress dialogs + file and system dialogs |
-| [Composable Flows](docs/FLOWS.md) | Multi-step wizards + FlowContext over the dialog primitives |
-| [Logging](docs/LOGGING.md) | The log service, LogViewerControl, file output, and the two-way Microsoft.Extensions.Logging bridge |
-| [Debugging](docs/DEBUGGING.md) | Inspect and drive a running app over a socket — snapshot, PNG, layout tree, real input |
-| [Drivers & Render Modes](docs/DRIVERS.md) | The driver, buffered rendering, and running headless |
-| [Screen Export](docs/EXPORT.md) | A window, a region or the desktop, as an image or text |
-| [Threading & Async](docs/THREADING_AND_ASYNC.md) | The UI thread model, async events, and the unresponsive watchdog |
-| [NativeAOT](docs/AOT.md) | AOT compatibility, the CI smoke gate, and the HtmlControl caveat |
-| [Clipboard, Copy & Paste](docs/CLIPBOARD.md) | OSC 52 remote copy (works over SSH), bracketed paste, and configuration |
-| [Benchmarks](docs/benchmarks/README.md) | Headless BenchmarkDotNet regression suite + baseline (distinct from the live `BenchmarkApp` showcase) |
-| [Themes](https://nickprotop.github.io/ConsoleEx/docs/THEMES.html) | Built-in and custom themes |
-| [Why SharpConsoleUI](https://nickprotop.github.io/ConsoleEx/docs/WHY.html) | What it is, what it is not |
-| [API Reference](https://nickprotop.github.io/ConsoleEx/api/index.html) | Full API docs |
+| [Tutorials](https://nickprotop.github.io/ConsoleEx/docs/tutorials/README.html) | From an empty project to a running application |
+| [Controls](https://nickprotop.github.io/ConsoleEx/docs/CONTROLS.html) | All 47, with a page each |
+| [Examples](https://nickprotop.github.io/ConsoleEx/docs/EXAMPLES.html) | The example projects, and what each one shows |
+| [Themes](https://nickprotop.github.io/ConsoleEx/docs/THEMES.html) | Built-in themes, and your own |
+| [Threading and async](https://nickprotop.github.io/ConsoleEx/docs/THREADING_AND_ASYNC.html) | The UI thread, and how to keep slow work off it |
+| [Drivers](https://nickprotop.github.io/ConsoleEx/docs/DRIVERS.html) | Running without a terminal, for tests |
+| [cxdbg](https://nickprotop.github.io/ConsoleEx/docs/CXDBG.html) | The debugger |
+| [API reference](https://nickprotop.github.io/ConsoleEx/api/index.html) | Every public type |
+
+**[All the guides](https://nickprotop.github.io/ConsoleEx/docs/index.html)**, by subject.
 
 ---
 
