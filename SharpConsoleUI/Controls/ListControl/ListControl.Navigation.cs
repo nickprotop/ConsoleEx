@@ -68,19 +68,20 @@ namespace SharpConsoleUI.Controls
 			return _maxVisibleItems.HasValue ? Math.Min(_maxVisibleItems.Value, count) : count;
 		}
 
-		/// <summary>The offset at which the last item is the last one seen.</summary>
-		private int MaxScrollOffset()
+		/// <summary>The first item on a page ending at the specified item, or at the end of the list.</summary>
+		private int MaxScrollOffset(int? lastItemIndex = null)
 		{
 			int? lines = VisibleItemLines();
 			lock (_itemsLock)
 			{
+				int last = Math.Min(lastItemIndex ?? int.MaxValue, _items.Count - 1);
 				int lastPage = lines.HasValue
-					? CountItemsFitting(_items, _items.Count - 1, -1, lines.Value)
+					? CountItemsFitting(_items, last, -1, lines.Value)
 					: GetEffectiveVisibleItems();
 				if (_maxVisibleItems.HasValue)
 					lastPage = Math.Min(_maxVisibleItems.Value, lastPage);
 
-				return Math.Max(0, _items.Count - lastPage);
+				return Math.Max(0, last + 1 - lastPage);
 			}
 		}
 
@@ -99,7 +100,8 @@ namespace SharpConsoleUI.Controls
 			}
 			else if (selectedIndex >= scrollOffset + effectiveMaxVisibleItems)
 			{
-				SetScrollOffset(selectedIndex - effectiveMaxVisibleItems + 1);
+				// Items can have different heights. Count back from the selection, not from the old page.
+				SetScrollOffset(MaxScrollOffset(selectedIndex));
 			}
 		}
 	}

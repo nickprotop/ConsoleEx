@@ -15,6 +15,13 @@ namespace SharpConsoleUI.Helpers;
 public static class ScrollingHelper
 {
 	/// <summary>
+	/// A resize should preserve a visible selection without undoing a wheel scroll away from it.
+	/// Check the last painted page, since measurement may already know the new height.
+	/// </summary>
+	internal static bool WasVisible(int selectedIndex, int scrollOffset, int visibleItems) =>
+		selectedIndex >= scrollOffset && selectedIndex - scrollOffset < visibleItems;
+
+	/// <summary>
 	/// Adjusts scroll offset to ensure the selected index is visible in the viewport.
 	/// If the item is above the viewport, scrolls up. If below, scrolls down.
 	/// </summary>

@@ -193,9 +193,13 @@ namespace SharpConsoleUI.Controls
 			);
 		}
 
+		private int _lastPaintedVisibleItems;
+
 		/// <inheritdoc/>
 		public override void PaintDOM(CharacterBuffer buffer, LayoutRect bounds, LayoutRect clipRect, Color defaultFg, Color defaultBg)
 		{
+			bool keepSelection = bounds.Height < ActualHeight &&
+				ScrollingHelper.WasVisible(CurrentSelectedIndex, CurrentScrollOffset, _lastPaintedVisibleItems);
 			SetActualBounds(bounds);
 
 			var bgColor = ColorResolver.ResolveTreeBackground(_backgroundColorValue, Container);
@@ -239,6 +243,9 @@ namespace SharpConsoleUI.Controls
 			int scrollbarWidth = showScrollbar ? 1 : 0;
 			int renderContentWidth = contentWidth - scrollbarWidth;
 			_calculatedMaxVisibleItems = effectiveMaxVisibleItems;
+
+			_lastPaintedVisibleItems = effectiveMaxVisibleItems;
+			if (keepSelection) EnsureSelectedItemVisible();
 
 			// Get and validate scroll offset
 			int scrollOffset = CurrentScrollOffset;
