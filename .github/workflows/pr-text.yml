@@ -3,14 +3,16 @@ name: Hidden characters
 # Looks for hidden characters in the lines a pull request adds, and lists the build files, scripts and
 # workflows it changes.
 #
-# pull_request_target runs without anyone approving it, also for a first contribution, and that is the point:
-# the result is there before a reviewer builds the code. It is safe only while this job NEVER checks out,
-# builds or runs anything of the pull request. The checkout below is this repository's own branch, and the
-# pull request arrives as text from the API. Do not add a "ref:" to it, and do not add steps that use the
-# pull request's title, body or branch name in a command.
+# It only reads the pull request as text from the API, and never builds or runs it. A first contribution waits
+# for approval, like the other checks. A reviewer can run the same check before that, from a clone:
+#
+#   gh api --paginate --slurp repos/nickprotop/ConsoleEx/pulls/NUMBER/files | python3 .github/scripts/check_pr_text.py
+#
+# The script comes from the target branch, so a pull request cannot change the script that reads it. This file
+# does come from the pull request: a change to it is for the reviewer to read.
 
 on:
-  pull_request_target:
+  pull_request:
     branches: [ main, master ]
     types: [ opened, synchronize, reopened ]
 
@@ -29,6 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.pull_request.base.ref }}
           persist-credentials: false
           sparse-checkout: .github/scripts
 
