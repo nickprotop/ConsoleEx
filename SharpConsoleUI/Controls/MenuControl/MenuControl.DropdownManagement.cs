@@ -44,7 +44,8 @@ public partial class MenuControl
 
 		_openDropdowns.Add(dropdown);
 
-		WatchWindow();
+		_inUse = true;
+		StartWatching();
 
 		// Create portal for dropdown overlay
 		var portalContent = new MenuPortalContent(this, dropdown);
@@ -61,124 +62,60 @@ public partial class MenuControl
 		Invalidate(Invalidation.Relayout);
 	}
 
-	private void OpenSubmenu(MenuItem item)
+	/// <summary>Opens the submenu of an item, after closing the others beside it.</summary>
+	/// <param name="item">The item with the submenu.</param>
+	/// <param name="enter">True makes its first item the current one, as the keys do. The mouse gets there itself.</param>
+	private void OpenSubmenu(MenuItem item, bool enter)
 	{
 		if (!item.HasChildren)
 			return;
 
-		// Close any existing submenu at this level or deeper
-		var host = GetPortalHost();
-		while (_openDropdowns.Count > 0)
+		CancelPending();
+		if (!item.IsOpen)
 		{
-			var last = _openDropdowns[_openDropdowns.Count - 1];
-			if (last.ParentItem != null && last.ParentItem.GetDepth() >= item.GetDepth())
-			{
-				last.ParentItem.IsOpen = false;
-
-				// Remove portal before removing dropdown from list
-				if (_dropdownPortals.TryGetValue(last, out var portalNode) && host != null)
-				{
-					host.RemovePortal(this, portalNode);
-					_dropdownPortals.Remove(last);
-				}
-
-				_openDropdowns.RemoveAt(_openDropdowns.Count - 1);
-			}
-			else
-			{
-				break;
-			}
+			if (DropdownOf(item) is { } dropdown) CloseSubmenusOf(dropdown);
+			else CloseDropdowns();
+			OpenDropdownInternal(item);
 		}
 
-		OpenDropdownInternal(item);
-
-		// Focus first item in new submenu
-		var firstItem = item.Children.FirstOrDefault(i => !i.IsSeparator && i.IsEnabled);
-		if (firstItem != null)
-		{
-			_focusedItem = firstItem;
-		}
-
+		_focusedItem = enter ? item.Children.FirstOrDefault(i => !i.IsSeparator && i.IsEnabled) ?? item : item;
 		Invalidate(Invalidation.Relayout);
 	}
 
+	/// <summary>Closes the last submenu and returns to the item it belongs to.</summary>
 	private void CloseLastOpenMenu()
 	{
-		if (_openDropdowns.Count > 0)
-		{
-			var last = _openDropdowns[_openDropdowns.Count - 1];
-			if (last.ParentItem != null)
-				last.ParentItem.IsOpen = false;
+		if (_openDropdowns.Count == 0) return;
 
-			// Remove portal if it exists
-			if (_dropdownPortals.TryGetValue(last, out var portalNode))
-			{
-				var host = GetPortalHost();
-				if (host != null)
-				{
-					host.RemovePortal(this, portalNode);
-				}
-				_dropdownPortals.Remove(last);
-			}
-
-			_openDropdowns.RemoveAt(_openDropdowns.Count - 1);
-			if (_openDropdowns.Count == 0) StopWatchingWindow();
-			Invalidate(Invalidation.Relayout);
-		}
+		CancelPending();
+		var last = _openDropdowns[^1];
+		CloseDropdown(last);
+		_focusedItem = last.ParentItem ?? _focusedItem;
+		Invalidate(Invalidation.Relayout);
 	}
 
-	// The window whose clicks and deactivation close the menus; null while none is open. Remembered, since
-	// a menu being removed can no longer find it.
-	private Window? _watchedWindow;
-
-	/// <summary>Starts listening for what closes the menus. Safe to call for every dropdown that opens.</summary>
-	private void WatchWindow()
+	/// <summary>Closes the submenus that opened from a dropdown, and keeps the dropdown itself.</summary>
+	private void CloseSubmenusOf(MenuDropdown dropdown)
 	{
-		var window = this.GetParentWindow();
-		if (ReferenceEquals(window, _watchedWindow)) return;
-
-		StopWatchingWindow();
-		if (window == null) return;
-		window.UnhandledMouseClick += OnWindowUnhandledMouseClick;
-		window.Deactivated += OnWindowDeactivated;
-		_watchedWindow = window;
+		int index = _openDropdowns.IndexOf(dropdown);
+		if (index < 0) return;
+		while (_openDropdowns.Count > index + 1) CloseDropdown(_openDropdowns[^1]);
+		Invalidate(Invalidation.Relayout);
 	}
 
-	private void StopWatchingWindow()
+	/// <summary>Closes every dropdown while the menu stays in use, so hovering the bar goes on opening.</summary>
+	private void CloseDropdowns()
 	{
-		if (_watchedWindow == null) return;
-		_watchedWindow.UnhandledMouseClick -= OnWindowUnhandledMouseClick;
-		_watchedWindow.Deactivated -= OnWindowDeactivated;
-		_watchedWindow = null;
+		CancelPending();
+		while (_openDropdowns.Count > 0) CloseDropdown(_openDropdowns[^1]);
 	}
 
-	/// <summary>
-	/// Closes any submenus that are deeper than the specified dropdown.
-	/// Called when hovering over a leaf item to close sibling submenus.
-	/// </summary>
-	private void CloseSiblingSubmenus(MenuDropdown currentDropdown)
+	private void CloseDropdown(MenuDropdown dropdown)
 	{
-		var host = GetPortalHost();
-		int currentIndex = _openDropdowns.IndexOf(currentDropdown);
-		if (currentIndex < 0) return;
-
-		// Close all dropdowns after the current one
-		while (_openDropdowns.Count > currentIndex + 1)
-		{
-			var last = _openDropdowns[_openDropdowns.Count - 1];
-			if (last.ParentItem != null)
-			{
-				last.ParentItem.IsOpen = false;
-			}
-
-			if (_dropdownPortals.TryGetValue(last, out var portalNode) && host != null)
-			{
-				host.RemovePortal(this, portalNode);
-				_dropdownPortals.Remove(last);
-			}
-
-			_openDropdowns.RemoveAt(_openDropdowns.Count - 1);
-		}
+		_openDropdowns.Remove(dropdown);
+		if (dropdown.ParentItem != null) dropdown.ParentItem.IsOpen = false;
+		if (_dropdownPortals.Remove(dropdown, out var portalNode))
+			GetPortalHost()?.RemovePortal(this, portalNode);
 	}
 
 	#endregion
@@ -368,6 +305,8 @@ public partial class MenuControl
 		if (!item.IsEnabled || item.HasChildren)
 			return;
 
+		// Closed first: the action may open a dialog, take long, or fail.
+		CloseAllMenus();
 		item.Action?.Invoke();
 		ItemSelected?.Invoke(this, item);
 	}

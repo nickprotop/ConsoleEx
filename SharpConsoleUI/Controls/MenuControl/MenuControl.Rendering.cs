@@ -347,7 +347,7 @@ public partial class MenuControl
 			if (item == _hoveredItem)
 				return MenuItemState.Highlighted;
 		}
-		else if (item == _focusedItem)
+		else if (item == _focusedItem && (_inUse || HasFocus))
 		{
 			return MenuItemState.Highlighted;
 		}

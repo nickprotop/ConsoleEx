@@ -20,6 +20,12 @@ public partial class MenuControl
 		if (!_enabled || !HasFocus)
 			return false;
 
+		// From here on the keys decide what is current, until the mouse moves again.
+		_hoveredItem = null;
+		CancelPending();
+		if (key.Key is ConsoleKey.DownArrow or ConsoleKey.Enter && _orientation == MenuOrientation.Horizontal)
+			lock (_menuLock) { _focusedItem ??= _items.FirstOrDefault(i => !i.IsSeparator && i.IsEnabled); }
+
 		bool isInSubmenu = _openDropdowns.Count > 1;
 		bool hasOpenDropdown = _openDropdowns.Count > 0;
 
@@ -48,7 +54,6 @@ public partial class MenuControl
 					{
 						// Close current submenu, return to parent
 						CloseLastOpenMenu();
-						UpdateFocusToLastDropdown();
 					}
 					else
 					{
@@ -74,7 +79,7 @@ public partial class MenuControl
 					if (_focusedItem?.HasChildren == true && !isParentOfOpenDropdown)
 					{
 						// Open submenu (only if not already the parent of current dropdown)
-						OpenSubmenu(_focusedItem);
+						OpenSubmenu(_focusedItem, enter: true);
 					}
 					else if (!isInSubmenu)
 					{
@@ -125,7 +130,6 @@ public partial class MenuControl
 					if (isInSubmenu)
 					{
 						CloseLastOpenMenu();
-						UpdateFocusToLastDropdown();
 					}
 					else
 						CloseAllMenus();
@@ -192,7 +196,7 @@ public partial class MenuControl
 			case ConsoleKey.RightArrow:
 				if (_focusedItem?.HasChildren == true)
 				{
-					OpenSubmenu(_focusedItem);
+					OpenSubmenu(_focusedItem, enter: true);
 					return true;
 				}
 				break;
@@ -201,7 +205,6 @@ public partial class MenuControl
 				if (isInSubmenu)
 				{
 					CloseLastOpenMenu();
-					UpdateFocusToLastDropdown();
 					return true;
 				}
 				break;
@@ -215,7 +218,6 @@ public partial class MenuControl
 					if (isInSubmenu)
 					{
 						CloseLastOpenMenu();
-						UpdateFocusToLastDropdown();
 					}
 					else
 						CloseAllMenus();
@@ -260,13 +262,11 @@ public partial class MenuControl
 		if (_focusedItem.HasChildren)
 		{
 			// Open submenu
-			OpenSubmenu(_focusedItem);
+			OpenSubmenu(_focusedItem, enter: true);
 		}
 		else
 		{
-			// Execute action
 			ExecuteMenuItem(_focusedItem);
-			CloseAllMenus();
 		}
 
 		return true;
@@ -316,9 +316,7 @@ public partial class MenuControl
 				// If a dropdown was open, switch to the new one
 				if (_openDropdowns.Count > 0 && _openDropdowns[0].ParentItem != null)
 				{
-					CloseAllMenus();
-					if (_focusedItem.HasChildren)
-						OpenDropdownInternal(_focusedItem);
+					SwitchTo(item);
 				}
 
 				Invalidate(Invalidation.Relayout);
@@ -371,9 +369,7 @@ public partial class MenuControl
 				// If a dropdown was open, switch to the new one
 				if (_openDropdowns.Count > 0 && _openDropdowns[0].ParentItem != null)
 				{
-					CloseAllMenus();
-					if (_focusedItem.HasChildren)
-						OpenDropdownInternal(_focusedItem);
+					SwitchTo(item);
 				}
 
 				Invalidate(Invalidation.Relayout);
@@ -390,7 +386,7 @@ public partial class MenuControl
 		// Clear hover state when using keyboard navigation
 		_hoveredItem = null;
 
-		var currentDropdown = _openDropdowns[_openDropdowns.Count - 1];
+		var currentDropdown = CurrentDropdown;
 		var items = currentDropdown.VisibleItems;
 
 		int currentIndex = _focusedItem != null ? items.IndexOf(_focusedItem) : -1;
@@ -404,6 +400,7 @@ public partial class MenuControl
 			if (!item.IsSeparator && item.IsEnabled)
 			{
 				_focusedItem = item;
+				CloseSubmenusOf(currentDropdown);
 				currentDropdown.EnsureItemVisible(item);
 				Invalidate(Invalidation.Repaint);
 				return;
@@ -419,7 +416,7 @@ public partial class MenuControl
 		// Clear hover state when using keyboard navigation
 		_hoveredItem = null;
 
-		var currentDropdown = _openDropdowns[_openDropdowns.Count - 1];
+		var currentDropdown = CurrentDropdown;
 		var items = currentDropdown.VisibleItems;
 
 		int currentIndex = _focusedItem != null ? items.IndexOf(_focusedItem) : 0;
@@ -433,6 +430,7 @@ public partial class MenuControl
 			if (!item.IsSeparator && item.IsEnabled)
 			{
 				_focusedItem = item;
+				CloseSubmenusOf(currentDropdown);
 				currentDropdown.EnsureItemVisible(item);
 				Invalidate(Invalidation.Repaint);
 				return;
@@ -446,7 +444,7 @@ public partial class MenuControl
 
 		if (_openDropdowns.Count > 0)
 		{
-			var currentDropdown = _openDropdowns[_openDropdowns.Count - 1];
+			var currentDropdown = CurrentDropdown;
 			items = currentDropdown.VisibleItems;
 		}
 		else
@@ -461,7 +459,7 @@ public partial class MenuControl
 
 			if (_openDropdowns.Count > 0)
 			{
-				_openDropdowns[_openDropdowns.Count - 1].EnsureItemVisible(firstItem);
+				CurrentDropdown.EnsureItemVisible(firstItem);
 			}
 
 			Invalidate(Invalidation.Repaint);
@@ -474,7 +472,7 @@ public partial class MenuControl
 
 		if (_openDropdowns.Count > 0)
 		{
-			var currentDropdown = _openDropdowns[_openDropdowns.Count - 1];
+			var currentDropdown = CurrentDropdown;
 			items = currentDropdown.VisibleItems;
 		}
 		else
@@ -489,7 +487,7 @@ public partial class MenuControl
 
 			if (_openDropdowns.Count > 0)
 			{
-				_openDropdowns[_openDropdowns.Count - 1].EnsureItemVisible(lastItem);
+				CurrentDropdown.EnsureItemVisible(lastItem);
 			}
 
 			Invalidate(Invalidation.Repaint);
@@ -502,7 +500,7 @@ public partial class MenuControl
 
 		if (_openDropdowns.Count > 0)
 		{
-			var currentDropdown = _openDropdowns[_openDropdowns.Count - 1];
+			var currentDropdown = CurrentDropdown;
 			items = currentDropdown.VisibleItems;
 		}
 		else
@@ -523,7 +521,7 @@ public partial class MenuControl
 
 			if (_openDropdowns.Count > 0)
 			{
-				_openDropdowns[_openDropdowns.Count - 1].EnsureItemVisible(targetItem);
+				CurrentDropdown.EnsureItemVisible(targetItem);
 			}
 
 			Invalidate(Invalidation.Repaint);
@@ -531,26 +529,6 @@ public partial class MenuControl
 		}
 
 		return false;
-	}
-
-	private void UpdateFocusToLastDropdown()
-	{
-		if (_openDropdowns.Count > 0)
-		{
-			var lastDropdown = _openDropdowns[_openDropdowns.Count - 1];
-			_focusedItem = lastDropdown.VisibleItems.FirstOrDefault(i => !i.IsSeparator && i.IsEnabled)
-						 ?? lastDropdown.ParentItem;
-		}
-		else
-		{
-			lock (_menuLock)
-			{
-				if (_items.Count > 0)
-					_focusedItem = _items.FirstOrDefault(i => !i.IsSeparator && i.IsEnabled);
-			}
-		}
-
-		Invalidate(Invalidation.Relayout);
 	}
 
 	private static char GetFirstDisplayChar(string text)

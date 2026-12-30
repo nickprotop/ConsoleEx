@@ -1426,7 +1426,7 @@ public class MenuControlTests
 
 		// A button is mouse-aware and consumes a click, which is what made the old path skip
 		// UnhandledMouseClick entirely.
-		var button = new ButtonControl { Text = "Click me" };
+		var button = new ButtonControl { Text = "Click me", Margin = new Margin(50, 0, 0, 0) }; // beside the dropdown
 		window.AddControl(button);
 		window.FocusManager.SetFocus(menu, FocusReason.Programmatic);
 
@@ -1438,9 +1438,8 @@ public class MenuControlTests
 		Assert.True(fileItem.IsOpen);
 
 		// Click the button, well away from the menu strip.
-		var bounds = button.ActualWidth > 0
-			? new Point(button.ActualX + 1, button.ActualY)
-			: new Point(2, 4);
+		var bounds = new Point(button.ActualX + 53, button.ActualY + 1); // the window border comes before its content
+		Assert.Same(button, window.EventDispatcher!.GetControlAtPosition(bounds));
 		window.EventDispatcher!.ProcessMouseEvent(
 			new MouseEventArgs(new List<MouseFlags> { MouseFlags.Button1Pressed }, bounds, bounds, bounds));
 

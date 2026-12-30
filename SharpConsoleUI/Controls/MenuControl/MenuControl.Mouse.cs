@@ -90,11 +90,7 @@ public partial class MenuControl
 		// Handle mouse leave event - clear hover if unfocused
 		if (args.HasFlag(MouseFlags.MouseLeave))
 		{
-			if (!HasFocus)
-			{
-				_hoveredItem = null;
-				Invalidate(Invalidation.Repaint);
-			}
+			HoverItem(null, null);
 			MouseLeave?.Invoke(this, args);
 			return true;
 		}
@@ -106,84 +102,11 @@ public partial class MenuControl
 			return true;
 		}
 
-		// Mouse move - update hover state
 		if (args.HasAnyFlag(MouseFlags.ReportMousePosition))
 		{
-			var hitItem = HitTest(args.Position.X, args.Position.Y);
-
-			if (hitItem != _hoveredItem)
-			{
-				_hoveredItem = hitItem;
-
-				// Cancel pending switch if mouse moved to a different item
-				if (_pendingSwitchItem != null && hitItem != _pendingSwitchItem)
-				{
-					_pendingSwitchItem = null;
-				}
-
-				// If any dropdown is open and we hover a different top-level item
-				if (_openDropdowns.Count > 0 && hitItem != null && IsTopLevelItem(hitItem))
-				{
-					bool hasOpenSubmenu = _openDropdowns.Count > 1; // submenu is open (not just a dropdown)
-					if (hasOpenSubmenu && _pendingSwitchItem != hitItem)
-					{
-						// Start delay — user might be moving toward the open submenu
-						_pendingSwitchItem = hitItem;
-						_switchStartTime = DateTime.Now;
-					}
-					else if (!hasOpenSubmenu)
-					{
-						// No submenu open — switch immediately (just top-level dropdown switching)
-						_pendingSubmenuItem = null;
-						_pendingSwitchItem = null;
-						CloseAllMenus();
-						_hoveredItem = hitItem;
-						if (hitItem.HasChildren)
-							OpenDropdownInternal(hitItem);
-					}
-				}
-				// If hovering item with children in open dropdown, start hover delay
-				else if (_openDropdowns.Count > 0 && hitItem?.HasChildren == true && !hitItem.IsOpen)
-				{
-					_pendingSubmenuItem = hitItem;
-					_hoverStartTime = DateTime.Now;
-				}
-				else
-				{
-					_pendingSubmenuItem = null;
-				}
-
-				if (hitItem != null)
-				{
-					ItemHovered?.Invoke(this, hitItem);
-				}
-				Invalidate(Invalidation.Repaint);
-			}
-			// Same item as before — check if pending submenu delay has elapsed
-			else if (_pendingSubmenuItem != null && hitItem == _pendingSubmenuItem)
-			{
-				var elapsed = (DateTime.Now - _hoverStartTime).TotalMilliseconds;
-				if (elapsed >= SubmenuHoverDelayMs)
-				{
-					OpenSubmenu(_pendingSubmenuItem);
-					_pendingSubmenuItem = null;
-				}
-			}
-			else if (_pendingSwitchItem != null && hitItem == _pendingSwitchItem)
-			{
-				var elapsed = (DateTime.Now - _switchStartTime).TotalMilliseconds;
-				if (elapsed >= Configuration.ControlDefaults.MenuAimDelayMs)
-				{
-					// Delay elapsed — perform the switch
-					_pendingSubmenuItem = null;
-					_pendingSwitchItem = null;
-					CloseAllMenus();
-					_hoveredItem = hitItem;
-					if (hitItem.HasChildren)
-						OpenDropdownInternal(hitItem);
-				}
-			}
-
+			// A press on the bar that is dragged on comes here too, also when it is over a dropdown.
+			var under = HitTest(args.Position.X, args.Position.Y);
+			HoverItem(under, DropdownOf(under));
 			return true;
 		}
 
@@ -199,28 +122,22 @@ public partial class MenuControl
 				return false;
 			}
 
+			// The driver repeats the press of a held button. Only the first one starts a click.
+			bool isNewClick = _pressedItem == null;
 			_pressedItem = hitItem;
 
 			// Set focus on mouse down
-			bool wasFocused = HasFocus;
 			if (!HasFocus)
 			{
 				this.GetParentWindow()?.FocusManager.SetFocus(this, FocusReason.Mouse);
 			}
 
-			// If we just gained focus and clicked a top-level item with children, open it immediately
-			// This allows single-click to open menus instead of requiring click-to-focus then click-to-open
-			// Skip if this item's dropdown is already open (prevents re-open on double-click)
-			if (IsTopLevelItem(hitItem) && hitItem.HasChildren && hitItem.IsEnabled && !hitItem.IsSeparator)
+			// The press opens, and the release of the same click then leaves it open.
+			if (isNewClick) _openedByPress = null;
+			if (isNewClick && IsTopLevelItem(hitItem) && hitItem is { HasChildren: true, IsEnabled: true, IsOpen: false })
 			{
-				bool alreadyOpen = _openDropdowns.Any(d => d.ParentItem == hitItem);
-				if (!wasFocused && !alreadyOpen && hitItem != _itemClosedByPress)
-				{
-					CloseAllMenus();
-					OpenDropdownInternal(hitItem);
-					_focusedItem = hitItem;
-					_hoveredItem = null;
-				}
+				SwitchTo(hitItem);
+				_openedByPress = hitItem;
 			}
 
 			Invalidate(Invalidation.Relayout);
@@ -232,8 +149,8 @@ public partial class MenuControl
 		{
 			var hitItem = HitTest(args.Position.X, args.Position.Y);
 			var pressedItem = _pressedItem; // Save before clearing
-			var closedItem = _itemClosedByPress;
-			_itemClosedByPress = null;
+			var openedItem = _openedByPress;
+			_openedByPress = null;
 
 			// Only process if we have a pressedItem - prevents duplicate processing
 			if (pressedItem == null)
@@ -260,48 +177,28 @@ public partial class MenuControl
 			// Top-level item clicked
 			if (IsTopLevelItem(hitItem))
 			{
-				// Check if we just opened this menu in the Button1Pressed handler
-				// (happens when menu wasn't focused and we clicked it)
-				bool justOpenedInMouseDown = (pressedItem == hitItem && hitItem.IsOpen && hitItem.HasChildren);
-
-				if (justOpenedInMouseDown)
+				if (hitItem == openedItem)
 				{
-					// Skip - already opened in mouse down, don't toggle it closed
+					// The press that began this click has just opened it
 				}
-				else if (hitItem == closedItem)
+				else if (hitItem.IsOpen && hitItem == pressedItem)
 				{
-					// Skip - it was open, and the press that began this click has closed it
-				}
-				else if (hitItem.IsOpen)
-				{
-					// Close if already open from a previous click
 					CloseAllMenus();
 				}
-				else
+				else if (!hitItem.HasChildren)
 				{
-					// Open dropdown or execute action
-					CloseAllMenus();
-					if (hitItem.HasChildren)
-					{
-						OpenDropdownInternal(hitItem);
-					}
-					else
-					{
-						// Top-level item without children - execute action
-						ExecuteMenuItem(hitItem);
-					}
+					ExecuteMenuItem(hitItem);
 				}
 			}
 			// Submenu item with children
 			else if (hitItem.HasChildren)
 			{
-				OpenSubmenu(hitItem);
+				OpenSubmenu(hitItem, enter: false);
 			}
 			// Leaf item - execute action
 			else
 			{
 				ExecuteMenuItem(hitItem);
-				CloseAllMenus();
 			}
 
 			MouseClick?.Invoke(this, args);
@@ -327,19 +224,16 @@ public partial class MenuControl
 
 			if (IsTopLevelItem(clicked) && clicked.HasChildren)
 			{
-				bool alreadyOpen = _openDropdowns.Any(d => d.ParentItem == clicked);
-				CloseAllMenus();
-				if (!alreadyOpen)
-					OpenDropdownInternal(clicked);
+				if (clicked.IsOpen) CloseAllMenus();
+				else SwitchTo(clicked);
 			}
 			else if (clicked.HasChildren)
 			{
-				OpenSubmenu(clicked);
+				OpenSubmenu(clicked, enter: false);
 			}
 			else
 			{
 				ExecuteMenuItem(clicked);
-				CloseAllMenus();
 			}
 
 			MouseClick?.Invoke(this, args);
@@ -383,12 +277,8 @@ public partial class MenuControl
 		// Handle mouse leave
 		if (args.HasFlag(MouseFlags.MouseLeave))
 		{
-			if (!HasFocus)
-			{
-				_hoveredItem = null;
-			}
+			HoverItem(null, null);
 			MouseLeave?.Invoke(this, args);
-			Invalidate(Invalidation.Repaint);
 			return true;
 		}
 
@@ -399,78 +289,9 @@ public partial class MenuControl
 			return true;
 		}
 
-		// Handle mouse move (hover)
 		if (args.HasAnyFlag(MouseFlags.ReportMousePosition))
 		{
-			if (hitItem != _hoveredItem)
-			{
-				_hoveredItem = hitItem;
-
-				// Check if a deeper submenu is open (sibling of this dropdown's items)
-				bool hasDeeperSubmenu = _openDropdowns.Count > 0 &&
-					_openDropdowns[_openDropdowns.Count - 1] != dropdown;
-
-				if (hitItem != null && hitItem.HasChildren && !hitItem.IsOpen)
-				{
-					if (hasDeeperSubmenu)
-					{
-						// Delay before switching submenu — user might be moving toward the open one
-						_pendingSubmenuItem = hitItem;
-						_hoverStartTime = DateTime.Now;
-					}
-					else
-					{
-						// No deeper submenu open — open immediately
-						OpenSubmenu(hitItem);
-					}
-				}
-				else if (hitItem != null && !hitItem.HasChildren)
-				{
-					if (hasDeeperSubmenu)
-					{
-						// Delay before closing submenu — user might be moving toward it
-						_pendingSubmenuItem = null; // Not opening a submenu, just delaying close
-						_pendingCloseDropdown = dropdown;
-						_hoverStartTime = DateTime.Now;
-					}
-					else
-					{
-						// No deeper submenu open — close sibling submenus immediately
-						CloseSiblingSubmenus(dropdown);
-					}
-				}
-				else
-				{
-					_pendingSubmenuItem = null;
-					_pendingCloseDropdown = null;
-				}
-
-				if (hitItem != null)
-				{
-					ItemHovered?.Invoke(this, hitItem);
-				}
-				Invalidate(Invalidation.Relayout);
-			}
-			// Same item — check pending delays
-			else if (_pendingSubmenuItem != null && hitItem == _pendingSubmenuItem)
-			{
-				var elapsed = (DateTime.Now - _hoverStartTime).TotalMilliseconds;
-				if (elapsed >= Configuration.ControlDefaults.MenuAimDelayMs)
-				{
-					OpenSubmenu(_pendingSubmenuItem);
-					_pendingSubmenuItem = null;
-					_pendingCloseDropdown = null;
-				}
-			}
-			else if (_pendingCloseDropdown != null)
-			{
-				var elapsed = (DateTime.Now - _hoverStartTime).TotalMilliseconds;
-				if (elapsed >= Configuration.ControlDefaults.MenuAimDelayMs)
-				{
-					CloseSiblingSubmenus(_pendingCloseDropdown);
-					_pendingCloseDropdown = null;
-				}
-			}
+			HoverItem(hitItem, dropdown);
 			return true;
 		}
 
@@ -509,13 +330,12 @@ public partial class MenuControl
 			// Item with children - open submenu
 			if (hitItem.HasChildren)
 			{
-				OpenSubmenu(hitItem);
+				OpenSubmenu(hitItem, enter: false);
 			}
 			// Leaf item - execute action
 			else
 			{
 				ExecuteMenuItem(hitItem);
-				CloseAllMenus();
 			}
 
 			MouseClick?.Invoke(this, args);
@@ -524,26 +344,6 @@ public partial class MenuControl
 		}
 
 		return false;
-	}
-
-	#endregion
-
-	#region Window Background Click Handler
-
-	private void OnWindowUnhandledMouseClick(object? sender, MouseEventArgs args)
-	{
-		// A press on the menu itself closes too, and its release must then not open the same item again.
-		bool pressedHere = ReferenceEquals((sender as Window)?.EventDispatcher?.LeftPressTarget, this);
-		_itemClosedByPress = pressedHere && _openDropdowns.Count > 0 ? _openDropdowns[0].ParentItem : null;
-
-		if (_openDropdowns.Count > 0)
-			CloseAllMenus();
-	}
-
-	private void OnWindowDeactivated(object? sender, EventArgs args)
-	{
-		if (_openDropdowns.Count > 0)
-			CloseAllMenus();
 	}
 
 	#endregion

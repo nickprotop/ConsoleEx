@@ -283,13 +283,14 @@ public class ControlLifetimeTests : ControlAuditBase
 		Show(menu);
 		int clicks = Handlers("UnhandledMouseClick"), deactivations = Handlers("Deactivated");
 		var open = typeof(MenuControl).GetMethod("OpenSubmenu", BindingFlags.Instance | BindingFlags.NonPublic)!;
-		foreach (var item in menu.Items.ToList()) open.Invoke(menu, new object[] { item });
+		foreach (var item in menu.Items.ToList()) open.Invoke(menu, new object[] { item, true });
 		Assert.Equal(clicks + 1, Handlers("UnhandledMouseClick"));
+		Assert.Equal(["C"], menu.Items.Where(item => item.IsOpen).Select(item => item.Text));
 		menu.CloseAllMenus();
 		Assert.Equal(clicks, Handlers("UnhandledMouseClick"));
 		Assert.Equal(deactivations, Handlers("Deactivated"));
 
-		open.Invoke(menu, new object[] { menu.Items[0] });
+		open.Invoke(menu, new object[] { menu.Items[0], true });
 		Window.RemoveContent(menu);
 		Assert.Equal(clicks, Handlers("UnhandledMouseClick"));
 	}
