@@ -71,7 +71,7 @@ namespace SharpConsoleUI
 		/// <returns>The portal LayoutNode for later removal, or null if owner not found.</returns>
 		public LayoutNode? CreatePortal(IWindowControl ownerControl, IWindowControl portalContent)
 		{
-			if (UseDesktopPortals && _windowSystem != null)
+			if (UsesDesktopPortalHost)
 			{
 				return CreateDesktopPortal(ownerControl, portalContent);
 			}
@@ -91,7 +91,8 @@ namespace SharpConsoleUI
 		/// <param name="portalNode">The portal LayoutNode returned by CreatePortal().</param>
 		public void RemovePortal(IWindowControl ownerControl, LayoutNode portalNode)
 		{
-			if (UseDesktopPortals && _windowSystem != null)
+			EventDispatcher?.ForgetPortalPointer(portalNode.Control);
+			if (UsesDesktopPortalHost)
 			{
 				RemoveDesktopPortal(ownerControl, portalNode);
 				return;
@@ -102,6 +103,8 @@ namespace SharpConsoleUI
 		}
 
 		// Desktop portal tracking: maps LayoutNode → DesktopPortal for cleanup
+		private bool UsesDesktopPortalHost => UseDesktopPortals && _windowSystem != null;
+
 		private readonly Dictionary<LayoutNode, Core.DesktopPortal> _desktopPortalMap = new();
 
 		private LayoutNode? CreateDesktopPortal(IWindowControl ownerControl, IWindowControl portalContent)

@@ -21,7 +21,7 @@ namespace SharpConsoleUI.Windows
 	/// Extracted from Window class as part of Phase 3.5 refactoring.
 	/// Manages focus, hit testing, and event bubbling.
 	/// </summary>
-	public class WindowEventDispatcher
+	public partial class WindowEventDispatcher
 	{
 		private readonly Window _window;
 
@@ -52,6 +52,7 @@ namespace SharpConsoleUI.Windows
 		public WindowEventDispatcher(Window window)
 		{
 			_window = window;
+			_window.PropertyChanged += FramePointerChanged;
 		}
 
 		/// <summary>
@@ -168,6 +169,8 @@ namespace SharpConsoleUI.Windows
 		{
 			lock (_window._lock)
 			{
+				if (RetainCapturedPointer) return;
+				ResetPointer();
 				if (_lastMouseOverControl == null || HasMouseCapture) return;
 				UpdateHover(null, new MouseEventArgs([MouseFlags.MouseLeave],
 					windowPosition, absolutePosition, windowPosition, _window));
@@ -228,9 +231,11 @@ namespace SharpConsoleUI.Windows
 				if (_mouseCaptureControl != null && args.HasAnyFlag(MouseFlags.Button1Pressed, MouseFlags.Button1Dragged, MouseFlags.Button1Released))
 				{
 					var capturedControl = _mouseCaptureControl;
-
 					if (args.HasFlag(MouseFlags.Button1Released))
+					{
 						_mouseCaptureControl = null;
+						RestorePointerAfterDrag(args.AbsolutePosition);
+					}
 
 					if (capturedControl is Controls.IMouseAwareControl mouseCapture && mouseCapture.WantsMouseEvents)
 					{
@@ -263,6 +268,7 @@ namespace SharpConsoleUI.Windows
 					currentControl = GetControlAtPosition(args.WindowPosition);
 				}
 
+				UpdatePointer(currentControl, args.WindowPosition, args.AbsolutePosition);
 				UpdateHover(currentControl, args);
 
 				// Check if the click is within the window content area (not borders/title)

@@ -244,14 +244,16 @@ internal class Program
         string ClickSummary() => $"Clicks   Primary: [bold]{primaryClicks}[/]    Secondary: [bold]{secondaryClicks}[/]";
         var counts = Controls.Markup().AddLine(ClickSummary()).Build();
 
-        panel.AddControl(Controls.Button("Primary Action")
+        var primary = Controls.Button("Primary Action")
             .WithWidth(24)
             .OnClick((_, _) =>
             {
                 primaryClicks++;
                 counts.Text = ClickSummary();
             })
-            .Build());
+            .Build();
+        primary.PointerShape = PointerShape.Hand;
+        panel.AddControl(primary);
 
         panel.AddControl(Controls.Markup()
             .AddEmptyLine()

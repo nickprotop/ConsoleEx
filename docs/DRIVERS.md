@@ -152,6 +152,48 @@ driver.WriteRaw("\x1b]9;Build finished\x1b\\"); // anything else, verbatim
   anything else. The pointer is reset when the driver stops.
 - `WriteRaw` checks nothing. Prefer a typed call where there is one.
 
+### Mouse pointer shapes
+
+Set `PointerShape` on a control to request a mouse cursor in terminals that support
+OSC 22. The window sends the CSS name to the driver only when the shape changes.
+The terminal still decides how to draw the cursor. This setting does not affect the
+text caret, keyboard focus, clicks or hover colours.
+
+```csharp
+panel.PointerShape = PointerShape.Text;
+button.PointerShape = PointerShape.Hand;
+button.PointerShape = PointerShape.Default; // Force the normal arrow inside the panel.
+button.PointerShape = null;                 // Inherit the panel's text cursor again.
+```
+
+Controls inherit the nearest configured ancestor's pointer. Markup and HTML
+links request a hand by default. Set `LinkPointerShape = null` to keep the
+surrounding pointer over links too. Changing a pointer property updates the
+cursor even while the mouse is stationary.
+
+During a drag, the pointer chosen on press stays in effect until release.
+The window then checks the release position, even if the mouse stays still.
+Hiding, disabling or removing a control, or deactivating its window, releases
+its pointer. A control can request a shape over just part of its surface.
+
+| Target | Example setting |
+|---|---|
+| Markup and HTML links | `LinkPointerShape = PointerShape.Hand` (default) |
+| Grid column and row dividers | `ColumnSplitterPointerShape = PointerShape.ColumnResize`, `RowSplitterPointerShape = PointerShape.RowResize` |
+| Draggable column edges in a table header | `ColumnResizePointerShape = PointerShape.ColumnResize` |
+| Tab labels and close buttons | `HeaderPointerShape = PointerShape.Hand` |
+| Enabled menu and dropdown items | `ItemPointerShape = PointerShape.Hand` |
+| Window title buttons | `TitleButtonPointerShape = PointerShape.Hand` |
+| Window edges and corners | `ResizePointersEnabled = true` |
+
+For a custom control, override `GetPointerShape(Point position)`
+and use the same control-relative coordinates as mouse input. Return the base
+result outside your interactive region. The window handles all driver writes.
+
+Run `dotnet run --project Examples/PointerDemo` to compare the cursor with the
+OSC 22 request. On **Links & lists**, press **F2** over a link without moving
+the mouse. On **Resize**, drag a column divider into a data row and release.
+
 ### Synchronized output
 
 Set `SynchronizedOutput` and each frame is wrapped in a synchronized update (DEC mode 2026),

@@ -30,6 +30,14 @@ namespace SharpConsoleUI.Controls
 	/// </summary>
 	public interface IWindowControl : IDisposable
 	{
+		/// <summary>Gets the requested mouse pointer. Null inherits the container's shape.</summary>
+		PointerShape? PointerShape => null;
+
+		/// <summary>Returns the mouse pointer to display at a position inside this control.</summary>
+		/// <remarks>Override for interactive regions. Return null to inherit or Default to force the arrow.</remarks>
+		/// <param name="position">The cell relative to the control's top-left corner, including margins.</param>
+		PointerShape? GetPointerShape(Point position) => PointerShape;
+
 		/// <summary>
 		/// Gets the minimum width needed to display the control's content, including margins.
 		/// Returns null if width cannot be determined. This is calculated based on content

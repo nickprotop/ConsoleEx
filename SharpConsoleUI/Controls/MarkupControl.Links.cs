@@ -20,6 +20,19 @@ namespace SharpConsoleUI.Controls
 	/// </summary>
 	public partial class MarkupControl
 	{
+		private PointerShape? _linkPointerShape = SharpConsoleUI.PointerShape.Hand;
+
+		/// <summary>Gets or sets the pointer over a link. Defaults to a hand. Null keeps the control's pointer.</summary>
+		public PointerShape? LinkPointerShape
+		{
+			get => _linkPointerShape;
+			set => SetPointerProperty(ref _linkPointerShape, value);
+		}
+
+		/// <inheritdoc/>
+		public override PointerShape? GetPointerShape(System.Drawing.Point position) =>
+			LinkPointerShape is { } shape && LinkAt(position.X, position.Y) != null ? shape : PointerShape;
+
 		// Per-rendered-row link spans, captured in PaintDOM. Guarded by _selectionLock (shared with
 		// the selection layout cache so both stay consistent under the same paint).
 		private List<List<LinkSpan>> _cachedRowLinks = new();

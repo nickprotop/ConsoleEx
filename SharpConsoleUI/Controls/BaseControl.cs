@@ -39,6 +39,7 @@ namespace SharpConsoleUI.Controls
 		private Margin _margin = new Margin(0, 0, 0, 0);
 		private Layout.Dock _dock = Layout.Dock.None;
 		private bool _visible = true;
+		private PointerShape? _pointerShape;
 		private int? _width;
 		private int? _height;
 		private bool _disposed;
@@ -190,11 +191,36 @@ namespace SharpConsoleUI.Controls
 			get => _container;
 			set
 			{
+				bool changed = !ReferenceEquals(_container, value);
 				_container = value;
 				if (value != null) _disposed = false; // back in use, so it can be disposed again
 				SubscribeToFocusManager();
+				if (changed) OnPropertyChanged();
 			}
 		}
+
+		/// <summary>Gets or sets the mouse pointer. Null inherits the container's shape.</summary>
+		public PointerShape? PointerShape
+		{
+			get => _pointerShape;
+			set => SetPointerProperty(ref _pointerShape, value);
+		}
+
+		/// <summary>Notifies the window of a pointer change without invalidating the layout.</summary>
+		/// <remarks>Use for cursor-only properties. Use SetProperty when a change also affects the rendered cells.</remarks>
+		/// <param name="field">Backing field of the pointer property being assigned.</param>
+		/// <param name="value">The requested shape, or null to fall back to the surrounding pointer.</param>
+		/// <param name="propertyName">Leave unset in a setter to report its public property name.</param>
+		private protected void SetPointerProperty(ref PointerShape? field, PointerShape? value,
+			[CallerMemberName] string? propertyName = null)
+		{
+			if (field == value) return;
+			field = value;
+			OnPropertyChanged(propertyName);
+		}
+
+		/// <inheritdoc/>
+		public virtual PointerShape? GetPointerShape(Point position) => PointerShape;
 
 		/// <inheritdoc/>
 		public virtual Margin Margin

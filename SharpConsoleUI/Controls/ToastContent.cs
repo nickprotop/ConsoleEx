@@ -6,7 +6,6 @@
 // License: MIT
 // -----------------------------------------------------------------------
 
-using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using SharpConsoleUI.Core;
 using SharpConsoleUI.Drawing;
@@ -19,7 +18,7 @@ using Rectangle = System.Drawing.Rectangle;
 namespace SharpConsoleUI.Controls
 {
 	/// <summary>A transient toast overlay rendered as a desktop portal. Role-themed; INPC-reactive.</summary>
-	public sealed class ToastContent : PortalContentBase, IColorRoleableControl, INotifyPropertyChanged
+	public sealed class ToastContent : PortalContentBase, IColorRoleableControl
 	{
 		private string _message;
 		private NotificationSeverity _severity;
@@ -40,9 +39,6 @@ namespace SharpConsoleUI.Controls
 			_colorRole = role;
 			DismissOnOutsideClick = false;
 		}
-
-		/// <inheritdoc/>
-		public event PropertyChangedEventHandler? PropertyChanged;
 
 		/// <summary>Gets or sets the message text shown in the toast.</summary>
 		public string Message { get => _message; set => SetProperty(ref _message, value); }
@@ -121,7 +117,7 @@ namespace SharpConsoleUI.Controls
 		{
 			if (EqualityComparer<T>.Default.Equals(field, value)) return false;
 			field = value;
-			PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+			OnPropertyChanged(name);
 			Invalidate(Invalidation.Repaint);
 			return true;
 		}
