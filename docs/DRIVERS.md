@@ -72,11 +72,18 @@ arrives as the letter with Control rather than as a control character. Unix only
 ### Activating a control on key release
 
 Set `window.FocusManager.TrackKeyRelease = true` on each window that needs it.
-The default is off. A control opts in separately with `IInteractiveControl.WantsKeyRelease`.
-Global shortcuts and `PreviewKeyPressed` still get first refusal.
+The default is off. [ButtonControl](controls/ButtonControl.md#keyboard-support) already
+opts in through `IInteractiveControl.WantsKeyRelease`. Enabling tracking on the window
+is enough for native buttons, including those inside a navigation page. Global shortcuts
+and `PreviewKeyPressed` still get first refusal.
 
-The example below defers a button click only when the focus manager has armed this
-specific press. The button can also use that condition to draw a pressed state.
+Run `dotnet run --project Examples/KeyRelease` from the repository root to try the
+[KeyRelease example](../Examples/KeyRelease/README.md). Hold Enter or Space and watch
+the counter advance once when you release the key.
+
+For a custom control, defer activation only when the focus manager has armed this
+specific press. The example below shows how to replace the native button's pressed
+appearance with your own feedback.
 
 ```csharp
 sealed class ReleaseButton(Window window) : ButtonControl, IInteractiveControl
@@ -88,7 +95,10 @@ sealed class ReleaseButton(Window window) : ButtonControl, IInteractiveControl
     {
         if (key.Key is ConsoleKey.Enter or ConsoleKey.Spacebar &&
             ReferenceEquals(window.FocusManager.PressedControl, this))
+        {
+            // Show custom feedback for the held key here.
             return true;
+        }
 
         return base.ProcessKey(key);
     }
@@ -96,6 +106,7 @@ sealed class ReleaseButton(Window window) : ButtonControl, IInteractiveControl
     /// <inheritdoc/>
     void IInteractiveControl.ProcessKeyRelease(ConsoleKeyInfo key, bool cancelled)
     {
+        // Clear custom feedback even if the press was cancelled.
         if (!cancelled) base.ProcessKey(key);
     }
 }

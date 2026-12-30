@@ -10,6 +10,29 @@ namespace SharpConsoleUI.Tests.InputHandling;
 
 public class MouseEventTests
 {
+	/// <summary>Checks that jumping from a button straight to the desktop ends hover exactly once.</summary>
+	/// <remarks>Skip the window border and move twice outside to detect missed or duplicate leave events.</remarks>
+	[Fact]
+	public void ButtonReceivesOneLeaveWhenPointerJumpsOutsideWindow()
+	{
+		var system = new ConsoleWindowSystem(new HeadlessConsoleDriver());
+		var window = new Window(system) { Left = 2, Top = 2, Width = 40, Height = 10 };
+		var button = new ButtonControl { Text = "Go", Width = 12 };
+		window.AddControl(button);
+		system.AddWindow(window);
+		system.Render.UpdateDisplay();
+
+		int leaves = 0;
+		button.MouseLeave += (_, _) => leaves++;
+		int y = system.DesktopUpperLeft.Y + window.Top + window.InsetTop;
+		void MoveTo(int x) => system.Input.InjectMouseEvent([MouseFlags.ReportMousePosition], new Point(x, y));
+
+		MoveTo(window.Left + window.InsetLeft + 4);
+		MoveTo(window.Left + window.Width + 1);
+		MoveTo(window.Left + window.Width + 2);
+		Assert.Equal(1, leaves);
+	}
+
 	[Fact]
 	public void MouseClick_ActivatesWindowAtPosition()
 	{

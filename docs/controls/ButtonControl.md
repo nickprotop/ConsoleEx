@@ -18,6 +18,7 @@ ButtonControl is a clickable button that responds to keyboard (Space/Enter) and 
 | `Text` | `string` | `"Button"` | Button text displayed |
 | `Width` | `int?` | `null` | Fixed width (auto-sized if null) |
 | `IsEnabled` | `bool` | `true` | Enable/disable button |
+| `HoverEnabled` | `bool` | `true` | Highlight the button on mouse hover |
 | `BackgroundColor` | `Color?` | `null` | Background color (uses theme if null) |
 | `ForegroundColor` | `Color?` | `null` | Text color (uses theme if null) |
 | `HasFocus` | `bool` | `false` | Whether button has keyboard focus |
@@ -80,13 +81,45 @@ window.AddControl(button);
 | **Tab** | Move focus to next control |
 | **Shift+Tab** | Move focus to previous control |
 
+By default, Enter and Space click the button immediately. To wait for key release on
+terminals that support it, enable tracking on the window that contains the button.
+
+```csharp
+window.FocusManager.TrackKeyRelease = true;
+```
+
+The focused button reverses its colours while you hold Enter or Space. Releasing the
+key fires one click, even when the key repeats. Moving focus, disabling the button or
+turning tracking off cancels the press. Terminals without release reports keep the
+immediate behaviour. Mouse clicks work the same way with or without tracking.
+
+Run `dotnet run --project Examples/NavigationViewDemo` from the repository root.
+Select **Buttons & Inputs** and press **Tab** to focus **Primary Action**. Watch
+the click counters as you hold and release a key. Try pressing **Tab** while holding
+the key to move to **Secondary** without clicking either button.
+
 ## Mouse Support
 
 | Action | Result |
 |--------|--------|
-| **Left Click** | Click button and fire OnClick event |
-| **Click** | Give button keyboard focus |
-| **Hover** | Visual highlight (if supported) |
+| **Hover** | Highlight the button without moving keyboard focus |
+| **Press and hold** | Focus the button and reverse its colours while the pointer is over it |
+| **Release at the press position** | Fire one click and return to the hover colour |
+| **Drag outside and release** | Clear the highlight without firing a click |
+
+Hover requires a terminal that reports mouse movement. Set `button.HoverEnabled = false`
+to turn off the highlight. Press feedback, focus and click events still work.
+
+Themes can set `ButtonHoverBackgroundColor` and `ButtonHoverForegroundColor`
+independently. Both default to `null`. With no fill override, the button mixes its
+background 22% toward its text colour. A transparent button uses the container
+background for this mix and returns to transparency when the mouse leaves.
+With no text override, the button adjusts the label for contrast against the
+hover fill. Buttons with a non-default `ColorRole` always use the automatic colours.
+
+If a click starts and ends between frames, the button briefly shows the pressed
+colours without delaying the click handler. Mouse feedback works independently of
+keyboard release tracking.
 
 ## Visual States
 
@@ -95,7 +128,8 @@ Buttons have different appearances based on state:
 - **Normal**: Default appearance
 - **Focused**: Highlighted when has keyboard focus
 - **Disabled**: Dimmed appearance when `IsEnabled = false`
-- **Pressed**: Visual feedback during click (brief)
+- **Hovered**: Highlighted background under the pointer
+- **Pressed**: Reversed colours while holding the left mouse button or a tracked Enter or Space
 
 ## Examples
 

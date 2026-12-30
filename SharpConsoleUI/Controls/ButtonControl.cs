@@ -69,7 +69,15 @@ namespace SharpConsoleUI.Controls
 
 		#endregion
 
+		private enum PointerState { Outside, Hovered, Pressed }
+
+		private PointerState _pointerState;
+		private bool _hoverEnabled = true;
+		private LayoutRect? _paintedFace;
+		private bool _mousePressDrawn;
+		private Animation.IAnimation? _clickFeedback;
 		private bool _enabled = true;
+		private bool _keyboardPressed;
 		private string _text = "Button";
 		private ButtonBorderStyle _borderStyle = ButtonBorderStyle.None;
 		private Color? _backgroundColor;
@@ -110,13 +118,46 @@ namespace SharpConsoleUI.Controls
 			get => ComputeHasFocus();
 		}
 
+		/// <inheritdoc/>
+		public override IContainer? Container
+		{
+			get => base.Container;
+			set
+			{
+				// A detached button may never receive MouseLeave.
+				if (!ReferenceEquals(base.Container, value))
+					UpdatePointerState(PointerState.Outside);
+				base.Container = value;
+			}
+		}
+
+		/// <inheritdoc/>
+		public override bool Visible
+		{
+			get => base.Visible;
+			set
+			{
+				if (!value) UpdatePointerState(PointerState.Outside);
+				base.Visible = value;
+			}
+		}
+
 		/// <summary>
 		/// Gets or sets whether the button is enabled and can be interacted with.
 		/// </summary>
 		public bool IsEnabled
 		{
 			get => _enabled;
-			set => SetProperty(ref _enabled, value);
+			set
+			{
+				if (!value)
+				{
+					UpdatePointerState(PointerState.Outside);
+					if (_keyboardPressed)
+						this.GetParentWindow()?.FocusManager.CancelKeyPress();
+				}
+				SetProperty(ref _enabled, value);
+			}
 		}
 
 		/// <summary>
@@ -141,13 +182,12 @@ namespace SharpConsoleUI.Controls
 		/// Gets or sets the foreground color of the button in its normal state.
 		/// </summary>
 		/// <remarks>
-		/// The getter returns the foreground actually painted for the button's current state, honouring an
-		/// explicit override, then the active <see cref="ColorRole"/>, then the legacy theme default.
-		/// For <see cref="ColorRole.Default"/> (no role) this is exactly the legacy resolved value.
+		/// The getter returns the foreground painted for the current hover, press or focus state.
+		/// The configured colours remain unchanged.
 		/// </remarks>
 		public Color ForegroundColor
 		{
-			get => ResolveForeground(CurrentRoleState);
+			get => ResolveFaceColors(CurrentRoleState).Foreground;
 			set => SetProperty(ref _foregroundColor, (Color?)value);
 		}
 
@@ -220,31 +260,64 @@ namespace SharpConsoleUI.Controls
 		}
 
 		/// <inheritdoc/>
+		bool IInteractiveControl.WantsKeyRelease => true;
+
+		private bool CanActivateFromKeyboard(ConsoleKey key) =>
+			(key is ConsoleKey.Enter or ConsoleKey.Spacebar) && IsEnabled && HasFocus;
+
+		/// <inheritdoc/>
 		public bool ProcessKey(ConsoleKeyInfo key)
 		{
-			if (!_enabled || !ComputeHasFocus()) return false;
+			if (!CanActivateFromKeyboard(key.Key))
+				return false;
 
-			if (key.Key == ConsoleKey.Enter || key.Key == ConsoleKey.Spacebar)
+			// A window can request releases even when the terminal only sends presses.
+			if (ReferenceEquals(this.GetParentWindow()?.FocusManager.PressedControl, this))
 			{
-				// Trigger the click event
-				TriggerClick(new MouseEventArgs(
-					new List<MouseFlags> { MouseFlags.Button1Clicked },
-					new System.Drawing.Point(0, 0), // No specific position for keyboard
-					new System.Drawing.Point(0, 0),
-					new System.Drawing.Point(0, 0)
-				));
-				return true;
+				_keyboardPressed = true;
+				Invalidate(Invalidation.Repaint);
 			}
+			else
+				TriggerKeyboardClick();
 
-			return false;
+			return true;
 		}
+
+		/// <inheritdoc/>
+		void IInteractiveControl.ProcessKeyRelease(ConsoleKeyInfo key, bool cancelled)
+		{
+			if (!_keyboardPressed) return;
+			_keyboardPressed = false;
+			Invalidate(Invalidation.Repaint);
+			if (!cancelled && CanActivateFromKeyboard(key.Key))
+				TriggerKeyboardClick();
+		}
+
+		private void TriggerKeyboardClick() =>
+			TriggerClick(new MouseEventArgs(
+				new List<MouseFlags> { MouseFlags.Button1Clicked },
+				Point.Empty, Point.Empty, Point.Empty));
 
 		// IMouseAwareControl implementation
 		/// <inheritdoc/>
-		public bool WantsMouseEvents => IsEnabled;
+		public bool WantsMouseEvents => IsEnabled && Visible;
 
 		/// <inheritdoc/>
 		public bool CanFocusWithMouse => IsEnabled;
+
+		/// <summary>Gets or sets whether the button highlights on mouse hover. Defaults to true.</summary>
+		/// <remarks>Disable the highlight to keep the normal face until a press. Clicks and press feedback stay active.</remarks>
+		public bool HoverEnabled
+		{
+			get => _hoverEnabled;
+			set
+			{
+				if (_hoverEnabled == value) return;
+				_hoverEnabled = value;
+				OnPropertyChanged();
+				Invalidate(Invalidation.Repaint);
+			}
+		}
 
 		/// <summary>
 		/// Event fired when the button is clicked (by mouse or keyboard).
@@ -278,60 +351,86 @@ namespace SharpConsoleUI.Controls
 		/// <inheritdoc/>
 		public event EventHandler<MouseEventArgs>? MouseMove;
 
+		// Before the first paint, synthetic clicks use the natural button size.
+		private LayoutRect MouseBounds =>
+			_paintedFace ?? new LayoutRect(Margin.Left, Margin.Top, GetButtonWidth(), GetButtonHeight());
+
 		/// <inheritdoc/>
 		public bool ProcessMouseEvent(MouseEventArgs args)
 		{
-			if (!IsEnabled || !WantsMouseEvents)
-				return false;
+			if (!WantsMouseEvents) return false;
 
-			// Handle mouse enter/leave
-			if (args.HasFlag(MouseFlags.MouseEnter))
-			{
-				MouseEnter?.Invoke(this, args);
-				return true;
-			}
+			// Use the painted face so margins and alignment padding stay inactive.
+			bool inside = MouseBounds.Contains(args.Position);
+			UpdatePointerState(GetPointerState(args, inside));
 
-			if (args.HasFlag(MouseFlags.MouseLeave))
-			{
-				MouseLeave?.Invoke(this, args);
-				return true;
-			}
-
-			// Handle right-click
-			if (args.HasFlag(MouseFlags.Button3Clicked))
-			{
-				MouseRightClick?.Invoke(this, args);
-				return true;
-			}
-
-			// Handle mouse clicks
 			if (args.HasFlag(MouseFlags.Button1Clicked))
-			{
-				// Bounds check: only trigger if click is within the button's visual area
-				int btnLeft = Margin.Left;
-				int btnTop = Margin.Top;
-				int btnWidth = HorizontalAlignment == HorizontalAlignment.Stretch && !Width.HasValue
-					? ActualWidth - Margin.Left - Margin.Right
-					: GetButtonWidth();
-				int btnHeight = GetButtonHeight();
-				if (args.Position.X >= btnLeft && args.Position.X < btnLeft + btnWidth
-					&& args.Position.Y >= btnTop && args.Position.Y < btnTop + btnHeight)
-				{
-					this.GetParentWindow()?.FocusManager.SetFocus(this, FocusReason.Mouse);
-					TriggerClick(args);
-					args.Handled = true;
-					return true;
-				}
-				return false;
-			}
+				return HandleMouseClick(args, inside);
+			if (args.HasFlag(MouseFlags.Button3Clicked))
+				return NotifyPointer(MouseRightClick, args, handled: true);
 
-			// Handle mouse movement (for future hover effects)
+			return NotifyPointerMovement(args);
+		}
+
+		private static PointerState GetPointerState(MouseEventArgs args, bool inside)
+		{
+			// Captured drags and releases can arrive outside without a MouseLeave.
+			if (!inside || args.HasFlag(MouseFlags.MouseLeave)) return PointerState.Outside;
+			return args.HasAnyFlag(MouseFlags.Button1Pressed, MouseFlags.Button1Dragged)
+				? PointerState.Pressed : PointerState.Hovered;
+		}
+
+		private void UpdatePointerState(PointerState next)
+		{
+			if (_pointerState == next) return;
+			CancelQuickClickFeedback();
+			_pointerState = next;
+			Invalidate(Invalidation.Repaint);
+		}
+
+		private void CancelQuickClickFeedback()
+		{
+			_clickFeedback?.Cancel();
+			_clickFeedback = null;
+		}
+
+		private bool HandleMouseClick(MouseEventArgs args, bool inside)
+		{
+			if (!inside) return false;
+			this.GetParentWindow()?.FocusManager.SetFocus(this, FocusReason.Mouse);
+			if (!_mousePressDrawn) ShowQuickClick();
+			TriggerClick(args);
+			args.Handled = true;
+			return true;
+		}
+
+		private void ShowQuickClick()
+		{
+			// A press and a release can share one input batch. Keep the feedback
+			// visible briefly without delaying the click or moving focus again.
+			var animations = Container?.GetConsoleWindowSystem?.Animations;
+			if (animations == null) return;
+			CancelQuickClickFeedback();
+			_clickFeedback = animations.Animate(0f, 1f, TimeSpan.FromMilliseconds(100),
+				onComplete: () => Invalidate(Invalidation.Repaint));
+			Invalidate(Invalidation.Repaint);
+		}
+
+		private bool NotifyPointerMovement(MouseEventArgs args)
+		{
+			if (args.HasFlag(MouseFlags.MouseEnter))
+				return NotifyPointer(MouseEnter, args, handled: true);
+			if (args.HasFlag(MouseFlags.MouseLeave))
+				return NotifyPointer(MouseLeave, args, handled: true);
 			if (args.HasFlag(MouseFlags.ReportMousePosition))
-			{
-				MouseMove?.Invoke(this, args);
-			}
-
+				return NotifyPointer(MouseMove, args, handled: false);
 			return false;
+		}
+
+		private bool NotifyPointer(EventHandler<MouseEventArgs>? handler, MouseEventArgs args, bool handled)
+		{
+			handler?.Invoke(this, args);
+			return handled;
 		}
 
 		/// <summary>
@@ -364,6 +463,52 @@ namespace SharpConsoleUI.Controls
 		/// </summary>
 		private ColorRoleState CurrentRoleState =>
 			!_enabled ? ColorRoleState.Disabled : (HasFocus ? ColorRoleState.Focused : ColorRoleState.Normal);
+
+		private bool IsPressed =>
+			_keyboardPressed || _pointerState == PointerState.Pressed || _clickFeedback is { IsComplete: false };
+
+		private bool IsHovered => HoverEnabled && _pointerState == PointerState.Hovered;
+
+		private (Color Foreground, Color Background) ResolveFaceColors(ColorRoleState state)
+		{
+			var foreground = ResolveForeground(state);
+			var background = ResolveBackground(state);
+			if (state == ColorRoleState.Disabled) return (foreground, background);
+			if (IsPressed)
+				return PressedColors(foreground, background);
+			if (IsHovered)
+				return HoverColors(foreground, background);
+			return (foreground, background);
+		}
+
+		private static (Color Foreground, Color Background) PressedColors(Color foreground, Color background)
+		{
+			// Reverse the theme colours without making the label transparent.
+			var pressedText = background.A == 0 ? PaletteColors.ContrastOn(foreground) : background;
+			return (pressedText, foreground);
+		}
+
+		private ITheme? HoverTheme =>
+			ColorRole == ColorRole.Default ? Container?.GetConsoleWindowSystem?.Theme : null;
+
+		private (Color Foreground, Color Background) HoverColors(Color foreground, Color background)
+		{
+			var theme = HoverTheme;
+			var tint = ResolveHoverBackground(theme?.ButtonHoverBackgroundColor, foreground, background);
+			var text = theme?.ButtonHoverForegroundColor
+				?? PaletteColors.EnsureContrastRatio(foreground, tint, PaletteColors.TextContrast);
+			return (text, tint);
+		}
+
+		private Color ResolveHoverBackground(Color? hoverBackground, Color foreground, Color background)
+		{
+			if (hoverBackground is { } fill) return fill;
+			// A transparent face shows its parent. Mixing the transparent RGB channels would tint black.
+			if (background.A == 0)
+				background = Container is { BackgroundColor.A: > 0 } parent
+					? parent.BackgroundColor : PaletteColors.ContrastOn(foreground);
+			return background.Mix(foreground, 0.22);
+		}
 
 		/// <summary>
 		/// Resolves the painted background colour, honouring (in priority order) an explicit override,
@@ -449,17 +594,21 @@ namespace SharpConsoleUI.Controls
 		public override void PaintDOM(CharacterBuffer buffer, LayoutRect bounds, LayoutRect clipRect, Color defaultFg, Color defaultBg)
 		{
 			SetActualBounds(bounds);
+			_mousePressDrawn = _pointerState == PointerState.Pressed;
 
 			var effectiveBg = Color.Transparent;
 
 			ColorRoleState state = CurrentRoleState;
-			Color backgroundColor = ResolveBackground(state);
-			Color foregroundColor = ResolveForeground(state);
+			var (foregroundColor, backgroundColor) = ResolveFaceColors(state);
 
 			Color borderFg = ResolveBorder(state, foregroundColor);
 			Color borderBg = _borderBackgroundColor ?? backgroundColor;
 			int targetWidth = bounds.Width - Margin.Left - Margin.Right;
-			if (targetWidth <= 0) return;
+			if (targetWidth <= 0)
+			{
+				_paintedFace = LayoutRect.Empty;
+				return;
+			}
 
 			int chrome = _borderStyle == ButtonBorderStyle.None ? 2 : 4;
 			int minWidth = _borderStyle == ButtonBorderStyle.None ? 2 : 4;
@@ -497,6 +646,7 @@ namespace SharpConsoleUI.Controls
 			}
 
 			int bx = startX + alignOffset;
+			_paintedFace = new LayoutRect(bx - bounds.X, Margin.Top, buttonWidth, buttonHeight);
 
 			// Fill top margin
 			ControlRenderingHelpers.FillTopMargin(buffer, bounds, clipRect, startY, foregroundColor, effectiveBg);

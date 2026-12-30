@@ -100,6 +100,12 @@ namespace SharpConsoleUI.Themes
 		public virtual Color? ButtonForegroundColor { get; set; }
 
 		/// <inheritdoc/>
+		public virtual Color? ButtonHoverBackgroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? ButtonHoverForegroundColor { get; set; }
+
+		/// <inheritdoc/>
 		public virtual Color? ButtonFocusedBackgroundColor { get; set; }
 
 		/// <inheritdoc/>

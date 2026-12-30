@@ -160,6 +160,44 @@ namespace SharpConsoleUI.Windows
 			return chain;
 		}
 
+		/// <summary>Ends hover when the pointer leaves this window in a single motion.</summary>
+		/// <remarks>Use for motion routed away from this window. Captured drags keep their own routing.</remarks>
+		/// <param name="windowPosition">The new pointer position relative to the window, possibly outside its bounds.</param>
+		/// <param name="absolutePosition">The same position in terminal cells, including desktop panels.</param>
+		internal void ClearHover(Point windowPosition, Point absolutePosition)
+		{
+			lock (_window._lock)
+			{
+				if (_lastMouseOverControl == null || HasMouseCapture) return;
+				UpdateHover(null, new MouseEventArgs([MouseFlags.MouseLeave],
+					windowPosition, absolutePosition, windowPosition, _window));
+			}
+		}
+
+		private void UpdateHover(IWindowControl? current, MouseEventArgs args)
+		{
+			if (ReferenceEquals(current, _lastMouseOverControl)) return;
+			var previousChain = BuildHoverChain(_lastMouseOverControl);
+			var currentChain = BuildHoverChain(current);
+			NotifyHoverChange(previousChain, currentChain, MouseFlags.MouseLeave, args);
+			NotifyHoverChange(currentChain, previousChain, MouseFlags.MouseEnter, args);
+			_lastMouseOverControl = current;
+		}
+
+		private void NotifyHoverChange(List<IWindowControl> chain, List<IWindowControl> other,
+			MouseFlags change, MouseEventArgs args)
+		{
+			foreach (var control in chain)
+			{
+				if (other.Contains(control)) continue;
+				if (control is not IMouseAwareControl { WantsMouseEvents: true } target) continue;
+
+				// Replace flags so a hover notification never repeats the original click or wheel event (#82).
+				var position = GetControlRelativePosition(control, args.WindowPosition);
+				target.ProcessMouseEvent(args.WithPosition(position).WithReplacedFlags(change));
+			}
+		}
+
 		/// <summary>
 		/// The control a left press is about to reach, while open portals are being told it landed outside
 		/// them; null at any other time. The owner of a portal needs it to tell a press on itself, which
@@ -222,48 +260,7 @@ namespace SharpConsoleUI.Windows
 					currentControl = GetControlAtPosition(args.WindowPosition);
 				}
 
-				// Generate enter/leave events when the control under the mouse changes. Diff the full
-				// containment CHAINS (hit control + ancestors), not just the deepest control, so a
-				// container (e.g. a PanelControl facade hosting passive markup) fires MouseEnter once when
-				// the cursor first enters its subtree and MouseLeave once when it leaves the whole subtree
-				// — not on every move between the container's own area and its child. Without this, hover
-				// events only reached the deepest leaf and never surfaced to the hosting panel.
-				if (currentControl != _lastMouseOverControl)
-				{
-					var oldChain = BuildHoverChain(_lastMouseOverControl);
-					var newChain = BuildHoverChain(currentControl);
-
-					// Leave: controls in the old chain that are no longer in the new chain (deepest first).
-					foreach (var leftControl in oldChain)
-					{
-						if (newChain.Contains(leftControl))
-							continue;
-						if (leftControl is Controls.IMouseAwareControl leavingControl && leavingControl.WantsMouseEvents)
-						{
-							var leavePosition = GetControlRelativePosition(leftControl, args.WindowPosition);
-							// Replace the flags rather than adding to them: a synthesized hover notification must not
-							// carry the triggering event's wheel/button flags, or a wheel notch that changes the
-							// hovered control is handled twice — once here, once as the real notch (#82).
-							var leaveArgs = args.WithPosition(leavePosition).WithReplacedFlags(MouseFlags.MouseLeave);
-							leavingControl.ProcessMouseEvent(leaveArgs);
-						}
-					}
-
-					// Enter: controls in the new chain that were not in the old chain (deepest first).
-					foreach (var enteredControl in newChain)
-					{
-						if (oldChain.Contains(enteredControl))
-							continue;
-						if (enteredControl is Controls.IMouseAwareControl enteringControl && enteringControl.WantsMouseEvents)
-						{
-							var enterPosition = GetControlRelativePosition(enteredControl, args.WindowPosition);
-							var enterArgs = args.WithPosition(enterPosition).WithReplacedFlags(MouseFlags.MouseEnter);
-							enteringControl.ProcessMouseEvent(enterArgs);
-						}
-					}
-
-					_lastMouseOverControl = currentControl;
-				}
+				UpdateHover(currentControl, args);
 
 				// Check if the click is within the window content area (not borders/title)
 				if (IsClickInWindowContent(args.WindowPosition))

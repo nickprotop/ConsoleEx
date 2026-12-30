@@ -34,6 +34,8 @@ public class BuiltInThemeGoldenTests
 		{ "ModernGray.ButtonFocusedBackgroundColor", "Color(68, 68, 68)" },
 		{ "ModernGray.ButtonFocusedForegroundColor", "Color(0, 255, 255)" },
 		{ "ModernGray.ButtonForegroundColor", "Color(238, 238, 238)" },
+		{ "ModernGray.ButtonHoverBackgroundColor", "" },
+		{ "ModernGray.ButtonHoverForegroundColor", "" },
 		{ "ModernGray.ButtonSelectedBackgroundColor", "Color(58, 58, 58)" },
 		{ "ModernGray.ButtonSelectedForegroundColor", "Color(255, 255, 255)" },
 		{ "ModernGray.CheckboxBackgroundColor", "" },

@@ -106,6 +106,12 @@ public interface ITheme
 	/// </summary>
 	Color? ButtonForegroundColor { get; }
 
+	/// <summary>Gets the hover fill for buttons without a color role. Null blends the button face toward its text.</summary>
+	Color? ButtonHoverBackgroundColor => null;
+
+	/// <summary>Gets the hover text color for buttons without a color role. Null preserves contrast against the hover fill.</summary>
+	Color? ButtonHoverForegroundColor => null;
+
 	/// <summary>
 	/// Gets the background color for buttons when they are selected or pressed.
 	/// </summary>

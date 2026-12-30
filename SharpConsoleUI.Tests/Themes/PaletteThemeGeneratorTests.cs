@@ -74,28 +74,26 @@ public class PaletteThemeGeneratorTests
 	}
 
 	/// <summary>
-	/// Members that are deliberately null in EVERY palette, because null is their meaning rather
-	/// than an oversight: ITheme documents these as "Null means transparent", and the control they
-	/// belong to is a surface-text control that draws onto whatever is behind it.
+	/// Members whose null value tells the control to use its actual surface at paint time.
 	/// </summary>
 	/// <remarks>
-	/// The tripwire below cannot tell "nobody derived this" from "the derived answer is no fill",
-	/// since both come out equal across two palettes. Listing the second case here keeps the
-	/// tripwire sharp for the first. A member only belongs here if null is a decision: if it is
-	/// null merely because nothing got round to setting it, that is exactly the miss being hunted.
+	/// Include only members that must stay null across palettes. The test checks both palettes explicitly.
 	/// </remarks>
-	private static readonly HashSet<string> IntentionallyTransparent = new()
+	private static readonly HashSet<string> IntentionallyNull = new()
 	{
 		// A checkbox and a radio paint a marker and a label onto the window surface. Giving them a
 		// resting fill put every one of them inside a visible slab; see
 		// SurfaceTextControlBackgroundTests.
 		"CheckboxBackgroundColor",
+		// Button hover uses the current face, including focus and any per-button overrides.
+		nameof(ITheme.ButtonHoverBackgroundColor),
+		nameof(ITheme.ButtonHoverForegroundColor),
 	};
 
 	// TRIPWIRE: every ITheme color member must be DERIVED from the palette. Two palettes with entirely
 	// different cores must produce different values for every color member; any member equal across the
 	// two was left at a palette-independent constant (inherited ModernGray default or hardcoded) — a miss.
-	// The one exception is a member whose derived answer is "no fill at all"; see IntentionallyTransparent.
+	// Members resolved by the control at paint time must stay null in both palettes.
 	[Fact]
 	public void Generated_DerivesEveryColorMemberFromPalette()
 	{
@@ -125,7 +123,7 @@ public class PaletteThemeGeneratorTests
 		var notDerived = new System.Collections.Generic.List<string>();
 		foreach (var pr in typeof(ITheme).GetProperties(BindingFlags.Public | BindingFlags.Instance))
 		{
-			if (IntentionallyTransparent.Contains(pr.Name))
+			if (IntentionallyNull.Contains(pr.Name))
 			{
 				// Null is this member's derived answer, and it must stay null in BOTH palettes:
 				// that keeps the exemption honest, so a stray fill creeping back still fails here.
