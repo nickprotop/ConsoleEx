@@ -861,14 +861,17 @@ namespace SharpConsoleUI.Input
 			}
 
 			// Handle other mouse events for active window propagation
-			if (_context.ActiveWindow != null && !IsDragging && !IsResizing)
-			{
-				var windowAtPoint = GetWindowAtPoint(point);
-				if (windowAtPoint == _context.ActiveWindow)
-				{
-					PropagateMouseEventToWindow(_context.ActiveWindow, flags, point);
-				}
-			}
+			if (_context.ActiveWindow is { } activeWindow && !IsDragging && !IsResizing)
+				RouteMouseToActiveWindow(activeWindow, flags, point);
+		}
+
+		private void RouteMouseToActiveWindow(Window window, List<MouseFlags> flags, Point point)
+		{
+			if (GetWindowAtPoint(point) == window)
+				PropagateMouseEventToWindow(window, flags, point);
+			else if (flags.Contains(MouseFlags.ReportMousePosition))
+				window.EventDispatcher?.ClearHover(
+					GeometryHelpers.TranslateToRelative(window, point, _context.DesktopUpperLeft.Y), point);
 		}
 
 		#endregion

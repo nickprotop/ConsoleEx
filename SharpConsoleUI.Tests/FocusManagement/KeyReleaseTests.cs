@@ -8,8 +8,10 @@
 
 using System;
 using System.Collections.Generic;
+using SharpConsoleUI.Builders;
 using SharpConsoleUI.Controls;
 using SharpConsoleUI.Core;
+using SharpConsoleUI.Layout;
 using SharpConsoleUI.Windows;
 using SharpConsoleUI.Drivers.Input;
 using SharpConsoleUI.Tests.Infrastructure;
@@ -70,7 +72,7 @@ public class KeyReleaseTests
 		var (system, window, button) = Setup();
 		var focus = window.FocusManager;
 		Assert.False(focus.TrackKeyRelease);
-		Assert.False(((IInteractiveControl)new ButtonControl()).WantsKeyRelease);
+		Assert.False(((IInteractiveControl)new ListControl()).WantsKeyRelease);
 		button.OnPress = () => Assert.Null(focus.PressedControl);
 		Send(system, Enter, KeyPhase.Down);
 		Send(system, Enter, KeyPhase.Up);
@@ -83,6 +85,132 @@ public class KeyReleaseTests
 		system.Input.ProcessInput();
 		Assert.Equal(new[] { Enter, Space, Enter }, button.Presses);
 		Assert.Empty(button.Releases);
+	}
+
+	private static (ConsoleWindowSystem System, Window Window, ButtonControl Button) SetupNavigationButton()
+	{
+		var system = TestWindowSystemBuilder.CreateTestSystem(100, 30);
+		var window = new Window(system) { Width = 100, Height = 30 };
+		var button = new ButtonBuilder().WithText("Primary Action").WithWidth(24).Build();
+		var nav = new NavigationViewBuilder()
+			.AddItem("Buttons", content: panel => panel.AddControl(button))
+			.Build();
+		window.AddControl(nav);
+		system.AddWindow(window);
+		system.Render.UpdateDisplay();
+		window.FocusManager.SetFocus(button, FocusReason.Keyboard);
+		Assert.True(button.HasFocus);
+		return (system, window, button);
+	}
+
+	private static Cell PaintLabel(ButtonControl button)
+	{
+		var buffer = new CharacterBuffer(24, 1);
+		var bounds = new LayoutRect(0, 0, 24, 1);
+		button.PaintDOM(buffer, bounds, bounds, Color.White, Color.Black);
+		return buffer.GetCell(5, 0);
+	}
+
+	/// <summary>Checks the native button's appearance and click timing inside a navigation page.</summary>
+	/// <remarks>Hold the key across a repeat and release it twice to catch premature or duplicate clicks.</remarks>
+	/// <param name="key">Choose Enter or Space to exercise both keyboard activation paths.</param>
+	[Theory]
+	[InlineData(ConsoleKey.Enter)]
+	[InlineData(ConsoleKey.Spacebar)]
+	public void NavigationButtonClicksOnceOnRelease(ConsoleKey key)
+	{
+		var (system, window, button) = SetupNavigationButton();
+		window.FocusManager.TrackKeyRelease = true;
+		var activation = key == ConsoleKey.Enter ? Enter : Space;
+		int clicks = 0, mouseClicks = 0;
+		button.Click += (_, _) => clicks++;
+		button.MouseClick += (_, _) => mouseClicks++;
+		var ready = PaintLabel(button);
+
+		Send(system, activation, KeyPhase.Down);
+		Send(system, activation, KeyPhase.Repeat);
+		var held = PaintLabel(button);
+		Assert.Same(button, window.FocusManager.PressedControl);
+		Assert.NotEqual(ready.Background, held.Background);
+		Assert.Equal(ready.Character, held.Character);
+		Assert.Equal((0, 0), (clicks, mouseClicks));
+
+		Send(system, activation, KeyPhase.Up);
+		Send(system, activation, KeyPhase.Up);
+		Assert.Equal((1, 1), (clicks, mouseClicks));
+		Assert.Equal(ready, PaintLabel(button));
+	}
+
+	/// <summary>Checks immediate activation on windows and terminals without tracked key releases.</summary>
+	/// <remarks>Test a physical key with tracking off and a plain press with tracking on.</remarks>
+	[Fact]
+	public void NavigationButtonDoesNotWaitForAnUnavailableRelease()
+	{
+		var (system, window, button) = SetupNavigationButton();
+		int clicks = 0;
+		button.Click += (_, _) => clicks++;
+		Send(system, Enter, KeyPhase.Down);
+		Assert.Equal(1, clicks);
+		Send(system, Enter, KeyPhase.Up);
+		window.FocusManager.TrackKeyRelease = true;
+		system.InputStateService.EnqueueKey(Space);
+		system.Input.ProcessInput();
+		Assert.Equal(2, clicks);
+		Assert.Null(window.FocusManager.PressedControl);
+	}
+
+	/// <summary>Checks that moving focus cancels the pressed appearance and the pending click.</summary>
+	/// <remarks>Refocus the button before releasing Enter to verify that the old press stays cancelled.</remarks>
+	[Fact]
+	public void NavigationButtonLosesItsPressWhenFocusMoves()
+	{
+		var (system, window, button) = SetupNavigationButton();
+		var focus = window.FocusManager;
+		focus.TrackKeyRelease = true;
+		button.FocusedBackgroundColor = Color.Transparent;
+		int clicks = 0;
+		button.Click += (_, _) => clicks++;
+		var ready = PaintLabel(button);
+
+		Send(system, Enter, KeyPhase.Down);
+		var held = PaintLabel(button);
+		Assert.NotEqual(Color.Transparent, held.Foreground);
+		Assert.NotEqual(held.Background, held.Foreground);
+		focus.SetFocus(null, FocusReason.Keyboard);
+		focus.SetFocus(button, FocusReason.Keyboard);
+		Assert.Equal(ready, PaintLabel(button));
+		Send(system, Enter, KeyPhase.Up);
+		Assert.Equal(0, clicks);
+	}
+
+	/// <summary>Checks that cancelling a press restores the button and leaves the next press usable.</summary>
+	/// <remarks>Restore the original focus and settings before key-up to detect stale activation.</remarks>
+	/// <param name="disableButton">Disable the button when true, otherwise turn off tracking for the window.</param>
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void NavigationButtonCancelsHeldKey(bool disableButton)
+	{
+		var (system, window, button) = SetupNavigationButton();
+		window.FocusManager.TrackKeyRelease = true;
+		int clicks = 0;
+		button.Click += (_, _) => clicks++;
+		var ready = PaintLabel(button);
+		Send(system, Space, KeyPhase.Down);
+		if (disableButton)
+			button.IsEnabled = false;
+		else
+			window.FocusManager.TrackKeyRelease = false;
+		button.IsEnabled = true;
+		window.FocusManager.TrackKeyRelease = true;
+
+		Assert.Null(window.FocusManager.PressedControl);
+		Assert.Equal(ready, PaintLabel(button));
+		Send(system, Space, KeyPhase.Up);
+		Assert.Equal(0, clicks);
+		Send(system, Enter, KeyPhase.Down);
+		Send(system, Enter, KeyPhase.Up);
+		Assert.Equal(1, clicks);
 	}
 
 	/// <summary>Checks the full input path from pressing a key to its matching release.</summary>

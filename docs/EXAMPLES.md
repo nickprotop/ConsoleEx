@@ -914,6 +914,7 @@ These examples demonstrate specific features without full screenshots.
 | **ClinicFlow** | Patient-management dashboard: sidebar list + per-patient detail panel, async data updates | `dotnet run --project Examples/ClinicFlow` |
 | **FrameRateDemo** | Adjustable FPS (15-144), frame rate limiting, performance metrics | `dotnet run --project Examples/FrameRateDemo` |
 | **FullScreenExample** | Kiosk-style maximized window, hidden taskbar, disabled chrome | `dotnet run --project Examples/FullScreenExample` |
+| **[KeyRelease](../Examples/KeyRelease/README.md)** | A button that counts one click when you release Enter or Space on a supported terminal | `dotnet run --project Examples/KeyRelease` |
 | **StartMenuDemo** | Windows-like Start menu, plugin integration, categorized items | `dotnet run --project Examples/StartMenuDemo` |
 | **TabControlDemo** | Multi-page tabs, Ctrl+Tab switching, ScrollablePanel integration | `dotnet run --project Examples/TabControlDemo` |
 | **TableDemo** | TableControl with theme switching (F1-F3), markup in cells, rounded borders | `dotnet run --project Examples/TableDemo` |

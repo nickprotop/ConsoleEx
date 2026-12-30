@@ -107,6 +107,7 @@ internal class Program
             })
             .AddControl(nav)
             .BuildAndShow();
+        window.FocusManager.TrackKeyRelease = true;
     }
 
     #region Dashboard Page
@@ -226,7 +227,7 @@ internal class Program
         panel.AddControl(Controls.Markup()
             .AddLine("[bold rgb(120,220,160)]Buttons & Input Controls[/]")
             .AddEmptyLine()
-            .AddLine("Interactive controls for user input and actions.")
+            .AddLine("Hold Enter or Space, then release. Try Tab while holding the key.")
             .AddEmptyLine()
             .Build());
 
@@ -239,8 +240,17 @@ internal class Program
             .AddEmptyLine()
             .Build());
 
+        int primaryClicks = 0, secondaryClicks = 0;
+        string ClickSummary() => $"Clicks   Primary: [bold]{primaryClicks}[/]    Secondary: [bold]{secondaryClicks}[/]";
+        var counts = Controls.Markup().AddLine(ClickSummary()).Build();
+
         panel.AddControl(Controls.Button("Primary Action")
             .WithWidth(24)
+            .OnClick((_, _) =>
+            {
+                primaryClicks++;
+                counts.Text = ClickSummary();
+            })
             .Build());
 
         panel.AddControl(Controls.Markup()
@@ -249,7 +259,15 @@ internal class Program
 
         panel.AddControl(Controls.Button("Secondary")
             .WithWidth(24)
+            .OnClick((_, _) =>
+            {
+                secondaryClicks++;
+                counts.Text = ClickSummary();
+            })
             .Build());
+
+        panel.AddControl(Controls.Markup().AddEmptyLine().Build());
+        panel.AddControl(counts);
 
         panel.AddControl(Controls.Markup()
             .AddEmptyLine()

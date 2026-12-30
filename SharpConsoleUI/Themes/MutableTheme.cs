@@ -75,6 +75,8 @@ namespace SharpConsoleUI.Themes
 			// Buttons
 			ButtonBackgroundColor = source.ButtonBackgroundColor;
 			ButtonForegroundColor = source.ButtonForegroundColor;
+			ButtonHoverBackgroundColor = source.ButtonHoverBackgroundColor;
+			ButtonHoverForegroundColor = source.ButtonHoverForegroundColor;
 			ButtonFocusedBackgroundColor = source.ButtonFocusedBackgroundColor;
 			ButtonFocusedForegroundColor = source.ButtonFocusedForegroundColor;
 			ButtonSelectedBackgroundColor = source.ButtonSelectedBackgroundColor;
