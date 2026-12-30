@@ -190,9 +190,8 @@ For a custom control, override `GetPointerShape(Point position)`
 and use the same control-relative coordinates as mouse input. Return the base
 result outside your interactive region. The window handles all driver writes.
 
-Run `dotnet run --project Examples/PointerDemo` to compare the cursor with the
-OSC 22 request. On **Links & lists**, press **F2** over a link without moving
-the mouse. On **Resize**, drag a column divider into a data row and release.
+Run `dotnet run --project Examples/DemoApp` and open **Mouse Pointer** to try every shape, links and lists,
+and dragging splitters and table columns. **Buttons** shows a button with a hand.
 
 ### Synchronized output
 
