@@ -9,6 +9,7 @@
 using System.ComponentModel;
 using System.Drawing;
 using SharpConsoleUI.Controls;
+using SharpConsoleUI.Helpers;
 
 namespace SharpConsoleUI.Windows;
 
@@ -17,27 +18,47 @@ public partial class WindowEventDispatcher
 	private readonly List<IWindowControl> _pointerPath = new();
 	private Point _pointerPosition;
 	private Point? _portalPosition;
+	private Point? _framePosition;
 	private PointerShape? _appliedPointer;
+	private bool RetainCapturedPointer => HasMouseCapture && _window.GetIsActive();
 
-	private void UpdateCapturedPointer(IWindowControl captured, Events.MouseEventArgs args)
+	private PointerShape? FramePointer(Point absolute) =>
+		_window.GetConsoleWindowSystem?.Input.FramePointer(_window, absolute);
+
+	/// <summary>Holds the pointer of the pressed window edge or title for the duration of a drag.</summary>
+	/// <remarks>Call when starting a window move or resize. Control drags retain their press through mouse capture.</remarks>
+	/// <param name="absolute">The pressed cell in terminal coordinates, including desktop panels.</param>
+	internal void BeginFrameDrag(Point absolute)
 	{
-		// Drag events bypass the normal hover path. Never advertise another control during capture.
-		var hit = GetControlAtPosition(args.WindowPosition);
-		if (!ReferenceEquals(hit, captured) || !_window.GetIsActive())
+		StopWatchingPointer();
+		_framePosition = null;
+		ApplyPointer(FramePointer(absolute));
+	}
+
+	/// <summary>Restores the pointer at the release cell without waiting for another movement.</summary>
+	/// <remarks>Use after capture or a window drag ends. During the gesture keep the pointer chosen on press.</remarks>
+	/// <param name="absolute">Release position in terminal cells, possibly outside this window.</param>
+	internal void RestorePointerAfterDrag(Point absolute)
+	{
+		var system = _window.GetConsoleWindowSystem;
+		if (!_window.GetIsActive() || system?.GetWindowAtPoint(absolute) != _window)
+		{
 			ResetPointer();
-		else
-			UpdatePointer(hit, args.WindowPosition, args.AbsolutePosition);
+			return;
+		}
+
+		var position = GeometryHelpers.TranslateToRelative(_window, absolute, system.DesktopUpperLeft.Y);
+		UpdatePointer(GetControlAtPosition(position), position, absolute);
 	}
 
 	private void UpdatePointer(IWindowControl? target, Point position, Point absolute)
 	{
+		if (HasMouseCapture) return;
 		_pointerPosition = position;
 		_portalPosition = null;
+		_framePosition = target == null ? absolute : null;
 		WatchPointerPath(target);
-		var shape = target == null
-			? _window.GetConsoleWindowSystem?.Input.FramePointer(_window, absolute)
-			: ResolvePointer();
-		ApplyPointer(shape);
+		ApplyPointer(target == null ? FramePointer(absolute) : ResolvePointer());
 	}
 
 	/// <summary>Updates the pointer over a popup rendered outside the window's layout tree.</summary>
@@ -46,6 +67,8 @@ public partial class WindowEventDispatcher
 	/// <param name="local">The cell relative to the popup's top-left corner.</param>
 	internal void UpdatePortalPointer(IWindowControl? content, Point local)
 	{
+		if (HasMouseCapture) return;
+		_framePosition = null;
 		_portalPosition = local;
 		WatchPointerPath(content);
 		ApplyPointer(ResolvePointer());
@@ -80,17 +103,33 @@ public partial class WindowEventDispatcher
 		_pointerPath.Clear();
 	}
 
+	private void FramePointerChanged(object? sender, PropertyChangedEventArgs args)
+	{
+		if (_framePosition is Point absolute)
+			ApplyPointer(FramePointer(absolute));
+	}
+
 	private void PointerPropertyChanged(object? sender, PropertyChangedEventArgs args)
 	{
 		if (args.PropertyName == nameof(IWindowControl.Container))
 			ResetPointer();
-		else if (AffectsPointer(args.PropertyName))
+		else if (ShouldRefreshPointer(args.PropertyName))
 			ApplyPointer(ResolvePointer());
 	}
 
-	private static bool AffectsPointer(string? property) =>
-		property is nameof(IWindowControl.Visible) or nameof(IInteractiveControl.IsEnabled)
-			or nameof(IWindowControl.PointerShape);
+	private bool ShouldRefreshPointer(string? property)
+	{
+		if (property is nameof(IWindowControl.Visible) or nameof(IInteractiveControl.IsEnabled)) return true;
+		return !HasMouseCapture && PointerProperties.Contains(property);
+	}
+
+	private static readonly HashSet<string?> PointerProperties = new(StringComparer.Ordinal)
+	{
+		nameof(IWindowControl.PointerShape), nameof(MarkupControl.LinkPointerShape),
+		nameof(MenuControl.ItemPointerShape), nameof(TabControl.HeaderPointerShape),
+		nameof(TableControl.ColumnResizePointerShape), nameof(GridControl.ColumnSplitterPointerShape),
+		nameof(GridControl.RowSplitterPointerShape)
+	};
 
 	private static bool IsUnavailable(IWindowControl control) =>
 		!control.Visible || control is IInteractiveControl { IsEnabled: false };
@@ -116,6 +155,7 @@ public partial class WindowEventDispatcher
 
 	private void ResetPointer()
 	{
+		_framePosition = null;
 		StopWatchingPointer();
 		ApplyPointer(null);
 	}

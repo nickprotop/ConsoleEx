@@ -14,8 +14,14 @@ namespace SharpConsoleUI.Controls
 {
 	public partial class DropdownControl
 	{
+		private PointerShape? _itemPointerShape;
+
 		/// <summary>Gets or sets the pointer over enabled options in the open list.</summary>
-		public PointerShape? ItemPointerShape { get; set; }
+		public PointerShape? ItemPointerShape
+		{
+			get => _itemPointerShape;
+			set => SetPointerProperty(ref _itemPointerShape, value);
+		}
 
 		/// <summary>Returns the list pointer at a row, respecting the current scroll offset.</summary>
 		/// <remarks>Use for the popup list only. The closed dropdown uses its own control pointer.</remarks>

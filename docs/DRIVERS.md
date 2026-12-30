@@ -166,13 +166,19 @@ button.PointerShape = PointerShape.Default; // Force the normal arrow inside the
 button.PointerShape = null;                 // Inherit the panel's text cursor again.
 ```
 
-By default all shapes are unset. The nearest ancestor with a shape supplies it.
-Leaving the target, hiding, disabling or removing it, or deactivating the window
-releases its pointer. A control can request a shape over just part of its surface.
+Controls inherit the nearest configured ancestor's pointer. Markup and HTML
+links request a hand by default. Set `LinkPointerShape = null` to keep the
+surrounding pointer over links too. Changing a pointer property updates the
+cursor even while the mouse is stationary.
+
+During a drag, the pointer chosen on press stays in effect until release.
+The window then checks the release position, even if the mouse stays still.
+Hiding, disabling or removing a control, or deactivating its window, releases
+its pointer. A control can request a shape over just part of its surface.
 
 | Target | Example setting |
 |---|---|
-| Markup and HTML links | `LinkPointerShape = PointerShape.Hand` |
+| Markup and HTML links | `LinkPointerShape = PointerShape.Hand` (default) |
 | Grid column and row dividers | `ColumnSplitterPointerShape = PointerShape.ColumnResize`, `RowSplitterPointerShape = PointerShape.RowResize` |
 | Draggable column edges in a table header | `ColumnResizePointerShape = PointerShape.ColumnResize` |
 | Tab labels and close buttons | `HeaderPointerShape = PointerShape.Hand` |
@@ -180,13 +186,13 @@ releases its pointer. A control can request a shape over just part of its surfac
 | Window title buttons | `TitleButtonPointerShape = PointerShape.Hand` |
 | Window edges and corners | `ResizePointersEnabled = true` |
 
-These settings are opt-in. Links keep the surrounding pointer until you set
-`LinkPointerShape`. For a custom control, override `GetPointerShape(Point position)`
+For a custom control, override `GetPointerShape(Point position)`
 and use the same control-relative coordinates as mouse input. Return the base
 result outside your interactive region. The window handles all driver writes.
 
-Run `dotnet run --project Examples/NavigationViewDemo` and open **Buttons & Inputs**.
-Move between **Primary Action** (hand) and **Secondary** (terminal default).
+Run `dotnet run --project Examples/PointerDemo` to compare the cursor with the
+OSC 22 request. On **Links & lists**, press **F2** over a link without moving
+the mouse. On **Resize**, drag a column divider into a data row and release.
 
 ### Synchronized output
 

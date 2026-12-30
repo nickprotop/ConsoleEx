@@ -153,11 +153,10 @@ ScrollablePanelControl LinksPage()
 {
 	var page = Page();
 	page.AddControl(Heading("Links"));
-	page.AddControl(Line("Move across each line. Only the linked words request a hand."));
+	page.AddControl(Line("Hold the mouse still over a link. Press F2 to switch hand and text."));
 	var markup = Line("Move from plain text to the [cyan underline][link=sample]markup link[/][/] and back.");
 	markup.Margin = new Margin(2, 1, 2, 0);
 	markup.PointerShape = PointerShape.Text;
-	markup.LinkPointerShape = PointerShape.Hand;
 	markup.LinkClicked += (_, _) => status.Text = "Markup link clicked.";
 	page.AddControl(markup);
 	var html = HtmlBuilder.Create()
@@ -167,14 +166,27 @@ ScrollablePanelControl LinksPage()
 		.WithHeight(2).Build();
 	html.Margin = new Margin(2, 1, 2, 0);
 	html.PointerShape = PointerShape.Text;
-	html.LinkPointerShape = PointerShape.Hand;
 	html.LinkClicked += (_, _) => status.Text = "HTML link clicked.";
 	page.AddControl(html);
+	window.PreviewKeyPressed += (_, e) =>
+	{
+		if (e.KeyInfo.Key != ConsoleKey.F2 || tabs.ActiveTab?.Content != page) return;
+		e.Handled = true;
+		ToggleLinkPointers(markup, html);
+	};
 	page.AddControl(Heading("Dropdown"));
 	page.AddControl(Line("Open the list. Compare the enabled items with Unavailable."));
 	page.AddControl(Line("Use Popup host to switch between window and desktop popups."));
 	page.AddControl(colours);
 	return page;
+}
+
+void ToggleLinkPointers(MarkupControl markup, HtmlControl html)
+{
+	PointerShape? shape = markup.LinkPointerShape == null ? PointerShape.Hand : null;
+	markup.LinkPointerShape = shape;
+	html.LinkPointerShape = shape;
+	status.Text = shape == null ? "Links inherit the text cursor." : "Links request a hand.";
 }
 
 DropdownControl ColourList()
@@ -216,7 +228,7 @@ static ScrollablePanelControl ResizePage()
 		grid.AddControl(Line(name));
 	page.AddControl(grid);
 	page.AddControl(Heading("Table columns", top: 0));
-	page.AddControl(Line("Drag a column edge in the header. Compare it with the rows."));
+	page.AddControl(Line("Drag a header divider down into a row. Release to reset the cursor."));
 	var table = new TableControl
 	{
 		Height = 6,

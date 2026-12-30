@@ -20,8 +20,14 @@ namespace SharpConsoleUI.Controls
 	/// </summary>
 	public partial class MarkupControl
 	{
-		/// <summary>Gets or sets the pointer over a painted link. Null keeps the control's pointer.</summary>
-		public PointerShape? LinkPointerShape { get; set; }
+		private PointerShape? _linkPointerShape = SharpConsoleUI.PointerShape.Hand;
+
+		/// <summary>Gets or sets the pointer over a link. Defaults to a hand. Null keeps the control's pointer.</summary>
+		public PointerShape? LinkPointerShape
+		{
+			get => _linkPointerShape;
+			set => SetPointerProperty(ref _linkPointerShape, value);
+		}
 
 		/// <inheritdoc/>
 		public override PointerShape? GetPointerShape(System.Drawing.Point position) =>

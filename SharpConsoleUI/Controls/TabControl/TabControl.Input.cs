@@ -16,8 +16,14 @@ namespace SharpConsoleUI.Controls
 {
 	public partial class TabControl
 	{
+		private PointerShape? _headerPointerShape;
+
 		/// <summary>Gets or sets the pointer over tab labels and close buttons. Null keeps the control's pointer.</summary>
-		public PointerShape? HeaderPointerShape { get; set; }
+		public PointerShape? HeaderPointerShape
+		{
+			get => _headerPointerShape;
+			set => SetPointerProperty(ref _headerPointerShape, value);
+		}
 
 		/// <inheritdoc/>
 		public override PointerShape? GetPointerShape(System.Drawing.Point position)

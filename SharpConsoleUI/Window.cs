@@ -6,6 +6,7 @@
 // License: MIT
 // -----------------------------------------------------------------------
 
+using System.ComponentModel;
 using System.Drawing;
 using SharpConsoleUI.Controls;
 using SharpConsoleUI.Core;
@@ -164,7 +165,7 @@ namespace SharpConsoleUI
 	/// Represents a window in the console UI system that can contain controls and handle user input.
 	/// Implements <see cref="IContainer"/> for control management.
 	/// </summary>
-	public partial class Window : IContainer, Controls.IBackgroundFiller, Controls.IControlHost, Controls.IPortalHost, Layout.IDockSurfaceProvider
+	public partial class Window : Controls.IContainer, Controls.IBackgroundFiller, Controls.IControlHost, Controls.IPortalHost, Layout.IDockSurfaceProvider, INotifyPropertyChanged
 	{
 		internal readonly List<IWindowControl> _controls = new();
 		internal readonly List<IInteractiveControl> _interactiveContents = new();
@@ -854,11 +855,35 @@ namespace SharpConsoleUI
 		/// </summary>
 		public bool UseDesktopPortals { get; set; } = false;
 
+		private PointerShape? _titleButtonPointerShape;
+		private bool _resizePointersEnabled;
+
+		/// <summary>Raised when a window frame pointer setting changes.</summary>
+		public event PropertyChangedEventHandler? PropertyChanged;
+
 		/// <summary>Gets or sets the pointer over enabled title buttons. Null leaves the terminal default.</summary>
-		public PointerShape? TitleButtonPointerShape { get; set; }
+		public PointerShape? TitleButtonPointerShape
+		{
+			get => _titleButtonPointerShape;
+			set
+			{
+				if (_titleButtonPointerShape == value) return;
+				_titleButtonPointerShape = value;
+				PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(TitleButtonPointerShape)));
+			}
+		}
 
 		/// <summary>Gets or sets whether resizable edges and corners show directional resize pointers.</summary>
-		public bool ResizePointersEnabled { get; set; }
+		public bool ResizePointersEnabled
+		{
+			get => _resizePointersEnabled;
+			set
+			{
+				if (_resizePointersEnabled == value) return;
+				_resizePointersEnabled = value;
+				PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ResizePointersEnabled)));
+			}
+		}
 
 		internal bool CanShowResizePointer => ResizePointersEnabled && IsResizable;
 

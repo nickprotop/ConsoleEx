@@ -52,6 +52,7 @@ namespace SharpConsoleUI.Windows
 		public WindowEventDispatcher(Window window)
 		{
 			_window = window;
+			_window.PropertyChanged += FramePointerChanged;
 		}
 
 		/// <summary>
@@ -168,6 +169,7 @@ namespace SharpConsoleUI.Windows
 		{
 			lock (_window._lock)
 			{
+				if (RetainCapturedPointer) return;
 				ResetPointer();
 				if (_lastMouseOverControl == null || HasMouseCapture) return;
 				UpdateHover(null, new MouseEventArgs([MouseFlags.MouseLeave],
@@ -229,10 +231,11 @@ namespace SharpConsoleUI.Windows
 				if (_mouseCaptureControl != null && args.HasAnyFlag(MouseFlags.Button1Pressed, MouseFlags.Button1Dragged, MouseFlags.Button1Released))
 				{
 					var capturedControl = _mouseCaptureControl;
-					UpdateCapturedPointer(capturedControl, args);
-
 					if (args.HasFlag(MouseFlags.Button1Released))
+					{
 						_mouseCaptureControl = null;
+						RestorePointerAfterDrag(args.AbsolutePosition);
+					}
 
 					if (capturedControl is Controls.IMouseAwareControl mouseCapture && mouseCapture.WantsMouseEvents)
 					{

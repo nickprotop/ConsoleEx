@@ -649,25 +649,10 @@ namespace SharpConsoleUI.Input
 			}
 
 			// Handle mouse button release first (end drag/resize) - highest priority
-			if (flags.Contains(MouseFlags.Button1Released))
+			if (flags.Contains(MouseFlags.Button1Released) && DragWindow is { } releasedWindow)
 			{
-				if (IsDragging || IsResizing)
-				{
-					// Invalidate the window that was moved/resized for a final clean redraw
-					DragWindow?.Invalidate(Invalidation.Relayout);
-
-					// End interaction via service
-					if (IsDragging)
-					{
-						_windowStateService.EndDrag();
-					}
-					else if (IsResizing)
-					{
-						_windowStateService.EndResize();
-					}
-
-					return;
-				}
+				EndWindowInteraction(releasedWindow, point);
+				return;
 			}
 
 			// Handle mouse movement during drag/resize operations - second priority
@@ -754,6 +739,7 @@ namespace SharpConsoleUI.Input
 						var resizeDirection = GetResizeDirection(window, point);
 						if (resizeDirection != ResizeDirection.None && window.IsResizable)
 						{
+							window.EventDispatcher?.BeginFrameDrag(point);
 							_windowStateService.StartResize(window, resizeDirection, point);
 							return;
 						}
@@ -761,6 +747,7 @@ namespace SharpConsoleUI.Input
 						// Check if we're starting a move operation (title bar area)
 						if (IsInTitleBar(window, point) && window.IsMovable)
 						{
+							window.EventDispatcher?.BeginFrameDrag(point);
 							_windowStateService.StartDrag(window, point);
 							return;
 						}
@@ -849,6 +836,16 @@ namespace SharpConsoleUI.Input
 			// Handle other mouse events for active window propagation
 			if (_context.ActiveWindow is { } activeWindow && !IsDragging && !IsResizing)
 				RouteMouseToActiveWindow(activeWindow, flags, point);
+		}
+
+		private void EndWindowInteraction(Window window, Point point)
+		{
+			window.Invalidate(Invalidation.Relayout);
+			if (IsDragging)
+				_windowStateService.EndDrag();
+			else
+				_windowStateService.EndResize();
+			window.EventDispatcher?.RestorePointerAfterDrag(point);
 		}
 
 		private bool RoutePortalMouse(DesktopPortal portal, Controls.IMouseAwareControl target, List<MouseFlags> flags, Point point)

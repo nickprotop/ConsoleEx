@@ -6,6 +6,7 @@
 // License: MIT
 // -----------------------------------------------------------------------
 
+using System.ComponentModel;
 using System.Drawing;
 using System.Runtime.CompilerServices;
 using SharpConsoleUI.Core;
@@ -21,7 +22,7 @@ namespace SharpConsoleUI.Controls
 	/// Provides default implementations of <see cref="IWindowControl"/>, <see cref="IDOMPaintable"/>,
 	/// <see cref="IMouseAwareControl"/>, and <see cref="IHasPortalBounds"/> to eliminate boilerplate.
 	/// </summary>
-	public abstract class PortalContentBase : IWindowControl, IContainer, IDOMPaintable, IMouseAwareControl, IHasPortalBounds
+	public abstract class PortalContentBase : IWindowControl, IContainer, IDOMPaintable, IMouseAwareControl, IHasPortalBounds, INotifyPropertyChanged
 	{
 		private static readonly ConditionalWeakTable<IFocusableControl, PortalContentBase> _portalFocusRegistry = new();
 		private IFocusableControl? _portalFocusedControl;
@@ -187,8 +188,28 @@ namespace SharpConsoleUI.Controls
 		/// </remarks>
 		public IContainer? Container { get; set; }
 
+		private PointerShape? _pointerShape;
+
+		/// <inheritdoc/>
+		public event PropertyChangedEventHandler? PropertyChanged;
+
+		/// <summary>Notifies observers that a popup property changed.</summary>
+		/// <remarks>Call after storing a new value. Skip assignments that leave the property unchanged.</remarks>
+		/// <param name="name">Omit in a setter or pass the original property name from a shared helper.</param>
+		private protected void OnPropertyChanged([CallerMemberName] string? name = null) =>
+			PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+
 		/// <summary>Gets or sets the pointer for the popup surface. Null inherits from the owner.</summary>
-		public PointerShape? PointerShape { get; set; }
+		public PointerShape? PointerShape
+		{
+			get => _pointerShape;
+			set
+			{
+				if (_pointerShape == value) return;
+				_pointerShape = value;
+				OnPropertyChanged();
+			}
+		}
 
 		/// <inheritdoc/>
 		public virtual PointerShape? GetPointerShape(Point position) => PointerShape;

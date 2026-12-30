@@ -16,10 +16,10 @@ or ignore a request. A reset lets the terminal choose its normal cursor.
 |---|---|
 | **Buttons** | The panel requests text. **Hand** requests a hand, **Inherit** keeps the panel's text cursor and **Arrow** explicitly requests the default arrow. |
 | **Actions** | Toggle the Hand button. A disabled button, the unavailable menu item and the separator should never request a hand. |
-| **Links & lists** | Only the underlined words in the markup and HTML lines request a hand. Both links are local examples. Click either to update the status line. |
+| **Links & lists** | Both markup and HTML links request a hand by default. Keep the mouse still over a link and press **F2** to inherit the text cursor. Press **F2** again to restore the hand. |
 | **Colour** | Open the list and compare the enabled items with **Unavailable**. Use **Popup host** to repeat the test with window and desktop popups. |
 | **Tab headers** | Compare a tab label with the unused part of the strip. |
-| **Resize** | Drag both grid splitters and a table column edge. Move down from the table header into a data row to release the resize cursor. |
+| **Resize** | Drag both grid splitters and a table column edge. Hold the button while moving down from the header into a data row. The resize cursor stays until you release the button. |
 | **Window frame** | Compare a title button, a side, the bottom edge and a corner. Move outside the window to reset the cursor. |
 
 Press and hold **Hand**, drag outside the button and release. A cancelled

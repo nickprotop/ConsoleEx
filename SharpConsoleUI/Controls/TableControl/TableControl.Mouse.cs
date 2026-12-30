@@ -16,8 +16,14 @@ namespace SharpConsoleUI.Controls;
 
 public partial class TableControl
 {
+	private PointerShape? _columnResizePointerShape;
+
 	/// <summary>Gets or sets the pointer over draggable column edges. Null keeps the table pointer.</summary>
-	public PointerShape? ColumnResizePointerShape { get; set; }
+	public PointerShape? ColumnResizePointerShape
+	{
+		get => _columnResizePointerShape;
+		set => SetPointerProperty(ref _columnResizePointerShape, value);
+	}
 
 	/// <inheritdoc/>
 	public override PointerShape? GetPointerShape(System.Drawing.Point position)

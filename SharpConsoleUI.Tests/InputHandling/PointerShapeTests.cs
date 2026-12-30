@@ -9,8 +9,10 @@
 using SharpConsoleUI.Builders;
 using SharpConsoleUI.Configuration;
 using SharpConsoleUI.Controls;
+using SharpConsoleUI.Core;
 using SharpConsoleUI.Drivers;
 using SharpConsoleUI.Layout;
+using SharpConsoleUI.Themes;
 using Xunit;
 using Point = System.Drawing.Point;
 using Rectangle = System.Drawing.Rectangle;
@@ -74,7 +76,7 @@ public class PointerShapeTests
 		Assert.Equal(new string?[] { "pointer", "default", null }, _driver.Shapes);
 	}
 
-	/// <summary>Checks that the hand covers only the button face, including during mouse capture.</summary>
+	/// <summary>Checks that a drag retains the hand outside the button until release.</summary>
 	/// <remarks>Drag across the right edge, then release on the desktop without another motion event.</remarks>
 	[Fact]
 	public void ButtonMarginsAndCapturedDragOutsideRestoreThePointer()
@@ -87,9 +89,9 @@ public class PointerShapeTests
 		var start = new Point(_window.Left + _window.InsetLeft + 3, _window.Top + _window.InsetTop);
 		_system.Input.InjectMouseEvent([MouseFlags.Button1Pressed], start);
 		_system.Input.InjectMouseEvent([MouseFlags.Button1Pressed, MouseFlags.ReportMousePosition], new Point(60, start.Y));
-		Assert.Equal(new string?[] { "pointer", null }, _driver.Shapes);
+		Assert.Equal(new[] { "pointer" }, _driver.Shapes);
 		_system.Input.InjectMouseEvent([MouseFlags.Button1Released], new Point(60, start.Y));
-		Assert.Equal(2, _driver.Shapes.Count);
+		Assert.Equal(new string?[] { "pointer", null }, _driver.Shapes);
 	}
 
 	/// <summary>Checks inheritance, a child override and an explicit arrow inside a container.</summary>
@@ -146,14 +148,17 @@ public class PointerShapeTests
 	{
 		var markup = new MarkupControl(new List<string> { "aa [link=go]link[/] zz" })
 		{
-			PointerShape = PointerShape.Text, LinkPointerShape = PointerShape.Hand, Width = 18
+			PointerShape = PointerShape.Text,
+			Width = 18
 		};
 		Show(markup);
 		Move(1);
 		Move(3);
 		Move(6);
+		markup.LinkPointerShape = null;
+		markup.LinkPointerShape = PointerShape.Crosshair;
 		Move(7);
-		Assert.Equal(new string?[] { "text", "pointer", "text" }, _driver.Shapes);
+		Assert.Equal(new[] { "text", "pointer", "text", "crosshair", "text" }, _driver.Shapes);
 	}
 
 	/// <summary>Checks the HTML link range against a rendered page.</summary>
@@ -162,13 +167,15 @@ public class PointerShapeTests
 	public void HtmlPointerMatchesTheLinkRange()
 	{
 		var html = HtmlBuilder.Create().WithContent("<p>a <a href='test'>link</a> b</p>").WithHeight(5).Build();
-		html.LinkPointerShape = PointerShape.Hand;
 		Show(html);
 		var line = html.LayoutLines.First(l => l.Links?.Length > 0);
 		var link = line.Links![0];
 		Move(line.X + link.StartX, line.Y);
+		html.LinkPointerShape = PointerShape.Wait;
+		html.LinkPointerShape = null;
+		html.LinkPointerShape = PointerShape.Hand;
 		Move(line.X + link.EndX, line.Y);
-		Assert.Equal(new string?[] { "pointer", null }, _driver.Shapes);
+		Assert.Equal(new string?[] { "pointer", "wait", null, "pointer", null }, _driver.Shapes);
 	}
 
 	/// <summary>Checks that both splitter orientations get the appropriate resize shape.</summary>
@@ -178,8 +185,12 @@ public class PointerShapeTests
 	{
 		var grid = new GridControl
 		{
-			Width = 36, Height = 10, ColumnGap = 1, RowGap = 1,
-			ColumnSplitterPointerShape = PointerShape.ColumnResize, RowSplitterPointerShape = PointerShape.RowResize
+			Width = 36,
+			Height = 10,
+			ColumnGap = 1,
+			RowGap = 1,
+			ColumnSplitterPointerShape = PointerShape.ColumnResize,
+			RowSplitterPointerShape = PointerShape.RowResize
 		};
 		grid.ColumnDefinitions.Add(GridLength.Star(1));
 		grid.ColumnDefinitions.Add(GridLength.Star(1));
@@ -189,9 +200,11 @@ public class PointerShapeTests
 		grid.AddRowSplitterAfter(0);
 		Show(grid);
 		At(grid.GetColumnSplitterScreenX(0, _window), _window.Top + 2);
+		grid.ColumnSplitterPointerShape = PointerShape.HorizontalResize;
 		At(_window.Left + 2, grid.GetRowSplitterScreenY(0, _window));
+		grid.RowSplitterPointerShape = PointerShape.VerticalResize;
 		Move(1, 1);
-		Assert.Equal(new string?[] { "col-resize", "row-resize", null }, _driver.Shapes);
+		Assert.Equal(new string?[] { "col-resize", "ew-resize", "row-resize", "ns-resize", null }, _driver.Shapes);
 	}
 
 	/// <summary>Checks the table column drag handle against normal header and body cells.</summary>
@@ -201,7 +214,9 @@ public class PointerShapeTests
 	{
 		var table = new TableControl
 		{
-			ColumnResizeEnabled = true, ReadOnly = false, ShowHeader = true,
+			ColumnResizeEnabled = true,
+			ReadOnly = false,
+			ShowHeader = true,
 			ColumnResizePointerShape = PointerShape.ColumnResize
 		};
 		table.AddColumn(new TableColumn("A", TextJustification.Left, 10));
@@ -212,10 +227,39 @@ public class PointerShapeTests
 		int y = table.HeaderRowYForTest();
 		Move(3, y);
 		Move(x, y);
+		table.ColumnResizePointerShape = PointerShape.Move;
 		Move(x, y + 1);
 		table.ReadOnly = true;
 		Move(x, y);
-		Assert.Equal(new string?[] { "col-resize", null }, _driver.Shapes);
+		Assert.Equal(new string?[] { "col-resize", "move", null }, _driver.Shapes);
+	}
+
+	/// <summary>Checks that the initial column cursor survives a drag away from the table header.</summary>
+	/// <remarks>Release over a data row without sending any further movement to restore the table pointer.</remarks>
+	[Fact]
+	public void ColumnDragRetainsItsPointerUntilReleaseOverData()
+	{
+		var table = new TableControl
+		{
+			ColumnResizeEnabled = true,
+			ReadOnly = false,
+			ShowHeader = true,
+			ColumnResizePointerShape = PointerShape.ColumnResize,
+			PointerShape = PointerShape.Text
+		};
+		table.AddColumn(new TableColumn("A", TextJustification.Left, 10));
+		table.AddColumn(new TableColumn("B", TextJustification.Left, 10));
+		table.AddRow("one", "two");
+		Show(table);
+		int edge = table.Columns[0].RenderedX + table.Columns[0].RenderedWidth;
+		var start = new Point(_window.ContentScreenOrigin.X + edge, _window.ContentScreenOrigin.Y + table.HeaderRowYForTest());
+		var end = new Point(start.X + 2, start.Y + 2);
+		_system.Input.InjectMouseEvent([MouseFlags.Button1Pressed], start);
+		_system.Input.InjectMouseEvent([MouseFlags.Button1Dragged], end);
+		table.ColumnResizePointerShape = PointerShape.Crosshair;
+		Assert.Equal(new[] { "col-resize" }, _driver.Shapes);
+		_system.Input.InjectMouseEvent([MouseFlags.Button1Released], end);
+		Assert.Equal(new[] { "col-resize", "text" }, _driver.Shapes);
 	}
 
 	/// <summary>Checks that tab labels and the unused part of the strip have different pointers.</summary>
@@ -227,8 +271,9 @@ public class PointerShapeTests
 		tabs.AddTab("One", new ButtonControl());
 		Show(tabs);
 		Move(2);
+		tabs.HeaderPointerShape = PointerShape.Wait;
 		Move(30);
-		Assert.Equal(new string?[] { "pointer", null }, _driver.Shapes);
+		Assert.Equal(new string?[] { "pointer", "wait", null }, _driver.Shapes);
 	}
 
 	/// <summary>Checks menu actions, separators and the submenu border.</summary>
@@ -240,11 +285,15 @@ public class PointerShapeTests
 		menu.AddItem(new MenuItem("File"));
 		Show(menu);
 		Move(2);
+		menu.ItemPointerShape = PointerShape.Crosshair;
+		menu.ItemPointerShape = PointerShape.Hand;
 		Move(35);
-		Assert.Equal(new string?[] { "pointer", null }, _driver.Shapes);
+		Assert.Equal(new string?[] { "pointer", "crosshair", "pointer", null }, _driver.Shapes);
 		var list = new MenuDropdown
 		{
-			Bounds = new Rectangle(0, 0, 10, 5), ScrollOffset = 1, MaxVisibleItems = 3,
+			Bounds = new Rectangle(0, 0, 10, 5),
+			ScrollOffset = 1,
+			MaxVisibleItems = 3,
 			VisibleItems = [new MenuItem("Hidden"), new MenuItem("Open"),
 				new MenuItem { IsSeparator = true }, new MenuItem("Save") { IsEnabled = false }]
 		};
@@ -273,8 +322,10 @@ public class PointerShapeTests
 		_system.Render.UpdateDisplay();
 		var bounds = dropdown.GetPortalBounds();
 		Move(bounds.X + 1, bounds.Y);
+		dropdown.ItemPointerShape = PointerShape.Crosshair;
 		dropdown.ProcessKey(new ConsoleKeyInfo('\x1b', ConsoleKey.Escape, false, false, false));
-		Assert.Equal(new string?[] { "pointer", null }, _driver.Shapes);
+		dropdown.ItemPointerShape = PointerShape.Hand;
+		Assert.Equal(new string?[] { "pointer", "crosshair", null }, _driver.Shapes);
 	}
 
 	/// <summary>Checks opt-in title buttons and directional resize borders.</summary>
@@ -290,13 +341,61 @@ public class PointerShapeTests
 		int right = _window.Left + _window.Width - 1;
 		int bottom = _window.Top + _window.Height - 1;
 		At(right - 2, _window.Top);
+		_window.TitleButtonPointerShape = PointerShape.Wait;
 		At(right, _window.Top + 3);
+		_window.ResizePointersEnabled = false;
+		_window.ResizePointersEnabled = true;
 		At(right, bottom);
 		At(_window.Left, bottom);
 		At(10, bottom);
 		At(60, 20);
 		_window.IsResizable = false;
 		At(right, _window.Top + 3);
-		Assert.Equal(new string?[] { "pointer", "ew-resize", "nwse-resize", "nesw-resize", "ns-resize", null }, _driver.Shapes);
+		Assert.Equal(new string?[] { "pointer", "wait", "ew-resize", null, "ew-resize", "nwse-resize", "nesw-resize", "ns-resize", null }, _driver.Shapes);
+	}
+
+	/// <summary>Checks that the window keeps the resize pointer until release over a control.</summary>
+	/// <remarks>Start without a hover event and change the frame setting during the gesture.</remarks>
+	[Fact]
+	public void FrameDragRetainsItsPointerUntilReleaseOverControl()
+	{
+		_window.IsResizable = true;
+		_window.ResizePointersEnabled = true;
+		Show(new ButtonControl { Text = "Go", Width = 10, PointerShape = PointerShape.Hand });
+		var edge = new Point(_window.Left + _window.Width - 1, _window.Top + 3);
+		var button = new Point(_window.ContentScreenOrigin.X + 2, _window.ContentScreenOrigin.Y);
+		_system.Input.InjectMouseEvent([MouseFlags.Button1Pressed], edge);
+		_window.ResizePointersEnabled = false;
+		Assert.Equal(new[] { "ew-resize" }, _driver.Shapes);
+		_system.Input.InjectMouseEvent([MouseFlags.Button1Released], button);
+		Assert.Equal(new[] { "ew-resize", "pointer" }, _driver.Shapes);
+	}
+
+	/// <summary>Checks that a popup can change the pointer under a stationary mouse.</summary>
+	/// <remarks>Change the removed popup again to catch a stale subscription.</remarks>
+	[Fact]
+	public void PortalPointerStopsUpdatingOnRemoval()
+	{
+		Show(new ButtonControl());
+		var toast = new ToastContent("Saved", NotificationSeverity.Info, ColorRole.Info);
+		var dispatcher = _window.EventDispatcher!;
+		dispatcher.UpdatePortalPointer(toast, Point.Empty);
+		toast.PointerShape = PointerShape.Wait;
+		dispatcher.ForgetPortalPointer(toast);
+		toast.PointerShape = PointerShape.Hand;
+		Assert.Equal(new string?[] { "wait", null }, _driver.Shapes);
+	}
+
+	/// <summary>Checks that changing a regional pointer raises one notification with its public name.</summary>
+	/// <remarks>Assign the same value again to catch redundant notifications, even when no window is attached.</remarks>
+	[Fact]
+	public void RegionalPointerNotifiesOncePerChange()
+	{
+		var tabs = new TabControl();
+		var changes = new List<string?>();
+		tabs.PropertyChanged += (_, args) => changes.Add(args.PropertyName);
+		tabs.HeaderPointerShape = PointerShape.Hand;
+		tabs.HeaderPointerShape = PointerShape.Hand;
+		Assert.Equal(new[] { nameof(tabs.HeaderPointerShape) }, changes);
 	}
 }

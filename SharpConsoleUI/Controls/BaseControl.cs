@@ -203,12 +203,20 @@ namespace SharpConsoleUI.Controls
 		public PointerShape? PointerShape
 		{
 			get => _pointerShape;
-			set
-			{
-				if (_pointerShape == value) return;
-				_pointerShape = value;
-				OnPropertyChanged();
-			}
+			set => SetPointerProperty(ref _pointerShape, value);
+		}
+
+		/// <summary>Notifies the window of a pointer change without invalidating the layout.</summary>
+		/// <remarks>Use for cursor-only properties. Use SetProperty when a change also affects the rendered cells.</remarks>
+		/// <param name="field">Backing field of the pointer property being assigned.</param>
+		/// <param name="value">The requested shape, or null to fall back to the surrounding pointer.</param>
+		/// <param name="propertyName">Leave unset in a setter to report its public property name.</param>
+		private protected void SetPointerProperty(ref PointerShape? field, PointerShape? value,
+			[CallerMemberName] string? propertyName = null)
+		{
+			if (field == value) return;
+			field = value;
+			OnPropertyChanged(propertyName);
 		}
 
 		/// <inheritdoc/>

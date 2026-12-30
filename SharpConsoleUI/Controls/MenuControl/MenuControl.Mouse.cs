@@ -14,8 +14,14 @@ namespace SharpConsoleUI.Controls;
 
 public partial class MenuControl
 {
+	private PointerShape? _itemPointerShape;
+
 	/// <summary>Gets or sets the pointer over enabled menu items, including submenu items.</summary>
-	public PointerShape? ItemPointerShape { get; set; }
+	public PointerShape? ItemPointerShape
+	{
+		get => _itemPointerShape;
+		set => SetPointerProperty(ref _itemPointerShape, value);
+	}
 
 	/// <inheritdoc/>
 	public override PointerShape? GetPointerShape(System.Drawing.Point position) =>
