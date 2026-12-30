@@ -22,8 +22,6 @@ namespace SharpConsoleUI.Drivers.Input
 	/// </remarks>
 	internal class AnsiInputParser
 	{
-		private const int FirstModifierKey = 57441;
-		private const int LastModifierKey = 57454;
 		private const int MaxPendingBytes = 256;
 		private const int Utf8MaxBytes = 4;
 		private const int X10MouseByteCount = 3; // button, x, y
@@ -676,7 +674,8 @@ namespace SharpConsoleUI.Drivers.Input
 			if (finalByte == 'u' && int.TryParse(fields[0].Split(':')[0], out int code))
 			{
 				// Kitty sends standalone modifiers in report-all mode. They produce no text.
-				if (code is >= FirstModifierKey and <= LastModifierKey) return true;
+				if (KittyKey.IsModifierOrLock(code)) return true;
+				code = KittyKey.WithoutKeypadEnter(code);
 				if (code is '\r' or ' ' && (KeyboardReporting.Enabled || action == "2"))
 				{
 					ParseModifiers(parameters, out _, out bool shift, out bool alt, out bool ctrl);
@@ -790,10 +789,10 @@ namespace SharpConsoleUI.Drivers.Input
 					break;
 
 				// Kitty / fixterms "CSI u": ESC [ <code> ; <mod> u, where <code> is the Unicode
-				// code point of the key. The modifier section is optional, and Kitty appends
-				// further sections (event type, associated text) that are ignored here.
+				// code point of the key. The modifier section is optional, and Kitty appends the
+				// event type, which is ignored here, and the text the key typed.
 				case 'u':
-					DispatchCsiU(paramStr, events, _pending);
+					DispatchCsiU(paramStr, KittyKey.TypedText(raw), events, _pending);
 					break;
 
 				// Legacy X10 mouse: CSI M <button> <x> <y> (3 raw bytes follow)
@@ -1382,12 +1381,12 @@ namespace SharpConsoleUI.Drivers.Input
 		/// </summary>
 		/// <remarks>
 		/// The modifier section is optional (<c>CSI code u</c> is an unmodified key), and Kitty adds
-		/// further sections after it which carry event type and associated text; those are ignored,
-		/// but their presence must not stop the key decoding. A non-numeric code point is not a key
-		/// and is reported as an unknown sequence, the same as any other sequence this parser cannot
-		/// make sense of.
+		/// further sections after it which carry the event type, ignored here, and the text the key
+		/// typed. That text is what the user gets, because only the terminal knows the keyboard's
+		/// layout. A non-numeric code point is not a key and is reported as an unknown sequence, the
+		/// same as any other sequence this parser cannot make sense of.
 		/// </remarks>
-		private static void DispatchCsiU(string paramStr, List<InputEvent> events, List<byte> pending)
+		private static void DispatchCsiU(string paramStr, string text, List<InputEvent> events, List<byte> pending)
 		{
 			var parts = paramStr.Split(';');
 
@@ -1401,11 +1400,22 @@ namespace SharpConsoleUI.Drivers.Input
 			if (parts.Length >= 2)
 				DecodeXtermModifier(parts[1], out shift, out alt, out ctrl);
 
-			// CSI u identifies the unshifted key. Preserve the physical key and modifiers,
-			// but supply the character a text control expects for e.g. Shift+A (97;2u).
-			if (shift && codePoint is >= 'a' and <= 'z')
-				codePoint = char.ToUpperInvariant((char)codePoint);
-			events.Add(KeyFromCodePoint(codePoint, shift, alt, ctrl));
+			if (text.Length > 0 && !ctrl)
+			{
+				// One event per UTF-16 unit, as for text that arrives as plain bytes.
+				foreach (char c in text)
+					events.Add(KeyFromCodePoint(c, shift, alt, ctrl));
+				return;
+			}
+
+			codePoint = KittyKey.WithoutKeypadEnter(codePoint);
+			if (KittyKey.KeypadNavigation(codePoint) is { } navigation)
+				events.Add(MakeKey(navigation, shift, alt, ctrl));
+			else if (KittyKey.HasNoCharacter(codePoint))
+				events.Add(new UnknownSequenceEvent(pending.ToArray()));
+			else
+				events.Add(KeyFromCodePoint(
+					KittyKey.WithCapital(codePoint, parts.ElementAtOrDefault(1) ?? "", shift, ctrl || alt), shift, alt, ctrl));
 		}
 
 		/// <summary>

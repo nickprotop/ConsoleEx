@@ -12,8 +12,9 @@ namespace SharpConsoleUI.Drivers.Input;
 internal sealed class KittyKeyboardReporting
 {
 	private const string Query = "\x1b[?u";
-	// Disambiguate escape codes, report event types and report all keys (including Enter and Space).
-	private const string Push = "\x1b[>11u";
+	// Disambiguate escape codes, report event types, report all keys (including Enter and Space),
+	// and say what text each key typed, since no key arrives as plain text any more.
+	private const string Push = "\x1b[>27u";
 	private const string Pop = "\x1b[<u";
 
 	private volatile bool _queried;

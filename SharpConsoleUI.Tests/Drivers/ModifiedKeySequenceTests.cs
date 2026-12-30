@@ -111,7 +111,7 @@ public class ModifiedKeySequenceTests
 		Assert.True(reporting.Enabled);
 		reporting.Update(false, writes.Add);
 		reporting.Update(false, writes.Add);
-		Assert.Equal(new[] { "\x1b[?u", "\x1b[>11u", "\x1b[<u" }, writes);
+		Assert.Equal(new[] { "\x1b[?u", "\x1b[>27u", "\x1b[<u" }, writes);
 		Assert.Empty(Feed(parser, "\x1b[13;1:3u"));
 		Assert.Equal(KeyPhase.Legacy, Assert.IsType<KeyInputEvent>(Assert.Single(Feed(parser, "\x1b[13u"))).Phase);
 	}
@@ -132,6 +132,89 @@ public class ModifiedKeySequenceTests
 		});
 		Assert.Equal('a', SingleKey("\x1b[97u").KeyChar);
 		Assert.Equal('Z', SingleKey("\x1b[122;2u").KeyChar);
+	}
+
+	/// <summary>
+	/// Every key types what the keyboard layout says. The sequences are the ones kitty 0.45 sends for the
+	/// flags we ask for: the key, its modifiers, and then the text it produced.
+	/// </summary>
+	[Theory]
+	[InlineData("\x1b[97;;97u", "a")]
+	[InlineData("\x1b[97;2;65u", "A")]
+	[InlineData("\x1b[97;65;65u", "A")]           // Caps Lock
+	[InlineData("\x1b[97;66;97u", "a")]           // Caps Lock and Shift
+	[InlineData("\x1b[945;2;913u", "\u0391")]     // Greek capital alpha with Shift
+	[InlineData("\x1b[945;65;913u", "\u0391")]    // and with Caps Lock
+	[InlineData("\x1b[1072;2;1040u", "\u0410")]   // Cyrillic capital
+	[InlineData("\x1b[0;;940u", "\u03ac")]        // Greek alpha with an accent, from two key presses
+	[InlineData("\x1b[49;2;33u", "!")]
+	[InlineData("\x1b[113;;64u", "@")]            // AltGr
+	[InlineData("\x1b[57404;;53u", "5")]          // keypad
+	[InlineData("\x1b[0;;128512u", "\U0001F600")]
+	[InlineData("\x1b[0;;97:98u", "ab")]
+	public void ReportAll_TypesTheTextOfTheKey(string sequence, string expected)
+	{
+		var keys = Feed(ReportingParser(), sequence).Cast<KeyInputEvent>();
+		Assert.Equal(expected, string.Concat(keys.Select(key => key.KeyInfo.KeyChar)));
+	}
+
+	/// <summary>A terminal that reports keys but not their text still gets its capitals right.</summary>
+	[Theory]
+	[InlineData("\x1b[945;2u", '\u0391')]
+	[InlineData("\x1b[1072;2u", '\u0410')]
+	[InlineData("\x1b[97;65u", 'A')]
+	[InlineData("\x1b[945;65u", '\u0391')]
+	[InlineData("\x1b[97;66u", 'a')]
+	[InlineData("\x1b[97;69u", 'a')]              // Ctrl+A with Caps Lock on is still Ctrl+A
+	public void ReportAll_WithoutText_DerivesTheCapital(string sequence, char expected)
+	{
+		var key = Assert.IsType<KeyInputEvent>(Assert.Single(Feed(ReportingParser(), sequence)));
+		Assert.Equal(expected, key.KeyInfo.KeyChar);
+	}
+
+	/// <summary>AltGr+Q types an at sign. It must not reach a shortcut that waits for Q.</summary>
+	[Fact]
+	public void ReportAll_KeyIsTheOneOfTheTypedText()
+	{
+		var at = Assert.IsType<KeyInputEvent>(Assert.Single(Feed(ReportingParser(), "\x1b[113;;64u"))).KeyInfo;
+		Assert.NotEqual(ConsoleKey.Q, at.Key);
+		var capital = Assert.IsType<KeyInputEvent>(Assert.Single(Feed(ReportingParser(), "\x1b[97;2;65u"))).KeyInfo;
+		Assert.Equal((ConsoleKey.A, ConsoleModifiers.Shift), (capital.Key, capital.Modifiers));
+	}
+
+	/// <summary>Keys without text never type the private number the protocol gives them.</summary>
+	[Theory]
+	[InlineData("\x1b[57358;65u")]    // Caps Lock
+	[InlineData("\x1b[57359u")]       // Scroll Lock
+	[InlineData("\x1b[57360;129u")]   // Num Lock
+	[InlineData("\x1b[57376u")]       // F13
+	[InlineData("\x1b[0u")]           // text from a terminal that doesn't say which
+	public void ReportAll_KeysWithoutTextTypeNothing(string sequence) =>
+		Assert.Empty(Feed(ReportingParser(), sequence).OfType<KeyInputEvent>());
+
+	/// <summary>The keypad's Enter and arrows are the same keys as the others.</summary>
+	[Theory]
+	[InlineData("\x1b[57417u", ConsoleKey.LeftArrow)]
+	[InlineData("\x1b[57418u", ConsoleKey.RightArrow)]
+	[InlineData("\x1b[57419u", ConsoleKey.UpArrow)]
+	[InlineData("\x1b[57420u", ConsoleKey.DownArrow)]
+	[InlineData("\x1b[57421u", ConsoleKey.PageUp)]
+	[InlineData("\x1b[57422u", ConsoleKey.PageDown)]
+	[InlineData("\x1b[57423u", ConsoleKey.Home)]
+	[InlineData("\x1b[57424u", ConsoleKey.End)]
+	[InlineData("\x1b[57425u", ConsoleKey.Insert)]
+	[InlineData("\x1b[57426u", ConsoleKey.Delete)]
+	public void KeypadNavigation_IsTheSameKey(string sequence, ConsoleKey expected) =>
+		Assert.Equal(expected, SingleKey(sequence).Key);
+
+	/// <summary>The keypad's Enter is pressed and released like the other Enter.</summary>
+	[Fact]
+	public void ReportAll_KeypadEnterHasPressAndRelease()
+	{
+		var keys = Feed(ReportingParser(), "\x1b[57414;;13u\x1b[57414;1:3;13u").Cast<KeyInputEvent>().ToArray();
+		Assert.All(keys, key => Assert.Equal(ConsoleKey.Enter, key.KeyInfo.Key));
+		Assert.Equal(new[] { KeyPhase.Down, KeyPhase.Up }, keys.Select(key => key.Phase));
+		Assert.Equal(ConsoleKey.Enter, SingleKey("\x1b[57414u").Key);
 	}
 
 	private static AnsiInputParser ReportingParser()

@@ -108,8 +108,9 @@ pressed state on cancellation too. A release never moves to the next control.
 
 The Unix raw driver asks for the current keyboard flags (`CSI ? u`) once when needed.
 Only a valid reply enables release reporting. The driver restores the previous flags
-when the focused control no longer needs reports. This works independently of the
-`KittyKeyboard` option. On Windows, on a silent terminal and for synthetic presses,
+when the focused control no longer needs reports. Meanwhile typed text arrives as the
+keyboard's layout produces it, with capitals, accents and AltGr characters. This works
+independently of the `KittyKeyboard` option. On Windows, on a silent terminal and for synthetic presses,
 `ProcessKey` handles activation immediately.
 
 ### Sequences the parser does not decode
