@@ -23,6 +23,11 @@ internal class MenuPortalContent : PortalContentBase
 	private readonly MenuControl _owner;
 	private readonly MenuDropdown _dropdown;
 
+	internal override IWindowControl PointerOwner => _owner;
+
+	/// <inheritdoc/>
+	public override PointerShape? GetPointerShape(Point position) => _owner.DropdownPointer(_dropdown, position);
+
 	public MenuPortalContent(MenuControl owner, MenuDropdown dropdown)
 	{
 		_owner = owner;

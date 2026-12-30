@@ -16,6 +16,17 @@ namespace SharpConsoleUI.Controls
 {
 	public partial class TabControl
 	{
+		/// <summary>Gets or sets the pointer over tab labels and close buttons. Null keeps the control's pointer.</summary>
+		public PointerShape? HeaderPointerShape { get; set; }
+
+		/// <inheritdoc/>
+		public override PointerShape? GetPointerShape(System.Drawing.Point position)
+		{
+			if (HeaderPointerShape == null) return PointerShape;
+			var zone = HitTest(position.X, position.Y).Zone;
+			return zone is TabHitZone.Tab or TabHitZone.CloseButton ? HeaderPointerShape : PointerShape;
+		}
+
 		#region IMouseAwareControl Implementation
 
 		/// <inheritdoc/>

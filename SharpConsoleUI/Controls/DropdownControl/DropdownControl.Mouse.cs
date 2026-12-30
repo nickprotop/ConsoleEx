@@ -14,6 +14,25 @@ namespace SharpConsoleUI.Controls
 {
 	public partial class DropdownControl
 	{
+		/// <summary>Gets or sets the pointer over enabled options in the open list.</summary>
+		public PointerShape? ItemPointerShape { get; set; }
+
+		/// <summary>Returns the list pointer at a row, respecting the current scroll offset.</summary>
+		/// <remarks>Use for the popup list only. The closed dropdown uses its own control pointer.</remarks>
+		/// <param name="row">The zero-based row in the popup. The scroll indicator is not an item.</param>
+		internal PointerShape? ItemPointerAt(int row)
+		{
+			int index = PortalItemIndex(row);
+			return index >= 0 && _items[index].IsEnabled ? ItemPointerShape ?? PointerShape : PointerShape;
+		}
+
+		private int PortalItemIndex(int row)
+		{
+			int index = _dropdownScrollOffset + row;
+			if (row < 0 || row >= _maxVisibleItems) return -1;
+			return index < _items.Count ? index : -1;
+		}
+
 		#region IMouseAwareControl Implementation
 
 		/// <summary>
@@ -189,16 +208,7 @@ namespace SharpConsoleUI.Controls
 			// Check if click is on scroll indicator row
 			bool isOnScrollIndicatorRow = hasScrollIndicator && contentY == scrollIndicatorRow;
 
-			// Find which item is at this Y position (accounting for scroll offset)
-			int hitItemIndex = -1;
-			if (contentY >= 0 && !isOnScrollIndicatorRow)
-			{
-				int itemIndex = contentY + _dropdownScrollOffset;
-				if (itemIndex >= 0 && itemIndex < _items.Count)
-				{
-					hitItemIndex = itemIndex;
-				}
-			}
+			int hitItemIndex = PortalItemIndex(contentY);
 
 			// Handle mouse wheel scrolling
 			if (args.HasFlag(MouseFlags.WheeledUp))

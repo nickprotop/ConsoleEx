@@ -19,6 +19,7 @@ ButtonControl is a clickable button that responds to keyboard (Space/Enter) and 
 | `Width` | `int?` | `null` | Fixed width (auto-sized if null) |
 | `IsEnabled` | `bool` | `true` | Enable/disable button |
 | `HoverEnabled` | `bool` | `true` | Highlight the button on mouse hover |
+| `PointerShape` | `PointerShape?` | `null` | Inherit the parent pointer or choose one for the button face |
 | `BackgroundColor` | `Color?` | `null` | Background color (uses theme if null) |
 | `ForegroundColor` | `Color?` | `null` | Text color (uses theme if null) |
 | `HasFocus` | `bool` | `false` | Whether button has keyboard focus |
@@ -109,6 +110,10 @@ the key to move to **Secondary** without clicking either button.
 
 Hover requires a terminal that reports mouse movement. Set `button.HoverEnabled = false`
 to turn off the highlight. Press feedback, focus and click events still work.
+
+Set `button.PointerShape = PointerShape.Hand` to show a hand over the button face
+in terminals that support [mouse pointer shapes](../DRIVERS.md#mouse-pointer-shapes).
+Margins retain the parent pointer. This works independently of `HoverEnabled`.
 
 Themes can set `ButtonHoverBackgroundColor` and `ButtonHoverForegroundColor`
 independently. Both default to `null`. With no fill override, the button mixes its

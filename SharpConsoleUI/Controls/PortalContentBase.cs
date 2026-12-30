@@ -187,6 +187,14 @@ namespace SharpConsoleUI.Controls
 		/// </remarks>
 		public IContainer? Container { get; set; }
 
+		/// <summary>Gets or sets the pointer for the popup surface. Null inherits from the owner.</summary>
+		public PointerShape? PointerShape { get; set; }
+
+		/// <inheritdoc/>
+		public virtual PointerShape? GetPointerShape(Point position) => PointerShape;
+
+		internal virtual IWindowControl? PointerOwner => null;
+
 		private IWindowControl? _content;
 
 		/// <summary>

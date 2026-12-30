@@ -23,6 +23,26 @@ namespace SharpConsoleUI.Controls
 	{
 		private readonly List<GridSplitter> _splitters = new();
 
+		/// <summary>Gets or sets the pointer over a column divider. Null keeps the grid pointer.</summary>
+		public PointerShape? ColumnSplitterPointerShape { get; set; }
+
+		/// <summary>Gets or sets the pointer over a row divider. Null keeps the grid pointer.</summary>
+		public PointerShape? RowSplitterPointerShape { get; set; }
+
+		/// <inheritdoc/>
+		public override PointerShape? GetPointerShape(Point position)
+		{
+			foreach (var splitter in _splitters)
+			{
+				if (!HandleHitTest(splitter, position)) continue;
+				return SplitterPointer(splitter.Orientation) ?? PointerShape;
+			}
+			return PointerShape;
+		}
+
+		private PointerShape? SplitterPointer(GridSplitterOrientation orientation) =>
+			orientation == GridSplitterOrientation.Column ? ColumnSplitterPointerShape : RowSplitterPointerShape;
+
 		// ---- Public API ----
 
 		/// <summary>

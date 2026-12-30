@@ -16,6 +16,21 @@ namespace SharpConsoleUI.Controls;
 
 public partial class TableControl
 {
+	/// <summary>Gets or sets the pointer over draggable column edges. Null keeps the table pointer.</summary>
+	public PointerShape? ColumnResizePointerShape { get; set; }
+
+	/// <inheritdoc/>
+	public override PointerShape? GetPointerShape(System.Drawing.Point position)
+	{
+		if (ColumnResizePointerShape == null || !CanResizeColumns) return PointerShape;
+		return IsColumnHandle(position) ? ColumnResizePointerShape : PointerShape;
+	}
+
+	private bool CanResizeColumns => !_readOnly && _columnResizeEnabled;
+
+	private bool IsColumnHandle(System.Drawing.Point position) =>
+		!IsOnVerticalScrollbar(position.X, position.Y) && !IsOnHorizontalScrollbar(position.Y) && IsColumnBorder(position);
+
 	/// <summary>
 	/// Maps a fresh Button1 press position to the sub-region that should own the resulting gesture, in the
 	/// same priority order the handler used before capture: vertical scrollbar, then horizontal scrollbar,
@@ -32,7 +47,7 @@ public partial class TableControl
 		if (IsClickOnHorizontalScrollbar(args))
 			return TableGestureRegion.HScrollbar;
 
-		if (!_readOnly && _columnResizeEnabled && IsClickOnColumnBorder(args))
+		if (CanResizeColumns && IsColumnBorder(args.Position))
 			return TableGestureRegion.ColumnResize;
 
 		return TableGestureRegion.Cells;
@@ -846,10 +861,10 @@ public partial class TableControl
 	/// column border on any data row started a resize instead of selecting the row, and a click near a
 	/// border could not reach the row at all. Resizing already required the header to be shown.
 	/// </remarks>
-	private bool IsClickOnColumnBorder(MouseEventArgs args)
+	private bool IsColumnBorder(System.Drawing.Point position)
 	{
-		if (!IsOnHeaderRow(args.Position.Y)) return false;
-		return _geometry?.GetColumnBorderAt(args.Position.X, ControlDefaults.TableColumnResizeHitTolerance) >= 0;
+		if (!IsOnHeaderRow(position.Y)) return false;
+		return _geometry?.GetColumnBorderAt(position.X, ControlDefaults.TableColumnResizeHitTolerance) >= 0;
 	}
 
 	#endregion

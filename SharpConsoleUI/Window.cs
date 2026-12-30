@@ -854,6 +854,14 @@ namespace SharpConsoleUI
 		/// </summary>
 		public bool UseDesktopPortals { get; set; } = false;
 
+		/// <summary>Gets or sets the pointer over enabled title buttons. Null leaves the terminal default.</summary>
+		public PointerShape? TitleButtonPointerShape { get; set; }
+
+		/// <summary>Gets or sets whether resizable edges and corners show directional resize pointers.</summary>
+		public bool ResizePointersEnabled { get; set; }
+
+		internal bool CanShowResizePointer => ResizePointersEnabled && IsResizable;
+
 		private bool _renderLock = false;
 
 		internal bool RenderLock

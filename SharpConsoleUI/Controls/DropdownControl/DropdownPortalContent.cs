@@ -22,6 +22,11 @@ namespace SharpConsoleUI.Controls
 	{
 		private readonly DropdownControl _owner;
 
+		internal override IWindowControl PointerOwner => _owner;
+
+		/// <inheritdoc/>
+		public override PointerShape? GetPointerShape(Point position) => _owner.ItemPointerAt(position.Y);
+
 		public DropdownPortalContent(DropdownControl owner)
 		{
 			_owner = owner;

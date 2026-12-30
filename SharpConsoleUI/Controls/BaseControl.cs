@@ -39,6 +39,7 @@ namespace SharpConsoleUI.Controls
 		private Margin _margin = new Margin(0, 0, 0, 0);
 		private Layout.Dock _dock = Layout.Dock.None;
 		private bool _visible = true;
+		private PointerShape? _pointerShape;
 		private int? _width;
 		private int? _height;
 		private bool _disposed;
@@ -190,11 +191,28 @@ namespace SharpConsoleUI.Controls
 			get => _container;
 			set
 			{
+				bool changed = !ReferenceEquals(_container, value);
 				_container = value;
 				if (value != null) _disposed = false; // back in use, so it can be disposed again
 				SubscribeToFocusManager();
+				if (changed) OnPropertyChanged();
 			}
 		}
+
+		/// <summary>Gets or sets the mouse pointer. Null inherits the container's shape.</summary>
+		public PointerShape? PointerShape
+		{
+			get => _pointerShape;
+			set
+			{
+				if (_pointerShape == value) return;
+				_pointerShape = value;
+				OnPropertyChanged();
+			}
+		}
+
+		/// <inheritdoc/>
+		public virtual PointerShape? GetPointerShape(Point position) => PointerShape;
 
 		/// <inheritdoc/>
 		public virtual Margin Margin

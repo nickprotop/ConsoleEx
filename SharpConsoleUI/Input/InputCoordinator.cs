@@ -615,11 +615,7 @@ namespace SharpConsoleUI.Input
 						// Route click to the portal's content
 						if (hitPortal.Content is Controls.IMouseAwareControl mouseAware)
 						{
-							var portalLocalPoint = new Point(
-								point.X - hitPortal.Bounds.X,
-								point.Y - hitPortal.Bounds.Y);
-							var mouseArgs = new Events.MouseEventArgs(flags, portalLocalPoint, point, portalLocalPoint);
-							mouseAware.ProcessMouseEvent(mouseArgs);
+							RoutePortalMouse(hitPortal, mouseAware, flags, point);
 						}
 						return; // Consumed by portal
 					}
@@ -647,17 +643,7 @@ namespace SharpConsoleUI.Input
 				// scrolling everywhere until it expired.
 				else if (!flags.Contains(MouseFlags.Button1Released))
 				{
-					bool portalHandled = false;
-					var hitPortal = _context.DesktopPortalService.HitTest(point);
-					if (hitPortal != null && hitPortal.Content is Controls.IMouseAwareControl mouseAware2)
-					{
-						var portalLocalPoint = new Point(
-							point.X - hitPortal.Bounds.X,
-							point.Y - hitPortal.Bounds.Y);
-						var mouseArgs = new Events.MouseEventArgs(flags, portalLocalPoint, point, portalLocalPoint);
-						portalHandled = mouseAware2.ProcessMouseEvent(mouseArgs);
-					}
-					if (portalHandled || _context.DesktopPortalService.TopCapturingPortal != null)
+					if (RoutePortalMovement(flags, point))
 						return;
 				}
 			}
@@ -865,6 +851,30 @@ namespace SharpConsoleUI.Input
 				RouteMouseToActiveWindow(activeWindow, flags, point);
 		}
 
+		private bool RoutePortalMouse(DesktopPortal portal, Controls.IMouseAwareControl target, List<MouseFlags> flags, Point point)
+		{
+			var local = new Point(point.X - portal.Bounds.X, point.Y - portal.Bounds.Y);
+			_context.ActiveWindow?.EventDispatcher?.UpdatePortalPointer(portal.Content, local);
+			return target.ProcessMouseEvent(new Events.MouseEventArgs(flags, local, point, local));
+		}
+
+		private bool RoutePortalMovement(List<MouseFlags> flags, Point point)
+		{
+			var service = _context.DesktopPortalService;
+			var portal = service.HitTest(point);
+			if (portal?.Content is Controls.IMouseAwareControl target)
+				return RoutePortalMouse(portal, target, flags, point) || service.TopCapturingPortal != null;
+
+			return ClearCapturingPortalPointer();
+		}
+
+		private bool ClearCapturingPortalPointer()
+		{
+			if (_context.DesktopPortalService.TopCapturingPortal == null) return false;
+			_context.ActiveWindow?.EventDispatcher?.UpdatePortalPointer(null, Point.Empty);
+			return true;
+		}
+
 		private void RouteMouseToActiveWindow(Window window, List<MouseFlags> flags, Point point)
 		{
 			if (GetWindowAtPoint(point) == window)
@@ -877,6 +887,36 @@ namespace SharpConsoleUI.Input
 		#endregion
 
 		#region Window Interaction Detection
+
+		/// <summary>Returns the pointer for an active window's title buttons and resize borders.</summary>
+		/// <remarks>Use when the control hit test misses. Content controls resolve their own shapes.</remarks>
+		/// <param name="window">The active window under the mouse.</param>
+		/// <param name="point">The absolute terminal cell used for the corresponding click hit tests.</param>
+		internal PointerShape? FramePointer(Window window, Point point)
+		{
+			if (window.TitleButtonPointerShape is { } shape && IsTitleButton(window, point))
+				return shape;
+			if (!window.CanShowResizePointer) return null;
+			return ResizePointer(GetResizeDirection(window, point));
+		}
+
+		private bool IsTitleButton(Window window, Point point) =>
+			IsOnCloseButton(window, point) || IsOnMaximizeButton(window, point) || IsOnMinimizeButton(window, point);
+
+		private static readonly Dictionary<ResizeDirection, PointerShape> EdgePointers = new()
+		{
+			[ResizeDirection.Left] = PointerShape.HorizontalResize,
+			[ResizeDirection.Right] = PointerShape.HorizontalResize,
+			[ResizeDirection.Top] = PointerShape.VerticalResize,
+			[ResizeDirection.Bottom] = PointerShape.VerticalResize,
+			[ResizeDirection.TopLeft] = PointerShape.DiagonalResizeNWSE,
+			[ResizeDirection.BottomRight] = PointerShape.DiagonalResizeNWSE,
+			[ResizeDirection.TopRight] = PointerShape.DiagonalResizeNESW,
+			[ResizeDirection.BottomLeft] = PointerShape.DiagonalResizeNESW
+		};
+
+		private static PointerShape? ResizePointer(ResizeDirection direction) =>
+			EdgePointers.TryGetValue(direction, out var shape) ? shape : null;
 
 		/// <summary>
 		/// Determines resize direction based on mouse position relative to window borders.

@@ -14,6 +14,33 @@ namespace SharpConsoleUI.Controls;
 
 public partial class MenuControl
 {
+	/// <summary>Gets or sets the pointer over enabled menu items, including submenu items.</summary>
+	public PointerShape? ItemPointerShape { get; set; }
+
+	/// <inheritdoc/>
+	public override PointerShape? GetPointerShape(System.Drawing.Point position) =>
+		ItemPointerShape == null ? PointerShape : ItemPointer(HitTest(position.X, position.Y));
+
+	private PointerShape? ItemPointer(MenuItem? item) =>
+		item is { IsEnabled: true, IsSeparator: false } ? ItemPointerShape ?? PointerShape : PointerShape;
+
+	/// <summary>Returns the pointer over a submenu item, excluding its surrounding border.</summary>
+	/// <remarks>Use for popup coordinates. The menu bar has its own hit test.</remarks>
+	/// <param name="dropdown">The visible submenu whose scroll offset determines the row.</param>
+	/// <param name="position">The cell relative to the submenu including its one-cell border.</param>
+	internal PointerShape? DropdownPointer(MenuDropdown dropdown, System.Drawing.Point position)
+	{
+		if (position.X <= 0 || position.X >= dropdown.Bounds.Width - 1) return PointerShape;
+		return ItemPointer(DropdownItemAt(dropdown, position.Y));
+	}
+
+	private static MenuItem? DropdownItemAt(MenuDropdown dropdown, int y)
+	{
+		var (start, end) = dropdown.GetVisibleRange();
+		int index = dropdown.ScrollOffset + y - 1;
+		return index >= start && index < end ? dropdown.VisibleItems[index] : null;
+	}
+
 	#region IMouseAwareControl Implementation
 
 	/// <inheritdoc/>
@@ -345,23 +372,7 @@ public partial class MenuControl
 			return true;
 		}
 
-		// Convert portal-relative coordinates to item index
-		// Portal bounds include border (1 char each side), so content starts at (1, 1)
-		int contentX = args.Position.X - 1;
-		int contentY = args.Position.Y - 1;
-
-		// Find which item is at this Y position (accounting for scroll offset)
-		MenuItem? hitItem = null;
-		var (visStart, visEnd) = dropdown.GetVisibleRange();
-		int visibleCount = visEnd - visStart;
-		if (contentY >= 0 && contentY < visibleCount)
-		{
-			int itemIndex = contentY + dropdown.ScrollOffset;
-			if (itemIndex >= 0 && itemIndex < dropdown.VisibleItems.Count)
-			{
-				hitItem = dropdown.VisibleItems[itemIndex];
-			}
-		}
+		var hitItem = DropdownItemAt(dropdown, args.Position.Y);
 
 		// Handle mouse leave
 		if (args.HasFlag(MouseFlags.MouseLeave))

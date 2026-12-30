@@ -356,6 +356,10 @@ namespace SharpConsoleUI.Controls
 			_paintedFace ?? new LayoutRect(Margin.Left, Margin.Top, GetButtonWidth(), GetButtonHeight());
 
 		/// <inheritdoc/>
+		public override PointerShape? GetPointerShape(Point position) =>
+			MouseBounds.Contains(position) ? PointerShape : null;
+
+		/// <inheritdoc/>
 		public bool ProcessMouseEvent(MouseEventArgs args)
 		{
 			if (!WantsMouseEvents) return false;

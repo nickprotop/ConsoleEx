@@ -17,6 +17,30 @@ namespace SharpConsoleUI.Controls
 {
 	public partial class HtmlControl
 	{
+		/// <summary>Gets or sets the pointer over a link. Null keeps the control's pointer.</summary>
+		public PointerShape? LinkPointerShape { get; set; }
+
+		/// <inheritdoc/>
+		public override PointerShape? GetPointerShape(System.Drawing.Point position)
+		{
+			if (LinkPointerShape == null || _isNavigating) return PointerShape;
+			int width = ActualWidth - Margin.Left - Margin.Right - (NeedsMouseScrollbar() ? 1 : 0);
+			return LinkPointerAt(position, width);
+		}
+
+		private PointerShape? LinkPointerAt(System.Drawing.Point position, int width)
+		{
+			if (position.X - Margin.Left >= width) return PointerShape;
+			return FindLinkAtPosition(position, width).HasValue ? LinkPointerShape : PointerShape;
+		}
+
+		private bool NeedsMouseScrollbar() => _scrollbarVisibility switch
+		{
+			ScrollbarVisibility.Always => true,
+			ScrollbarVisibility.Never => false,
+			_ => _page.Layout.TotalHeight > GetViewportHeight()
+		};
+
 		/// <inheritdoc/>
 		public bool WantsMouseEvents => IsEnabled;
 
@@ -40,12 +64,7 @@ namespace SharpConsoleUI.Controls
 			int viewportHeight = GetViewportHeight();
 			int contentWidth = ActualWidth - Margin.Left - Margin.Right;
 			int totalHeight = _page.Layout.TotalHeight;
-			bool needsScrollbar = _scrollbarVisibility switch
-			{
-				ScrollbarVisibility.Always => true,
-				ScrollbarVisibility.Never => false,
-				_ => totalHeight > viewportHeight
-			};
+			bool needsScrollbar = NeedsMouseScrollbar();
 			int scrollbarWidth = needsScrollbar ? 1 : 0;
 
 			// Check if click is on scrollbar
@@ -180,7 +199,7 @@ namespace SharpConsoleUI.Controls
 				// Suppress hover updates while navigating — the content is stale and about to
 				// be replaced; firing hover events on old links just confuses listeners.
 				if (!_isNavigating)
-					HandleLinkHover(args, viewportHeight, contentWidth - scrollbarWidth);
+					HandleLinkHover(args, contentWidth - scrollbarWidth);
 				MouseMove?.Invoke(this, args);
 				return true;
 			}
@@ -205,7 +224,7 @@ namespace SharpConsoleUI.Controls
 					this.GetParentWindow()?.FocusManager.SetFocus(this, FocusReason.Mouse);
 
 				// Ignore link clicks on stale content during navigation.
-				var link = _isNavigating ? null : FindLinkAtPosition(args, viewportHeight, contentWidth - scrollbarWidth);
+				var link = _isNavigating ? null : FindLinkAtPosition(args.Position, contentWidth - scrollbarWidth);
 				if (link.HasValue)
 				{
 					// Sync focused link index with clicked link
@@ -295,23 +314,21 @@ namespace SharpConsoleUI.Controls
 			}
 		}
 
-		private void HandleLinkHover(MouseEventArgs args, int viewportHeight, int renderWidth)
+		private void HandleLinkHover(MouseEventArgs args, int renderWidth)
 		{
-			var link = FindLinkAtPosition(args, viewportHeight, renderWidth);
-			if (link.HasValue)
-			{
-				if (_hoveredLinkLineIndex != link.Value.LineIndex || _hoveredLinkIndex != link.Value.LinkIndex)
-				{
-					_hoveredLinkLineIndex = link.Value.LineIndex;
-					_hoveredLinkIndex = link.Value.LinkIndex;
-					LinkHover?.Invoke(this, new LinkHoverEventArgs(link.Value.Url, link.Value.Text));
-					Invalidate(Invalidation.Repaint);
-				}
-			}
-			else
+			var link = FindLinkAtPosition(args.Position, renderWidth);
+			if (link == null)
 			{
 				ClearHoverState();
+				return;
 			}
+
+			var (url, text, line, index) = link.Value;
+			if ((_hoveredLinkLineIndex, _hoveredLinkIndex) == (line, index)) return;
+			_hoveredLinkLineIndex = line;
+			_hoveredLinkIndex = index;
+			LinkHover?.Invoke(this, new LinkHoverEventArgs(url, text));
+			Invalidate(Invalidation.Repaint);
 		}
 
 		/// <summary>The laid-out lines, for tests that need to read what was produced.</summary>
@@ -386,31 +403,31 @@ namespace SharpConsoleUI.Controls
 		}
 
 		private (string Url, string Text, int LineIndex, int LinkIndex)? FindLinkAtPosition(
-			MouseEventArgs args, int viewportHeight, int renderWidth)
+			System.Drawing.Point position, int renderWidth)
 		{
-			int contentY = ContentRowAt(args.Position.Y);
-			int contentX = args.Position.X - Margin.Left;
+			int contentY = ContentRowAt(position.Y);
+			int contentX = position.X - Margin.Left;
 
-			var lines = _page.Layout.Lines;
-			if (lines == null) return null;
-
+			var lines = LayoutLines;
 			for (int i = 0; i < lines.Length; i++)
 			{
 				ref var line = ref lines[i];
-				if (line.Y != contentY) continue;
-				if (line.Links == null) continue;
-
-				int relX = contentX - PaintedStartX(ref line, renderWidth);
-				for (int j = 0; j < line.Links.Length; j++)
-				{
-					ref var link = ref line.Links[j];
-					if (relX >= link.StartX && relX < link.EndX)
-					{
-						return (link.Url, link.Text, i, j);
-					}
-				}
+				if (line.Y != contentY || line.Links == null) continue;
+				int column = contentX - PaintedStartX(ref line, renderWidth);
+				return LinkAtColumn(line.Links, column, i);
 			}
+			return null;
+		}
 
+		private static (string Url, string Text, int LineIndex, int LinkIndex)? LinkAtColumn(
+			LinkRegion[] links, int column, int lineIndex)
+		{
+			for (int i = 0; i < links.Length; i++)
+			{
+				ref var link = ref links[i];
+				if (column >= link.StartX && column < link.EndX)
+					return (link.Url, link.Text, lineIndex, i);
+			}
 			return null;
 		}
 
