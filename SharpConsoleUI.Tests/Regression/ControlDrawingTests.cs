@@ -260,6 +260,46 @@ public class ControlDrawingTests : ControlAuditBase
 		return (label.Foreground, label.Background);
 	}
 
+	/// <summary>A button's own hover colors win over its role and over the theme.</summary>
+	[Theory]
+	[InlineData(ColorRole.Default)]
+	[InlineData(ColorRole.Danger)]
+	public void ButtonHoverColors_WinOverRoleAndTheme(ColorRole role)
+	{
+		var button = SharpConsoleUI.Builders.Controls.Button("Go").WithWidth(12).WithColorRole(role)
+			.WithHoverColors(Color.Yellow, Color.Navy).Build();
+		Show(button);
+		System.ThemeStateService.SetTheme(new MutableTheme().CopyFrom(HoverTheme(true, true)));
+		var normal = ButtonLabelColors();
+		Mouse(5, 0, MouseFlags.ReportMousePosition);
+		Assert.Equal((Color.Yellow, Color.Navy), ButtonLabelColors());
+
+		button.HoverForegroundColor = null;
+		button.HoverBackgroundColor = null;
+		Assert.NotEqual((Color.Yellow, Color.Navy), ButtonLabelColors());
+		Mouse(5, 5, MouseFlags.ReportMousePosition);
+		Assert.Equal(normal, ButtonLabelColors());
+	}
+
+	/// <summary>With only its background set, the label is readable on it, whatever text the theme has for its own.</summary>
+	[Fact]
+	public void ButtonHoverBackgroundAlone_KeepsTheLabelReadable()
+	{
+		Show(new ButtonControl { Text = "Go", Width = 12, HoverBackgroundColor = Color.Black });
+		System.ThemeStateService.SetTheme(new MutableTheme().CopyFrom(HoverTheme(true, true)));
+		Mouse(5, 0, MouseFlags.ReportMousePosition);
+		var (text, fill) = ButtonLabelColors();
+		Assert.Equal(Color.Black, fill);
+		Assert.True(PaletteColors.ContrastRatio(text, fill) >= PaletteColors.TextContrast);
+	}
+
+	[Fact]
+	public void ButtonBuilder_CanTurnTheHighlightOff()
+	{
+		Assert.True(SharpConsoleUI.Builders.Controls.Button("Go").Build().HoverEnabled);
+		Assert.False(SharpConsoleUI.Builders.Controls.Button("Go").WithHoverHighlighting(false).Build().HoverEnabled);
+	}
+
 	private static ModernGrayTheme HoverTheme(bool setText, bool setFill) => new()
 	{
 		ButtonHoverForegroundColor = setText ? Color.Black : null,

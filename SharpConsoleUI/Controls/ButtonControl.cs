@@ -86,6 +86,8 @@ namespace SharpConsoleUI.Controls
 		private Color? _focusedForegroundColor;
 		private Color? _disabledBackgroundColor;
 		private Color? _disabledForegroundColor;
+		private Color? _hoverBackgroundColor;
+		private Color? _hoverForegroundColor;
 		private Color? _borderColor;
 		private Color? _borderBackgroundColor;
 
@@ -235,6 +237,26 @@ namespace SharpConsoleUI.Controls
 		{
 			get => ResolveForeground(ColorRoleState.Disabled);
 			set => SetProperty(ref _disabledForegroundColor, (Color?)value);
+		}
+
+		/// <summary>
+		/// Gets or sets the background color while the mouse is over the button. Null, the default, uses the
+		/// theme's hover color, or the button's own background moved toward its text color.
+		/// </summary>
+		public Color? HoverBackgroundColor
+		{
+			get => _hoverBackgroundColor;
+			set => SetProperty(ref _hoverBackgroundColor, value);
+		}
+
+		/// <summary>
+		/// Gets or sets the foreground color while the mouse is over the button. Null, the default, uses the
+		/// theme's hover color, or the button's own, adjusted to be readable on the hover background.
+		/// </summary>
+		public Color? HoverForegroundColor
+		{
+			get => _hoverForegroundColor;
+			set => SetProperty(ref _hoverForegroundColor, value);
 		}
 
 		public ButtonBorderStyle ButtonBorder
@@ -494,8 +516,10 @@ namespace SharpConsoleUI.Controls
 		private (Color Foreground, Color Background) HoverColors(Color foreground, Color background)
 		{
 			var theme = HoverTheme;
-			var tint = ResolveHoverBackground(theme?.ButtonHoverBackgroundColor, foreground, background);
-			var text = theme?.ButtonHoverForegroundColor
+			var tint = ResolveHoverBackground(_hoverBackgroundColor ?? theme?.ButtonHoverBackgroundColor, foreground, background);
+			// The theme's text color is meant for the theme's background, not for the button's own.
+			var themeText = _hoverBackgroundColor == null ? theme?.ButtonHoverForegroundColor : null;
+			var text = _hoverForegroundColor ?? themeText
 				?? PaletteColors.EnsureContrastRatio(foreground, tint, PaletteColors.TextContrast);
 			return (text, tint);
 		}

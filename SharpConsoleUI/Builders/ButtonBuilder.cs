@@ -38,6 +38,9 @@ public sealed class ButtonBuilder : IControlBuilder<ButtonControl>
 	private Color? _focusedForegroundColor;
 	private Color? _disabledBackgroundColor;
 	private Color? _disabledForegroundColor;
+	private Color? _hoverBackgroundColor;
+	private Color? _hoverForegroundColor;
+	private bool _hoverEnabled = true;
 	private Color? _borderColor;
 	private Color? _borderBackgroundColor;
 	private ButtonBorderStyle _borderStyle = ButtonBorderStyle.None;
@@ -282,6 +285,39 @@ public sealed class ButtonBuilder : IControlBuilder<ButtonControl>
 	}
 
 	/// <summary>
+	/// Sets the background color while the mouse is over the button
+	/// </summary>
+	/// <param name="color">The background color on hover</param>
+	/// <returns>The builder for chaining</returns>
+	public ButtonBuilder WithHoverBackgroundColor(Color color)
+	{
+		_hoverBackgroundColor = color;
+		return this;
+	}
+
+	/// <summary>
+	/// Sets the foreground color while the mouse is over the button
+	/// </summary>
+	/// <param name="color">The foreground color on hover</param>
+	/// <returns>The builder for chaining</returns>
+	public ButtonBuilder WithHoverForegroundColor(Color color)
+	{
+		_hoverForegroundColor = color;
+		return this;
+	}
+
+	/// <summary>
+	/// Enables or disables the highlight while the mouse is over the button
+	/// </summary>
+	/// <param name="enabled">Whether hovering highlights the button</param>
+	/// <returns>The builder for chaining</returns>
+	public ButtonBuilder WithHoverHighlighting(bool enabled = true)
+	{
+		_hoverEnabled = enabled;
+		return this;
+	}
+
+	/// <summary>
 	/// Sets the button border style
 	/// </summary>
 	/// <param name="style">The border style</param>
@@ -344,6 +380,19 @@ public sealed class ButtonBuilder : IControlBuilder<ButtonControl>
 	{
 		_focusedForegroundColor = foregroundColor;
 		_focusedBackgroundColor = backgroundColor;
+		return this;
+	}
+
+	/// <summary>
+	/// Sets both colors while the mouse is over the button
+	/// </summary>
+	/// <param name="foregroundColor">The foreground color on hover</param>
+	/// <param name="backgroundColor">The background color on hover</param>
+	/// <returns>The builder for chaining</returns>
+	public ButtonBuilder WithHoverColors(Color foregroundColor, Color backgroundColor)
+	{
+		_hoverForegroundColor = foregroundColor;
+		_hoverBackgroundColor = backgroundColor;
 		return this;
 	}
 
@@ -443,6 +492,9 @@ public sealed class ButtonBuilder : IControlBuilder<ButtonControl>
 		if (_focusedForegroundColor.HasValue) button.FocusedForegroundColor = _focusedForegroundColor.Value;
 		if (_disabledBackgroundColor.HasValue) button.DisabledBackgroundColor = _disabledBackgroundColor.Value;
 		if (_disabledForegroundColor.HasValue) button.DisabledForegroundColor = _disabledForegroundColor.Value;
+		if (_hoverBackgroundColor.HasValue) button.HoverBackgroundColor = _hoverBackgroundColor.Value;
+		if (_hoverForegroundColor.HasValue) button.HoverForegroundColor = _hoverForegroundColor.Value;
+		button.HoverEnabled = _hoverEnabled;
 		if (_borderColor.HasValue) button.BorderColor = _borderColor.Value;
 		if (_borderBackgroundColor.HasValue) button.BorderBackgroundColor = _borderBackgroundColor.Value;
 
