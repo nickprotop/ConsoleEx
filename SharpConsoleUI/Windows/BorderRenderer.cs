@@ -181,8 +181,11 @@ namespace SharpConsoleUI.Windows
 
 		private bool ShowCloseButton => _window.IsClosable && _window.ShowCloseButton;
 
+		// Some themes have a danger color meant for fills, too dark for a thin symbol on the window.
 		private Color CompactCloseColor =>
-			_window.GetConsoleWindowSystem?.Theme.DangerColor ?? _window.ActiveTitleForegroundColor;
+			PaletteColors.EnsureContrastRatio(
+				_window.GetConsoleWindowSystem?.Theme.DangerColor ?? _window.ActiveTitleForegroundColor,
+				_window.BackgroundColor);
 
 		private bool PreserveTerminalTransparency =>
 			_window.GetConsoleWindowSystem?.Options.TerminalTransparencyMode

@@ -120,7 +120,7 @@ setting. Each button keeps its three-cell mouse target.
 ![Default and compact caption buttons side by side on active, inactive and maximized rounded windows](images/compact-caption-buttons.png)
 
 On an active window, minimize and maximize use the title colour and close uses
-the theme's danger colour. Maximizing replaces `□` with the restore symbol `▣`.
+the theme's danger colour, made lighter or darker if it would be hard to see. Maximizing replaces `□` with the restore symbol `▣`.
 Inactive buttons use the inactive border colour. Terminal transparency mode
 keeps the terminal's default foreground on active buttons.
 

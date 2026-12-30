@@ -11,6 +11,7 @@ using SharpConsoleUI;
 using SharpConsoleUI.Builders;
 using SharpConsoleUI.Configuration;
 using SharpConsoleUI.Controls;
+using SharpConsoleUI.Helpers;
 using SharpConsoleUI.Surfaces;
 using SharpConsoleUI.Tests.Infrastructure;
 using Spectre.Console;
@@ -459,7 +460,7 @@ public class BorderRenderingTests
 		var active = RenderCaption(system, window, " −  □  × ");
 		Assert.Equal(window.ActiveTitleForegroundColor, active.Minimize);
 		Assert.Equal(window.ActiveTitleForegroundColor, active.Maximize);
-		Assert.Equal(system.Theme.DangerColor, active.Close);
+		Assert.Equal(PaletteColors.EnsureContrastRatio(system.Theme.DangerColor!.Value, window.BackgroundColor), active.Close);
 
 		var other = new Window(system) { Top = 10, Width = 30, Height = 6 };
 		system.WindowStateService.AddWindow(other);
@@ -531,6 +532,34 @@ public class BorderRenderingTests
 		var defaults = RenderCaption(system, window, "[_][+][X]");
 		window.UseCompactCaptionButtons = true;
 		Assert.Equal(defaults, RenderCaption(system, window, " −  □  × "));
+	}
+
+	/// <summary>Checks that the close symbol can be seen in every theme, and keeps the theme's color where it already can.</summary>
+	[Fact]
+	public void Border_CompactCloseButton_IsVisibleInEveryTheme()
+	{
+		var names = TestWindowSystemBuilder.CreateTestSystem().ThemeRegistryService.GetAvailableThemeNames();
+		Assert.NotEmpty(names);
+		foreach (var name in names)
+		{
+			var system = TestWindowSystemBuilder.CreateTestSystem();
+			Assert.True(system.ThemeStateService.SwitchTheme(name));
+			var window = new Window(system)
+			{
+				Width = 40, Height = 8, BorderStyle = BorderStyle.Rounded, UseCompactCaptionButtons = true
+			};
+			system.WindowStateService.AddWindow(window);
+			system.WindowStateService.SetActiveWindow(window);
+
+			var close = RenderCaption(system, window, " −  □  × ").Close;
+			var danger = system.Theme.DangerColor;
+			var surface = window.BackgroundColor;
+
+			Assert.True(PaletteColors.ContrastRatio(close, surface) >= PaletteColors.GraphicContrast,
+				$"{name}: the close symbol {close} can't be seen on {surface}");
+			if (danger is { } color && PaletteColors.ContrastRatio(color, surface) >= PaletteColors.GraphicContrast)
+				Assert.Equal(color, close);
+		}
 	}
 
 	private static (Color Minimize, Color Maximize, Color Close) RenderCaption(
