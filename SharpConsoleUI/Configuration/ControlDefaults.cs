@@ -159,6 +159,16 @@ namespace SharpConsoleUI.Configuration
 		/// </summary>
 		public const string DefaultFocusSuffix = "<";
 
+		/// <summary>
+		/// How far a button's background moves toward its text color under the mouse (default: 0.22)
+		/// </summary>
+		public const double ButtonHoverMix = 0.22;
+
+		/// <summary>
+		/// How long a button looks pressed when a click starts and ends between two frames (default: 100 ms)
+		/// </summary>
+		public const int ButtonClickFeedbackMs = 100;
+
 		// Dialog defaults
 		/// <summary>
 		/// Default width for dialog windows (default: 60 characters)

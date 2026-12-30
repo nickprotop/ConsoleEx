@@ -174,6 +174,9 @@ namespace SharpConsoleUI.Windows
 			}
 		}
 
+		/// <summary>Ends hover when this window stops being the active one, wherever the pointer is.</summary>
+		internal void ClearHover() => ClearHover(new Point(-1, -1), new Point(-1, -1));
+
 		private void UpdateHover(IWindowControl? current, MouseEventArgs args)
 		{
 			if (ReferenceEquals(current, _lastMouseOverControl)) return;

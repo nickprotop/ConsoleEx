@@ -411,7 +411,7 @@ namespace SharpConsoleUI.Controls
 			var animations = Container?.GetConsoleWindowSystem?.Animations;
 			if (animations == null) return;
 			CancelQuickClickFeedback();
-			_clickFeedback = animations.Animate(0f, 1f, TimeSpan.FromMilliseconds(100),
+			_clickFeedback = animations.Animate(0f, 1f, TimeSpan.FromMilliseconds(Configuration.ControlDefaults.ButtonClickFeedbackMs),
 				onComplete: () => Invalidate(Invalidation.Repaint));
 			Invalidate(Invalidation.Repaint);
 		}
@@ -507,7 +507,7 @@ namespace SharpConsoleUI.Controls
 			if (background.A == 0)
 				background = Container is { BackgroundColor.A: > 0 } parent
 					? parent.BackgroundColor : PaletteColors.ContrastOn(foreground);
-			return background.Mix(foreground, 0.22);
+			return background.Mix(foreground, Configuration.ControlDefaults.ButtonHoverMix);
 		}
 
 		/// <summary>

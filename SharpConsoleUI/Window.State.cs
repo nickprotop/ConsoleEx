@@ -530,6 +530,8 @@ namespace SharpConsoleUI
 			else
 			{
 				DismissAutoClosePortals();
+				// The mouse is routed to the active window from now on, so nothing here would see it leave.
+				EventDispatcher?.ClearHover();
 				Core.AsyncEvent.Raise(Deactivated, DeactivatedAsync, this, EventArgs.Empty, _windowSystem?.LogService);
 
 				if (CloseOnDeactivate)

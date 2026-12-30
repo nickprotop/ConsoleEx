@@ -1,3 +1,4 @@
+using SharpConsoleUI.Surfaces;
 using System.Drawing;
 using SharpConsoleUI.Controls;
 using SharpConsoleUI.Drivers;
@@ -31,6 +32,52 @@ public class MouseEventTests
 		MoveTo(window.Left + window.Width + 1);
 		MoveTo(window.Left + window.Width + 2);
 		Assert.Equal(1, leaves);
+	}
+
+	/// <summary>A button that opens a dialog under the mouse must not stay highlighted behind it.</summary>
+	[Fact]
+	public void ButtonLosesHighlightWhenItOpensADialog()
+	{
+		var system = new ConsoleWindowSystem(new HeadlessConsoleDriver());
+		var window = new Window(system) { Left = 2, Top = 2, Width = 40, Height = 10 };
+		var button = new ButtonControl { Text = "Go", Width = 12 };
+		var other = new ButtonControl { Text = "Other", Width = 12 };
+		window.AddControl(button);
+		window.AddControl(other);
+		system.AddWindow(window);
+		window.FocusManager.SetFocus(other, FocusReason.Keyboard);
+		system.Render.UpdateDisplay();
+
+		Window? dialog = null;
+		int leaves = 0;
+		button.MouseLeave += (_, _) => leaves++;
+		button.Click += (_, _) =>
+		{
+			dialog = new Window(system) { Left = 20, Top = 14, Width = 20, Height = 6, IsModal = true };
+			system.AddWindow(dialog);
+			system.SetActiveWindow(dialog);
+		};
+		var at = new Point(window.Left + window.InsetLeft + 1, system.DesktopUpperLeft.Y + window.Top + window.InsetTop);
+		Color Face()
+		{
+			system.Render.UpdateDisplay();
+			return system.ComposedSurface()[at.X, at.Y].Background;
+		}
+		void Mouse(params MouseFlags[] flags) => system.Input.InjectMouseEvent([.. flags], at);
+
+		var plain = Face();
+		Mouse(MouseFlags.ReportMousePosition);
+		Assert.NotEqual(plain, Face());
+		Mouse(MouseFlags.Button1Pressed);
+		Mouse(MouseFlags.Button1Released, MouseFlags.Button1Clicked);
+
+		Assert.Same(dialog, system.WindowStateService.ActiveWindow);
+		Assert.Equal(plain, Face());
+		Assert.Equal(1, leaves);
+
+		system.CloseWindow(dialog!);
+		Mouse(MouseFlags.ReportMousePosition);
+		Assert.NotEqual(plain, Face());
 	}
 
 	[Fact]
