@@ -11,6 +11,7 @@ using SharpConsoleUI.Builders;
 using SharpConsoleUI.Configuration;
 using SharpConsoleUI.Controls;
 using SharpConsoleUI.Controls.StartMenu;
+using SharpConsoleUI.Extensions;
 using SharpConsoleUI.Helpers;
 using SharpConsoleUI.Layout;
 using SharpConsoleUI.Panel;
@@ -231,7 +232,24 @@ public static class StartMenuDialog
 			.AddControl(navView)
 			.AddControl(bottomSeparator)
 			.AddControl(bottomBar)
-			.WithCloseOnDeactivate();
+			.WithCloseOnDeactivate()
+			.OnKeyPressed((_, e) =>
+			{
+				if (e.KeyInfo.Key != ConsoleKey.Escape) return;
+				CloseStartMenu(windowSystem, element);
+				e.Handled = true;
+			});
+
+		// A left press elsewhere deactivates the menu, which closes it. The other buttons deactivate nothing.
+		void CloseOnPressOutside(object? sender, Events.MouseEventArgs e)
+		{
+			if (element.MenuWindow is not { } open
+				|| !e.HasAnyFlag(Drivers.MouseFlags.Button2Pressed, Drivers.MouseFlags.Button3Pressed)) return;
+			var desktop = windowSystem.DesktopUpperLeft;
+			var bounds = new Rectangle(open.Left + desktop.X, open.Top + desktop.Y, open.Width, open.Height);
+			if (!bounds.Contains(e.Position)) CloseStartMenu(windowSystem, element);
+		}
+		windowSystem.PreviewMouseEvent += CloseOnPressOutside;
 
 		// Subscribe to options changes — close and reopen when config changes
 		EventHandler? optionsHandler = null;
@@ -247,6 +265,7 @@ public static class StartMenuDialog
 		builder.OnClosed((s, e) =>
 		{
 			menuOpts.OptionsChanged -= optionsHandler;
+			windowSystem.PreviewMouseEvent -= CloseOnPressOutside;
 			element.MenuWindow = null;
 		});
 
@@ -324,7 +343,19 @@ public static class StartMenuDialog
 	/// and wrong here - nobody double clicks a start menu. Every list in this
 	/// dialog is a menu, so they all go through this.
 	/// </remarks>
-	private static ListControl MenuList() => new() { ActivateOnSingleClick = true };
+	private static ListControl MenuList()
+	{
+		var list = new ListControl { ActivateOnSingleClick = true };
+		// One current item for the mouse and the keys, as in every menu. A list shows hover only with the
+		// focus, and in this menu nothing gives it one until Tab is pressed.
+		list.ItemHovered += (_, index) =>
+		{
+			if (index < 0) return;
+			list.SelectedIndex = index;
+			list.GetParentWindow()?.FocusManager.SetFocus(list, FocusReason.Mouse);
+		};
+		return list;
+	}
 
 	private static void BuildAllContent(
 		ScrollablePanelControl panel, ConsoleWindowSystem windowSystem, StartMenuElement element)
