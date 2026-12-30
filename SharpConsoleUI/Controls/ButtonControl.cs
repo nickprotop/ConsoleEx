@@ -616,7 +616,10 @@ namespace SharpConsoleUI.Controls
 			// and paint all agree on the same single-line text. Without this an embedded \n reaches
 			// MarkupParser as U+000A and paints U+FFFD (◆), and the truncation helper mis-measures it.
 			string flatText = Helpers.TextSanitizer.FlattenNewlines(_text);
-			int buttonWidth = Width ?? (HorizontalAlignment == HorizontalAlignment.Stretch ? targetWidth : Math.Min(Parsing.MarkupParser.StripLength(flatText) + chrome, targetWidth));
+			// The layout counts the margins in a fixed width, so the button gets what is left between them.
+			int buttonWidth = HorizontalAlignment == HorizontalAlignment.Stretch && !Width.HasValue
+				? targetWidth
+				: Math.Min(Width ?? Parsing.MarkupParser.StripLength(flatText) + chrome, targetWidth);
 			buttonWidth = Math.Max(minWidth, buttonWidth);
 
 			int innerWidth = buttonWidth - chrome;

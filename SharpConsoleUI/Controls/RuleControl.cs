@@ -307,7 +307,7 @@ namespace SharpConsoleUI.Controls
 			int targetWidth = bounds.Width - Margin.Left - Margin.Right;
 			if (targetWidth <= 0) return;
 
-			int ruleWidth = Width ?? targetWidth;
+			int ruleWidth = Math.Min(Width ?? targetWidth, targetWidth);
 			int startX = bounds.X + Margin.Left;
 			int startY = bounds.Y + Margin.Top;
 
