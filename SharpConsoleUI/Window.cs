@@ -1289,11 +1289,11 @@ namespace SharpConsoleUI
 			}
 		}
 
-		/// <summary>Gets or sets whether rounded windows use compact caption buttons. Defaults to false.</summary>
+		/// <summary>Gets or sets whether the window uses compact caption buttons. Defaults to false.</summary>
 		/// <remarks>
 		/// Enable this when the terminal displays each caption symbol in one cell. Leave it off
-		/// on terminals that draw ambiguous-width characters in two cells. Other border styles
-		/// ignore this setting. Each button keeps its three-cell mouse target.
+		/// on terminals that draw ambiguous-width characters in two cells. It works with every
+		/// border style that has a title bar. Each button keeps its three-cell mouse target.
 		/// </remarks>
 		public bool UseCompactCaptionButtons
 		{

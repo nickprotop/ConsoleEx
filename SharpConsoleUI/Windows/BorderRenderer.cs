@@ -176,8 +176,7 @@ namespace SharpConsoleUI.Windows
 				scrollbarChar, borderFg, bg);
 		}
 
-		private bool UseCompactButtons =>
-			_window.UseCompactCaptionButtons && _window.BorderStyle == BorderStyle.Rounded;
+		private bool UseCompactButtons => _window.UseCompactCaptionButtons;
 
 		private bool ShowCloseButton => _window.IsClosable && _window.ShowCloseButton;
 

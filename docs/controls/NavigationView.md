@@ -87,6 +87,7 @@ NavigationView supports **headers**, **sub-items**, and **separators** in additi
 | `ContentBorderColor` | `Color?` | `null` | Border color for the content panel |
 | `ContentBackgroundColor` | `Color?` | `null` | Background color for the content panel |
 | `ContentPadding` | `Padding` | `(1,0,1,0)` | Padding inside the content panel |
+| `ContentMargin` | `Margin` | `(0,0,0,0)` | Space around the whole content side: header, toolbar and content |
 | `ShowContentHeader` | `bool` | `true` | Whether to show the title + subtitle header |
 
 ### Selection
@@ -482,6 +483,7 @@ if (!header.IsExpanded)
 | | `WithContentBorderColor(Color)` | Set content panel border color |
 | | `WithContentBackground(Color)` | Set content panel background |
 | | `WithContentPadding(l, t, r, b)` | Set content panel padding |
+| | `WithContentMargin(l, t, r, b)` | Set the space around the header and the content |
 | | `WithContentHeader(bool)` | Show/hide content header |
 | **Events** | `OnSelectedItemChanged(handler)` | Attach changed event handler |
 | | `OnSelectedItemChanging(handler)` | Attach changing event handler |

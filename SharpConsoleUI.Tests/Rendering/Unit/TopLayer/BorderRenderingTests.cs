@@ -476,21 +476,24 @@ public class BorderRenderingTests
 		Assert.Equal(active, RenderCaption(system, window, " −  □  × "));
 	}
 
-	/// <summary>Checks that a live opt-in repaints only rounded captions and can be reversed.</summary>
+	/// <summary>Checks that a live opt-in repaints the caption, survives a new border, and can be reversed.</summary>
 	/// <remarks>Keep the size and focus fixed so only the option or border can invalidate the cache.</remarks>
-	[Fact]
-	public void Border_CompactButtons_RequireBothOptInAndRoundedFrame()
+	[Theory]
+	[InlineData(BorderStyle.DoubleLine)]
+	[InlineData(BorderStyle.Single)]
+	[InlineData(BorderStyle.Rounded)]
+	public void Border_CompactButtons_NeedOnlyTheOptIn(BorderStyle style)
 	{
 		var system = TestWindowSystemBuilder.CreateTestSystem();
-		var window = new Window(system) { Width = 40, Height = 8, BorderStyle = BorderStyle.Rounded };
+		var window = new Window(system) { Width = 40, Height = 8, BorderStyle = style };
 		system.WindowStateService.AddWindow(window);
 		system.WindowStateService.SetActiveWindow(window);
 		var defaults = RenderCaption(system, window, "[_][+][X]");
 		window.UseCompactCaptionButtons = true;
-		RenderCaption(system, window, " −  □  × ");
-		window.BorderStyle = BorderStyle.Single;
-		Assert.Equal(defaults, RenderCaption(system, window, "[_][+][X]"));
+		var compact = RenderCaption(system, window, " −  □  × ");
 		window.BorderStyle = BorderStyle.Rounded;
+		Assert.Equal(compact, RenderCaption(system, window, " −  □  × "));
+		window.BorderStyle = style;
 		RenderCaption(system, window, " −  □  × ");
 		window.UseCompactCaptionButtons = false;
 		Assert.Equal(defaults, RenderCaption(system, window, "[_][+][X]"));

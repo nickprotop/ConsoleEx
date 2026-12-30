@@ -102,20 +102,20 @@ resolved by the `WindowPlacementService` (see [State services](STATE-SERVICES.md
 
 ### Compact caption buttons
 
-Rounded windows keep the bracketed buttons `[_][+][X]` by default. To use compact
+Windows have the bracketed buttons `[_][+][X]` by default. To use compact
 symbols on one window, opt in when you build it.
 
 ```csharp
 var window = new WindowBuilder(windowSystem)
     .WithTitle("Notes")
-    .WithBorderStyle(BorderStyle.Rounded)
     .WithCompactCaptionButtons()
     .BuildAndShow();
 ```
 
-You can also set `window.UseCompactCaptionButtons = true` on an existing rounded
-window. Set it to `false` to restore the brackets. Other border styles ignore the
-setting. Each button keeps its three-cell mouse target.
+You can also set `window.UseCompactCaptionButtons = true` on an existing
+window. Set it to `false` to restore the brackets. It works with every border style
+that has a title bar. Up to version 2.17.0 only rounded windows used it. Each button
+keeps its three-cell mouse target.
 
 ![Default and compact caption buttons side by side on active, inactive and maximized rounded windows](images/compact-caption-buttons.png)
 

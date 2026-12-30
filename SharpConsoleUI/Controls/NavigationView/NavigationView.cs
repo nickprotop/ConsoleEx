@@ -434,6 +434,25 @@ namespace SharpConsoleUI.Controls
 		}
 
 		/// <summary>
+		/// Gets or sets the space around the whole content side: the header, the toolbar and the content.
+		/// </summary>
+		/// <remarks>
+		/// Zero by default, which leaves the header right beside the navigation pane.
+		/// <see cref="ContentPadding"/> is the space inside the content panel.
+		/// </remarks>
+		public Margin ContentMargin
+		{
+			get => _contentColumn.Margin;
+			set
+			{
+				if (_contentColumn.Margin.Equals(value)) return;
+				_contentColumn.Margin = value;
+				OnPropertyChanged();
+				Invalidate(Invalidation.Relayout);
+			}
+		}
+
+		/// <summary>
 		/// Gets or sets whether the content header (title + subtitle) is shown.
 		/// </summary>
 		public bool ShowContentHeader

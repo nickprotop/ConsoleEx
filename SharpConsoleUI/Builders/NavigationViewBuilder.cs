@@ -324,6 +324,20 @@ public sealed class NavigationViewBuilder : IControlBuilder<NavigationView>
 	}
 
 	/// <summary>
+	/// Sets the space around the whole content side: the header, the toolbar and the content.
+	/// </summary>
+	/// <param name="left">Columns between the navigation pane and the content side.</param>
+	/// <param name="top">Rows above the header.</param>
+	/// <param name="right">Columns after the content side.</param>
+	/// <param name="bottom">Rows below the content.</param>
+	/// <returns>The builder for chaining.</returns>
+	public NavigationViewBuilder WithContentMargin(int left, int top, int right, int bottom)
+	{
+		_control.ContentMargin = new Margin(left, top, right, bottom);
+		return this;
+	}
+
+	/// <summary>
 	/// Sets whether to show the content header.
 	/// </summary>
 	public NavigationViewBuilder WithContentHeader(bool show)

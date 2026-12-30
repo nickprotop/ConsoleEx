@@ -384,9 +384,9 @@ public sealed class WindowBuilder
 		return this;
 	}
 
-	/// <summary>Configures compact caption buttons for a rounded window.</summary>
+	/// <summary>Configures compact caption buttons, with any border style that has a title bar.</summary>
 	/// <remarks>
-	/// Use with <see cref="BorderStyle.Rounded"/> on terminals that display the symbols in one cell.
+	/// Use on terminals that display the symbols in one cell.
 	/// Keep the default buttons on terminals that render ambiguous-width characters in two cells.
 	/// </remarks>
 	/// <param name="enabled">Pass true to opt in or false to restore the default bracketed buttons.</param>
