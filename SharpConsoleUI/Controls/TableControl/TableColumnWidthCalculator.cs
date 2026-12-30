@@ -30,10 +30,12 @@ namespace SharpConsoleUI.Controls;
 internal sealed class TableColumnWidthCalculator
 {
 	private readonly TextMeasurementCache _measurementCache;
-	private int[]? _cachedWidths;
-	private int _cachedForWidth = -1;
-	private int _cachedScrollBucket = -1;
-	private int? _cachedFullHeightRow;
+
+	// One object, replaced as a whole: another thread may drop it at any moment while a frame is drawn.
+	private volatile CachedWidths? _cached;
+	private int _invalidations;
+
+	private sealed record CachedWidths(int[] Widths, int AvailableWidth, int ScrollBucket, int? FullHeightRow);
 
 	/// <summary>Creates a calculator measuring text through the table's own cache.</summary>
 	internal TableColumnWidthCalculator(TextMeasurementCache measurementCache)
@@ -44,9 +46,8 @@ internal sealed class TableColumnWidthCalculator
 	/// <summary>Drops the cached widths so the next paint measures again.</summary>
 	internal void Invalidate()
 	{
-		_cachedWidths = null;
-		_cachedForWidth = -1;
-		_cachedScrollBucket = -1;
+		Interlocked.Increment(ref _invalidations);
+		_cached = null;
 	}
 
 	/// <summary>
@@ -64,9 +65,10 @@ internal sealed class TableColumnWidthCalculator
 
 		// Check cache - invalidate on significant scroll change
 		int scrollBucket = layout.ScrollOffset / Math.Max(1, layout.VisibleRowCount / 2);
-		if (useCache && _cachedWidths != null && _cachedForWidth == layout.AvailableWidth
-			&& _cachedScrollBucket == scrollBucket && _cachedFullHeightRow == layout.FullHeightRow)
-			return _cachedWidths;
+		int invalidations = Volatile.Read(ref _invalidations);
+		if (useCache && _cached is { } cached && cached.AvailableWidth == layout.AvailableWidth
+			&& cached.ScrollBucket == scrollBucket && cached.FullHeightRow == layout.FullHeightRow)
+			return cached.Widths;
 
 		int separatorOverhead = layout.HasBorder ? (colCount + 1)
 			: (layout.ColumnSeparator.HasValue ? Math.Max(0, colCount - 1) * layout.SeparatorWidth : 0);
@@ -161,10 +163,11 @@ internal sealed class TableColumnWidthCalculator
 
 		if (useCache)
 		{
-			_cachedWidths = widths;
-			_cachedForWidth = layout.AvailableWidth;
-			_cachedScrollBucket = scrollBucket;
-			_cachedFullHeightRow = layout.FullHeightRow;
+			_cached = new CachedWidths(widths, layout.AvailableWidth, scrollBucket, layout.FullHeightRow);
+			// Rows that changed meanwhile were not measured. Checked after storing, so a change that
+			// comes even later drops the widths itself.
+			if (Volatile.Read(ref _invalidations) != invalidations)
+				_cached = null;
 		}
 
 		return widths;
