@@ -36,6 +36,8 @@ public static class LauncherWindow
 			.AddHeader("Controls", Color.Green, header => header
 				.AddItem("Prompt Control", subtitle: "Readline editing, history, completion, clipboard",
 					content: MakeInfoPanel("Prompt Control"))
+				.AddItem("Buttons", subtitle: "Borders, colors, hover and press, work after a click", content: MakeInfoPanel("Buttons"))
+				.AddItem("Mouse Pointer", subtitle: "A hand, a text cursor or arrows, per control", content: MakeInfoPanel("Mouse Pointer"))
 				.AddItem("Interactive Demo", subtitle: "Real-time key press handling", content: MakeInfoPanel("Interactive Demo"))
 				.AddItem("Dropdown", subtitle: "Cascading dropdowns", content: MakeInfoPanel("Dropdown"))
 				.AddItem("List View", subtitle: "NuGet-style package browser", content: MakeInfoPanel("List View"))
@@ -258,6 +260,8 @@ public static class LauncherWindow
 			"Horizontal Splitter" => HorizontalSplitterDemoWindow.Create(ws),
 			"Status Bar" => StatusBarDemoWindow.Create(ws),
 			"Prompt Control" => PromptDemoWindow.Create(ws),
+			"Buttons" => ButtonsDemoWindow.Create(ws),
+			"Mouse Pointer" => MousePointerDemoWindow.Create(ws),
 			"Interactive Demo" => InteractiveWindow.Create(ws),
 			"Dropdown" => DropdownWindow.Create(ws),
 			"List View" => ListViewWindow.Create(ws),
@@ -515,6 +519,40 @@ public static class LauncherWindow
 				"  - Password masking",
 				"  - Mouse click to cursor",
 				"  - Custom colors and markup prompt",
+			},
+			"Buttons" => new List<string>
+			{
+				"[bold]Buttons[/]",
+				"",
+				"Everything a button can look like and do.",
+				"",
+				"[dim]Shows:[/]",
+				"  - The four borders, and the four alignments",
+				"  - Colors: from the theme, from a role, its own",
+				"  - Under the mouse, pressed, focused, disabled",
+				"  - Work after a click, with the window alive",
+				"  - A click when the key is released",
+				"  - A toolbar",
+				"",
+				"[dim]Controls used:[/]",
+				"  - ButtonControl, ToolbarControl, CheckboxControl",
+				"  - ProgressBarControl",
+			},
+			"Mouse Pointer" => new List<string>
+			{
+				"[bold]Mouse Pointer[/]",
+				"",
+				"Each control can choose the pointer's shape, for",
+				"itself or for a part of it.",
+				"",
+				"[dim]Shows:[/]",
+				"  - Every shape, and a container's shape",
+				"  - Links, menus, dropdowns and tab names",
+				"  - Splitters and table columns while dragging",
+				"  - The window's edges and title buttons",
+				"",
+				"[dim]Needs a terminal with OSC 22, such as kitty,[/]",
+				"[dim]foot, Ghostty or Konsole.[/]",
 			},
 			"Interactive Demo" => new List<string>
 			{
