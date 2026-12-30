@@ -164,6 +164,16 @@ public class Program
 				windowSystem.ThemeStateService.SwitchTheme(args[i + 1]);
 		}
 
+		// Rounded borders and compact title buttons for every window, in one place. For a single
+		// window, use .WithBorderStyle(BorderStyle.Rounded).WithCompactCaptionButtons() on its builder.
+		windowSystem.WindowStateService.WindowCreated += (_, e) =>
+		{
+			e.Window.UseCompactCaptionButtons = true;
+			bool isLined = e.Window.BorderStyle is BorderStyle.DoubleLine or BorderStyle.Single;
+			if (isLined && e.Window.Name != BorderStyleWindow.SampleName)
+				e.Window.BorderStyle = BorderStyle.Rounded;
+		};
+
 		LauncherWindow.Create(windowSystem);
 
 		// --demo is applied after the launcher exists, because it opens a window on top of it.

@@ -6,6 +6,9 @@ namespace DemoApp.DemoWindows;
 
 internal static class BorderStyleWindow
 {
+	/// <summary>The name of the windows that show a border, and so keep it.</summary>
+	public const string SampleName = "border-sample";
+
 	private const int WindowWidth = 62;
 	private const int WindowHeight = 30;
 	private const int SpawnedWidth = 44;
@@ -20,7 +23,7 @@ internal static class BorderStyleWindow
 
 	public static Window Create(ConsoleWindowSystem ws)
 	{
-		int cycleIndex = 0;
+		int cycleIndex = Array.IndexOf(AllStyles, BorderStyle.Rounded);
 
 		var cycleLabel = Controls.Markup()
 			.AddLine($"[dim]Current style:[/] [bold]{AllStyles[cycleIndex]}[/]")
@@ -87,6 +90,7 @@ internal static class BorderStyleWindow
 
 		window = new WindowBuilder(ws)
 			.WithTitle("Border Styles")
+			.WithBorderStyle(BorderStyle.Rounded)
 			.WithSize(WindowWidth, WindowHeight)
 			.Centered()
 			.OnKeyPressed((sender, e) =>
@@ -125,6 +129,7 @@ internal static class BorderStyleWindow
 
 		var builder = new WindowBuilder(ws)
 			.WithTitle($"{style} Border")
+			.WithName(SampleName)
 			.WithSize(SpawnedWidth, SpawnedHeight)
 			.WithBorderStyle(style)
 			.Centered()

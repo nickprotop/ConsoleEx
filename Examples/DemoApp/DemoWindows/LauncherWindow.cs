@@ -19,6 +19,7 @@ public static class LauncherWindow
 			// Content border/background left unset so they follow the active theme (the theme switcher
 			// recolors them).
 			.WithContentPadding(1, 0, 1, 0)
+			.WithContentMargin(1, 0, 0, 0)
 			.AddHeader("Layout & Windows", Color.Cyan1, header => header
 				.AddItem("Border Styles", subtitle: "Explore window border styles", content: MakeInfoPanel("Border Styles"))
 				.AddItem("IDE Layout", subtitle: "IDE-like application UI", content: MakeInfoPanel("IDE Layout"))
@@ -100,6 +101,9 @@ public static class LauncherWindow
 			.WithAlignment(HorizontalAlignment.Stretch)
 			.Fill()
 			.Build();
+
+		// An empty line between the header and the content
+		nav.ContentPanel.Margin = new Margin(0, 1, 0, 0);
 
 		// Launch demo on Enter/Space
 		nav.ItemInvoked += (sender, args) =>
