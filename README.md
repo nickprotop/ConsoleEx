@@ -477,7 +477,7 @@ SharpConsoleUI is an independent project.
 
 - **[DerPeit](https://github.com/DerPeit):** TreeTableControl and the extensible TableControl it stands on, scrolling, focus and panel fixes, a private security report
 - **[HarryCordewener](https://github.com/HarryCordewener):** editor scrolling, line breaking rules, mouse events, tabs, syntax styles, and image renderers of your own
-- **[3x0dv5](https://github.com/3x0dv5):** a safe start and end on any terminal, the clipboard on Linux, a log viewer that follows, terminals without color
+- **[3x0dv5](https://github.com/3x0dv5):** a safe start and end on any terminal, the clipboard on Linux, a log viewer that follows, terminals without color, compact title buttons for rounded windows
 - **[OzeroHAX](https://github.com/OzeroHAX):** streaming Markdown without growing memory, and scroll notifications
 - **[joezearing](https://github.com/joezearing):** selecting many table rows with mouse and keyboard, column sizes, scrollbars, a thread safety fix
 - **[changlv](https://github.com/changlv):** Chinese text and wide characters, theme colors and roles, spinners, markup, and dozens of ideas and reports
