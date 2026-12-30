@@ -8,7 +8,10 @@
 
 using System.Text;
 using SharpConsoleUI;
+using SharpConsoleUI.Builders;
+using SharpConsoleUI.Configuration;
 using SharpConsoleUI.Controls;
+using SharpConsoleUI.Surfaces;
 using SharpConsoleUI.Tests.Infrastructure;
 using Spectre.Console;
 using Xunit;
@@ -415,41 +418,131 @@ public class BorderRenderingTests
 		Assert.True(foundButtons, "Control buttons should be present in border");
 	}
 
+	/// <summary>Checks that changing the border style alone never selects compact buttons.</summary>
+	/// <remarks>Leave the new option unset to exercise existing applications on upgrade.</remarks>
+	/// <param name="style">The visible frame whose default buttons should remain bracketed.</param>
 	[Theory]
-	[InlineData(BorderStyle.Single, "[_][+][X]")]
-	[InlineData(BorderStyle.Rounded, " −  □  × ")]
-	public void Border_ControlButtons_ContainAllThreeButtons(BorderStyle style, string expected)
+	[InlineData(BorderStyle.Single)]
+	[InlineData(BorderStyle.DoubleLine)]
+	[InlineData(BorderStyle.Rounded)]
+	public void Border_ControlButtons_KeepDefaultAppearance(BorderStyle style)
 	{
-		// Arrange
 		var system = TestWindowSystemBuilder.CreateTestSystem();
+		var window = new Window(system) { Width = 40, Height = 8, BorderStyle = style };
+		system.WindowStateService.AddWindow(window);
+		system.WindowStateService.SetActiveWindow(window);
+
+		Assert.False(window.UseCompactCaptionButtons);
+		var buttons = RenderCaption(system, window, "[_][+][X]");
+		Assert.Equal(Color.Yellow, buttons.Minimize);
+		Assert.Equal(Color.Yellow, buttons.Maximize);
+		Assert.Equal(Color.Red, buttons.Close);
+		window.State = WindowState.Maximized;
+		RenderCaption(system, window, "[_][-][X]");
+	}
+
+	/// <summary>Checks the active, inactive and maximized states of an opted-in rounded window.</summary>
+	/// <remarks>Change focus and window state on the same instance to exercise cached borders.</remarks>
+	[Fact]
+	public void Border_CompactButtons_FollowFocusAndWindowState()
+	{
+		var system = TestWindowSystemBuilder.CreateTestSystem();
+		var window = new WindowBuilder(system)
+			.WithSize(40, 8)
+			.AtPosition(0, 0)
+			.WithBorderStyle(BorderStyle.Rounded)
+			.WithCompactCaptionButtons()
+			.BuildAndShow();
+		window.ActiveTitleForegroundColor = new Color(65, 160, 200);
+		system.WindowStateService.SetActiveWindow(window);
+
+		var active = RenderCaption(system, window, " −  □  × ");
+		Assert.Equal(window.ActiveTitleForegroundColor, active.Minimize);
+		Assert.Equal(window.ActiveTitleForegroundColor, active.Maximize);
+		Assert.Equal(system.Theme.DangerColor, active.Close);
+
+		var other = new Window(system) { Top = 10, Width = 30, Height = 6 };
+		system.WindowStateService.AddWindow(other);
+		system.WindowStateService.SetActiveWindow(other);
+		var inactive = RenderCaption(system, window, " −  □  × ");
+		var dim = window.InactiveBorderForegroundColor;
+		Assert.Equal((dim, dim, dim), inactive);
+
+		system.WindowStateService.SetActiveWindow(window);
+		window.State = WindowState.Maximized;
+		Assert.Equal(active, RenderCaption(system, window, " −  ▣  × "));
+		window.State = WindowState.Normal;
+		Assert.Equal(active, RenderCaption(system, window, " −  □  × "));
+	}
+
+	/// <summary>Checks that a live opt-in repaints only rounded captions and can be reversed.</summary>
+	/// <remarks>Keep the size and focus fixed so only the option or border can invalidate the cache.</remarks>
+	[Fact]
+	public void Border_CompactButtons_RequireBothOptInAndRoundedFrame()
+	{
+		var system = TestWindowSystemBuilder.CreateTestSystem();
+		var window = new Window(system) { Width = 40, Height = 8, BorderStyle = BorderStyle.Rounded };
+		system.WindowStateService.AddWindow(window);
+		system.WindowStateService.SetActiveWindow(window);
+		var defaults = RenderCaption(system, window, "[_][+][X]");
+		window.UseCompactCaptionButtons = true;
+		RenderCaption(system, window, " −  □  × ");
+		window.BorderStyle = BorderStyle.Single;
+		Assert.Equal(defaults, RenderCaption(system, window, "[_][+][X]"));
+		window.BorderStyle = BorderStyle.Rounded;
+		RenderCaption(system, window, " −  □  × ");
+		window.UseCompactCaptionButtons = false;
+		Assert.Equal(defaults, RenderCaption(system, window, "[_][+][X]"));
+	}
+
+	/// <summary>Checks the restore symbol when maximizing does not resize the window.</summary>
+	/// <remarks>Start with the exact desktop bounds so the resize path cannot refresh the caption.</remarks>
+	[Fact]
+	public void Border_CompactButtons_RefreshRestoreSymbolWithoutResize()
+	{
+		var system = TestWindowSystemBuilder.CreateTestSystem(40, 8);
 		var window = new Window(system)
 		{
-			Left = 5,
-			Top = 5,
-			Width = 50,
-			Height = 20,
-			Title = "Test Window",
-			BorderStyle = style
+			Left = 0, Top = 0, Width = 40, Height = 8,
+			BorderStyle = BorderStyle.Rounded,
+			UseCompactCaptionButtons = true
 		};
-		window.AddControl(new MarkupControl(new List<string> { "Content" }));
 		system.WindowStateService.AddWindow(window);
+		system.WindowStateService.SetActiveWindow(window);
+		RenderCaption(system, window, " −  □  × ");
+		window.State = WindowState.Maximized;
+		RenderCaption(system, window, " −  ▣  × ");
+		window.State = WindowState.Normal;
+		RenderCaption(system, window, " −  □  × ");
+	}
 
-		// Act
-		system.Render.UpdateDisplay();
-
-		// Assert
-		var snapshot = system.RenderingDiagnostics?.LastConsoleSnapshot;
-		Assert.NotNull(snapshot);
-
-		// Extract top border line
-		var topBorderSb = new System.Text.StringBuilder();
-		for (int x = 5; x < 55; x++)
+	/// <summary>Checks that compact buttons keep the terminal foreground in a colour-free frame.</summary>
+	/// <remarks>Compare the symbol cells themselves because padding can have a different foreground.</remarks>
+	[Fact]
+	public void Border_CompactButtons_PreserveTerminalTransparency()
+	{
+		var system = TestWindowSystemBuilder.CreateTestSystem(options => options with
 		{
-			topBorderSb.Append(snapshot.GetBack(x, 5).Character.ToString());
-		}
-		var topBorder = topBorderSb.ToString();
+			TerminalTransparencyMode = TerminalTransparencyMode.PreserveTerminalTransparency
+		});
+		var window = new Window(system) { Width = 40, Height = 8, BorderStyle = BorderStyle.Rounded };
+		system.WindowStateService.AddWindow(window);
+		system.WindowStateService.SetActiveWindow(window);
+		var defaults = RenderCaption(system, window, "[_][+][X]");
+		window.UseCompactCaptionButtons = true;
+		Assert.Equal(defaults, RenderCaption(system, window, " −  □  × "));
+	}
 
-		Assert.Contains(expected, topBorder);
+	private static (Color Minimize, Color Maximize, Color Close) RenderCaption(
+		ConsoleWindowSystem system, Window window, string expected)
+	{
+		system.Render.UpdateDisplay();
+		var frame = system.ComposedSurface();
+		int start = window.Left + window.Width - 1 - expected.Length;
+		int y = window.Top;
+		for (int i = 0; i < expected.Length; i++)
+			Assert.Equal(new Rune(expected[i]), frame[start + i, y].Character);
+		return (frame[start + 1, y].Foreground, frame[start + 4, y].Foreground, frame[start + 7, y].Foreground);
 	}
 
 	[Fact]

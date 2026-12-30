@@ -31,6 +31,9 @@ namespace SharpConsoleUI
 				}
 
 				_state = value;
+				// Maximizing or restoring can change the caption without changing the bounds.
+				InvalidateBorderCache();
+				Invalidate(Invalidation.Repaint);
 
 				switch (value)
 				{

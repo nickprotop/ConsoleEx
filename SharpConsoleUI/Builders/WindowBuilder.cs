@@ -67,6 +67,7 @@ public sealed class WindowBuilder
 	private EventHandler? _shownHandler;
 	private EventHandler<Window.WindowStateChangedEventArgs>? _stateChangedHandler;
 	private BorderStyle _borderStyle = BorderStyle.DoubleLine;
+	private bool _useCompactCaptionButtons;
 	private Padding _padding = Padding.None;
 	private bool _showTitle = true;
 	private bool _showCloseButton = true;
@@ -380,6 +381,19 @@ public sealed class WindowBuilder
 	public WindowBuilder WithBorderStyle(BorderStyle borderStyle)
 	{
 		_borderStyle = borderStyle;
+		return this;
+	}
+
+	/// <summary>Configures compact caption buttons for a rounded window.</summary>
+	/// <remarks>
+	/// Use with <see cref="BorderStyle.Rounded"/> on terminals that display the symbols in one cell.
+	/// Keep the default buttons on terminals that render ambiguous-width characters in two cells.
+	/// </remarks>
+	/// <param name="enabled">Pass true to opt in or false to restore the default bracketed buttons.</param>
+	/// <returns>This builder for chaining.</returns>
+	public WindowBuilder WithCompactCaptionButtons(bool enabled = true)
+	{
+		_useCompactCaptionButtons = enabled;
 		return this;
 	}
 
@@ -837,6 +851,7 @@ public sealed class WindowBuilder
 		window.CloseOnDeactivate = _closeOnDeactivate;
 		window.UseDesktopPortals = _useDesktopPortals;
 		window.BorderStyle = _borderStyle;
+		window.UseCompactCaptionButtons = _useCompactCaptionButtons;
 		window.Padding = _padding;
 		window.ShowTitle = _showTitle;
 		window.ShowCloseButton = _showCloseButton;

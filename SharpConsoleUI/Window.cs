@@ -217,6 +217,7 @@ namespace SharpConsoleUI
 		private WindowThreadDelegateAsync? _windowThreadMethodAsync;
 		private CancellationTokenSource? _windowThreadCts;
 		private BorderStyle _borderStyle = BorderStyle.DoubleLine;
+		private bool _useCompactCaptionButtons;
 		private bool _showTitle = true;
 		private bool _showCloseButton = true;
 		internal volatile bool _isClosing = false;
@@ -1252,6 +1253,24 @@ namespace SharpConsoleUI
 					InvalidateBorderCache();
 					Invalidate(Invalidation.Repaint);
 				}
+			}
+		}
+
+		/// <summary>Gets or sets whether rounded windows use compact caption buttons. Defaults to false.</summary>
+		/// <remarks>
+		/// Enable this when the terminal displays each caption symbol in one cell. Leave it off
+		/// on terminals that draw ambiguous-width characters in two cells. Other border styles
+		/// ignore this setting. Each button keeps its three-cell mouse target.
+		/// </remarks>
+		public bool UseCompactCaptionButtons
+		{
+			get => _useCompactCaptionButtons;
+			set
+			{
+				if (_useCompactCaptionButtons == value) return;
+				_useCompactCaptionButtons = value;
+				InvalidateBorderCache();
+				Invalidate(Invalidation.Repaint);
 			}
 		}
 

@@ -10,6 +10,7 @@ and for the full fluent builder surface see [Builder API](BUILDERS.md).
 - [Creating a window](#creating-a-window)
 - [Size and position](#size-and-position)
 - [Border styles](#border-styles)
+  - [Compact caption buttons](#compact-caption-buttons)
   - [Frameless windows](#frameless-windows)
 - [Padding](#padding)
 - [Window state](#window-state)
@@ -98,6 +99,33 @@ resolved by the `WindowPlacementService` (see [State services](STATE-SERVICES.md
 .Borderless()    // = BorderStyle.None  (invisible border, frame reserved)
 .Frameless()     // = BorderStyle.Frameless  (no frame, no chrome)
 ```
+
+### Compact caption buttons
+
+Rounded windows keep the bracketed buttons `[_][+][X]` by default. To use compact
+symbols on one window, opt in when you build it.
+
+```csharp
+var window = new WindowBuilder(windowSystem)
+    .WithTitle("Notes")
+    .WithBorderStyle(BorderStyle.Rounded)
+    .WithCompactCaptionButtons()
+    .BuildAndShow();
+```
+
+You can also set `window.UseCompactCaptionButtons = true` on an existing rounded
+window. Set it to `false` to restore the brackets. Other border styles ignore the
+setting. Each button keeps its three-cell mouse target.
+
+![Default and compact caption buttons side by side on active, inactive and maximized rounded windows](images/compact-caption-buttons.png)
+
+On an active window, minimize and maximize use the title colour and close uses
+the theme's danger colour. Maximizing replaces `□` with the restore symbol `▣`.
+Inactive buttons use the inactive border colour. Terminal transparency mode
+keeps the terminal's default foreground on active buttons.
+
+Some terminals display `□`, `▣` or `×` in two cells. Leave compact buttons off
+on those terminals to keep the title bar aligned.
 
 ### Frameless windows
 

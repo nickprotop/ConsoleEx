@@ -176,6 +176,39 @@ namespace SharpConsoleUI.Windows
 				scrollbarChar, borderFg, bg);
 		}
 
+		private bool UseCompactButtons =>
+			_window.UseCompactCaptionButtons && _window.BorderStyle == BorderStyle.Rounded;
+
+		private bool ShowCloseButton => _window.IsClosable && _window.ShowCloseButton;
+
+		private Color CompactCloseColor =>
+			_window.GetConsoleWindowSystem?.Theme.DangerColor ?? _window.ActiveTitleForegroundColor;
+
+		private bool PreserveTerminalTransparency =>
+			_window.GetConsoleWindowSystem?.Options.TerminalTransparencyMode
+				== Configuration.TerminalTransparencyMode.PreserveTerminalTransparency;
+
+		private (string Minimize, string Maximize, string Close) CaptionLabels()
+		{
+			// Each action occupies exactly the same three cells as its mouse target.
+			bool maximized = _window.State == WindowState.Maximized;
+			if (UseCompactButtons)
+				return (" − ", maximized ? " ▣ " : " □ ", " × ");
+			return ("[_]", maximized ? "[-]" : "[+]", "[X]");
+		}
+
+		private (Color Button, Color Close) CaptionColors(bool isActive, Color titleFg)
+		{
+			if (!isActive)
+				return (_window.InactiveBorderForegroundColor, _window.InactiveBorderForegroundColor);
+
+			// Use the terminal's default foreground for both styles in a colour-free frame.
+			if (PreserveTerminalTransparency)
+				return (Color.Transparent, Color.Transparent);
+
+			return UseCompactButtons ? (titleFg, CompactCloseColor) : (Color.Yellow, Color.Red);
+		}
+
 		/// <summary>
 		/// Builds the top border CharacterBuffer with title and buttons.
 		/// </summary>
@@ -184,9 +217,9 @@ namespace SharpConsoleUI.Windows
 			var buffer = new CharacterBuffer(_window.Width, 1, bg);
 
 			// Window control buttons
-			var minimizeButtonWidth = _window.IsMinimizable ? 3 : 0;
-			var maximizeButtonWidth = _window.IsMaximizable ? 3 : 0;
-			var closeButtonWidth = (_window.IsClosable && _window.ShowCloseButton) ? 3 : 0;
+			var minimizeButtonWidth = _window.IsMinimizable ? Configuration.LayoutDefaults.TitleButtonWidth : 0;
+			var maximizeButtonWidth = _window.IsMaximizable ? Configuration.LayoutDefaults.TitleButtonWidth : 0;
+			var closeButtonWidth = ShowCloseButton ? Configuration.LayoutDefaults.TitleButtonWidth : 0;
 			var totalButtonWidth = minimizeButtonWidth + maximizeButtonWidth + closeButtonWidth;
 
 			// Build title section
@@ -247,25 +280,19 @@ namespace SharpConsoleUI.Windows
 			for (int i = 0; i < rightPadding; i++)
 				buffer.SetNarrowCell(x++, 0, chars.Horizontal, borderFg, bg);
 
-			// Each action keeps the same three-cell mouse target in both frame styles.
-			bool rounded = _window.BorderStyle == BorderStyle.Rounded;
-			void DrawButton(char symbol, Color colour)
+			var labels = CaptionLabels();
+			void DrawButton(string label, Color colour)
 			{
-				buffer.SetNarrowCell(x++, 0, rounded ? ' ' : '[', colour, bg);
-				buffer.SetNarrowCell(x++, 0, symbol, colour, bg);
-				buffer.SetNarrowCell(x++, 0, rounded ? ' ' : ']', colour, bg);
+				foreach (char symbol in label)
+					buffer.SetNarrowCell(x++, 0, symbol, colour, bg);
 			}
 
 			if (_window.IsMinimizable)
-				DrawButton(rounded ? '−' : '_', buttonFg);
+				DrawButton(labels.Minimize, buttonFg);
 			if (_window.IsMaximizable)
-			{
-				bool maximized = _window.State == WindowState.Maximized;
-				var symbol = rounded ? (maximized ? '▣' : '□') : (maximized ? '-' : '+');
-				DrawButton(symbol, buttonFg);
-			}
-			if (_window.IsClosable && _window.ShowCloseButton)
-				DrawButton(rounded ? '×' : 'X', closeFg);
+				DrawButton(labels.Maximize, buttonFg);
+			if (ShowCloseButton)
+				DrawButton(labels.Close, closeFg);
 
 			// Top-right corner
 			if (x < _window.Width)
@@ -396,20 +423,7 @@ namespace SharpConsoleUI.Windows
 			var borderFg = isActive ? _window.ActiveBorderForegroundColor : _window.InactiveBorderForegroundColor;
 			var titleFg = isActive ? _window.ActiveTitleForegroundColor : _window.InactiveTitleForegroundColor;
 
-			/* In PreserveTerminalTransparency (no-colour) mode the active-window title buttons
-			   must not paint their hardcoded Yellow / Red: pass Color.Transparent (A=0) so
-			   FormatCellAnsi emits terminal-default (;39) and a colour-free frame stays
-			   colour-free (for the no-colour vendoring consumer). Inactive already
-			   uses the border colour, so it is unaffected. */
-			bool preserveTransparency = _window.GetConsoleWindowSystem?.Options.TerminalTransparencyMode
-				== Configuration.TerminalTransparencyMode.PreserveTerminalTransparency;
-			var buttonFg = isActive ? (preserveTransparency ? Color.Transparent : Color.Yellow) : _window.InactiveBorderForegroundColor;
-			var closeFg = isActive ? (preserveTransparency ? Color.Transparent : Color.Red) : _window.InactiveBorderForegroundColor;
-			if (isActive && !preserveTransparency && _window.BorderStyle == BorderStyle.Rounded)
-			{
-				buttonFg = titleFg;
-				closeFg = _window.GetConsoleWindowSystem?.Theme.DangerColor ?? titleFg;
-			}
+			var (buttonFg, closeFg) = CaptionColors(isActive, titleFg);
 			var bg = _window.BackgroundColor;
 
 			// Rebuild cached border buffers if necessary
