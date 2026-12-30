@@ -497,7 +497,9 @@ Want to join them? Start with a [good first issue](https://github.com/nickprotop
 ## Acknowledgments
 
 - [Spectre.Console](https://github.com/spectreconsole/spectre.console) integration via SpectreRenderableControl
-- Unix raw I/O approach inspired by [Terminal.Gui v2](https://github.com/gui-cs/Terminal.Gui)
+- [Terminal.Gui](https://github.com/gui-cs/Terminal.Gui) was the inspiration for this library. The names of the mouse
+  events and part of the mouse reading on Windows are its code, and the raw input on Unix follows its approach
+- Everything included from others, with the licenses: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)
 - The caret-tracking root-cause analysis — that `ControlContentBounds` is refreshed only by mouse
   events, so the text cursor froze once a window had seen one — came from the
   [SharpMUTerm](https://github.com/SharpMUSH/SharpMUTerm) project
