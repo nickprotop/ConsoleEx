@@ -14,6 +14,9 @@ namespace SharpConsoleUI.Configuration
 	/// </summary>
 	public static class ControlDefaults
 	{
+		/// <summary>Time to wait for a Konsole auto-repeat paired with a synthetic release.</summary>
+		internal const int KeyRepeatPairTimeoutMs = 20;
+
 		// Layout defaults
 		/// <summary>
 		/// Minimum number of visible items in lists/trees before scrolling (default: 3)

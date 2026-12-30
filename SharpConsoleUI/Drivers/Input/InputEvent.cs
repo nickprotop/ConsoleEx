@@ -18,7 +18,9 @@ namespace SharpConsoleUI.Drivers.Input
 	/// <summary>
 	/// A keyboard input event parsed from raw ANSI byte sequences.
 	/// </summary>
-	internal record KeyInputEvent(ConsoleKeyInfo KeyInfo) : InputEvent;
+	internal record KeyInputEvent(ConsoleKeyInfo KeyInfo, KeyPhase Phase = KeyPhase.Legacy) : InputEvent;
+
+	internal enum KeyPhase { Legacy, Down, Repeat, Up }
 
 	/// <summary>
 	/// A mouse input event parsed from SGR or X10 ANSI mouse sequences.

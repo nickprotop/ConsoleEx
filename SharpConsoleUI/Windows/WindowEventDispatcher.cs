@@ -725,9 +725,16 @@ namespace SharpConsoleUI.Windows
 		/// <summary>
 		/// Processes keyboard input for the window and its controls.
 		/// </summary>
+		/// <remarks>Use for standalone presses when no physical release is available.</remarks>
 		/// <param name="key">The key information to process.</param>
 		/// <returns>True if the input was handled; otherwise false.</returns>
-		public bool ProcessInput(ConsoleKeyInfo key)
+		public bool ProcessInput(ConsoleKeyInfo key) => ProcessInput(key, reportsRelease: false);
+
+		/// <summary>Dispatches a key while preserving the availability of its release.</summary>
+		/// <remarks>Use the public overload for synthetic input that has no matching release.</remarks>
+		/// <param name="key">The press to route through preview, focused control and bubbling.</param>
+		/// <param name="reportsRelease">True when the driver identified a physical key-down.</param>
+		internal bool ProcessInput(ConsoleKeyInfo key, bool reportsRelease)
 		{
 			lock (_window._lock)
 			{
@@ -817,7 +824,7 @@ namespace SharpConsoleUI.Windows
 						return true;
 					}
 
-					contentKeyHandled = activeInteractiveContent!.ProcessKey(key);
+					contentKeyHandled = _window.FocusManager.ProcessKey(activeInteractiveContent!, key, reportsRelease);
 
 					// Bubble unhandled keys up the visual tree to ancestor containers.
 					// Standard UI framework behavior: events propagate from leaf to root.

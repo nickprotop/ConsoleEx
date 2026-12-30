@@ -69,6 +69,49 @@ The driver pushes level 1 (`CSI > 1 u`) at start and pops it at stop; the keys a
 `CSI code ; modifiers u`, which the parser decodes. Off by default, because Ctrl+letter then
 arrives as the letter with Control rather than as a control character. Unix only.
 
+### Activating a control on key release
+
+Set `window.FocusManager.TrackKeyRelease = true` on each window that needs it.
+The default is off. A control opts in separately with `IInteractiveControl.WantsKeyRelease`.
+Global shortcuts and `PreviewKeyPressed` still get first refusal.
+
+The example below defers a button click only when the focus manager has armed this
+specific press. The button can also use that condition to draw a pressed state.
+
+```csharp
+sealed class ReleaseButton(Window window) : ButtonControl, IInteractiveControl
+{
+    bool IInteractiveControl.WantsKeyRelease => true;
+
+    /// <inheritdoc/>
+    bool IInteractiveControl.ProcessKey(ConsoleKeyInfo key)
+    {
+        if (key.Key is ConsoleKey.Enter or ConsoleKey.Spacebar &&
+            ReferenceEquals(window.FocusManager.PressedControl, this))
+            return true;
+
+        return base.ProcessKey(key);
+    }
+
+    /// <inheritdoc/>
+    void IInteractiveControl.ProcessKeyRelease(ConsoleKeyInfo key, bool cancelled)
+    {
+        if (!cancelled) base.ProcessKey(key);
+    }
+}
+```
+
+Return `true` to accept the press. The manager clears `PressedControl` before calling
+`ProcessKeyRelease` with the original key and modifiers. Moving focus, opening a
+keyboard-capturing portal or disabling tracking cancels the gesture. Clear any visual
+pressed state on cancellation too. A release never moves to the next control.
+
+The Unix raw driver asks for the current keyboard flags (`CSI ? u`) once when needed.
+Only a valid reply enables release reporting. The driver restores the previous flags
+when the focused control no longer needs reports. This works independently of the
+`KittyKeyboard` option. On Windows, on a silent terminal and for synthetic presses,
+`ProcessKey` handles activation immediately.
+
 ### Sequences the parser does not decode
 
 `UnrecognizedInput` carries the bytes of any sequence the parser could not decode — a terminal

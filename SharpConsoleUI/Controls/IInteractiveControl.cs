@@ -30,5 +30,19 @@ namespace SharpConsoleUI.Controls
 		/// Default: <c>false</c>.
 		/// </summary>
 		bool WantsTabKey => false;
+
+		/// <summary>Whether this control wants the release of a handled Enter or Space press.</summary>
+		/// <remarks>
+		/// Opt in when the control can show a pressed state. During <see cref="ProcessKey"/>,
+		/// check <see cref="Core.FocusManager.PressedControl"/> before deferring activation.
+		/// On a terminal without release reports the press must still work on its own.
+		/// </remarks>
+		bool WantsKeyRelease => false;
+
+		/// <summary>Ends a keyboard press that started in <see cref="ProcessKey"/>.</summary>
+		/// <remarks>Clear the pressed state in both cases. Activate only on a matching, uncancelled release.</remarks>
+		/// <param name="key">The original Enter or Space key, including its modifiers at press time.</param>
+		/// <param name="cancelled">True if the control lost focus or tracking stopped before release.</param>
+		void ProcessKeyRelease(ConsoleKeyInfo key, bool cancelled) { }
 	}
 }
