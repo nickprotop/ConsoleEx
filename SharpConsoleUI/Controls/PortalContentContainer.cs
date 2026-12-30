@@ -29,6 +29,9 @@ namespace SharpConsoleUI.Controls
 		private readonly List<IWindowControl> _children = new();
 		private IInteractiveControl? _focusedChild;
 		private IMouseAwareControl? _mouseCaptureChild;
+		private readonly HoverPath _hover = new();
+		private List<LayoutNode> _paintedChildren = new();
+		private LayoutRect _paintedBounds;
 		private Rectangle _portalBounds;
 		private Color? _backgroundColor;
 		private Color _foregroundColor = Color.White;
@@ -86,6 +89,7 @@ namespace SharpConsoleUI.Controls
 					_focusedChild = null;
 				if (ReferenceEquals(_mouseCaptureChild, child))
 					_mouseCaptureChild = null;
+				_hover.Forget(child);
 			}
 			ForgetFocusIn(child);
 
@@ -105,6 +109,7 @@ namespace SharpConsoleUI.Controls
 			{
 				_focusedChild = null;
 				_mouseCaptureChild = null;
+				_hover.Forget();
 				snapshot = new List<IWindowControl>(_children);
 				_children.Clear();
 			}
@@ -310,6 +315,12 @@ namespace SharpConsoleUI.Controls
 		{
 			if (args.Handled) return false;
 
+			if (args.HasFlag(Drivers.MouseFlags.MouseLeave))
+			{
+				_hover.Leave(args);
+				return false;
+			}
+
 			// Forward mouse wheel — use hit-testing to find the child under the cursor,
 			// falling back to _focusedChild. This allows scrolling without requiring
 			// a prior click to establish focus.
@@ -352,6 +363,14 @@ namespace SharpConsoleUI.Controls
 				}
 			}
 
+			// Movement with nothing captured belongs to the control under the mouse.
+			if (_mouseCaptureChild == null && !isWheel
+				&& args.HasAnyFlag(Drivers.MouseFlags.ReportMousePosition, Drivers.MouseFlags.MouseEnter)
+				&& !args.HasAnyFlag(Drivers.MouseFlags.Button1Pressed, Drivers.MouseFlags.Button1Dragged))
+			{
+				return ForwardMovement(args);
+			}
+
 			// The release goes to the child that took the press, wherever the pointer is by now, and ends the
 			// capture whatever that child makes of it.
 			if (args.HasFlag(Drivers.MouseFlags.Button1Released) && _mouseCaptureChild is { } releasedChild)
@@ -374,6 +393,7 @@ namespace SharpConsoleUI.Controls
 				Drivers.MouseFlags.Button3Clicked, Drivers.MouseFlags.Button3Pressed, Drivers.MouseFlags.Button3Released))
 			{
 				var hitResult = HitTestChild(args.Position);
+				_hover.MoveTo(PathAt(args.Position), args);
 				if (hitResult.Child != null)
 				{
 					// Focus clicked child if focusable
@@ -415,6 +435,35 @@ namespace SharpConsoleUI.Controls
 				}
 			}
 
+			return false;
+		}
+
+		/// <summary>What is painted at a position, from the innermost control out to the child of this portal.</summary>
+		private List<HoverPath.Step> PathAt(Point position)
+		{
+			var path = new List<HoverPath.Step>();
+			foreach (var child in _paintedChildren)
+			{
+				var node = child.HitTest(position.X + _paintedBounds.X, position.Y + _paintedBounds.Y, _paintedBounds);
+				for (; node != null; node = node.Parent)
+				{
+					if (node.Control is { } control)
+						path.Add(new HoverPath.Step(control, new Point(
+							node.AbsoluteBounds.X - _paintedBounds.X, node.AbsoluteBounds.Y - _paintedBounds.Y)));
+				}
+				if (path.Count > 0) break;
+			}
+			return path;
+		}
+
+		/// <summary>Sends movement the way the window does: to the innermost control, then outwards until one uses it.</summary>
+		private bool ForwardMovement(MouseEventArgs args)
+		{
+			var path = PathAt(args.Position);
+			_hover.MoveTo(path, args);
+			if (args.HasFlag(Drivers.MouseFlags.MouseEnter)) return false; // they have just been told
+			foreach (var step in path)
+				if (HoverPath.Send(step, args)) return true;
 			return false;
 		}
 
@@ -510,6 +559,7 @@ namespace SharpConsoleUI.Controls
 				childrenSnapshot = new List<IWindowControl>(_children);
 			}
 
+			var painted = new List<LayoutNode>();
 			int currentY = 0;
 			foreach (var child in childrenSnapshot)
 			{
@@ -535,6 +585,7 @@ namespace SharpConsoleUI.Controls
 						childHeight);
 
 					childNode.Arrange(childBounds);
+					painted.Add(childNode);
 
 					// Register child bounds for cursor position lookups
 					renderer?.UpdateChildBounds(child, childBounds);
@@ -545,6 +596,9 @@ namespace SharpConsoleUI.Controls
 
 				currentY += childHeight;
 			}
+
+			_paintedChildren = painted;
+			_paintedBounds = bounds;
 		}
 
 		/// <inheritdoc/>

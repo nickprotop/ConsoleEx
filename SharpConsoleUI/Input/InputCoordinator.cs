@@ -647,6 +647,10 @@ namespace SharpConsoleUI.Input
 						return;
 				}
 			}
+			else
+			{
+				_hoveredPortal = null;
+			}
 
 			// Handle mouse button release first (end drag/resize) - highest priority
 			if (flags.Contains(MouseFlags.Button1Released) && DragWindow is { } releasedWindow)
@@ -855,14 +859,39 @@ namespace SharpConsoleUI.Input
 			return target.ProcessMouseEvent(new Events.MouseEventArgs(flags, local, point, local));
 		}
 
+		private DesktopPortal? _hoveredPortal;
+
 		private bool RoutePortalMovement(List<MouseFlags> flags, Point point)
 		{
 			var service = _context.DesktopPortalService;
 			var portal = service.HitTest(point);
+			UpdateHoveredPortal(portal, point);
 			if (portal?.Content is Controls.IMouseAwareControl target)
-				return RoutePortalMouse(portal, target, flags, point) || service.TopCapturingPortal != null;
+			{
+				// Plain movement stops here even for a toast: what lies under it is covered, and must not light up.
+				bool onlyMoves = flags.TrueForAll(flag => flag == MouseFlags.ReportMousePosition) && !IsDragging && !IsResizing;
+				return RoutePortalMouse(portal, target, flags, point) || onlyMoves || service.TopCapturingPortal != null;
+			}
 
 			return ClearCapturingPortalPointer();
+		}
+
+		/// <summary>Ends hover in what the mouse left: the portal before, or the window under the new one.</summary>
+		private void UpdateHoveredPortal(DesktopPortal? portal, Point point)
+		{
+			if (ReferenceEquals(portal, _hoveredPortal)) return;
+			var previous = _hoveredPortal;
+			_hoveredPortal = portal;
+
+			if (previous?.Content is Controls.IMouseAwareControl left && _context.DesktopPortalService.Portals.Contains(previous))
+			{
+				var local = new Point(point.X - previous.Bounds.X, point.Y - previous.Bounds.Y);
+				left.ProcessMouseEvent(new Events.MouseEventArgs([MouseFlags.MouseLeave], local, point, local));
+			}
+
+			if (portal != null && _context.ActiveWindow is { } window)
+				window.EventDispatcher?.ClearHover(
+					GeometryHelpers.TranslateToRelative(window, point, _context.DesktopUpperLeft.Y), point);
 		}
 
 		private bool ClearCapturingPortalPointer()
