@@ -44,6 +44,7 @@ public static class LauncherWindow
 				.AddItem("Dropdown", subtitle: "Cascading dropdowns", content: MakeInfoPanel("Dropdown"))
 				.AddItem("List View", subtitle: "NuGet-style package browser", content: MakeInfoPanel("List View"))
 				.AddItem("Command Palette", subtitle: "Find a command and run it: ranking, sources, previews", content: MakeInfoPanel("Command Palette"))
+				.AddItem("Portals", subtitle: "Popups in a window or on the desktop, and the keys they take", content: MakeInfoPanel("Portals"))
 				.AddItem("Disabled States", subtitle: "Enabled vs. disabled controls — compare theme rendering", content: MakeInfoPanel("Disabled States"))
 				.AddItem("Control Roles", subtitle: "Semantic roles (Danger/Success…) — solid & outline, per theme", content: MakeInfoPanel("Control Roles"))
 					.AddItem("Chat Transcript", subtitle: "Agent chat - role styles, streaming, collapsible tool msgs, gradient/alpha/animation", content: MakeInfoPanel("Chat Transcript"))
@@ -104,6 +105,9 @@ public static class LauncherWindow
 			.Fill()
 			.Build();
 
+		Pages = nav.Items.Where(item => item.ItemType == NavigationItemType.Item)
+			.Select(item => new DemoPage(item.Text, item.ParentHeader?.Text, item.Subtitle)).ToList();
+
 		// An empty line between the header and the content
 		nav.ContentPanel.Margin = new Margin(0, 1, 0, 0);
 
@@ -128,7 +132,7 @@ public static class LauncherWindow
 
 		themeDropdown.SelectedIndexChanged += (_, idx) =>
 		{
-			if (idx >= 0 && idx < themeNames.Count)
+			if (idx >= 0 && idx < themeNames.Count && themeNames[idx] != ws.Theme.Name)
 				ws.ThemeStateService.SwitchTheme(themeNames[idx]);
 		};
 
@@ -138,6 +142,15 @@ public static class LauncherWindow
 			.AtPosition(0, 0)
 			.AddControl(nav)
 			.BuildAndShow();
+
+		// The palette can switch the theme too
+		void ShowTheme(object? sender, SharpConsoleUI.Core.ThemeChangedEventArgs e) => ws.EnqueueOnUIThread(() =>
+		{
+			int current = themeNames.ToList().IndexOf(ws.Theme.Name);
+			if (current >= 0) themeDropdown.SelectedIndex = current;
+		});
+		ws.ThemeStateService.ThemeChanged += ShowTheme;
+		window.OnClosed += (_, _) => ws.ThemeStateService.ThemeChanged -= ShowTheme;
 
 		// Background gradient is derived from the active theme (see DemoTheme) and re-baked on
 		// ThemeChanged, so the theme switcher recolors the whole launcher — subtle depth on dark
@@ -247,6 +260,12 @@ public static class LauncherWindow
 		};
 	}
 
+	/// <summary>A page of the launcher.</summary>
+	internal sealed record DemoPage(string Name, string? Group, string? Description);
+
+	/// <summary>The pages the launcher lists, for the palette.</summary>
+	internal static IReadOnlyList<DemoPage> Pages { get; private set; } = Array.Empty<DemoPage>();
+
 	/// <summary>Launches a demo window by its launcher name (used by the <c>--demo</c> command-line arg).</summary>
 	public static void LaunchByName(ConsoleWindowSystem ws, string demoName) => LaunchDemo(ws, demoName);
 
@@ -273,6 +292,7 @@ public static class LauncherWindow
 			"Dropdown" => DropdownWindow.Create(ws),
 			"List View" => ListViewWindow.Create(ws),
 			"Command Palette" => CommandPaletteWindow.Create(ws),
+			"Portals" => PortalsWindow.Create(ws),
 			"Disabled States" => DisabledStatesWindow.Create(ws),
 			"Control Roles" => ControlRolesWindow.Create(ws),
 			"Chat Transcript" => ChatTranscriptDemoWindow.Create(ws),
@@ -1287,6 +1307,19 @@ public static class LauncherWindow
 				"  - Themes behind [yellow]#[/], previewed as you move",
 				"  - On the desktop, in a window, in a color role",
 				"  - Waiting for a choice with PickAsync",
+			},
+			"Portals" => new List<string>
+			{
+				"[bold underline]Portals[/]",
+				"",
+				"Popups that a window or the desktop shows above everything else.",
+				"",
+				"[bold]Shows:[/]",
+				"  - The same popup in a window and on the desktop",
+				"  - Which keys it takes: none, first, or all",
+				"  - What closes it, and one that stays",
+				"  - A place that follows the window's size",
+				"  - A completion list under a prompt",
 			},
 			"Disabled States" => new List<string>
 			{

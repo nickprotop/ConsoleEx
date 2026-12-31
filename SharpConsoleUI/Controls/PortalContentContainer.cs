@@ -36,7 +36,7 @@ namespace SharpConsoleUI.Controls
 		private LayoutRect _paintedBounds;
 		private Rectangle _portalBounds;
 		private Color? _backgroundColor;
-		private Color _foregroundColor = Color.White;
+		private Color? _foregroundColor;
 		private int _viewportWidth;
 		private int _viewportHeight;
 
@@ -160,14 +160,16 @@ namespace SharpConsoleUI.Controls
 		/// <inheritdoc/>
 		public new Color BackgroundColor
 		{
-			get => ColorResolver.ResolveBackground(_backgroundColor, Container);
+			get => _backgroundColor ?? SurfaceColor ?? ColorResolver.ResolveBackground(null, Container);
 			set { _backgroundColor = value; Invalidate(Invalidation.Relayout); }
 		}
 
 		/// <inheritdoc/>
 		public new Color ForegroundColor
 		{
-			get => _foregroundColor;
+			get => _foregroundColor ?? (HasOwnSurface
+				? ColorResolver.ResolveStartMenuForeground(null, GetConsoleWindowSystem?.Theme)
+				: Container?.ForegroundColor ?? Color.White);
 			set { _foregroundColor = value; Invalidate(Invalidation.Relayout); }
 		}
 
@@ -556,7 +558,7 @@ namespace SharpConsoleUI.Controls
 			LayoutRect clipRect, Color defaultFg, Color defaultBg)
 		{
 			var bgColor = BackgroundColor;
-			var fgColor = _foregroundColor;
+			var fgColor = ForegroundColor;
 
 			_viewportWidth = bounds.Width;
 			_viewportHeight = bounds.Height;

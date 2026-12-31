@@ -20,7 +20,7 @@ namespace SharpConsoleUI
 		/// <param name="content">
 		/// The controls to show. Its <see cref="PortalContentBase.KeyMode"/> decides which keys it gets, and
 		/// <see cref="PortalContentBase.DismissOnOutsideClick"/> whether a click outside closes it. Escape closes it
-		/// when it takes keys and does not use Escape itself.
+		/// when it takes keys and does not use Escape itself. Colors it does not set are those of the theme's menus.
 		/// </param>
 		/// <param name="place">
 		/// Where to put it on a desktop of this size, counted from the desktop's top left corner, below a top panel.
@@ -34,6 +34,7 @@ namespace SharpConsoleUI
 			if (_desktopPortalService.FindOpen(content) is { } already) return already;
 
 			var size = PortalArea;
+			content.HasOwnSurface = true;
 			content.MoveTo(place(size));
 			var portal = _desktopPortalService.CreatePortal(new DesktopPortalOptions(content, OnDesktop(content),
 				DismissOnClickOutside: content.DismissOnOutsideClick,

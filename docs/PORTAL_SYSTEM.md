@@ -104,6 +104,9 @@ open.Close();                         // or Escape, a click outside, or the wind
 - With `All`, the caret is the one of the portal's focused control, and a paste goes there too.
 - To handle keys yourself, override `PortalContentContainer.ProcessKey` or `PortalContentBase.ProcessPortalKey`. A
   `new` method only hides `ProcessKey`, and the window does not call it.
+- `windowSystem.OpenPortal(content, place)` does the same above all windows. Colors you do not set are then those of the
+  theme's menus; in a window, the popup takes the window's.
+- DemoApp has a page "Portals" with each of these.
 - For a box to find and run commands, there is a ready one: [CommandPalette](controls/CommandPalette.md).
 - `KeyMode` works the same in a desktop portal (`DesktopPortalService.CreatePortal`).
 

@@ -1663,7 +1663,7 @@ namespace SharpConsoleUI.Configuration
 		public const int PaletteMaxRecent = 10;
 
 		/// <summary>The widest column for the categories in a command palette.</summary>
-		public const int PaletteMaxCategoryWidth = 14;
+		public const int PaletteMaxCategoryWidth = 16;
 
 		/// <summary>The most rows a command palette lists. What matches less well than these is better found by typing on.</summary>
 		public const int PaletteMaxResults = 500;

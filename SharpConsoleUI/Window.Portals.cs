@@ -54,6 +54,7 @@ namespace SharpConsoleUI
 				owner ??= FocusManager.FocusedControl as IWindowControl ?? _controls.FirstOrDefault()
 					?? throw new InvalidOperationException("A portal needs a control in the window to belong to.");
 
+				content.HasOwnSurface = false; // it has the window behind it
 				var size = new Size(ContentWidth, ContentHeight);
 				if (place != null) content.MoveTo(place(size));
 

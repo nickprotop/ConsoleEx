@@ -505,4 +505,43 @@ public class PortalInputTests
 	}
 
 	#endregion
+
+	private (string Foreground, string Background) ColorsAt(string text, int left = 0)
+	{
+		var screen = _driver.CaptureComposed()!;
+		var lines = screen.ToLines();
+		int y = lines.FindIndex(l => l.Contains(text));
+		string escape = screen.GetFront(lines[y].IndexOf(text, StringComparison.Ordinal) - left, y).AnsiEscape;
+		string Part(string which) => System.Text.RegularExpressions.Regex.Match(escape, which + @";2;(\d+;\d+;\d+)").Groups[1].Value;
+		return (Part("38"), Part("48"));
+	}
+
+	[Theory]
+	[InlineData("Slate")]
+	[InlineData("Daylight")]
+	public void WithoutColors_ADesktopPopupHasTheThemesMenuColors_BehindItsBorderToo(string theme)
+	{
+		_system.ThemeStateService.SwitchTheme(theme);
+		var popup = new PortalContentContainer { BorderStyle = SharpConsoleUI.Drawing.BoxChars.Rounded };
+		popup.AddChild(new MarkupControl(new List<string> { "Hello" }));
+		_system.OpenPortal(popup, Place);
+		Render();
+
+		string Rgb(Color? c) => $"{c!.Value.R};{c.Value.G};{c.Value.B}";
+		var hello = ColorsAt("Hello");
+		Assert.Equal(Rgb(_system.Theme.MenuDropdownBackgroundColor), hello.Background);
+		Assert.Equal(Rgb(_system.Theme.MenuDropdownForegroundColor), hello.Foreground);
+		Assert.Equal(hello.Background, ColorsAt("Hello", left: 1).Background);
+	}
+
+	[Fact]
+	public void WithoutColors_APopupInAWindowHasItsTextColor()
+	{
+		_system.ThemeStateService.SwitchTheme("Daylight");
+		var popup = new PortalContentContainer();
+		popup.AddChild(new MarkupControl(new List<string> { "Hello" }));
+		_window.OpenPortal(popup, Place);
+		Render();
+		Assert.Equal(ColorsAt("Behind").Foreground, ColorsAt("Hello").Foreground);
+	}
 }

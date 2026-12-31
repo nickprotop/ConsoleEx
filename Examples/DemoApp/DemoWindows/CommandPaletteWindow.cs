@@ -26,25 +26,14 @@ public static class CommandPaletteWindow
 			log.SetContent(lines);
 		}
 
-		string themeBefore = string.Empty;
 		var palette = Controls.CommandPalette()
 			.WithPlaceholder("Type a command, / for files, # for themes")
 			.AddItems(Commands(Say))
 			.AddSource("/", "files", LoadFiles)
-			.AddSource("#", "themes", () => ws.ThemeRegistryService.GetAvailableThemeNames().Select(name => new PaletteItem(name) { Tag = "theme" }))
-			.OnSelectionChanged((_, item) =>
-			{
-				// Moving through the themes shows each one, and leaving them brings yours back
-				string theme = item?.Tag is "theme" ? item.Text : themeBefore;
-				if (ws.Theme.Name != theme) ws.ThemeStateService.SwitchTheme(theme);
-			})
 			.OnItemChosen((_, item) => Say($"Chosen: [bold]{SharpConsoleUI.Parsing.MarkupParser.Escape(item.Text)}[/]"))
-			.OnClosed((_, item) =>
-			{
-				if (item?.Tag is not "theme" && ws.Theme.Name != themeBefore) ws.ThemeStateService.SwitchTheme(themeBefore);
-				if (item == null) Say("[dim]Closed without a choice[/]");
-			})
+			.OnClosed((_, item) => { if (item == null) Say("[dim]Closed without a choice[/]"); })
 			.Build();
+		DemoPalette.AddThemes(palette, ws);
 
 		Window window = null!;
 		void Open(Action open, ColorRole role = ColorRole.Default, bool ownColors = false)
@@ -54,13 +43,12 @@ public static class CommandPaletteWindow
 			palette.HighlightBackgroundColor = ownColors ? new Color(140, 50, 150) : null;
 			palette.MatchColor = ownColors ? Color.Gold1 : null;
 			palette.BorderColor = ownColors ? new Color(200, 110, 210) : null;
-			themeBefore = ws.Theme.Name;
 			palette.ColorRole = role;
 			open();
 		}
 
 		var buttons = Controls.Toolbar().WithSpacing(1)
-			.AddButton("Open (Ctrl+P)", (_, _) => Open(() => palette.Open(ws)))
+			.AddButton("Open", (_, _) => Open(() => palette.Open(ws)))
 			.AddButton("In this window", (_, _) => Open(() => palette.Open(window)))
 			.AddButton("In a role", (_, _) => Open(() => palette.Open(ws), ColorRole.Success))
 			.AddButton("Own colors", (_, _) => Open(() => palette.Open(ws), ownColors: true))
@@ -83,7 +71,7 @@ public static class CommandPaletteWindow
 			.Centered()
 			.AddControl(Controls.Markup()
 				.AddLine("One box to find a command and run it. Type a few letters of it: [bold]cob[/], [bold]git push[/], [bold]quit[/].")
-				.AddLine("[dim]What you chose last comes first. The arrows move the list while you type.[/]")
+				.AddLine("[dim]What you chose last comes first. Ctrl+P opens the one of the whole demo, from any page.[/]")
 				.WithMargin(1, 1, 1, 1).Build())
 			.AddControl(buttons)
 			.AddControl(Controls.RuleBuilder().WithTitle("Log").Build())
@@ -92,11 +80,8 @@ public static class CommandPaletteWindow
 
 		window.KeyPressed += (_, e) =>
 		{
-			if (e.KeyInfo is { Key: ConsoleKey.P, Modifiers: ConsoleModifiers.Control })
-				Open(() => palette.Open(ws));
-			else if (e.KeyInfo.Key == ConsoleKey.Escape)
-				ws.CloseWindow(window);
-			else return;
+			if (e.KeyInfo.Key != ConsoleKey.Escape) return;
+			ws.CloseWindow(window);
 			e.Handled = true;
 		};
 		return window;

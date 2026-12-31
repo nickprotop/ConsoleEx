@@ -14,6 +14,7 @@ using SharpConsoleUI.Drawing;
 using SharpConsoleUI.Events;
 using SharpConsoleUI.Extensions;
 using SharpConsoleUI.Layout;
+using ColorResolver = SharpConsoleUI.Helpers.ColorResolver;
 
 namespace SharpConsoleUI.Controls
 {
@@ -79,6 +80,14 @@ namespace SharpConsoleUI.Controls
 
 		/// <summary>Background color for the border and fill area. Falls back to the default background.</summary>
 		public Color? BorderBackgroundColor { get; set; }
+
+		/// <summary>
+		/// Whether it takes the theme's menu colors where it has none: on the desktop, where no window is behind it.
+		/// </summary>
+		internal bool HasOwnSurface { get; set; }
+
+		private protected Color? SurfaceColor => HasOwnSurface
+			? ColorResolver.ResolveStartMenuBackground(null, Container?.GetConsoleWindowSystem?.Theme) : null;
 
 		/// <summary>Which keys the portal takes while it is open. The default is <see cref="PortalKeyMode.None"/>.</summary>
 		public PortalKeyMode KeyMode { get; set; }
@@ -390,8 +399,8 @@ namespace SharpConsoleUI.Controls
 			LayoutRect contentClip;
 			if (BorderStyle is { } border)
 			{
-				buffer.DrawBox(bounds, border, BorderColor ?? defaultFg,
-					BorderBackgroundColor ?? defaultBg);
+				buffer.DrawBox(bounds, border, BorderColor ?? (HasOwnSurface ? Container?.GetConsoleWindowSystem?.Theme?.ActiveBorderForegroundColor : null) ?? defaultFg,
+					BorderBackgroundColor ?? SurfaceColor ?? defaultBg);
 				contentRect = new LayoutRect(bounds.X + 1, bounds.Y + 1,
 					Math.Max(0, bounds.Width - 2), Math.Max(0, bounds.Height - 2));
 				contentClip = contentRect.Intersect(clipRect);
@@ -499,6 +508,11 @@ namespace SharpConsoleUI.Controls
 					return new Point(node.AbsoluteBounds.X, node.AbsoluteBounds.Y);
 			}
 			return new Point(_contentRect.X, _contentRect.Y);
+		}
+
+		System.Drawing.Size IWindowControl.GetLogicalContentSize()
+		{
+			throw new NotImplementedException();
 		}
 
 		#endregion
