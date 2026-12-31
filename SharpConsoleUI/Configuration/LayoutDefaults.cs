@@ -20,6 +20,13 @@ namespace SharpConsoleUI.Configuration
 		public const int DefaultUnboundedMeasureWidth = 1000;
 
 		/// <summary>
+		/// Extra width offered beyond a renderable's measured width when checking whether it draws
+		/// wider than it measures (an expanded Panel, Columns). Kept small so the check never renders
+		/// a probe-wide line, yet wide enough for renderables that measure a little narrower than they draw.
+		/// </summary>
+		public const int NaturalWidthProbeSlack = 80;
+
+		/// <summary>
 		/// Hard safety cap for a layout node's auto-measured DESIRED HEIGHT when the incoming
 		/// constraints are unbounded (MaxHeight == int.MaxValue). A node's reported size becomes
 		/// its arranged bounds; if an unbounded child measure (e.g. a Fill child receiving

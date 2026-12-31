@@ -73,7 +73,7 @@ namespace SharpConsoleUI.Controls
 					// Without a fixed width, a renderable that fills the room it is offered (a rule,
 					// an expanded panel) has no width of its own; one that draws at its natural size
 					// (a small panel) reports that size instead of a made-up 80 columns.
-					int naturalWidth = MeasureNaturalWidth(_renderable, bgColor);
+					int naturalWidth = MeasureNaturalWidth(_renderable, bgColor, LayoutDefaults.MaxSafeRenderWidth);
 					if (naturalWidth >= LayoutDefaults.MaxSafeRenderWidth) return null;
 					return naturalWidth + Margin.Left + Margin.Right;
 				}
@@ -302,11 +302,9 @@ namespace SharpConsoleUI.Controls
 			else
 			{
 				// A renderable that fills its width takes the offered room; one with a natural size
-				// keeps it, clipped to the room there is.
-				int naturalWidth = MeasureNaturalWidth(_renderable, bgColor);
-				maxWidth = naturalWidth >= LayoutDefaults.MaxSafeRenderWidth
-					? targetWidth
-					: Math.Min(naturalWidth, targetWidth);
+				// keeps it, clipped to the room there is. Measure at the offered width so nothing is
+				// ever rendered wider than the room the control actually has.
+				maxWidth = MeasureNaturalWidth(_renderable, bgColor, targetWidth);
 			}
 			int width = maxWidth + Margin.Left + Margin.Right;
 			int height = content.Count + Margin.Top + Margin.Bottom;
@@ -416,29 +414,33 @@ namespace SharpConsoleUI.Controls
 		#region Spectre Rendering Helpers
 
 		/// <summary>
-		/// Width a renderable draws at when offered ample room: its own natural width, or
-		/// <see cref="LayoutDefaults.MaxSafeRenderWidth"/> when it fills whatever width it is given
-		/// (a rule, a bar chart, an expanded panel).
+		/// Width a renderable draws at when offered at most <paramref name="offeredWidth"/>: its own
+		/// natural width (clipped to the offer), or the full offer when it fills whatever width it is
+		/// given (a rule, a bar chart, an expanded panel, columns).
 		/// </summary>
-		private static int MeasureNaturalWidth(IRenderable renderable, Color backgroundColor)
+		private static int MeasureNaturalWidth(IRenderable renderable, Color backgroundColor, int offeredWidth)
 		{
-			const int probe = LayoutDefaults.MaxSafeRenderWidth;
+			int probe = Math.Max(1, offeredWidth);
 
 			// Exact measure first: renderables that report the full offer (Rule, BarChart, ...)
-			// need no probe render at all.
+			// need no render at all, and most others report their exact natural width.
 			var console = CreateCaptureConsole(TextWriter.Null, probe, 1);
 			var options = new RenderOptions(console.Profile.Capabilities, new Spectre.Console.Size(probe, 1));
-			if (renderable.Measure(options, probe).Max >= probe) return probe;
+			int measured = renderable.Measure(options, probe).Max;
+			if (measured >= probe) return probe;
 
-			// Some renderables (an expanded Panel) measure at their content but draw at the full
-			// width. A probe render without padding shows which one this is.
-			int maxLength = 0;
-			foreach (var line in RenderToAnsi(renderable, probe, null, backgroundColor, padToWidth: false))
+			// Some renderables (an expanded Panel, Columns) measure at their content but draw at the
+			// full width they are offered. Offer a little more than they measured: one with a natural
+			// size stays at that size, one that fills takes the extra room. The offer stays narrow
+			// instead of rendering the full probe width (10000 columns) just to find out.
+			int testWidth = (int)Math.Min(probe, (long)measured + LayoutDefaults.NaturalWidthProbeSlack);
+			int rendered = 0;
+			foreach (var line in RenderToAnsi(renderable, testWidth, null, backgroundColor, padToWidth: false))
 			{
 				int length = StripAnsiLength(line);
-				if (length > maxLength) maxLength = length;
+				if (length > rendered) rendered = length;
 			}
-			return Math.Min(maxLength, probe);
+			return rendered >= testWidth ? probe : rendered;
 		}
 
 		/// <summary>

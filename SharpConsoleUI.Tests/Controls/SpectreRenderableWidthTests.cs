@@ -1,4 +1,4 @@
-﻿// -----------------------------------------------------------------------
+// -----------------------------------------------------------------------
 // ConsoleEx - A simple console window system for .NET Core
 //
 // Author: Nikolaos Protopapas
@@ -7,10 +7,12 @@
 // -----------------------------------------------------------------------
 
 using SharpConsoleUI.Builders;
+using SharpConsoleUI.Configuration;
 using SharpConsoleUI.Controls;
 using SharpConsoleUI.Drivers;
 using SharpConsoleUI.Layout;
 using SharpConsoleUI.Surfaces;
+using Spectre.Console.Rendering;
 using Xunit;
 using Ctl = SharpConsoleUI.Builders.Controls;
 using SpectrePanel = Spectre.Console.Panel;
@@ -136,6 +138,82 @@ public class SpectreRenderableWidthTests
 		Assert.Equal(20, rule.ContentWidth);
 		Assert.StartsWith("  ", Row(system, 0));
 		Assert.Contains("Right", Row(system, 0));
+	}
+
+	[Fact]
+	public void LongTextWithoutAWidth_ReportsItsFullWidth()
+	{
+		const string words = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau";
+		var text = new SpectreRenderableControl(new Spectre.Console.Markup(words));
+
+		Assert.Equal(words.Length, text.ContentWidth);
+	}
+
+	[Fact]
+	public void FillWhenDrawnRenderable_IsProbedAtANarrowWidth_NotTenThousandColumns()
+	{
+		var renderable = new RecordingRenderable(reportedWidth: 9, fillsWhenDrawn: true);
+		var control = new SpectreRenderableControl(renderable);
+
+		Assert.Null(control.ContentWidth);
+		Assert.NotEmpty(renderable.RenderedWidths);
+		Assert.All(renderable.RenderedWidths, w => Assert.InRange(w, 1, 9 + LayoutDefaults.NaturalWidthProbeSlack));
+
+		var bounded = new RecordingRenderable(reportedWidth: 9, fillsWhenDrawn: true);
+		var sized = new SpectreRenderableControl(bounded);
+		var size = sized.MeasureDOM(LayoutConstraints.Loose(40, 10));
+
+		Assert.Equal(40, size.Width);
+		Assert.All(bounded.RenderedWidths, w => Assert.InRange(w, 1, 40));
+	}
+
+	[Fact]
+	public void NaturalRenderable_IsProbedAtANarrowWidth_NotTenThousandColumns()
+	{
+		var renderable = new RecordingRenderable(reportedWidth: 9, fillsWhenDrawn: false);
+		var control = new SpectreRenderableControl(renderable);
+
+		Assert.Equal(9, control.ContentWidth);
+		Assert.All(renderable.RenderedWidths, w => Assert.InRange(w, 1, 9 + LayoutDefaults.NaturalWidthProbeSlack));
+	}
+
+	[Fact]
+	public void GridWhoseOnlyContentFillsTheWidth_ReportsNoIntrinsicWidth_AndDrawsAcrossTheWindow()
+	{
+		var grid = Ctl.HorizontalGrid()
+			.Column(c => c.Add(new SpectreRenderableControl(new SpectreRule("Status"))))
+			.Build();
+		Assert.Equal(0, grid.ContentWidth);
+
+		var system = Show(grid);
+		Assert.Equal(RuleRow("Status", ContentWidth), Row(system, 0));
+	}
+
+	private sealed class RecordingRenderable : IRenderable
+	{
+		private readonly int _reportedWidth;
+		private readonly bool _fillsWhenDrawn;
+
+		public RecordingRenderable(int reportedWidth, bool fillsWhenDrawn)
+		{
+			_reportedWidth = reportedWidth;
+			_fillsWhenDrawn = fillsWhenDrawn;
+		}
+
+		public List<int> RenderedWidths { get; } = new();
+
+		public Measurement Measure(RenderOptions options, int maxWidth)
+		{
+			int width = Math.Min(_reportedWidth, maxWidth);
+			return new Measurement(width, width);
+		}
+
+		public IEnumerable<Segment> Render(RenderOptions options, int maxWidth)
+		{
+			RenderedWidths.Add(maxWidth);
+			int width = _fillsWhenDrawn ? maxWidth : Math.Min(_reportedWidth, maxWidth);
+			yield return new Segment(new string('─', width), new Spectre.Console.Style());
+		}
 	}
 
 	private static string RuleRow(string title, int width)
