@@ -80,6 +80,21 @@ namespace SharpConsoleUI.Controls
 		/// <summary>Background color for the border and fill area. Falls back to the default background.</summary>
 		public Color? BorderBackgroundColor { get; set; }
 
+		/// <summary>Which keys the portal takes while it is open. The default is <see cref="PortalKeyMode.None"/>.</summary>
+		public PortalKeyMode KeyMode { get; set; }
+
+		/// <summary>
+		/// Handles a key the portal was given because of its <see cref="KeyMode"/>. The default passes it to the
+		/// control inside that has the portal's focus.
+		/// </summary>
+		/// <param name="key">The key that was pressed.</param>
+		/// <returns>True when the key was used. Escape closes the portal when it was not.</returns>
+		protected internal virtual bool ProcessPortalKey(ConsoleKeyInfo key) =>
+			(PortalFocusedControl as IInteractiveControl ?? Content as IInteractiveControl)?.ProcessKey(key) ?? false;
+
+		/// <summary>Moves the portal, where its place can be set from outside.</summary>
+		internal virtual void MoveTo(Rectangle bounds) { }
+
 		#region IHasPortalBounds
 
 		/// <summary>

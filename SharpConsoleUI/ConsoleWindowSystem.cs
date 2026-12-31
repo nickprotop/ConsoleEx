@@ -35,7 +35,7 @@ namespace SharpConsoleUI
 	/// The main window system that manages console windows, input processing, and rendering.
 	/// Provides window management, focus handling, theming, and event processing for console applications.
 	/// </summary>
-	public class ConsoleWindowSystem
+	public partial class ConsoleWindowSystem
 	{
 		#region Fields
 
@@ -2481,13 +2481,12 @@ namespace SharpConsoleUI
 					// Seed blink from the system-wide default; a per-cursor provider may override it below.
 					CursorBlink cursorBlink = _defaultCursorBlink;
 
-					if (dispatcher.HasActiveInteractiveContent(out var interactiveContent) &&
-						interactiveContent is IWindowControl windowControl)
+					if (dispatcher.CaretOwner is { } windowControl)
 					{
 						ownerControl = windowControl;
 
 						// Use FocusManager as the source of truth for the deepest focused control
-						var deepestControl = window.FocusManager.FocusedControl as IWindowControl;
+						var deepestControl = dispatcher.CaretControl;
 
 						// Check deepest control first, then fall back to top-level control
 						if (deepestControl is ICursorShapeProvider deepShapeProvider &&

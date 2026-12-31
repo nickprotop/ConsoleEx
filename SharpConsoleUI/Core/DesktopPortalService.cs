@@ -7,6 +7,7 @@
 // -----------------------------------------------------------------------
 
 using System.Drawing;
+using SharpConsoleUI.Controls;
 using SharpConsoleUI.Layout;
 using SharpConsoleUI.Logging;
 
@@ -111,6 +112,45 @@ namespace SharpConsoleUI.Core
 			}
 
 			return portal;
+		}
+
+		private readonly Dictionary<DesktopPortal, OpenPortal> _open = new();
+
+		/// <summary>The portals that were opened with a handle, and the handles.</summary>
+		internal IReadOnlyList<KeyValuePair<DesktopPortal, OpenPortal>> OpenPortals
+		{
+			get { lock (_portalLock) { return _open.Count == 0 ? Array.Empty<KeyValuePair<DesktopPortal, OpenPortal>>() : _open.ToArray(); } }
+		}
+
+		internal OpenPortal? FindOpen(IWindowControl content)
+		{
+			foreach (var (_, open) in OpenPortals)
+				if (ReferenceEquals(open.Content, content)) return open;
+			return null;
+		}
+
+		internal OpenPortal Track(DesktopPortal portal, OpenPortal open)
+		{
+			lock (_portalLock) { _open[portal] = open; }
+			open.Closed += (_, _) => { lock (_portalLock) { _open.Remove(portal); } };
+			return open;
+		}
+
+		/// <summary>Moves a portal and brings back what it covered.</summary>
+		/// <param name="portal">The portal.</param>
+		/// <param name="bounds">Its new place on the screen.</param>
+		/// <param name="bufferSize">Its new buffer, or null for one as large as its bounds.</param>
+		/// <param name="bufferOrigin">Where the buffer starts on the screen, or null for where the bounds do.</param>
+		internal void Move(DesktopPortal portal, Rectangle bounds, Size? bufferSize = null, Point? bufferOrigin = null)
+		{
+			_windowSystem.Render.RestorePortalRegions(portal);
+			portal.Bounds = bounds;
+			portal.BufferSize = bufferSize ?? bounds.Size;
+			portal.BufferOrigin = bufferOrigin ?? bounds.Location;
+			portal.ControlBounds.Clear();
+			portal.PreviousControlBounds.Clear();
+			portal.IsDirty = true;
+			_windowSystem.Render.DesktopNeedsRender = true;
 		}
 
 		/// <summary>

@@ -39,6 +39,8 @@ namespace SharpConsoleUI.Controls
 			// Handle Escape: save focused child and transfer focus to panel itself (scroll mode)
 			if (key.Key == ConsoleKey.Escape)
 			{
+				if (this.IsInKeyPortal()) return false; // it closes the portal
+
 				var parentWindow = (this as IWindowControl).GetParentWindow();
 				var managed = parentWindow?.FocusManager.FocusedControl;
 				// A child is focused if FocusManager tracks a non-self child, or (legacy path) focusedChild from coordinator is non-null

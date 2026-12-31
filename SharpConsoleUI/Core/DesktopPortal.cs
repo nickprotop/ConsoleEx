@@ -26,7 +26,8 @@ namespace SharpConsoleUI.Core
 	/// <param name="BufferOrigin">Screen coordinate that buffer (0,0) maps to. Defaults to Bounds.Location.</param>
 	/// <param name="CapturesInput">
 	/// Whether this portal takes the keyboard while it is open. <c>null</c> (the default) derives it from the
-	/// content: an <see cref="IInteractiveControl"/> captures, anything else does not. A dropdown or menu needs
+	/// content: an <see cref="IInteractiveControl"/> captures, and so does a <see cref="PortalContentBase"/> that asks for
+	/// keys with its <see cref="PortalContentBase.KeyMode"/>. Anything else does not. A dropdown or menu needs
 	/// the keys; a passive overlay such as a toast must not swallow them, or the user types into nothing.
 	/// Set explicitly to override.
 	/// </param>
@@ -80,14 +81,14 @@ namespace SharpConsoleUI.Core
 		/// Buffer size for rendering. When larger than Bounds, allows portal children (submenus)
 		/// to extend beyond the primary content area. Defaults to Bounds size.
 		/// </summary>
-		public Size BufferSize { get; }
+		public Size BufferSize { get; internal set; }
 
 		/// <summary>
 		/// Screen coordinate that buffer position (0,0) maps to.
 		/// Defaults to Bounds.Location for backwards compatibility.
 		/// Set to DesktopUpperLeft when the buffer needs to cover space above the portal (e.g., Start Menu).
 		/// </summary>
-		public Point BufferOrigin { get; }
+		public Point BufferOrigin { get; internal set; }
 
 		/// <summary>
 		/// Whether this portal takes the keyboard while open. Resolved at construction: an explicit
@@ -133,7 +134,7 @@ namespace SharpConsoleUI.Core
 			Bounds = options.Bounds;
 			DismissOnClickOutside = options.DismissOnClickOutside;
 			ConsumeClickOnDismiss = options.ConsumeClickOnDismiss;
-			CapturesInput = options.CapturesInput ?? options.Content is IInteractiveControl;
+			CapturesInput = options.CapturesInput ?? (options.Content is IInteractiveControl or PortalContentBase { KeyMode: not PortalKeyMode.None });
 			DimBackground = options.DimBackground;
 			OnDismiss = options.OnDismiss;
 			Owner = options.Owner;

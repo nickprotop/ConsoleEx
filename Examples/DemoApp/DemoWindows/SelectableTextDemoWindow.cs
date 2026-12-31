@@ -77,11 +77,9 @@ internal static class SelectableTextDemoWindow
 		consoleOutput.MouseRightClick += (_, args) => ShowMenuFor(consoleOutput, args);
 		paragraph.MouseRightClick += (_, args) => ShowMenuFor(paragraph, args);
 
-		// Route Esc / arrows / Enter to an open menu first; otherwise Esc closes the window.
+		// An open menu takes its keys by itself, so an Esc that gets here is meant for the window.
 		window.PreviewKeyPressed += (s, e) =>
 		{
-			if (contextMenu.ProcessPreviewKey(e))
-				return;
 			if (e.KeyInfo.Key == ConsoleKey.Escape)
 			{
 				ws.CloseWindow(window);

@@ -208,6 +208,7 @@ namespace SharpConsoleUI
 			CancelWindowThread();
 
 			// Clean up any desktop portals created by this window
+			CloseOpenPortals();
 			CleanupDesktopPortals();
 
 			Core.AsyncEvent.Raise(OnClosed, OnClosedAsync, this, EventArgs.Empty, _windowSystem?.LogService);

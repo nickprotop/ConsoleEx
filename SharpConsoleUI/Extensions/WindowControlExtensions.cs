@@ -95,6 +95,13 @@ public static class WindowControlExtensions
 	}
 
 	/// <summary>
+	/// Whether a control is in a portal that takes keys. Such a portal has a focus of its own, and Escape is its
+	/// to close with, so the control must not answer Escape by giving up the window's focus.
+	/// </summary>
+	internal static bool IsInKeyPortal(this IWindowControl control) =>
+		control.GetPortalAncestor() is { KeyMode: not PortalKeyMode.None };
+
+	/// <summary>
 	/// Checks portal focus first, then window FocusManager.IsFocused.
 	/// Used by leaf controls for their HasFocus property.
 	/// </summary>

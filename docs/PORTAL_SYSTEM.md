@@ -70,7 +70,45 @@ The event dispatcher checks portals in reverse order (topmost first) before test
 
 ## Core API
 
+### Opening a Portal
+
+`Window.OpenPortal` is the short way. The portal gets its keys, closes by itself, and gives the focus back:
+
+```csharp
+var palette = new PortalContentContainer
+{
+    KeyMode = PortalKeyMode.All,      // every key is the portal's while it is open
+    DismissOnOutsideClick = true
+};
+palette.AddChild(searchBox);
+palette.AddChild(results);
+palette.SetFocusOnFirstChild();
+
+// Where it goes in a window of this size. Asked again when the window has another size.
+var open = window.OpenPortal(palette, size => new Rectangle(size.Width / 2 - 30, 1, 60, 16));
+
+open.Closed += (_, _) => { /* however it was closed */ };
+open.Close();                         // or Escape, a click outside, or the window closing
+```
+
+`KeyMode` says which keys the portal takes:
+
+| `PortalKeyMode` | The portal gets | For |
+|-----------------|-----------------|-----|
+| `None` (default) | nothing | a tooltip, a toast |
+| `First` | each key first; what it does not use goes on to the window | a completion list under an editor |
+| `All` | every key; none reaches the window, and no click outside does either | a palette, a context menu |
+
+- Only global shortcuts and the exit key come before a portal. `Window.PreviewKeyPressed` sees what the portal leaves.
+- Escape closes the portal unless its content uses it. Prompts and scroll panels inside leave it to the portal.
+- With `All`, the caret is the one of the portal's focused control, and a paste goes there too.
+- To handle keys yourself, override `PortalContentContainer.ProcessKey` or `PortalContentBase.ProcessPortalKey`. A
+  `new` method only hides `ProcessKey`, and the window does not call it.
+- `KeyMode` works the same in a desktop portal (`DesktopPortalService.CreatePortal`).
+
 ### Creating a Portal
+
+`CreatePortal` only shows the content. Closing it, and its keys when `KeyMode` is `None`, stay with you.
 
 ```csharp
 // From any control that has access to its parent Window:
@@ -262,7 +300,8 @@ var kids = portal.Children;    // Read-only access
 
 ### Keyboard Input
 
-The owner control forwards keyboard events to the portal container:
+With a `KeyMode` other than `None` the keys arrive by themselves, see [Opening a Portal](#opening-a-portal). Without
+one, the owner control forwards keyboard events to the portal container:
 
 ```csharp
 // In owner control's ProcessKey:
@@ -390,6 +429,9 @@ public class MyPopupControl : BaseControl, IInteractiveControl, IFocusableContro
 ### Keyboard Flow
 
 ```
+KeyMode First or All: the topmost such portal is asked first, before PreviewKeyPressed.
+
+KeyMode None:
 1. Key pressed
 2. WindowEventDispatcher routes to OWNER control (not portal)
 3. Owner's ProcessKey() calls portal.ProcessKey(key)
@@ -460,7 +502,7 @@ Portals with `DismissOnOutsideClick = true` are dismissed in two scenarios:
 2. For each matching portal, it checks if the click is outside `GetPortalBounds()`
 3. Matching portals are collected first (to avoid modifying the tree during iteration)
 4. `DismissRequested` fires on each, then `RemovePortal()` removes it
-5. Normal click processing continues — the click is **not** consumed
+5. Normal click processing continues — the click is **not** consumed, unless the portal's `KeyMode` is `All`
 
 **Window deactivation:**
 1. When the window loses focus (another window is activated, or the user clicks the desktop)
@@ -487,6 +529,9 @@ Always remove portals before disposing the owner control. Portals that outlive t
 
 | Component | Location | Purpose |
 |-----------|----------|---------|
+| `Window.OpenPortal()` | `Window.Portals.cs` | Open a portal that takes its keys and closes itself |
+| `OpenPortal` | `OpenPortal.cs` | The open portal: `Close()`, `IsOpen`, `Closed` |
+| `PortalKeyMode` | `Controls/PortalKeyMode.cs` | Which keys a portal takes |
 | `Window.CreatePortal()` | `Window.cs` | Create a portal overlay |
 | `Window.RemovePortal()` | `Window.cs` | Remove a portal overlay |
 | `PortalContentBase` | `Controls/PortalContentBase.cs` | Abstract base for portal content |

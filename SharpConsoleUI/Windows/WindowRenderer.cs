@@ -337,6 +337,7 @@ namespace SharpConsoleUI.Windows
 
 			// Arrange pass
 			_rootNode.Arrange(new LayoutRect(0, 0, contentWidth, contentHeight));
+			ArrangePortals();
 		}
 
 		/// <summary>
@@ -774,6 +775,33 @@ namespace SharpConsoleUI.Windows
 			}
 
 			return portalNode;
+		}
+
+		/// <summary>Follows the portals that have moved, because the window has another size or they were told to.</summary>
+		private void ArrangePortals()
+		{
+			_window.PlaceOpenPortals();
+			if (_activePortals.Count == 0) return;
+
+			foreach (var (_, content) in _activePortals)
+			{
+				if (content is not IHasPortalBounds positioned || !_controlToNodeMap.TryGetValue(content, out var node)) continue;
+				var at = positioned.GetPortalBounds();
+				var bounds = new LayoutRect(at.X, at.Y, at.Width, at.Height);
+				if (node.Bounds != bounds) node.Arrange(bounds);
+			}
+		}
+
+		/// <summary>The topmost open portal that takes keys, or null.</summary>
+		internal Controls.PortalContentBase? KeyPortal
+		{
+			get
+			{
+				for (int i = _activePortals.Count - 1; i >= 0; i--)
+					if (_activePortals[i].Content is Controls.PortalContentBase { KeyMode: not Controls.PortalKeyMode.None, Visible: true } portal)
+						return portal;
+				return null;
+			}
 		}
 
 		/// <summary>

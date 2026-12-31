@@ -145,19 +145,38 @@ namespace SharpConsoleUI
 			var bufferSize = new System.Drawing.Size(desktopDims.Width, desktopDims.Height);
 			var bufferOrigin = new System.Drawing.Point(contentOriginX, contentOriginY);
 
+			// One that takes keys is closed by the desktop, on Escape or a click outside, and is told so
+			var keys = portalContent is PortalContentBase { KeyMode: not PortalKeyMode.None } takesKeys ? takesKeys : null;
 			var desktopPortal = _windowSystem.DesktopPortalService.CreatePortal(
 				new Core.DesktopPortalOptions(
 					Content: portalContent,
 					Bounds: screenBounds,
-					DismissOnClickOutside: false,
-					ConsumeClickOnDismiss: false,
+					DismissOnClickOutside: keys?.DismissOnOutsideClick ?? false,
+					ConsumeClickOnDismiss: keys?.KeyMode == PortalKeyMode.All,
 					DimBackground: false,
+					OnDismiss: keys == null ? null : keys.RaiseDismissRequested,
 					Owner: ownerControl,
 					BufferSize: bufferSize,
 					BufferOrigin: bufferOrigin));
 
 			_desktopPortalMap[desktopPortal.RootNode] = desktopPortal;
 			return desktopPortal.RootNode;
+		}
+
+		/// <summary>Takes a portal hosted on the desktop along, when it or this window has moved.</summary>
+		private void MoveOnDesktop(PortalContentBase content)
+		{
+			foreach (var portal in _desktopPortalMap.Values)
+			{
+				if (!ReferenceEquals(portal.Content, content)) continue;
+				var origin = ContentScreenOrigin;
+				var bounds = content.GetPortalBounds();
+				bounds.Offset(origin);
+				var desktop = _windowSystem!.DesktopDimensions;
+				if (portal.Bounds != bounds || portal.BufferOrigin != origin)
+					_windowSystem.DesktopPortalService.Move(portal, bounds, new System.Drawing.Size(desktop.Width, desktop.Height), origin);
+				return;
+			}
 		}
 
 		private void RemoveDesktopPortal(IWindowControl ownerControl, LayoutNode portalNode)

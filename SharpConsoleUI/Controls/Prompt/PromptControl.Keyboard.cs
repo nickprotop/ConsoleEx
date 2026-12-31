@@ -278,6 +278,7 @@ namespace SharpConsoleUI.Controls
 			}
 			else if (key.Key == ConsoleKey.Escape)
 			{
+				if (this.IsInKeyPortal()) return false; // it closes the portal
 				this.GetParentWindow()?.FocusManager.SetFocus(null, FocusReason.Keyboard);
 				Invalidate(Invalidation.Relayout);
 				return true;
@@ -330,7 +331,7 @@ namespace SharpConsoleUI.Controls
 
 			Core.AsyncEvent.Raise(Entered, EnteredAsync, this, ValueText, Container?.GetConsoleWindowSystem?.LogService);
 
-			if (UnfocusOnEnter)
+			if (UnfocusOnEnter && !this.IsInKeyPortal())
 			{
 				_cursorPosition = 0;
 				this.GetParentWindow()?.FocusManager.SetFocus(null, FocusReason.Keyboard);

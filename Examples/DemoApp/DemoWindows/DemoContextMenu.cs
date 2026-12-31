@@ -35,7 +35,6 @@ internal sealed class DemoContextMenuPortal : PortalContentContainer
 	private static readonly Color SelFg = Color.White;
 
 	public event EventHandler<DemoMenuItem>? ItemSelected;
-	public event EventHandler? Dismissed;
 
 	public DemoContextMenuPortal(List<DemoMenuItem> items, int anchorX, int anchorY, int windowWidth, int windowHeight)
 	{
@@ -47,6 +46,7 @@ internal sealed class DemoContextMenuPortal : PortalContentContainer
 
 		BackgroundColor = MenuBg;
 		ForegroundColor = MenuFg;
+		KeyMode = PortalKeyMode.All;
 		DismissOnOutsideClick = true;
 		BorderStyle = BoxChars.Rounded;
 		BorderColor = Color.Grey50;
@@ -111,18 +111,6 @@ internal sealed class DemoContextMenuPortal : PortalContentContainer
 		}
 		return base.ProcessMouseEvent(args);
 	}
-
-	public new bool ProcessKey(ConsoleKeyInfo key)
-	{
-		if (key.Key == ConsoleKey.Escape)
-		{
-			Dismissed?.Invoke(this, EventArgs.Empty);
-			return true;
-		}
-		if (base.ProcessKey(key))
-			return true;
-		return true; // consume all keys while open
-	}
 }
 
 /// <summary>
@@ -131,52 +119,25 @@ internal sealed class DemoContextMenuPortal : PortalContentContainer
 internal sealed class DemoContextMenu
 {
 	private readonly Window _window;
-	private DemoContextMenuPortal? _portal;
-	private LayoutNode? _node;
-	private IWindowControl? _owner;
+	private OpenPortal? _open;
 
 	public DemoContextMenu(Window window) => _window = window;
 
-	public void Dismiss()
-	{
-		if (_node != null && _owner != null)
-			_window.RemovePortal(_owner, _node);
-		_node = null;
-		_portal = null;
-		_owner = null;
-	}
+	public void Dismiss() => _open?.Close();
 
 	public void Show(List<DemoMenuItem> items, int anchorX, int anchorY, IWindowControl owner)
 	{
 		Dismiss();
 		if (items.Count == 0) return;
 
-		var portal = new DemoContextMenuPortal(items, anchorX, anchorY, _window.Width, _window.Height)
-		{
-			Container = _window
-		};
-		_portal = portal;
-		_owner = owner;
-		_node = _window.CreatePortal(owner, portal);
+		// The portal takes the keys, closes on Escape and on a click outside, and gives the focus back by itself
+		var portal = new DemoContextMenuPortal(items, anchorX, anchorY, _window.Width, _window.Height);
+		_open = _window.OpenPortal(portal, owner);
 
 		portal.ItemSelected += (_, item) =>
 		{
 			Dismiss();
 			item.Action?.Invoke();
 		};
-		portal.Dismissed += (_, _) => Dismiss();
-		portal.DismissRequested += (_, _) => { _node = null; _portal = null; _owner = null; };
-	}
-
-	/// <summary>Forwards a window PreviewKey to the open menu (so Esc/arrows/Enter reach it).</summary>
-	public bool ProcessPreviewKey(KeyPressedEventArgs e)
-	{
-		if (_portal != null)
-		{
-			_portal.ProcessKey(e.KeyInfo);
-			e.Handled = true;
-			return true;
-		}
-		return false;
 	}
 }

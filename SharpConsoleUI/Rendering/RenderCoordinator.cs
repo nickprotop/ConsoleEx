@@ -248,6 +248,8 @@ namespace SharpConsoleUI.Rendering
 
 			lock (_renderLock)
 			{
+				_windowSystemContext.PlaceOpenPortals();
+
 				// DESKTOP BACKGROUND UPDATE: Re-blit exposed desktop areas when the buffer changed.
 				// NeedsScreenUpdate is set by DesktopBackgroundService on config change, theme change,
 				// or animation tick. We blit the updated buffer to all exposed desktop regions.

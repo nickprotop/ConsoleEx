@@ -93,6 +93,12 @@ namespace SharpConsoleUI.Input
 			return false;
 		}
 
+		private bool PasteFromClipboard()
+		{
+			DeliverPaste(Helpers.ClipboardHelper.GetTextWithTimeout() ?? string.Empty);
+			return true;
+		}
+
 		/// <summary>Gives a paste block to whatever has the keyboard.</summary>
 		private void DeliverPaste(string text)
 		{
@@ -107,6 +113,8 @@ namespace SharpConsoleUI.Input
 			// in the window behind, where the user is not looking.
 			var target = portal.Content as Controls.IPasteTarget
 				?? (portal.Content as Controls.PortalContentBase)?.PortalFocusedControl as Controls.IPasteTarget;
+			if (target == null && portal.Content is Controls.PortalContentBase { KeyMode: Controls.PortalKeyMode.First })
+				_context.ActiveWindow?.EventDispatcher?.ProcessPaste(text);
 			target?.Paste(text);
 		}
 
@@ -207,18 +215,28 @@ namespace SharpConsoleUI.Input
 			if (topPortal != null)
 			{
 				_context.ActiveWindow?.FocusManager.CancelKeyPress();
-				bool handled = false;
+				bool handled = false, passOn = false;
 				if (topPortal.Content is Controls.IInteractiveControl interactive)
 				{
 					handled = interactive.ProcessKey(keyInfo);
 				}
-				if (!handled)
+				else if (topPortal.Content is Controls.PortalContentBase { KeyMode: not Controls.PortalKeyMode.None } content)
+				{
+					handled = keyInfo.Key == ConsoleKey.V && keyInfo.Modifiers == ConsoleModifiers.Control
+							&& content.PortalFocusedControl is Controls.IPasteTarget
+						? PasteFromClipboard()
+						: content.ProcessPortalKey(keyInfo);
+
+					// What it does not use is the window's, for a portal that only wants to be asked first
+					passOn = !handled && content.KeyMode == Controls.PortalKeyMode.First && keyInfo.Key != ConsoleKey.Escape;
+				}
+				if (!handled && !passOn)
 				{
 					handled = _context.TryHandleGlobalShortcut(keyInfo);
 				}
 				// The configured exit key (default Ctrl+Q) is a quit-from-anywhere shortcut — it
 				// must work with a portal open too, not be swallowed by the portal capture.
-				if (!handled && _context.Options.ExitKey.HasValue
+				if (!handled && !passOn && _context.Options.ExitKey.HasValue
 					&& (keyInfo.Modifiers & ConsoleModifiers.Control) != 0
 					&& keyInfo.Key == _context.Options.ExitKey.Value)
 				{
@@ -229,7 +247,7 @@ namespace SharpConsoleUI.Input
 				{
 					_context.DesktopPortalService.RemovePortal(topPortal);
 				}
-				return; // A capturing portal consumes the frame
+				if (!passOn) return; // A capturing portal consumes the frame
 			}
 
 			// Check for Start menu shortcut first
@@ -621,6 +639,19 @@ namespace SharpConsoleUI.Input
 			if (flags.Contains(MouseFlags.Button1Released) && RouteToMouseCapture(flags, point))
 				return;
 
+			// The rest of a click whose press closed a portal. Whatever is under it would act on it: the button
+			// that opened the portal, by opening it again.
+			if (_dismissedByPress)
+			{
+				if (flags.Contains(MouseFlags.Button1Released) || flags.Contains(MouseFlags.Button1Clicked))
+				{
+					_dismissedByPress = false;
+					return;
+				}
+				if (flags.Contains(MouseFlags.Button1Pressed) && point == _dismissedAt) return; // still held
+				_dismissedByPress = false;
+			}
+
 			// Desktop portal mouse handling — portals intercept clicks before windows
 			if (_context.DesktopPortalService.HasPortals)
 			{
@@ -643,6 +674,13 @@ namespace SharpConsoleUI.Input
 						// A toast above a dropdown must not stop the dropdown from closing.
 						var topPortal = _context.DesktopPortalService.TopCapturingPortal
 							?? _context.DesktopPortalService.TopPortal;
+						if (topPortal is { DismissOnClickOutside: false, Content: Controls.PortalContentBase { KeyMode: Controls.PortalKeyMode.All } })
+						{
+							// Stays open, and the click is still not for what is behind it
+							_dismissedByPress = flags.Contains(MouseFlags.Button1Pressed);
+							_dismissedAt = point;
+							return;
+						}
 						if (topPortal != null && topPortal.DismissOnClickOutside
 							&& (DateTime.Now - topPortal.CreatedAt).TotalMilliseconds > Configuration.SystemDefaults.PortalDismissDebounceMs)
 						{
@@ -651,7 +689,11 @@ namespace SharpConsoleUI.Input
 							// the control that owns the portal still has to see it open.
 							_context.EnqueueOnUIThread(() => _context.DesktopPortalService.DismissForOutsideClick(), "inputCoordinator.action");
 							if (shouldConsume)
+							{
+								_dismissedByPress = flags.Contains(MouseFlags.Button1Pressed);
+								_dismissedAt = point;
 								return;
+							}
 						}
 					}
 				}
@@ -876,6 +918,8 @@ namespace SharpConsoleUI.Input
 			return target.ProcessMouseEvent(new Events.MouseEventArgs(flags, local, point, local));
 		}
 
+		private bool _dismissedByPress;
+		private Point _dismissedAt;
 		private DesktopPortal? _hoveredPortal;
 
 		private bool RoutePortalMovement(List<MouseFlags> flags, Point point)

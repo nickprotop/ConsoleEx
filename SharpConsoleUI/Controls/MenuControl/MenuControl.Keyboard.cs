@@ -137,6 +137,8 @@ public partial class MenuControl
 				}
 				else
 				{
+					if (this.IsInKeyPortal()) return false; // it closes the portal
+
 					// Unfocus menu (unless sticky)
 					if (!_isSticky)
 						this.GetParentWindow()?.FocusManager.SetFocus(null, FocusReason.Keyboard);
@@ -225,6 +227,7 @@ public partial class MenuControl
 				}
 				else
 				{
+					if (this.IsInKeyPortal()) return false; // it closes the portal
 					if (!_isSticky)
 						this.GetParentWindow()?.FocusManager.SetFocus(null, FocusReason.Keyboard);
 					return true;

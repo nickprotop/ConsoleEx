@@ -27,7 +27,9 @@ namespace SharpConsoleUI.Controls
 
 		private readonly object _childrenLock = new();
 		private readonly List<IWindowControl> _children = new();
-		private IInteractiveControl? _focusedChild;
+
+		/// <summary>The control the keys go to. There is one focus in a portal, whoever set it.</summary>
+		private IInteractiveControl? _focusedChild => PortalFocusedControl as IInteractiveControl;
 		private IMouseAwareControl? _mouseCaptureChild;
 		private readonly HoverPath _hover = new();
 		private List<LayoutNode> _paintedChildren = new();
@@ -85,8 +87,6 @@ namespace SharpConsoleUI.Controls
 				if (!_children.Remove(child))
 					return;
 
-				if (_focusedChild == child as IInteractiveControl)
-					_focusedChild = null;
 				if (ReferenceEquals(_mouseCaptureChild, child))
 					_mouseCaptureChild = null;
 				_hover.Forget(child);
@@ -107,7 +107,6 @@ namespace SharpConsoleUI.Controls
 			List<IWindowControl> snapshot;
 			lock (_childrenLock)
 			{
-				_focusedChild = null;
 				_mouseCaptureChild = null;
 				_hover.Forget();
 				snapshot = new List<IWindowControl>(_children);
@@ -214,7 +213,7 @@ namespace SharpConsoleUI.Controls
 		/// Processes keyboard input by delegating to the focused child or cycling focus with Tab.
 		/// Returns true if the key was handled.
 		/// </summary>
-		public bool ProcessKey(ConsoleKeyInfo key)
+		public virtual bool ProcessKey(ConsoleKeyInfo key)
 		{
 			// Delegate to focused child first
 			if (_focusedChild is IInteractiveControl interactive)
@@ -232,6 +231,20 @@ namespace SharpConsoleUI.Controls
 
 			return false;
 		}
+
+		/// <inheritdoc/>
+		protected internal override bool ProcessPortalKey(ConsoleKeyInfo key)
+		{
+			if (ProcessKey(key)) return true;
+
+			// Past the last control: the window has nothing to offer Tab when the portal takes every key
+			if (key.Key != ConsoleKey.Tab || KeyMode != PortalKeyMode.All || GetFocusableChildren().Count == 0) return false;
+			SetFocusOnChild((key.Modifiers & ConsoleModifiers.Shift) != 0);
+			return true;
+		}
+
+		/// <inheritdoc/>
+		internal override void MoveTo(Rectangle bounds) => PortalBounds = bounds;
 
 		/// <summary>
 		/// Sets focus on the first focusable child control.
@@ -288,8 +301,6 @@ namespace SharpConsoleUI.Controls
 		{
 			if (_focusedChild != null && _focusedChild != child && _focusedChild is IFocusableControl oldFc)
 				oldFc.Container?.Invalidate(Invalidation.Relayout);
-
-			_focusedChild = child;
 
 			if (child is IFocusableControl fc)
 				PortalFocusedControl = fc;
@@ -406,10 +417,7 @@ namespace SharpConsoleUI.Controls
 						hitResult.Child is IInteractiveControl interactive)
 					{
 						if (_focusedChild != interactive)
-						{
 							PortalFocusedControl = focusable;
-							_focusedChild = interactive;
-						}
 					}
 
 					// Track mouse capture for drag forwarding
@@ -434,7 +442,6 @@ namespace SharpConsoleUI.Controls
 				{
 					// Clicked on empty space - unfocus children
 					PortalFocusedControl = null;
-					_focusedChild = null;
 					Invalidate(Invalidation.Relayout);
 					return true;
 				}
@@ -592,9 +599,13 @@ namespace SharpConsoleUI.Controls
 			int currentY = 0;
 			foreach (var (child, childNode) in nodes)
 			{
-				if (child.VerticalAlignment == Layout.VerticalAlignment.Fill)
-					childNode.Measure(new LayoutConstraints(1, _viewportWidth, 1, Math.Max(1, fill.Next())));
 				int childHeight = childNode.DesiredSize.Height;
+				if (child.VerticalAlignment == Layout.VerticalAlignment.Fill)
+				{
+					// All of its rows, also when it has less to show: what comes below stays where it is
+					childHeight = Math.Max(1, fill.Next());
+					childNode.Measure(new LayoutConstraints(1, _viewportWidth, 1, childHeight));
+				}
 
 				// Only render if in viewport
 				if (currentY + childHeight > 0 && currentY < _viewportHeight)

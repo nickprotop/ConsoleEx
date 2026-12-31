@@ -54,7 +54,6 @@ From June 2026 up to version 2.17.
 - **Styling with CSS.** Names, classes and states for controls, windows and the desktop, set from a CSS file that can change while the app runs. A theme becomes a set of variables the file can use. An experiment works; the design is open.
 - **CommandPaletteControl.** A palette to search and run commands, with matches that are ranked and highlighted.
 - **A list with a virtual data source,** like the table has, for lists too large to keep in memory.
-- **Keyboard for desktop portals.** Popups on the desktop should pass keys to the control inside them, so nobody has to do it by hand.
 - **WrapPanel.** A layout that moves items to the next line when there is no room, for toolbars and tags.
 - **NumericSpinner, ColorPicker, a property inspector and a diff viewer.**
 - **Native plugins.** Plugins loaded from a `.dll` or `.so` while the app runs, for services and themes. Today a plugin is compiled into the app.
