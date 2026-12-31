@@ -243,35 +243,17 @@ public partial class TableControl
 		using var reading = ReadForFrame(out int colCount, out var colSnapshot, out var rowSnapshot);
 
 		int targetWidth = Width ?? constraints.MaxWidth;
-		int contentWidth = targetWidth - Margin.Left - Margin.Right;
+		int offeredWidth = targetWidth - Margin.Left - Margin.Right;
+		int? offeredHeight = constraints.IsHeightEffectivelyUnbounded ? _height : Math.Min(_height ?? constraints.MaxHeight, constraints.MaxHeight);
 
-		// Reserve space for vertical scrollbar (+ optional gutter before it)
-		if (ShouldShowVerticalScrollbar())
-			contentWidth = Math.Max(1, contentWidth - 1 - ScrollbarGutterWidth);
-
-		// Reserve space for checkbox column
-		int cbWidth = _checkboxMode ? ControlDefaults.TableCheckboxColumnWidth : 0;
-		bool hasBorder = _borderStyle != BorderStyle.None;
-		int dataContentWidth2 = contentWidth;
-		if (_checkboxMode)
-			dataContentWidth2 = Math.Max(1, contentWidth - cbWidth - (hasBorder ? 1 : 0));
-
-		int[] colWidths;
 		int? fullHeightRow = FullHeightRow(0) == null ? null : _paintedFullHeightRow;
-		if (_dataSource != null)
-			colWidths = ComputeColumnWidthsFromDataSource(dataContentWidth2, _scrollOffset, GetVisibleRowCount(), fullHeightRow);
-		else
-			colWidths = ComputeColumnWidths(dataContentWidth2, colSnapshot!, rowSnapshot!, _scrollOffset, GetVisibleRowCount(), _rowView.Map, fullHeightRow);
+		var measured = FitColumns(offeredWidth, offeredHeight, fullHeightRow, colCount, colSnapshot, rowSnapshot,
+			sameOffer: _measuredForWidth == constraints.MaxWidth);
+		bool horizontalScrollbar = _reservedHorizontalScrollbar = measured.HorizontalScrollbar;
+		_measuredForWidth = constraints.MaxWidth;
 
-		int borderOverhead = hasBorder ? (colCount + 1)
-			: (_columnSeparator.HasValue ? Math.Max(0, colCount - 1) * SeparatorWidth : 0);
-		int measuredWidth = cbWidth + (cbWidth > 0 && hasBorder ? 1 : 0);
-		foreach (int w in colWidths) measuredWidth += w;
-		measuredWidth += borderOverhead;
-
-		// Add scrollbar width (+ optional gutter before it)
-		if (ShouldShowVerticalScrollbar())
-			measuredWidth += 1 + ScrollbarGutterWidth;
+		int[] colWidths = measured.ColumnWidths;
+		int measuredWidth = measured.Width;
 
 		if (!string.IsNullOrEmpty(_title))
 		{
@@ -281,6 +263,7 @@ public partial class TableControl
 		}
 
 		// Calculate height
+		bool hasBorder = _borderStyle != BorderStyle.None;
 		int rowCount = RowCount;
 		long height = 0; // rows and their separators can be more than an int holds
 		if (!string.IsNullOrEmpty(_title)) height++;
@@ -292,12 +275,12 @@ public partial class TableControl
 		int visibleRows;
 		if (_height.HasValue)
 		{
-			visibleRows = CalculateVisibleRowsFromHeight(_height.Value);
+			visibleRows = CalculateVisibleRowsFromHeight(_height.Value, horizontalScrollbar);
 		}
 		else if (!_readOnly && !constraints.IsHeightEffectivelyUnbounded)
 		{
 			// Interactive table: respect container constraint so internal scrolling works
-			visibleRows = Math.Min(rowCount, CalculateVisibleRowsFromHeight(constraints.MaxHeight));
+			visibleRows = Math.Min(rowCount, CalculateVisibleRowsFromHeight(constraints.MaxHeight, horizontalScrollbar));
 		}
 		else
 		{
@@ -342,7 +325,7 @@ public partial class TableControl
 		if (hasBorder) height++; // bottom border
 
 		// Horizontal scrollbar
-		if (ShouldShowHorizontalScrollbar())
+		if (horizontalScrollbar)
 			height++;
 
 		int width;
@@ -373,6 +356,54 @@ public partial class TableControl
 		);
 	}
 
+	/// <param name="ColumnWidths">The width of each data column.</param>
+	/// <param name="Width">What the columns, their borders and the vertical scrollbar take together.</param>
+	/// <param name="VerticalScrollbar">Whether there are more rows than fit.</param>
+	/// <param name="HorizontalScrollbar">Whether the columns are wider than the table.</param>
+	private readonly record struct ColumnFit(int[] ColumnWidths, int Width, bool VerticalScrollbar, bool HorizontalScrollbar);
+
+	/// <summary>
+	/// Fits the columns and both scrollbars into a size. Each scrollbar takes room from the other, so they
+	/// are decided together, and measuring and painting ask here so that they cannot disagree.
+	/// </summary>
+	/// <param name="width">The width inside the margins.</param>
+	/// <param name="height">The height of the whole table, or null when it is open.</param>
+	/// <param name="fullHeightRow">See <see cref="FullHeightRow"/>.</param>
+	/// <param name="colCount">The number of data columns.</param>
+	/// <param name="cols">The columns, without a data source.</param>
+	/// <param name="rows">The rows, without a data source.</param>
+	/// <param name="sameOffer">
+	/// Whether the last paint followed this same offer. If it got less than it was offered, as a parent may
+	/// decide, and needed the horizontal scrollbar there, it needs it again.
+	/// </param>
+	private ColumnFit FitColumns(int width, int? height, int? fullHeightRow, int colCount, List<TableColumn>? cols, List<TableRow>? rows, bool sameOffer)
+	{
+		bool hasBorder = _borderStyle != BorderStyle.None;
+		int checkboxWidth = _checkboxMode ? ControlDefaults.TableCheckboxColumnWidth + (hasBorder ? 1 : 0) : 0;
+		int separators = hasBorder ? colCount + 1 : _columnSeparator.HasValue ? Math.Max(0, colCount - 1) * SeparatorWidth : 0;
+
+		(ColumnFit Fit, bool TooWide) With(bool horizontalScrollbar)
+		{
+			int rowsThatFit = height is { } known ? RowsWithin(known, horizontalScrollbar) : RowCount;
+			bool verticalScrollbar = ShouldShowVerticalScrollbar(rowsThatFit);
+			int scrollbarWidth = verticalScrollbar ? 1 + (_scrollbarGutter ? 1 : 0) : 0;
+			int columnSpace = verticalScrollbar ? Math.Max(1, width - scrollbarWidth) : width;
+			if (_checkboxMode) columnSpace = Math.Max(1, columnSpace - checkboxWidth);
+
+			int[] widths = _dataSource != null
+				? ComputeColumnWidthsFromDataSource(columnSpace, _scrollOffset, rowsThatFit, fullHeightRow)
+				: ComputeColumnWidths(columnSpace, cols!, rows!, _scrollOffset, rowsThatFit, _rowView.Map, fullHeightRow);
+
+			int columns = checkboxWidth + widths.Sum() + separators;
+			bool tooWide = columns > width - (verticalScrollbar ? 1 : 0)
+				|| (sameOffer && _autoHorizontalScrollbarShown && columns + scrollbarWidth > ActualWidth - Margin.Left - Margin.Right);
+			return (new ColumnFit(widths, columns + scrollbarWidth, verticalScrollbar, horizontalScrollbar), tooWide);
+		}
+
+		var (fit, tooWide) = With(_horizontalScrollbarVisibility == ScrollbarVisibility.Always);
+		return tooWide && _horizontalScrollbarVisibility == ScrollbarVisibility.Auto ? With(true).Fit : fit;
+	}
+
 	/// <inheritdoc/>
 	public override void PaintDOM(CharacterBuffer buffer, LayoutRect bounds, LayoutRect clipRect, Color defaultFg, Color defaultBg)
 	{
@@ -381,11 +412,29 @@ public partial class TableControl
 		bool keepSelection = (rewrapped || bounds.Height < ActualHeight) && !IsFollowing &&
 			ScrollingHelper.WasVisible(_selectedRowIndex, _scrollOffset, GetVisibleRowCount());
 		SetActualBounds(bounds);
+
+		using var reading = ReadForFrame(out int colCount, out var colSnapshot, out var rowSnapshot);
+		int targetWidth = bounds.Width - Margin.Left - Margin.Right;
+		int? fullHeightRow = FullHeightRow(clipRect.Y - bounds.Y);
+		RecordFullHeightRow(fullHeightRow);
+
+		ColumnFit FitToBounds()
+		{
+			if (targetWidth <= 0 || colCount == 0) return default;
+			var fitted = FitColumns(targetWidth, bounds.Height > 0 ? bounds.Height : null, fullHeightRow, colCount, colSnapshot, rowSnapshot, sameOffer: false);
+			RecordHorizontalScrollbar(fitted.HorizontalScrollbar);
+			return fitted;
+		}
+
+		// The scrollbars first: everything below counts the rows that fit beside them
+		var fit = FitToBounds();
+		int scrollOffset = _scrollOffset;
 		if (keepSelection && !rewrapped) EnsureSelectedRowVisible();
 
 		// How many rows fit is known only here, so a table that was resized, filtered or not shown before
 		// settles at its end now. No notification from a paint: nothing changed that a caller did.
 		if (IsFollowing) _scrollOffset = MaxScrollOffset();
+		if (_scrollOffset != scrollOffset) fit = FitToBounds(); // other rows, other widths
 
 		Color bgColor = ResolveBackgroundColor(defaultBg);
 		Color fgColor = ResolveForegroundColor(defaultFg);
@@ -397,12 +446,7 @@ public partial class TableControl
 		// Fill margins
 		ControlRenderingHelpers.FillTopMargin(buffer, bounds, clipRect, bounds.Y + Margin.Top, fgColor, effectiveBg);
 
-		using var reading = ReadForFrame(out int colCount, out var colSnapshot, out var rowSnapshot);
-
-		int targetWidth = bounds.Width - Margin.Left - Margin.Right;
-
-		// Determine scrollbar visibility
-		bool showVScrollbar = ShouldShowVerticalScrollbar();
+		bool showVScrollbar = fit.VerticalScrollbar;
 		int contentWidth = targetWidth;
 		if (showVScrollbar)
 			contentWidth = Math.Max(1, contentWidth - 1);
@@ -417,25 +461,11 @@ public partial class TableControl
 		// Optional gutter between the column content and the scrollbar: the columns are laid out into
 		// columnContentWidth (one cell narrower), leaving the cell at startX + columnContentWidth blank,
 		// while the scrollbar stays at startX + contentWidth on the far right.
-		int scrollbarGutter = ScrollbarGutterWidth;
+		int scrollbarGutter = showVScrollbar && _scrollbarGutter ? 1 : 0;
 		int columnContentWidth = Math.Max(1, contentWidth - scrollbarGutter);
 
-		// Reserve space for checkbox column before computing data column widths
 		int checkboxColWidth = _checkboxMode ? ControlDefaults.TableCheckboxColumnWidth : 0;
-		int dataContentWidth = columnContentWidth;
-		if (_checkboxMode)
-		{
-			bool hasBorderForCb = _borderStyle != BorderStyle.None;
-			dataContentWidth = Math.Max(1, columnContentWidth - checkboxColWidth - (hasBorderForCb ? 1 : 0));
-		}
-
-		int[] dataColWidths;
-		int? fullHeightRow = FullHeightRow(clipRect.Y - bounds.Y);
-		RecordFullHeightRow(fullHeightRow);
-		if (_dataSource != null)
-			dataColWidths = ComputeColumnWidthsFromDataSource(dataContentWidth, _scrollOffset, GetVisibleRowCount(), fullHeightRow);
-		else
-			dataColWidths = ComputeColumnWidths(dataContentWidth, colSnapshot!, rowSnapshot!, _scrollOffset, GetVisibleRowCount(), _rowView.Map, fullHeightRow);
+		int[] dataColWidths = fit.ColumnWidths;
 
 		// Prepend silent checkbox column to colWidths so all drawing infrastructure handles it
 		int[] colWidths;
@@ -451,8 +481,7 @@ public partial class TableControl
 		}
 
 		int totalColumnsWidth = GetTotalColumnsWidth(colWidths);
-		bool showHScrollbar = ShouldShowHorizontalScrollbar(totalColumnsWidth, contentWidth);
-		RecordHorizontalScrollbar(showHScrollbar);
+		bool showHScrollbar = fit.HorizontalScrollbar;
 
 		// Clamp locally rather than mutating _horizontalScrollOffset here - the field is authoritatively
 		// clamped by the mouse drag/wheel handlers; this just guards against a stale offset from before

@@ -208,7 +208,9 @@ public partial class TableControl
 	}
 
 	/// <summary>Lines this table spends on everything that is not a data row.</summary>
-	private int ChromeHeight()
+	private int ChromeHeight() => ChromeHeight(ShouldShowHorizontalScrollbar());
+
+	private int ChromeHeight(bool horizontalScrollbar)
 	{
 		int usedHeight = 0;
 		bool hasBorder = _borderStyle != BorderStyle.None;
@@ -219,7 +221,7 @@ public partial class TableControl
 		if (_showHeader) usedHeight++;
 		if (_showHeader && hasBorder) usedHeight++;         // header separator
 		if (hasBorder) usedHeight++;                        // bottom border
-		if (ShouldShowHorizontalScrollbar()) usedHeight++;
+		if (horizontalScrollbar) usedHeight++;
 		if (_filteringEnabled && !_readOnly && hasBorder) usedHeight += 2;
 
 		return usedHeight;
@@ -255,27 +257,13 @@ public partial class TableControl
 		return Math.Max(1, rows);
 	}
 
-	private int CalculateVisibleRowsFromHeight(int totalHeight)
+	private int CalculateVisibleRowsFromHeight(int totalHeight) =>
+		CalculateVisibleRowsFromHeight(totalHeight, ShouldShowHorizontalScrollbar());
+
+	private int CalculateVisibleRowsFromHeight(int totalHeight, bool horizontalScrollbar)
 	{
-		int usedHeight = 0;
 		bool hasBorder = _borderStyle != BorderStyle.None;
-
-		usedHeight += Margin.Top + Margin.Bottom;
-		if (!string.IsNullOrEmpty(_title)) usedHeight++;
-		if (hasBorder) usedHeight++; // top border
-		if (_showHeader) usedHeight++;
-		if (_showHeader && hasBorder) usedHeight++; // header separator
-		if (hasBorder) usedHeight++; // bottom border
-
-		// Reserve space for horizontal scrollbar if visible
-		if (ShouldShowHorizontalScrollbar())
-			usedHeight++;
-
-		// Reserve space for filter status bar (separator + status row) — only rendered with borders
-		if (_filteringEnabled && !_readOnly && hasBorder)
-			usedHeight += 2;
-
-		int availableLines = Math.Max(0, totalHeight - usedHeight);
+		int availableLines = Math.Max(0, totalHeight - ChromeHeight(horizontalScrollbar));
 
 		// Account for row separators: each row except the last has a separator line
 		if (_showRowSeparators && hasBorder && availableLines > 1)
@@ -378,12 +366,7 @@ public partial class TableControl
 	/// </summary>
 	internal bool ShouldShowVerticalScrollbar()
 	{
-		return _verticalScrollbarVisibility switch
-		{
-			ScrollbarVisibility.Always => true,
-			ScrollbarVisibility.Never => false,
-			_ => RowCount > GetVisibleRowCount()
-		};
+		return ShouldShowVerticalScrollbar(GetVisibleRowCount());
 	}
 
 	/// <summary>
@@ -400,19 +383,44 @@ public partial class TableControl
 		_ => _autoHorizontalScrollbarShown
 	};
 
+	/// <summary>
+	/// How many rows a height has room for. Measuring asks with the height it is offered: the height of the
+	/// last paint belongs to a window that may have had another size.
+	/// </summary>
+	private int RowsWithin(int height, bool horizontalScrollbar)
+	{
+		if (!HasWrappingColumns) return CalculateVisibleRowsFromHeight(height, horizontalScrollbar);
+
+		int lines = height - ChromeHeight(horizontalScrollbar);
+		return lines <= 0 ? 1 : CountVisibleRowsFrom(_scrollOffset, lines);
+	}
+
+	private bool ShouldShowVerticalScrollbar(int rowsThatFit) => _verticalScrollbarVisibility switch
+	{
+		ScrollbarVisibility.Always => true,
+		ScrollbarVisibility.Never => false,
+		_ => RowCount > rowsThatFit
+	};
+
 	/// <summary>Whether the last paint found the columns wider than the table.</summary>
 	private bool _autoHorizontalScrollbarShown;
 
+	/// <summary>The width the table was last offered.</summary>
+	private int _measuredForWidth;
+
+	/// <summary>Whether the last measure left a row for the horizontal scrollbar.</summary>
+	private bool _reservedHorizontalScrollbar;
+
 	/// <summary>
-	/// Records whether this paint shows the horizontal scrollbar. Its row was not reserved when the rows
-	/// were counted, so a bar that has just appeared needs one more layout. A bar that goes away does not
-	/// ask for one: the two must not be able to alternate forever.
+	/// Records whether this paint shows the horizontal scrollbar. When the table got less width than it
+	/// measured for, its row was not reserved, and a bar that has just appeared needs one more layout. A bar
+	/// that goes away does not ask for one: the two must not be able to alternate forever.
 	/// </summary>
 	private void RecordHorizontalScrollbar(bool shown)
 	{
 		if (_autoHorizontalScrollbarShown == shown) return;
 		_autoHorizontalScrollbarShown = shown;
-		if (shown && _horizontalScrollbarVisibility == ScrollbarVisibility.Auto)
+		if (shown && !_reservedHorizontalScrollbar && _horizontalScrollbarVisibility == ScrollbarVisibility.Auto)
 			Invalidate(Invalidation.Relayout);
 	}
 

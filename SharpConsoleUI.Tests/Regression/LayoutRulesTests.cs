@@ -192,4 +192,104 @@ public class LayoutRulesTests
 	}
 
 	#endregion
+
+	#region Tables
+
+	[Fact]
+	public void ATableInAWindowThatGrew_HasNoEmptyRow()
+	{
+		var shown = new Shown(Table(), 14, 6);
+		shown.Resize(50, 16);
+
+		var lines = shown.Lines();
+		int last = Array.FindIndex(lines, line => line.Contains("│c "));
+		Assert.StartsWith("└", lines[last + 1]);
+	}
+
+	[Theory]
+	[InlineData("title")]
+	[InlineData("margin")]
+	[InlineData("separators")]
+	[InlineData("scrollbar")]
+	public void ATableThatChanges_IsRightAtOnce(string change)
+	{
+		var table = Table();
+		var shown = new Shown(table, 50, 16);
+
+		switch (change)
+		{
+			case "title": table.Title = ""; break;
+			case "margin": table.Margin = new Margin(1, 1, 1, 1); break;
+			case "separators": table.ShowRowSeparators = true; break;
+			case "scrollbar": table.HorizontalScrollbarVisibility = ScrollbarVisibility.Always; break;
+		}
+		shown.Settle();
+
+		string atOnce = shown.Screen();
+		Assert.Equal(shown.AfterFullLayout(), atOnce);
+	}
+
+	#endregion
+
+	#region Everything, everywhere
+
+	private static readonly Dictionary<string, Func<IWindowControl>> Contents = new()
+	{
+		["text"] = () => Text("The quick brown fox jumps over the lazy dog and 日本語 too"),
+		["button"] = () => Ctl.Button("Press me").Build(),
+		["list"] = () => Ctl.List("Files").AddItems("alpha", "beta", "gamma", "delta", "epsilon").Build(),
+		["table"] = Table,
+		["tree"] = () => Tree("one", "a longer two"),
+		["editor"] = () => Ctl.MultilineEdit("line one\nline two is longer\nthree\nfour").Build(),
+		["prompt"] = () => Ctl.Prompt("Name: ").Build(),
+		["slider"] = () => Ctl.Slider().WithRange(0, 100).WithValue(40).Build(),
+		["dropdown"] = () => Ctl.Dropdown("Pick:").AddItems("one", "a longer two").Build(),
+		["toolbar"] = () => Ctl.Toolbar().WithWrap().AddButton(Ctl.Button("New")).AddButton(Ctl.Button("Save as")).Build(),
+		["status"] = () => Ctl.StatusBar().AddLeft("F1", "Help").AddRightText("right").Build(),
+	};
+
+	private static readonly Dictionary<string, Func<IWindowControl, IWindowControl>> Containers = new()
+	{
+		["window"] = content => content,
+		["panel"] = content => Ctl.ScrollablePanel().WithBorderStyle(BorderStyle.Single).AddControl(content).Build(),
+		["collapsible"] = content => Ctl.CollapsiblePanel("Section").AddControl(content).Build(),
+		["tabs"] = content => Ctl.TabControl().AddTab("One", content).Build(),
+		["grid"] = content => Ctl.Grid().Columns(GridLength.Auto(), GridLength.Star(1)).Rows(GridLength.Auto())
+			.Place(content, 0, 0).Place(Text("beside"), 0, 1).Build(),
+		["columns"] = content => Columns(HorizontalAlignment.Left, content, Text("beside")),
+		["stretched columns"] = content => Columns(HorizontalAlignment.Stretch, content, Text("beside")),
+	};
+
+	public static TheoryData<string, string> Everything()
+	{
+		var data = new TheoryData<string, string>();
+		foreach (string container in Containers.Keys)
+			foreach (string content in Contents.Keys) data.Add(container, content);
+		return data;
+	}
+
+	[Theory]
+	[MemberData(nameof(Everything))]
+	public void AWindow_LooksTheSame_WhateverSizeItHadBefore(string container, string content)
+	{
+		IWindowControl Make() => Containers[container](Contents[content]());
+
+		foreach (var (width, height) in new[] { (60, 20), (30, 12), (23, 8) })
+		{
+			string expected = new Shown(Make(), width, height).Screen();
+
+			foreach (var (fromWidth, fromHeight) in new[] { (80, 30), (12, 5) })
+			{
+				var shown = new Shown(Make(), fromWidth, fromHeight);
+				shown.Resize(width, height);
+				string resized = shown.Screen();
+
+				Assert.Equal(shown.AfterFullLayout(), resized);
+				if (shown.Screen() != expected && height >= 20) // smaller, the focused control is scrolled to
+					Assert.Fail($"{width}x{height} from {fromWidth}x{fromHeight}:\n{resized}\ninstead of\n{expected}");
+			}
+		}
+	}
+
+	#endregion
 }
