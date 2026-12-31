@@ -914,31 +914,33 @@ namespace SharpConsoleUI.Rendering
 			}
 
 			// Check if any of the overlapping windows is overlapping the active window
-			if (_windowSystemContext.ActiveWindow != null && !_windowSystemContext.ActiveWindow.AlwaysOnTop)
+			// Read once: another thread may close it while it is drawn
+			var activeWindow = _windowSystemContext.ActiveWindow;
+			if (activeWindow != null && !activeWindow.AlwaysOnTop)
 			{
-				if (_windowsToRender.Contains(_windowSystemContext.ActiveWindow))
+				if (_windowsToRender.Contains(activeWindow))
 				{
 					// Skip windows with invalid dimensions
-					if (_windowSystemContext.ActiveWindow.Width > 0 && _windowSystemContext.ActiveWindow.Height > 0)
+					if (activeWindow.Width > 0 && activeWindow.Height > 0)
 					{
-						_renderer.RenderWindow(_windowSystemContext.ActiveWindow);
+						_renderer.RenderWindow(activeWindow);
 					}
 				}
 				else
 				{
-					var overlappingWindows = _renderer.GetOverlappingWindows(_windowSystemContext.ActiveWindow);
+					var overlappingWindows = _renderer.GetOverlappingWindows(activeWindow);
 
 					foreach (var overlappingWindow in overlappingWindows)
 					{
 						// Only render active window if overlapping window is ABOVE it (higher Z-index)
 						// Windows below the active window can't affect its visible pixels
-						if (overlappingWindow.ZIndex > _windowSystemContext.ActiveWindow.ZIndex &&
+						if (overlappingWindow.ZIndex > activeWindow.ZIndex &&
 							_windowsToRender.Contains(overlappingWindow))
 						{
 							// Skip windows with invalid dimensions
-							if (_windowSystemContext.ActiveWindow.Width > 0 && _windowSystemContext.ActiveWindow.Height > 0)
+							if (activeWindow.Width > 0 && activeWindow.Height > 0)
 							{
-								_renderer.RenderWindow(_windowSystemContext.ActiveWindow);
+								_renderer.RenderWindow(activeWindow);
 								break;  // Only need to render once
 							}
 						}

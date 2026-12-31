@@ -2456,19 +2456,21 @@ namespace SharpConsoleUI
 				return;
 			}
 
-			if (ActiveWindow != null && ActiveWindow.EventDispatcher != null && ActiveWindow.EventDispatcher.HasInteractiveContent(out var cursorPosition))
+			// Read once: the window may be closed from another thread while its cursor is worked out
+			var window = ActiveWindow;
+			if (window?.EventDispatcher is { } dispatcher && dispatcher.HasInteractiveContent(out var cursorPosition))
 			{
-				var (absoluteLeft, absoluteTop) = GeometryHelpers.TranslateToAbsolute(ActiveWindow, new Point(cursorPosition.X, cursorPosition.Y), DesktopUpperLeft.Y);
+				var (absoluteLeft, absoluteTop) = GeometryHelpers.TranslateToAbsolute(window, new Point(cursorPosition.X, cursorPosition.Y), DesktopUpperLeft.Y);
 
-				int windowScreenTop = ActiveWindow.Top + DesktopUpperLeft.Y;
+				int windowScreenTop = window.Top + DesktopUpperLeft.Y;
 
 				// Check if the cursor position is within the console window boundaries
 				// and within the active window's boundaries
 				bool isWithinBounds =
 					absoluteLeft >= 0 && absoluteLeft < _consoleDriver.ScreenSize.Width &&
 					absoluteTop >= DesktopUpperLeft.Y && absoluteTop < DesktopUpperLeft.Y + DesktopDimensions.Height &&
-					absoluteLeft >= ActiveWindow.Left && absoluteLeft < ActiveWindow.Left + ActiveWindow.Width &&
-					windowScreenTop <= absoluteTop && absoluteTop < windowScreenTop + ActiveWindow.Height;
+					absoluteLeft >= window.Left && absoluteLeft < window.Left + window.Width &&
+					windowScreenTop <= absoluteTop && absoluteTop < windowScreenTop + window.Height;
 
 
 				if (isWithinBounds)
@@ -2479,13 +2481,13 @@ namespace SharpConsoleUI
 					// Seed blink from the system-wide default; a per-cursor provider may override it below.
 					CursorBlink cursorBlink = _defaultCursorBlink;
 
-					if (ActiveWindow.EventDispatcher != null && ActiveWindow.EventDispatcher.HasActiveInteractiveContent(out var interactiveContent) &&
+					if (dispatcher.HasActiveInteractiveContent(out var interactiveContent) &&
 						interactiveContent is IWindowControl windowControl)
 					{
 						ownerControl = windowControl;
 
 						// Use FocusManager as the source of truth for the deepest focused control
-						var deepestControl = ActiveWindow.FocusManager.FocusedControl as IWindowControl;
+						var deepestControl = window.FocusManager.FocusedControl as IWindowControl;
 
 						// Check deepest control first, then fall back to top-level control
 						if (deepestControl is ICursorShapeProvider deepShapeProvider &&
@@ -2514,7 +2516,7 @@ namespace SharpConsoleUI
 
 					// Update cursor state service with new state
 					_cursorStateService.UpdateFromWindowSystem(
-						ownerWindow: ActiveWindow,
+						ownerWindow: window,
 						logicalPosition: cursorPosition,
 						absolutePosition: new Point(absoluteLeft, absoluteTop),
 						ownerControl: ownerControl,

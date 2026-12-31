@@ -259,19 +259,20 @@ namespace SharpConsoleUI.Input
 				_context.RequestExit(0);
 			}
 			// Route to active window
-			else if (_context.ActiveWindow != null)
+			else if (_context.ActiveWindow is { } window)
 			{
-				bool handled = _context.ActiveWindow.EventDispatcher?.ProcessInput(keyInfo, reportsRelease) ?? false;
+				bool handled = window.EventDispatcher?.ProcessInput(keyInfo, reportsRelease) ?? false;
+				var active = _context.ActiveWindow; // the key may have closed the window, or activated another
 
 				if (!handled)
 				{
 					// Try window resize (Shift+arrows)
-					if ((keyInfo.Modifiers & ConsoleModifiers.Shift) != 0 && _context.ActiveWindow.IsResizable)
+					if ((keyInfo.Modifiers & ConsoleModifiers.Shift) != 0 && active?.IsResizable == true)
 					{
 						handled = HandleResizeInput(keyInfo);
 					}
 					// Try window move (Ctrl+arrows)
-					else if ((keyInfo.Modifiers & ConsoleModifiers.Control) != 0 && _context.ActiveWindow.IsMovable)
+					else if ((keyInfo.Modifiers & ConsoleModifiers.Control) != 0 && active?.IsMovable == true)
 					{
 						handled = HandleMoveInput(keyInfo);
 					}
