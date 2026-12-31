@@ -10,6 +10,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -935,7 +936,8 @@ namespace SharpConsoleUI.Drivers
 			}
 		}
 
-		private bool _titlePushed;
+		private bool _titleSaved;
+		private string? _savedWindowsTitle;
 		private bool _pointerSet;
 		private string? _pendingTitle;
 		private bool _hasPendingTitle;
@@ -958,18 +960,30 @@ namespace SharpConsoleUI.Drivers
 
 				if (title == null)
 				{
-					if (_titlePushed)
+					if (_titleSaved)
 					{
-						WriteOutput(TerminalSequences.PopTitle);
-						_titlePushed = false;
+						if (_savedWindowsTitle != null)
+							Console.Title = _savedWindowsTitle;
+						else
+							WriteOutput(TerminalSequences.PopTitle);
+						_savedWindowsTitle = null;
+						_titleSaved = false;
 					}
 					return;
 				}
 
-				if (!_titlePushed)
+				if (!_titleSaved)
 				{
-					WriteOutput(TerminalSequences.PushTitle);
-					_titlePushed = true;
+					// Windows consoles accept OSC 2 but do not restore the title with CSI 23;2t.
+					// Capture it once, before the first change, including an empty original title.
+					if (OperatingSystem.IsWindows())
+					{
+						try { _savedWindowsTitle = Console.Title; }
+						catch (IOException) { /* Fall back to the terminal's title stack. */ }
+					}
+					if (_savedWindowsTitle == null)
+						WriteOutput(TerminalSequences.PushTitle);
+					_titleSaved = true;
 				}
 				WriteOutput(TerminalSequences.Title(title));
 			}
@@ -1024,7 +1038,7 @@ namespace SharpConsoleUI.Drivers
 			try
 			{
 				if (_pointerSet) SetPointerShape(null);
-				if (_titlePushed) SetTitle(null);
+				if (_titleSaved) SetTitle(null);
 			}
 			catch { }
 		}
