@@ -17,6 +17,9 @@ namespace SharpConsoleUI
 		/// <summary>The content size of the last build.</summary>
 		private (int Width, int Height) _builtForSize;
 
+		/// <summary>Whether the frameless width had its extra frame at this size.</summary>
+		private bool _widthSettled;
+
 		/// <summary>
 		/// Ensures the window's content buffer is up to date by rebuilding DOM + painting
 		/// if the window has been invalidated. Does NOT convert to ANSI strings.
@@ -38,6 +41,7 @@ namespace SharpConsoleUI
 					// another size since: then the content gets the whole width first.
 					var size = (ContentWidth, ContentHeight);
 					var availableWidth = size == _builtForSize ? FramelessLayoutWidth(TotalLines) : ContentWidth;
+					if (size != _builtForSize) _widthSettled = false;
 					_builtForSize = size;
 					RebuildContentBufferOnly(availableWidth, ContentHeight, visibleRegions);
 
@@ -45,7 +49,15 @@ namespace SharpConsoleUI
 					// empty or covered until something else changes. Once: a column more or less may wrap a
 					// line, and the two must not alternate.
 					if (FramelessLayoutWidth(TotalLines) is var width && width != availableWidth)
+					{
 						RebuildContentBufferOnly(width, ContentHeight, visibleRegions);
+
+						// A control that shows itself differently in the new size, like a navigation view, may
+						// have needed no scrollbar in the end. One more frame per size finds that out.
+						if (FramelessLayoutWidth(TotalLines) != width && !_widthSettled)
+							Request(Invalidation.Relayout);
+						_widthSettled = true;
+					}
 
 					// No visible regions yet (off-screen): keep a rebuild pending so the window re-runs when it
 					// later gets a viewport. Re-raise at Repaint — the off-screen Measure already ran and its

@@ -733,7 +733,10 @@ namespace SharpConsoleUI.Windows
 			{
 				var focused = _window.FocusManager.FocusedControl;
 				if (focused is Controls.IPasteTarget target)
+				{
 					target.Paste(text);
+					RevealFocusRows();
+				}
 			}
 		}
 
@@ -800,6 +803,7 @@ namespace SharpConsoleUI.Windows
 						// stall the UI thread on Ctrl+V (issue #42: the Windows powershell read did exactly that).
 						using var _pasteScope = new Core.UiCallbackScope(_window._windowSystem, "Paste: GetTextWithTimeout+Paste");
 						pasteTarget.Paste(Helpers.ClipboardHelper.GetTextWithTimeout() ?? string.Empty);
+						RevealFocusRows();
 						return true;
 					}
 				}
@@ -840,6 +844,7 @@ namespace SharpConsoleUI.Windows
 					}
 
 					contentKeyHandled = _window.FocusManager.ProcessKey(activeInteractiveContent!, key, reportsRelease);
+					if (contentKeyHandled) RevealFocusRows();
 
 					// Bubble unhandled keys up the visual tree to ancestor containers.
 					// Standard UI framework behavior: events propagate from leaf to root.
@@ -1073,6 +1078,24 @@ namespace SharpConsoleUI.Windows
 			var bounds = new LayoutRect(focused.ActualX, focused.ActualY, focused.ActualWidth, focused.ActualHeight);
 			if (bounds.Height > 0 && bounds.Y >= node.AbsoluteBounds.Y && bounds.Bottom <= node.AbsoluteBounds.Bottom)
 				Reveal(node, bounds);
+		}
+
+		/// <summary>
+		/// Scrolls the panels around the focused control, and the window, to the rows its keys are on. Only
+		/// where a part of the control may be out of view, which takes a layout to know.
+		/// </summary>
+		private void RevealFocusRows()
+		{
+			if (_window.FocusManager.FocusedControl is not IWindowControl focused || focused is not Controls.IFocusRows rows) return;
+			if (Helpers.FocusScrollHelper.ScrollerOf(focused) == null && focused.ActualHeight <= _window.ContentHeight) return;
+
+			// The key may have made the control taller
+			_window.EnsureContentReady();
+			if (rows.FocusRows is not { } at || _window.GetLayoutNode(focused) is not { } node) return;
+			Helpers.FocusScrollHelper.RevealRows(node, at.Top, at.Height);
+
+			_window.EnsureContentReady();
+			Reveal(node, new LayoutRect(node.AbsoluteBounds.X, node.AbsoluteBounds.Y + at.Top, node.AbsoluteBounds.Width, at.Height));
 		}
 
 		/// <summary>Scrolls the window to show a rectangle that lies within a node.</summary>

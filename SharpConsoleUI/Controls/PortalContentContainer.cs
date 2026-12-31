@@ -184,6 +184,11 @@ namespace SharpConsoleUI.Controls
 		/// <inheritdoc/>
 		public new int? GetVisibleHeightForControl(IWindowControl control)
 		{
+			// The children share the popup from top to bottom, so a child has what is left below its top
+			foreach (var child in _paintedChildren)
+				if (ReferenceEquals(child.Control, control))
+					return child.AbsoluteBounds.Intersect(_paintedBounds).Height;
+
 			return _viewportHeight > 0 ? _viewportHeight : _portalBounds.Height;
 		}
 
@@ -523,6 +528,9 @@ namespace SharpConsoleUI.Controls
 
 		private int MeasureChildHeight(IWindowControl child)
 		{
+			foreach (var painted in _paintedChildren)
+				if (ReferenceEquals(painted.Control, child)) return painted.AbsoluteBounds.Height;
+
 			int availableWidth = _viewportWidth > 0 ? _viewportWidth : _portalBounds.Width;
 			int availableHeight = _viewportHeight > 0 ? _viewportHeight : _portalBounds.Height;
 			var childNode = LayoutNodeFactory.CreateSubtree(child);
@@ -559,20 +567,33 @@ namespace SharpConsoleUI.Controls
 				childrenSnapshot = new List<IWindowControl>(_children);
 			}
 
+			// Known from here on, for a child that asks while it is painted how much of it can be seen
 			var painted = new List<LayoutNode>();
-			int currentY = 0;
+			_paintedChildren = painted;
+			_paintedBounds = bounds;
+
+			// A child that fills gets the rows the others leave
+			var nodes = new List<(IWindowControl Child, LayoutNode Node)>();
+			int taken = 0, fillCount = 0;
 			foreach (var child in childrenSnapshot)
 			{
 				if (!child.Visible) continue;
 
-				var childNode = LayoutNodeFactory.CreateSubtree(child);
-				childNode.IsVisible = true;
+				var node = LayoutNodeFactory.CreateSubtree(child);
+				node.IsVisible = true;
+				nodes.Add((child, node));
+				if (child.VerticalAlignment == Layout.VerticalAlignment.Fill)
+					fillCount++;
+				else
+					taken += node.Measure(new LayoutConstraints(1, _viewportWidth, 1, int.MaxValue)).Height;
+			}
+			var fill = new FillShare(_viewportHeight - taken, fillCount);
 
-				// Measure child
-				int maxChildHeight = (child.VerticalAlignment == Layout.VerticalAlignment.Fill)
-					? _viewportHeight : int.MaxValue;
-				var constraints = new LayoutConstraints(1, _viewportWidth, 1, maxChildHeight);
-				childNode.Measure(constraints);
+			int currentY = 0;
+			foreach (var (child, childNode) in nodes)
+			{
+				if (child.VerticalAlignment == Layout.VerticalAlignment.Fill)
+					childNode.Measure(new LayoutConstraints(1, _viewportWidth, 1, Math.Max(1, fill.Next())));
 				int childHeight = childNode.DesiredSize.Height;
 
 				// Only render if in viewport
@@ -596,9 +617,6 @@ namespace SharpConsoleUI.Controls
 
 				currentY += childHeight;
 			}
-
-			_paintedChildren = painted;
-			_paintedBounds = bounds;
 		}
 
 		/// <inheritdoc/>

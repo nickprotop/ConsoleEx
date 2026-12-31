@@ -43,7 +43,7 @@ namespace SharpConsoleUI.Controls
 	/// <summary>
 	/// A scrollable list control that supports selection, highlighting, and keyboard navigation.
 	/// </summary>
-	public partial class ListControl : BaseControl, IInteractiveControl, IFocusableControl, IMouseAwareControl, IColorRoleableControl
+	public partial class ListControl : BaseControl, IFocusRows, IInteractiveControl, IFocusableControl, IMouseAwareControl, IColorRoleableControl
 	{
 
 		#region ColorRole

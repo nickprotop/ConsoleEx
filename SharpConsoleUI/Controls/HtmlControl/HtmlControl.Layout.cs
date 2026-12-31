@@ -30,6 +30,20 @@ namespace SharpConsoleUI.Controls
 		#region Layout and links
 
 
+		private const int DefaultLayoutWidth = 80;
+
+		/// <summary>The width the page was last measured for, which is known before there is a page.</summary>
+		private int _offeredLayoutWidth;
+
+		/// <summary>Whether the control has been on screen.</summary>
+		private bool _painted;
+
+		/// <summary>The best guess at the width a new page will have.</summary>
+		private int KnownLayoutWidth =>
+			_offeredLayoutWidth > 0 ? _offeredLayoutWidth
+			: _lastLayoutWidth > 0 ? _lastLayoutWidth
+			: DefaultLayoutWidth;
+
 		private void RunLayoutWithoutImages(int width)
 		{
 			if (width <= 0) width = 80;
@@ -80,7 +94,7 @@ namespace SharpConsoleUI.Controls
 			lock (_contentLock)
 			{
 				_imageCache ??= new Dictionary<string, Imaging.PixelBuffer?>();
-				RunLayout(_lastLayoutWidth > 0 ? _lastLayoutWidth : 80);
+				RunLayout(KnownLayoutWidth);
 			}
 		}
 
@@ -98,7 +112,7 @@ namespace SharpConsoleUI.Controls
 		{
 			lock (_contentLock)
 			{
-				int width = _lastLayoutWidth > 0 ? _lastLayoutWidth : 80;
+				int width = KnownLayoutWidth;
 				_lastLayoutWidth = -1;
 				RunLayout(width);
 			}

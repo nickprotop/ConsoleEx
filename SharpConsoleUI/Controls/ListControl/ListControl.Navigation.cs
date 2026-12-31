@@ -23,12 +23,15 @@ namespace SharpConsoleUI.Controls
 
 		/// <summary>
 		/// The lines the items can be seen in: what the list was given to draw in, less what its container
-		/// does not show. Null before the first layout, when neither is known.
+		/// does not show. A panel that scrolls can show all of it, so there it is the list's own height, and the
+		/// panel follows the selection (<see cref="IFocusRows"/>). Null before the first layout, when
+		/// neither is known.
 		/// </summary>
 		private int? VisibleItemLines()
 		{
 			int height = ActualHeight > 0 ? ActualHeight : int.MaxValue;
-			if (Container?.GetVisibleHeightForControl(this) is int shown && shown > 0)
+			if ((ActualHeight <= 0 || Helpers.FocusScrollHelper.ScrollerOf(this) == null)
+				&& Container?.GetVisibleHeightForControl(this) is int shown && shown > 0)
 				height = Math.Min(height, shown);
 			if (height == int.MaxValue)
 				return null;
@@ -82,6 +85,24 @@ namespace SharpConsoleUI.Controls
 					lastPage = Math.Min(_maxVisibleItems.Value, lastPage);
 
 				return Math.Max(0, last + 1 - lastPage);
+			}
+		}
+
+		/// <inheritdoc/>
+		(int Top, int Height)? IFocusRows.FocusRows
+		{
+			get
+			{
+				int top = Margin.Top + (string.IsNullOrEmpty(_title) ? 0 : 1);
+				lock (_itemsLock)
+				{
+					if (_selectedIndex < _scrollOffset || _selectedIndex >= _items.Count) return null;
+					for (int i = _scrollOffset; i < _selectedIndex; i++) top += _items[i].Lines.Count;
+					int height = _items[_selectedIndex].Lines.Count;
+
+					// With the first item comes what stands above it
+					return _selectedIndex == 0 ? (0, top + height) : (top, height);
+				}
 			}
 		}
 

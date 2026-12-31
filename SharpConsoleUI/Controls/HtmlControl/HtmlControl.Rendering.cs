@@ -41,6 +41,14 @@ namespace SharpConsoleUI.Controls
 			if (contentWidth < 1) contentWidth = 1;
 
 			int layoutWidth = ComputeLayoutWidth(contentWidth);
+			if (layoutWidth < 10000) _offeredLayoutWidth = layoutWidth;
+
+			// The first time there is nothing on screen to wait for: a page laid out at a guessed width would
+			// show like that and then jump.
+			if (!_painted && layoutWidth != _lastLayoutWidth && _rawHtml != null && layoutWidth < 10000)
+			{
+				lock (_contentLock) RunLayout(layoutWidth);
+			}
 
 			// Re-layout only if width actually changed AND we have a real width (not huge)
 			if (layoutWidth != _lastLayoutWidth && _rawHtml != null && layoutWidth < 10000)
@@ -88,6 +96,7 @@ namespace SharpConsoleUI.Controls
 		public override void PaintDOM(CharacterBuffer buffer, LayoutRect bounds, LayoutRect clipRect, Color defaultForeground, Color defaultBackground)
 		{
 			SetActualBounds(bounds);
+			_painted = true;
 
 			var bg = BackgroundColor;
 			var fg = ForegroundColor;

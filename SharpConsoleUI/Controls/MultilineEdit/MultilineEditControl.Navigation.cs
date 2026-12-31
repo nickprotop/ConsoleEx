@@ -542,6 +542,10 @@ namespace SharpConsoleUI.Controls
 			}
 		}
 
+		/// <inheritdoc/>
+		(int Top, int Height)? IFocusRows.FocusRows =>
+			GetLogicalCursorPosition() is { } cursor && cursor.Y >= 0 ? (cursor.Y, 1) : null;
+
 		/// <summary>
 		/// Converts a logical character offset on the given source line into a display-column
 		/// offset, accounting for wide characters that occupy two terminal columns.

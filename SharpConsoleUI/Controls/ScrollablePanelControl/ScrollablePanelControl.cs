@@ -326,9 +326,12 @@ namespace SharpConsoleUI.Controls
 			get => _autoScroll;
 			set
 			{
-				_autoScroll = value;
 				if (value) _autoScrollEverEnabled = true;
+				if (_autoScroll == value) return;
+
+				_autoScroll = value;
 				OnPropertyChanged();
+				if (value) Invalidate(Invalidation.Repaint); // painting goes to the end
 			}
 		}
 

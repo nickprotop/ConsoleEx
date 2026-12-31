@@ -61,7 +61,7 @@ namespace SharpConsoleUI.Controls
 				_scrollOffset = 0;
 				_hoveredLinkLineIndex = -1;
 				_hoveredLinkIndex = -1;
-				int layoutWidth = _lastLayoutWidth > 0 ? _lastLayoutWidth : 80;
+				int layoutWidth = KnownLayoutWidth;
 				RunLayout(layoutWidth);
 			}
 			Invalidate(Invalidation.Relayout);
@@ -223,7 +223,7 @@ namespace SharpConsoleUI.Controls
 						_baseUrl = url;
 						InvalidateSelectionForNewLayout();
 						_imageCache = _showImages ? new Dictionary<string, Imaging.PixelBuffer?>() : null;
-						int layoutWidth = _lastLayoutWidth > 0 ? _lastLayoutWidth : 80;
+						int layoutWidth = KnownLayoutWidth;
 						RunLayoutWithoutImages(layoutWidth);
 					}
 				}, linkedToken);
@@ -308,7 +308,7 @@ namespace SharpConsoleUI.Controls
 					_rawHtml = errorHtml;
 					_baseUrl = null;
 					_scrollOffset = 0;
-					int layoutWidth = _lastLayoutWidth > 0 ? _lastLayoutWidth : 80;
+					int layoutWidth = KnownLayoutWidth;
 					RunLayout(layoutWidth);
 				}
 
@@ -403,7 +403,7 @@ namespace SharpConsoleUI.Controls
 				Dictionary<string, Imaging.PixelBuffer?> imageCache;
 				lock (_contentLock)
 				{
-					capturedWidth = _lastLayoutWidth > 0 ? _lastLayoutWidth : 80;
+					capturedWidth = KnownLayoutWidth;
 					capturedHtml = _rawHtml;
 					capturedBaseUrl = _baseUrl;
 					// Image cache: URL → PixelBuffer (or null for failed). Shared with RunLayout so

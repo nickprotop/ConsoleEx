@@ -152,6 +152,39 @@ namespace SharpConsoleUI.Helpers
 		}
 
 		/// <summary>
+		/// The nearest panel around a control that scrolls vertically, or null. Such a panel can bring any row
+		/// of the control into view, so the control has no need to scroll on its behalf.
+		/// </summary>
+		internal static ScrollablePanelControl? ScrollerOf(IWindowControl control)
+		{
+			for (var at = Core.FocusManager.ResolveParentWindowControl(control); at != null; at = Core.FocusManager.ResolveParentWindowControl(at))
+				if (at is ScrollablePanelControl { VerticalScrollMode: ScrollMode.Scroll } panel)
+					return panel;
+			return null;
+		}
+
+		/// <summary>
+		/// Scrolls every panel around a control so that some of its rows can be seen: the line a cursor or a
+		/// selection has moved to.
+		/// </summary>
+		/// <param name="node">The laid out control the rows belong to.</param>
+		/// <param name="top">The first row, from the control's top edge.</param>
+		/// <param name="height">How many rows.</param>
+		internal static void RevealRows(LayoutNode node, int top, int height)
+		{
+			int row = node.AbsoluteBounds.Y + top;
+			for (var child = node; child.Parent is { } parent; child = parent)
+			{
+				if (parent.Control is not ScrollablePanelControl { VerticalScrollMode: ScrollMode.Scroll } panel || child.Control == null)
+					continue;
+
+				int before = panel.VerticalScrollOffset;
+				panel.ScrollChildRegionIntoView(child.Control, row - child.AbsoluteBounds.Y, height);
+				row -= panel.VerticalScrollOffset - before; // where it will be, for the panels further out
+			}
+		}
+
+		/// <summary>
 		/// The width an unpainted direct child would be laid out at. <see cref="IScrollableContainer"/>
 		/// carries no width member, so this reads the viewport off the panel when the scroller is one and
 		/// falls back to its control width; 0 means no width could be recovered.

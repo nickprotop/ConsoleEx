@@ -55,8 +55,6 @@ From June 2026 up to version 2.17.
 - **CommandPaletteControl.** A palette to search and run commands, with matches that are ranked and highlighted.
 - **A list with a virtual data source,** like the table has, for lists too large to keep in memory.
 - **Keyboard for desktop portals.** Popups on the desktop should pass keys to the control inside them, so nobody has to do it by hand.
-- **The right height for controls inside a portal.** A list that shares a popup with other controls is told it has the whole popup.
-- **Scroll to the cursor in nested editors.** When an editor is taller than the scroll panel around it, the panel should follow the cursor.
 - **WrapPanel.** A layout that moves items to the next line when there is no room, for toolbars and tags.
 - **NumericSpinner, ColorPicker, a property inspector and a diff viewer.**
 - **Native plugins.** Plugins loaded from a `.dll` or `.so` while the app runs, for services and themes. Today a plugin is compiled into the app.

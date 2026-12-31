@@ -219,13 +219,12 @@ namespace SharpConsoleUI.Controls
 			_calculatedMaxVisibleItems = effectiveMaxVisibleItems;
 
 			int itemsHeight = 0;
-			int itemsToShow = Math.Min(effectiveMaxVisibleItems, measureSnapshot.Count - scrollOffset);
-			for (int i = 0; i < itemsToShow; i++)
-			{
-				int itemIndex = i + scrollOffset;
-				if (itemIndex < measureSnapshot.Count)
-					itemsHeight += measureSnapshot[itemIndex].Lines.Count;
-			}
+			// The last page is full, also where the container shows less of the list than this and it could be
+			// scrolled past that. Otherwise the list would get shorter by scrolling it.
+			int itemsToShow = Math.Min(effectiveMaxVisibleItems, measureSnapshot.Count);
+			int firstItem = Math.Clamp(scrollOffset, 0, measureSnapshot.Count - itemsToShow);
+			for (int i = firstItem; i < firstItem + itemsToShow; i++)
+				itemsHeight += measureSnapshot[i].Lines.Count;
 
 			int height = titleHeight + itemsHeight + Margin.Top + Margin.Bottom;
 

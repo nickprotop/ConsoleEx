@@ -31,6 +31,17 @@ namespace SharpConsoleUI.Controls
 		/// <summary>
 		/// Ensures the selected node is visible in the current view by adjusting scroll offset
 		/// </summary>
+		/// <inheritdoc/>
+		(int Top, int Height)? IFocusRows.FocusRows
+		{
+			get
+			{
+				int row = CurrentSelectedIndex - CurrentScrollOffset;
+				if (CurrentSelectedIndex < 0 || row < 0) return null;
+				return CurrentSelectedIndex == 0 ? (0, Margin.Top + 1) : (Margin.Top + row, 1);
+			}
+		}
+
 		private void EnsureSelectedItemVisible()
 		{
 			int selectedIndex = CurrentSelectedIndex;

@@ -49,7 +49,7 @@ internal enum TableGestureRegion
 /// keyboard navigation, scrolling, sorting, multi-selection, column resizing,
 /// inline editing, draggable scrollbars, and virtual data binding.
 /// </summary>
-public partial class TableControl : BaseControl, IInteractiveControl, IFocusableControl, IMouseAwareControl, IPasteTarget, IColorRoleableControl
+public partial class TableControl : BaseControl, IFocusRows, IInteractiveControl, IFocusableControl, IMouseAwareControl, IPasteTarget, IColorRoleableControl
 {
 
 	#region ColorRole

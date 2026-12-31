@@ -44,7 +44,7 @@ namespace SharpConsoleUI.Controls
 	/// <summary>
 	/// A hierarchical tree control that displays nodes in a collapsible tree structure with keyboard navigation.
 	/// </summary>
-	public partial class TreeControl : BaseControl, IInteractiveControl, IFocusableControl, IMouseAwareControl, IColorRoleableControl
+	public partial class TreeControl : BaseControl, IFocusRows, IInteractiveControl, IFocusableControl, IMouseAwareControl, IColorRoleableControl
 	{
 
 		#region ColorRole

@@ -383,6 +383,30 @@ public partial class TableControl
 		_ => _autoHorizontalScrollbarShown
 	};
 
+	/// <inheritdoc/>
+	(int Top, int Height)? IFocusRows.FocusRows
+	{
+		get
+		{
+			int row = _selectedRowIndex;
+			if (row < _scrollOffset || row >= RowCount) return null;
+
+			var wrapping = WrappingColumnsAndWidths();
+			int separator = _showRowSeparators && _borderStyle != BorderStyle.None ? 1 : 0;
+			int top = GetVerticalScrollbarRect().y;
+			if (wrapping == null)
+				top += (row - _scrollOffset) * (1 + separator);
+			else
+				for (int r = _scrollOffset; r < row; r++) top += GetRowHeight(r, wrapping) + separator;
+			int height = GetRowHeight(row, wrapping);
+
+			// The title and the header come with the first row, the lower border with the last
+			if (row == 0) (top, height) = (0, top + height);
+			if (row == RowCount - 1) height = Math.Max(height, ActualHeight - top);
+			return (top, height);
+		}
+	}
+
 	/// <summary>
 	/// How many rows a height has room for. Measuring asks with the height it is offered: the height of the
 	/// last paint belongs to a window that may have had another size.
