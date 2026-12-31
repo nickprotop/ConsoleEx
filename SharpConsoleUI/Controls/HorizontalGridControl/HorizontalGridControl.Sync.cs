@@ -35,8 +35,8 @@ namespace SharpConsoleUI.Controls
 
 		/// <summary>
 		/// Rebuilds the underlying single-row grid from the column model. Maps each <see cref="ColumnContainer"/>
-		/// to one grid column (Width&#8594;Fixed; FlexFactor&gt;0&#8594;Star with its Min floored at the column's
-		/// content width; FlexFactor==0&#8594;Auto, honoring Min/Max), interleaving splitters as real fixed-width
+		/// to one grid column (Width&#8594;Fixed; FlexFactor&gt;0&#8594;Star, kept as wide as its
+		/// content by the layout; FlexFactor==0&#8594;Auto, honoring Min/Max), interleaving splitters as real fixed-width
 		/// columns. Idempotent; guarded against re-entrancy.
 		/// </summary>
 		// Signature of the column model as last stamped into the grid. Sync() rebuilds the grid tracks/cells
@@ -235,9 +235,9 @@ namespace SharpConsoleUI.Controls
 		/// <summary>
 		/// Translates a single <see cref="ColumnContainer"/> into the grid track length that reproduces
 		/// master's HorizontalLayout sizing. An explicit Width becomes a Fixed track (Min/Max clamped); a
-		/// hidden column collapses to a zero-cell track. A positive FlexFactor becomes a Star track whose Min
-		/// is floored at the column's content width, so it fans out only into the surplus above content. A
-		/// FlexFactor==0 column is Auto (pure content).
+		/// hidden column collapses to a zero-cell track. A positive FlexFactor becomes a Star track, which the
+		/// layout keeps as wide as its content (<see cref="IContentWidthColumns"/>). A FlexFactor==0 column
+		/// is Auto (pure content).
 		/// </summary>
 		/// <remarks>
 		/// The Star branch passes <c>max: null</c>: master's HorizontalLayout does NOT apply
@@ -258,25 +258,11 @@ namespace SharpConsoleUI.Controls
 			if (col.Width != null) return GridLength.Cells(col.Width.Value, minWidth, col.MaxWidth);
 			if (col.FlexFactor > 0)
 			{
-				// A flex column is ALWAYS a Star track — its arrange behaviour is uniform: it fans out into
-				// whatever extent the grid is arranged at (exactly master's HorizontalLayout, whose flex arrange
-				// does not consult alignment). The only alignment-dependent quantity is the extent the PARENT
-				// hands the grid: a Left/Center/Right grid at the window root is arranged at its content-packed
-				// DesiredSize (the window root), so the Star floors sum to the content total and the columns
-				// PACK; a Stretch grid, or a grid inside a ScrollablePanel viewport, is arranged wider and the
-				// Star surplus fans out by FlexFactor. That the grid's measured DesiredSize is content-packed
-				// (never the bounded parent extent) is guaranteed by StarTracksSelfSizeToContentInMeasure, which
-				// floors Star at content during BOTH bounded and unbounded measure — mirroring HGC's MeasureDOM.
-				//
-				// The Star Min is floored at the column's CONTENT width, reproducing HGC's arrange formula
-				// "baseWidth (content) + share of the surplus by FlexFactor": the floor forms baseWidth and
-				// GridTrackSizer splits the remainder by weight. The floor is read from the column's logical
-				// content width (the same quantity HGC's MeasureDOM sums); it does not depend on any Star
-				// division, so it is a stable fixed point across re-renders (no measure/arrange feedback loop).
-				// Passing max:null matches HGC, which does NOT cap a flex column at MaxWidth.
-				int contentFloor = col.GetContentWidth() ?? 0;
-				int? min = col.MinWidth.HasValue ? Math.Max(col.MinWidth.Value, contentFloor) : contentFloor;
-				return GridLength.Star(col.FlexFactor, min, null);
+				// It fans out into whatever extent the grid is arranged at, so a grid as wide as its content
+				// packs its columns and a Stretch one spreads them. How narrow the column may become is its
+				// content's to say, and that changes without the columns changing: the grid works it out each
+				// time it measures (IContentWidthColumns). Only what the app asked for is fixed here.
+				return GridLength.Star(col.FlexFactor, col.MinWidth, null);
 			}
 			return GridLength.Auto(minWidth, col.MaxWidth);
 		}

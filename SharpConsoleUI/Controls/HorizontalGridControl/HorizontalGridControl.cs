@@ -80,7 +80,7 @@ namespace SharpConsoleUI.Controls
 	/// it has a semantic <c>ColorRole</c>/<c>Outline</c> surface exactly like the grid it now is.
 	/// </para>
 	/// </summary>
-	public partial class HorizontalGridControl : GridControl, IColumnGridOwner, IInteractiveControl, IFocusableControl, ILogicalCursorProvider, IMouseAwareControl, ICursorShapeProvider, IContainerControl, IFocusScope
+	public partial class HorizontalGridControl : GridControl, IColumnGridOwner, IInteractiveControl, IFocusableControl, ILogicalCursorProvider, IMouseAwareControl, ICursorShapeProvider, IContainerControl, IFocusScope, IContentWidthColumns
 	{
 		private List<ColumnContainer> _columns = new List<ColumnContainer>();
 		private readonly object _gridLock = new();

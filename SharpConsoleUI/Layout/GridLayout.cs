@@ -6,6 +6,7 @@
 // License: MIT
 // -----------------------------------------------------------------------
 
+using SharpConsoleUI.Configuration;
 using SharpConsoleUI.Controls;
 
 namespace SharpConsoleUI.Layout;
@@ -31,6 +32,9 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 	/// <see cref="GetPaintClipRect"/> uses this to clip each cell to its track rectangle.
 	/// </summary>
 	private readonly Dictionary<LayoutNode, LayoutRect> _cellRects = new();
+
+	/// <summary>The least widths of the Star columns, for a source whose columns follow their content.</summary>
+	private readonly ContentWidthColumns? _contentWidths;
 
 	/// <summary>
 	/// Per-cell OUTER rectangles in node-local coordinates, keyed by the cell's start (row, col). Captured
@@ -62,6 +66,7 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 	public GridLayout(IGridSource source)
 	{
 		_source = source ?? throw new ArgumentNullException(nameof(source));
+		_contentWidths = source is IContentWidthColumns ? new ContentWidthColumns() : null;
 	}
 
 	/// <summary>
@@ -250,6 +255,13 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 		// Docks first: they claim their strips, and the tracks size against what is left.
 		(availW, availH) = MeasureDocks(node, availW, availH);
 
+		if (_contentWidths != null)
+		{
+			int offered = constraints.IsWidthEffectivelyUnbounded ? LayoutDefaults.MaxSafeRenderWidth : availW;
+			_contentWidths.Measure(colDefs, _source.OrderedCells, node.Children, offered, availH);
+			colDefs = _contentWidths.Within(colDefs, NonStarWidths(node, colDefs, offered, availH), offered, _source.ColumnGap);
+		}
+
 		// Measure each cell's content and accumulate the content-driven size of the Auto tracks it
 		// spans. This also primes each child's DesiredSize, which the arrange pass reads back.
 		(int[] autoContentColSizes, int[] autoContentRowSizes) =
@@ -375,7 +387,11 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 		// no width yet (they size FROM this measure), so an Auto cell is still measured at the full available
 		// width — correct, since Auto means "size to content". Fixed columns use their exact width; Star
 		// columns use their proportional share of the space left after Fixed/Auto.
-		int[] estColWidths = EstimateColumnWidths(colDefs, availW, columnGapForMeasure: _source.ColumnGap);
+		// Columns that follow their content know their minimums already, and so their real widths, which leaves
+		// nothing to correct afterwards: the reflow pass asks the same question and finds it answered.
+		int[] estColWidths = _contentWidths != null && starsHaveWidth
+			? ContentColumnWidths(node, colDefs, availW)
+			: EstimateColumnWidths(colDefs, availW, columnGapForMeasure: _source.ColumnGap);
 
 		for (int i = 0; i < pairCount; i++)
 		{
@@ -386,13 +402,18 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 			}
 
 			GridPlacement placement = cells[i].Placement;
+			if (_contentWidths != null && placement.ColSpan == 1 && _contentWidths.HasItsWidth(placement.Col, colDefs[placement.Col]))
+				continue;
 
 			// Width to measure this cell at: the sum of its spanned columns' estimated widths (+ crossed
 			// gaps), or the full available width if any spanned column is Auto (Auto must measure at content
 			// width). Height is always loose-available (rows are sized after).
 			int measureW = EstimatedCellMeasureWidth(placement, colDefs, estColWidths, availW, _source.ColumnGap);
 
-			child.Measure(LayoutConstraints.Loose(measureW, availH));
+			// The reflow pass leaves the height open. Asked the same way here, it has nothing left to measure.
+			// An Auto column still needs the real height, to be wide enough for a scrollbar.
+			bool asReflow = _contentWidths != null && !CoversAuto(colDefs, placement.Col, placement.ColSpan);
+			child.Measure(LayoutConstraints.Loose(measureW, asReflow ? int.MaxValue : availH));
 		}
 
 		return (AutoContentSizes(node, colDefs, isColumn: true, starsHaveWidth), AutoContentSizes(node, rowDefs, isColumn: false, starsHaveHeight));
@@ -750,6 +771,29 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 		return sizes;
 	}
 
+	private static int[] FixedAndAutoWidths(IReadOnlyList<GridLength> colDefs, int[] autoContentSizes) =>
+		GridTrackSizer.Size(colDefs, autoContentSizes, 0, 0);
+
+	/// <summary>The width each column gets, or -1 for an Auto one, which is measured at its content.</summary>
+	private int[] ContentColumnWidths(LayoutNode node, IReadOnlyList<GridLength> colDefs, int availW)
+	{
+		var widths = GridTrackSizer.Size(colDefs, AutoContentSizes(node, colDefs, isColumn: true, starsHaveSize: true), availW, _source.ColumnGap);
+		for (int c = 0; c < widths.Length; c++)
+			if (colDefs[c].Type == GridUnitType.Auto) widths[c] = -1;
+		return widths;
+	}
+
+	/// <summary>The widths of the Fixed and Auto columns, before anything else has been measured.</summary>
+	private int[] NonStarWidths(LayoutNode node, IReadOnlyList<GridLength> colDefs, int availW, int availH)
+	{
+		var cells = _source.OrderedCells;
+		for (int i = 0; i < Math.Min(node.Children.Count, cells.Count); i++)
+			if (node.Children[i].IsVisible && CoversAuto(colDefs, cells[i].Placement.Col, cells[i].Placement.ColSpan))
+				node.Children[i].Measure(LayoutConstraints.Loose(availW, availH));
+
+		return FixedAndAutoWidths(colDefs, AutoContentSizes(node, colDefs, isColumn: true, starsHaveSize: true));
+	}
+
 	private static int Sum(int[] values)
 	{
 		int total = 0;
@@ -930,6 +974,9 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 
 		int columnGap = Math.Max(0, _source.ColumnGap);
 		int rowGap = Math.Max(0, _source.RowGap);
+
+		if (_contentWidths != null)
+			colDefs = _contentWidths.Within(colDefs, FixedAndAutoWidths(colDefs, autoContentColSizes), trackAreaW, columnGap);
 
 		int[] colSizes = GridTrackSizer.Size(colDefs, autoContentColSizes, trackAreaW, columnGap);
 		int[] rowSizes = GridTrackSizer.Size(rowDefs, autoContentRowSizes, trackAreaH, rowGap);
