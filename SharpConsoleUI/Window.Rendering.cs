@@ -14,6 +14,9 @@ namespace SharpConsoleUI
 {
 	public partial class Window
 	{
+		/// <summary>The content size of the last build.</summary>
+		private (int Width, int Height) _builtForSize;
+
 		/// <summary>
 		/// Ensures the window's content buffer is up to date by rebuilding DOM + painting
 		/// if the window has been invalidated. Does NOT convert to ANSI strings.
@@ -31,11 +34,18 @@ namespace SharpConsoleUI
 				if (PendingWork != FrameWork.None)
 				{
 					// FramelessLayoutWidth reserves the scrollbar column ONLY for an overflowing frameless
-					// window; the reservation is derived from TotalLines (measured at full width on the prior
-					// build), so it is width-stable and cannot oscillate. Non-frameless windows are unaffected.
-					var availableWidth = FramelessLayoutWidth(TotalLines);
-					var availableHeight = ContentHeight;
-					RebuildContentBufferOnly(availableWidth, availableHeight, visibleRegions);
+					// window. How many lines there are is known from the last build, unless the window has
+					// another size since: then the content gets the whole width first.
+					var size = (ContentWidth, ContentHeight);
+					var availableWidth = size == _builtForSize ? FramelessLayoutWidth(TotalLines) : ContentWidth;
+					_builtForSize = size;
+					RebuildContentBufferOnly(availableWidth, ContentHeight, visibleRegions);
+
+					// Built again when the scrollbar came or went with this build, or its column would stay
+					// empty or covered until something else changes. Once: a column more or less may wrap a
+					// line, and the two must not alternate.
+					if (FramelessLayoutWidth(TotalLines) is var width && width != availableWidth)
+						RebuildContentBufferOnly(width, ContentHeight, visibleRegions);
 
 					// No visible regions yet (off-screen): keep a rebuild pending so the window re-runs when it
 					// later gets a viewport. Re-raise at Repaint — the off-screen Measure already ran and its

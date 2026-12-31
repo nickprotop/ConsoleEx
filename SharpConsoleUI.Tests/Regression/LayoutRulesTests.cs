@@ -231,6 +231,35 @@ public class LayoutRulesTests
 
 	#endregion
 
+	#region Frameless windows
+
+	[Theory]
+	[InlineData(24, 6)]
+	[InlineData(24, 14)]
+	public void AFramelessWindow_IsFullAfterAResize(int width, int height)
+	{
+		var panel = Ctl.ScrollablePanel().WithBorderStyle(BorderStyle.Single).AddControl(Text("text")).Build();
+		panel.VerticalAlignment = VerticalAlignment.Fill;
+		panel.HorizontalAlignment = HorizontalAlignment.Stretch;
+
+		var shown = new Shown(panel, 24, 9, frameless: true);
+		shown.Resize(width, height);
+
+		Assert.Equal(width, shown.Lines()[0].Length);
+	}
+
+	[Fact]
+	public void AFramelessWindow_GetsItsScrollbarColumnWithTheText()
+	{
+		var shown = new Shown(Text(string.Join(" ", Enumerable.Repeat("word", 60))), 24, 30, frameless: true);
+		shown.Resize(24, 6);
+
+		string atOnce = shown.Screen();
+		Assert.Equal(shown.AfterFullLayout(), atOnce);
+	}
+
+	#endregion
+
 	#region Everything, everywhere
 
 	private static readonly Dictionary<string, Func<IWindowControl>> Contents = new()
