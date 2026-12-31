@@ -1674,6 +1674,9 @@ namespace SharpConsoleUI.Configuration
 		/// <summary>The text in the empty box of a command palette.</summary>
 		public const string PalettePlaceholder = "Type to search";
 
+		/// <summary>The close button in a border, as wide as <see cref="LayoutDefaults.TitleButtonWidth"/>.</summary>
+		public const string CloseButtonLabel = " × ";
+
 		/// <summary>How far the strongest and the weakest part of an accent are apart at least; below it is a gray.</summary>
 		public const int PaletteLeastColorful = 60;
 

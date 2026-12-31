@@ -14,6 +14,7 @@ using Gallery;
 using SharpConsoleUI;
 using SharpConsoleUI.Builders;
 using SharpConsoleUI.Configuration;
+using SharpConsoleUI.Controls;
 using SharpConsoleUI.Drivers;
 
 // Photographs every control in Shots.All and writes one PNG each.
@@ -147,6 +148,10 @@ static void Capture(ConsoleWindowSystem system, string socket, Shot shot, string
 	// Borderless and untitled: on a control's own page the subject is the
 	// CONTROL, and a title bar with buttons nobody can press is chrome around
 	// a picture of something else.
+	// A palette is opened, not added: it goes over an empty window and fills it.
+	var control = shot.Build();
+	var palette = control as CommandPalette;
+
 	var window = new WindowBuilder(system)
 		.WithSize(shot.Width + 2, shot.Height + 2)
 		.WithPosition(1, 1)
@@ -155,7 +160,7 @@ static void Capture(ConsoleWindowSystem system, string socket, Shot shot, string
 		.HideTitleButtons()
 		.Resizable(false)
 		.Movable(false)
-		.AddControl(shot.Build())
+		.AddControl(palette == null ? control : Controls.Markup("").Build())
 		.Build();
 
 	system.AddWindow(window);
@@ -164,6 +169,12 @@ static void Capture(ConsoleWindowSystem system, string socket, Shot shot, string
 	{
 		// The window is painted before anything is asked of it.
 		WaitForFrames(system, 2);
+
+		if (palette != null)
+		{
+			system.EnqueueOnUIThread(() => palette.Open(window));
+			WaitForFrames(system, 2);
+		}
 
 		// A control that starts a PROCESS cannot be timed by frames: the pty
 		// runs in another process and the window paints happily while it is

@@ -9,12 +9,14 @@
 using System.ComponentModel;
 using System.Drawing;
 using System.Runtime.CompilerServices;
+using SharpConsoleUI.Configuration;
 using SharpConsoleUI.Core;
 using SharpConsoleUI.Drawing;
 using SharpConsoleUI.Events;
 using SharpConsoleUI.Extensions;
+using SharpConsoleUI.Helpers;
 using SharpConsoleUI.Layout;
-using ColorResolver = SharpConsoleUI.Helpers.ColorResolver;
+using Size = System.Drawing.Size;
 
 namespace SharpConsoleUI.Controls
 {
@@ -73,13 +75,84 @@ namespace SharpConsoleUI.Controls
 		/// inner bounds by 1 on each side before calling <see cref="PaintPortalContent"/>.
 		/// Mouse coordinates are automatically adjusted by (-1,-1) for the border offset.
 		/// </summary>
-		public BoxChars? BorderStyle { get; set; }
+		public BoxChars? BorderStyle
+		{
+			get => _borderStyle;
+			set
+			{
+				if (Nullable.Equals(_borderStyle, value)) return;
+				_borderStyle = value;
+				OnPropertyChanged();
+				Invalidate(Invalidation.Relayout);
+			}
+		}
+
+		private BoxChars? _borderStyle;
 
 		/// <summary>Foreground color for the border characters. Falls back to the default foreground.</summary>
 		public Color? BorderColor { get; set; }
 
 		/// <summary>Background color for the border and fill area. Falls back to the default background.</summary>
 		public Color? BorderBackgroundColor { get; set; }
+
+		private bool _showCloseButton;
+
+		/// <summary>
+		/// Gets or sets whether the border has a button at the right to close the portal with the mouse, drawn as in a
+		/// window with compact title buttons. The default is false. It needs a <see cref="BorderStyle"/>.
+		/// </summary>
+		/// <remarks>
+		/// A click on it raises <see cref="DismissRequested"/>, which closes a portal opened with <c>OpenPortal</c>. One made
+		/// with <c>CreatePortal</c> is closed by the application, when it gets that event.
+		/// </remarks>
+		public bool ShowCloseButton
+		{
+			get => _showCloseButton;
+			set
+			{
+				if (_showCloseButton == value) return;
+				_showCloseButton = value;
+				OnPropertyChanged();
+				Invalidate(Invalidation.Repaint);
+			}
+		}
+
+		private enum FrameRegion { Content, CloseButton }
+
+		private MouseGestureCapture<FrameRegion> _frameGesture = new();
+
+		/// <summary>Where the button begins in a portal of a width: next to the corner. Null when there is none.</summary>
+		private int? CloseButtonStart(int width) =>
+			_showCloseButton && BorderStyle.HasValue && width >= LayoutDefaults.TitleButtonWidth + 2
+				? width - 1 - LayoutDefaults.TitleButtonWidth : null;
+
+		private bool IsOnCloseButton(Point position) =>
+			position.Y == 0 && CloseButtonStart(_actualWidth) is { } start
+			&& position.X >= start && position.X < start + LayoutDefaults.TitleButtonWidth;
+
+		/// <summary>Takes a press that began on the close button, and closes when it is let go there too.</summary>
+		private bool ProcessCloseButton(MouseEventArgs args)
+		{
+			var route = _frameGesture.Route(args, press => IsOnCloseButton(press.Position) ? FrameRegion.CloseButton : FrameRegion.Content);
+			if (route.Region != FrameRegion.CloseButton) return false;
+
+			args.Handled = true;
+			if (route.Phase == GesturePhase.Up && IsOnCloseButton(args.Position)) RaiseDismissRequested();
+			return true;
+		}
+
+		private void PaintCloseButton(CharacterBuffer buffer, LayoutRect bounds, LayoutRect clipRect, Color background, Color fallback)
+		{
+			if (CloseButtonStart(bounds.Width) is not { } start || bounds.Y < clipRect.Y || bounds.Y >= clipRect.Bottom) return;
+
+			var color = PaletteColors.EnsureContrastRatio(Container?.GetConsoleWindowSystem?.Theme?.DangerColor ?? fallback, background);
+			for (int i = 0; i < ControlDefaults.CloseButtonLabel.Length; i++)
+			{
+				int x = bounds.X + start + i;
+				if (x >= clipRect.X && x < clipRect.Right)
+					buffer.SetNarrowCell(x, bounds.Y, ControlDefaults.CloseButtonLabel[i], color, background);
+			}
+		}
 
 		/// <summary>
 		/// Whether it takes the theme's menu colors where it has none: on the desktop, where no window is behind it.
@@ -102,7 +175,7 @@ namespace SharpConsoleUI.Controls
 			(PortalFocusedControl as IInteractiveControl ?? Content as IInteractiveControl)?.ProcessKey(key) ?? false;
 
 		/// <summary>Moves the portal, where its place can be set from outside.</summary>
-		internal virtual void MoveTo(Rectangle bounds) { }
+		internal virtual void MoveTo(Rectangle bounds) => _frameGesture = new(); // a press before it opened again is over
 
 		#region IHasPortalBounds
 
@@ -162,6 +235,7 @@ namespace SharpConsoleUI.Controls
 		/// </summary>
 		bool IMouseAwareControl.ProcessMouseEvent(MouseEventArgs args)
 		{
+			if (ProcessCloseButton(args)) return true;
 			if (BorderStyle.HasValue)
 			{
 				var adjusted = args.WithPosition(
@@ -399,8 +473,10 @@ namespace SharpConsoleUI.Controls
 			LayoutRect contentClip;
 			if (BorderStyle is { } border)
 			{
-				buffer.DrawBox(bounds, border, BorderColor ?? (HasOwnSurface ? Container?.GetConsoleWindowSystem?.Theme?.ActiveBorderForegroundColor : null) ?? defaultFg,
-					BorderBackgroundColor ?? SurfaceColor ?? defaultBg);
+				var borderBg = BorderBackgroundColor ?? SurfaceColor ?? defaultBg;
+				var borderFg = BorderColor ?? (HasOwnSurface ? Container?.GetConsoleWindowSystem?.Theme?.ActiveBorderForegroundColor : null) ?? defaultFg;
+				buffer.DrawBox(bounds, border, borderFg, borderBg);
+				PaintCloseButton(buffer, bounds, clipRect, borderBg, borderFg);
 				contentRect = new LayoutRect(bounds.X + 1, bounds.Y + 1,
 					Math.Max(0, bounds.Width - 2), Math.Max(0, bounds.Height - 2));
 				contentClip = contentRect.Intersect(clipRect);

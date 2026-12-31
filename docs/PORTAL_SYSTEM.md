@@ -99,6 +99,9 @@ open.Close();                         // or Escape, a click outside, or the wind
 | `First` | each key first; what it does not use goes on to the window | a completion list under an editor |
 | `All` | every key; none reaches the window, and no click outside does either | a palette, a context menu |
 
+- `DismissOnOutsideClick = true` closes the portal with a click outside. It is off by default.
+- `ShowCloseButton = true` puts an × in the border, to close the portal with the mouse. It is off by default and needs a
+  `BorderStyle`. In a portal made with `CreatePortal` it raises `DismissRequested`, for you to close it.
 - Only global shortcuts and the exit key come before a portal. `Window.PreviewKeyPressed` sees what the portal leaves.
 - Escape closes the portal unless its content uses it. Prompts and scroll panels inside leave it to the portal.
 - With `All`, the caret is the one of the portal's focused control, and a paste goes there too.

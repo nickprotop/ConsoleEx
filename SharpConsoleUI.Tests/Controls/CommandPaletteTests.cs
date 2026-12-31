@@ -543,4 +543,63 @@ public class CommandPaletteTests
 		Render();
 		Assert.NotEqual(-1, RowOf("Three"));
 	}
+
+	[Fact]
+	public void ItsCloseButtonClosesIt_AndCanBeHidden()
+	{
+		var palette = Palette("One");
+		Open(palette);
+		int row = RowOf(" × ");
+		Click(Screen()[row].IndexOf('×'), row);
+		Assert.False(palette.IsOpen);
+		Assert.Empty(_ran);
+
+		Open(Ctl.CommandPalette().WithCloseButton(false).Build());
+		Assert.Equal(-1, RowOf("×"));
+	}
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void AClickOutsideClosesItOnlyWhenAskedTo(bool closes)
+	{
+		var palette = Ctl.CommandPalette().AddItems(new[] { Item("One") }).WithDismissOnOutsideClick(closes).Build();
+		Open(palette);
+		Thread.Sleep(SystemDefaults.PortalDismissDebounceMs + 50);
+		Click(1, Height - 2);
+		Assert.Equal(!closes, palette.IsOpen);
+
+		if (closes) return;
+		Type("on");
+		Assert.Equal("on", palette.SearchText); // it keeps the typing
+	}
+
+	[Theory]
+	[InlineData(null, "╭")]
+	[InlineData(BorderStyle.Single, "┌")]
+	[InlineData(BorderStyle.DoubleLine, "╔")]
+	public void TheBorderIsRoundedUnlessAnotherIsSet(BorderStyle? style, string corner)
+	{
+		var builder = Ctl.CommandPalette().AddItems(new[] { Item("One") });
+		if (style is { } set) builder.WithBorderStyle(set);
+		Open(builder.Build());
+		Assert.Contains(corner, Screen()[RowOf("> ") - 1]);
+	}
+
+	[Fact]
+	public void WithoutABorderEverythingStillFits_AlsoWhenItIsTakenAwayWhileOpen()
+	{
+		var palette = Palette(Enumerable.Range(1, 6).Select(i => $"Item {i}").ToArray());
+		Open(palette);
+		int height = palette.PortalBounds.Height;
+		palette.BorderStyle = null;
+		Render();
+
+		Assert.Equal(height - 2, palette.PortalBounds.Height);
+		Assert.Equal(-1, RowOf("×"));
+		Assert.NotEqual(-1, RowOf("Item 6"));
+		Assert.NotEqual(-1, RowOf("Esc close"));
+		Click(20, RowOf("Item 3"));
+		Assert.Equal(new[] { "Item 3" }, _ran);
+	}
 }

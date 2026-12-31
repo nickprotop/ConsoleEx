@@ -544,4 +544,94 @@ public class PortalInputTests
 		Render();
 		Assert.Equal(ColorsAt("Behind").Foreground, ColorsAt("Hello").Foreground);
 	}
+
+	private Point CloseButton()
+	{
+		var lines = _driver.CaptureComposed()!.ToLines();
+		int y = lines.FindIndex(l => l.Contains(" × ╮"));
+		Assert.NotEqual(-1, y);
+		return new Point(lines[y].IndexOf(" × ╮", StringComparison.Ordinal) + 1, y);
+	}
+
+	[Theory]
+	[InlineData(true, PortalKeyMode.All)]
+	[InlineData(false, PortalKeyMode.All)]
+	[InlineData(true, PortalKeyMode.None)]
+	[InlineData(false, PortalKeyMode.None)]
+	public void TheCloseButtonClosesAPortalThatStaysOtherwise(bool onDesktop, PortalKeyMode mode)
+	{
+		var (popup, _, _) = Popup(mode);
+		popup.DismissOnOutsideClick = false;
+		popup.BorderStyle = SharpConsoleUI.Drawing.BoxChars.Rounded;
+		popup.ShowCloseButton = true;
+		var open = onDesktop ? _system.OpenPortal(popup, Place) : _window.OpenPortal(popup, Place);
+		Render();
+		var button = CloseButton();
+
+		// Let go somewhere else: not a click on it
+		Mouse(button.X, button.Y, MouseFlags.Button1Pressed);
+		Mouse(button.X - 8, button.Y + 2, MouseFlags.Button1Released);
+		Assert.True(open.IsOpen);
+
+		// Pressed in the content and let go on it: not one either
+		Mouse(button.X - 8, button.Y + 2, MouseFlags.Button1Pressed);
+		Mouse(button.X, button.Y, MouseFlags.Button1Released);
+		Assert.True(open.IsOpen);
+
+		Click(button.X, button.Y);
+		Assert.False(open.IsOpen);
+		Assert.DoesNotContain(_driver.CaptureComposed()!.ToLines(), l => l.Contains(" × ╮"));
+	}
+
+	[Fact]
+	public void TheCloseButtonHasToBeAskedFor_AndNeedsABorder()
+	{
+		var (popup, _, _) = Popup(PortalKeyMode.All);
+		popup.BorderStyle = SharpConsoleUI.Drawing.BoxChars.Rounded;
+		_window.OpenPortal(popup, Place);
+		Render();
+		Assert.False(IsShown("×"));
+		popup.ShowCloseButton = true;
+		Render();
+		Assert.True(IsShown("×"));
+		popup.BorderStyle = null;
+		Render();
+		Assert.False(IsShown("×"));
+	}
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void InAPortalTheApplicationClosesItself_TheCloseButtonAsksForIt(bool onDesktop)
+	{
+		var (popup, _, _) = Popup(PortalKeyMode.None);
+		popup.BorderStyle = SharpConsoleUI.Drawing.BoxChars.Rounded;
+		popup.PortalBounds = Place(new Size(70, 24));
+		int asked = 0;
+		popup.DismissRequested += (_, _) => asked++;
+		if (onDesktop) _system.DesktopPortalService.CreatePortal(new DesktopPortalOptions(popup, popup.PortalBounds));
+		else _window.CreatePortal(_behind, popup);
+		Render();
+		Assert.False(IsShown("×"));
+
+		popup.ShowCloseButton = true;
+		Render();
+		var button = CloseButton();
+		Click(button.X, button.Y);
+		Assert.Equal(1, asked);
+	}
+
+	[Fact]
+	public void WithTheCloseButtonHidden_AClickOnMaximizeMaximizes()
+	{
+		var window = new WindowBuilder(_system).WithSize(40, 10).AtPosition(5, 5).HideCloseButton().Build();
+		_system.AddWindow(window);
+		Render();
+		var lines = _driver.CaptureComposed()!.ToLines();
+		int y = lines.FindIndex(l => l.IndexOf("[+]", 5, StringComparison.Ordinal) is > 0 and < 45);
+		Click(lines[y].IndexOf("[+]", 5, StringComparison.Ordinal) + 1, y);
+
+		Assert.Contains(window, _system.Windows.Values);
+		Assert.Equal(WindowState.Maximized, window.State);
+	}
 }

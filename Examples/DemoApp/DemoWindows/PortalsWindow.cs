@@ -41,6 +41,7 @@ public static class PortalsWindow
 			{
 				KeyMode = keys,
 				DismissOnOutsideClick = closesOutside,
+				ShowCloseButton = true,
 				BorderStyle = SharpConsoleUI.Drawing.BoxChars.Rounded
 			};
 			popup.AddChild(Controls.Markup().AddLines(text).WithMargin(1, 0, 1, 1).Build());
@@ -59,7 +60,7 @@ public static class PortalsWindow
 		var where = Controls.Toolbar().WithSpacing(1)
 			.AddButton("In the window", (_, _) => Show(false, PortalKeyMode.All, true, "Part of the window: it moves with it,", "and keeps its corner when you resize it."))
 			.AddButton("On the desktop", (_, _) => Show(true, PortalKeyMode.All, true, "Above all windows, in the corner", "of the desktop."))
-			.AddButton("Stays open", (_, _) => Show(false, PortalKeyMode.All, false, "A click outside does nothing.", "Escape or the button closes it."))
+			.AddButton("Stays open", (_, _) => Show(false, PortalKeyMode.All, false, "A click outside does nothing.", "Escape, the button or the × closes it."))
 			.WithMargin(1, 0, 1, 1).Build();
 
 		var keys = Controls.Toolbar().WithSpacing(1)

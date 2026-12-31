@@ -195,7 +195,7 @@ namespace SharpConsoleUI.Windows
 			// Each action occupies exactly the same three cells as its mouse target.
 			bool maximized = _window.State == WindowState.Maximized;
 			if (UseCompactButtons)
-				return (" − ", maximized ? " ▣ " : " □ ", " × ");
+				return (" − ", maximized ? " ▣ " : " □ ", Configuration.ControlDefaults.CloseButtonLabel);
 			return ("[_]", maximized ? "[-]" : "[+]", "[X]");
 		}
 

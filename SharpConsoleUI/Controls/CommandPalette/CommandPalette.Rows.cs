@@ -282,7 +282,7 @@ namespace SharpConsoleUI.Controls
 				status = _found == all ? all == 1 ? "1" : $"{all} {name}" : $"{_found} of {all} {name}";
 			}
 
-			int width = Math.Max(0, PortalBounds.Width - 4);
+			int width = Math.Max(0, PortalBounds.Width - 2 - (BorderStyle.HasValue ? 2 : 0)); // a free column at each side
 			status = TextTruncationHelper.Truncate(status, width, "…");
 			int left = width - MarkupParser.StripLength(status) - 2;
 

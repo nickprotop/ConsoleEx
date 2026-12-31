@@ -130,7 +130,7 @@ Controls.CommandPalette()
 
 ## Properties
 
-All of them can change while it is open.
+They can change while it is open, except where noted.
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
@@ -146,6 +146,9 @@ All of them can change while it is open.
 | `MaxSize` | `Size` | 85 x 22 | The largest size, with the border. Smaller where there is less room |
 | `Place` | `Func<Size, Rectangle>?` | `null` | Where it goes in an area of a size. `null` is the middle near the top |
 | `ShowFooter` | `bool` | `true` | The line with the count and the keys |
+| `BorderStyle` | `BoxChars?` | `Rounded` | The border. `null` is none |
+| `ShowCloseButton` | `bool` | `true` | The × in the border, to close it with the mouse. Without a border there is none |
+| `DismissOnOutsideClick` | `bool` | `true` | Whether a click outside closes it. Set it before it opens |
 | `ItemFormatter` | `Func<PaletteItem, bool, string>?` | `null` | Your own markup for a row, and whether it is selected |
 | `ColorRole` | `ColorRole` | `Default` | A [role](../THEMES.md#control-roles) for the border, the matching letters and the selected row |
 | `ColorRoleMode` | `ThemeMode?` | `null` | The light or dark shades of the role |
@@ -205,11 +208,11 @@ Controls.CommandPalette()
 .AddSource(prefix, name, items) / .AddSource(PaletteSource)
 .StartWith(PaletteStart) / .WithRecentItems(ids)
 .WithMatcher(matcher)
-.WithPlaceholder(text) / .WithMaxSize(width, height) / .WithPlace(place) / .WithFooter(show)
+.WithPlaceholder(text) / .WithMaxSize(width, height) / .WithPlace(place) / .WithFooter(show) / .WithCloseButton(show) / .WithDismissOnOutsideClick(dismiss)
 .WithItemFormatter(formatter)
 .WithColorRole(role, mode) / .Outline()
 .WithColors(background, foreground) / .WithBackgroundColor(color) / .WithForegroundColor(color)
-.WithBorderColor(color, background) / .WithHighlightColors(background, foreground)
+.WithBorderStyle(style) / .WithBorderColor(color, background) / .WithHighlightColors(background, foreground)
 .WithMatchColor(color) / .WithDimColor(color)
 .WithName(name) / .WithTag(tag)
 .OnItemChosen(handler) / .OnItemChosenAsync(handler) / .OnSelectionChanged(handler) / .OnClosed(handler)
@@ -225,7 +228,7 @@ Controls.CommandPalette()
 | Page Up, Page Down | Moves by a page |
 | Ctrl+Home, Ctrl+End | The first, the last |
 | Enter, a click on a row | Chooses |
-| Escape, a click outside | Closes without a choice |
+| Escape, a click outside, the × in the border | Closes without a choice |
 
 Global shortcuts still work while it is open, so the one that opens it can close it.
 

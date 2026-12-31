@@ -292,6 +292,23 @@ internal static class Shots
 		},
 			Then: ["Tab", "Enter"], Suffix: null),
 
+		// Something typed and the second row selected: the ranking, the matching
+		// letters, a disabled item and the other source are what it is for.
+		new("CommandPalette", 76, 16, () => Controls.CommandPalette()
+			.AddItem("Toggle comment", () => { }, "Edit", "Ctrl+/", "±")
+			.AddItem("Toggle side panel", () => { }, "View", "Ctrl+B", "⌂")
+			.AddItem("Toggle word wrap", () => { }, "View", "Alt+Z", "⌂")
+			.AddItem(new PaletteItem("Stop build") { Category = "Build", Shortcut = "F4", Icon = "■", IsEnabled = false })
+			.AddItem(new PaletteItem("Push") { Category = "Git", Icon = "◆", Description = "Sends your commits to origin" })
+			.AddItem("Open history", () => { }, "Git", "Ctrl+H", "◆")
+			.AddItem("Save", () => { }, "File", "Ctrl+S", "▸")
+			.AddItem("Run tests", () => { }, "Build", "F7", "■")
+			.AddSource("/", "files", () => [])
+			.WithMatchColor(Color.Gold1)
+			.WithPlace(area => new System.Drawing.Rectangle(0, 0, area.Width, area.Height))
+			.Build(),
+			Then: ["t", "o", "Down"]),
+
 		// ── Roles and states ─────────────────────────────────────────────
 
 		// One button says "this is a button". Seven roles, solid and outline,

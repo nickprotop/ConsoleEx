@@ -74,6 +74,7 @@ namespace SharpConsoleUI.Controls
 		{
 			KeyMode = PortalKeyMode.All;
 			DismissOnOutsideClick = true;
+			ShowCloseButton = true;
 			BorderStyle = Drawing.BoxChars.Rounded;
 
 			_box = new PromptControl
@@ -100,6 +101,7 @@ namespace SharpConsoleUI.Controls
 			AddChild(_lowerRule);
 			AddChild(_footer);
 
+			PropertyChanged += (_, e) => { if (e.PropertyName == nameof(BorderStyle)) PlaceAgain(); };
 			_box.InputChanged += (_, _) => Refresh();
 			_list.SelectedIndexChanged += (_, _) => OnSelected();
 			_list.ItemActivated += (_, _) => Choose();
@@ -400,7 +402,7 @@ namespace SharpConsoleUI.Controls
 			int width = Math.Min(_maxSize.Width, area.Width - 2 * ControlDefaults.PaletteSideGap);
 			if (width < ControlDefaults.PaletteMaxWidth / 2) width = Math.Min(_maxSize.Width, area.Width); // too narrow for gaps
 
-			int around = 2 + 1 + 1 + (_showFooter ? 2 : 0); // the border, the box, and a rule and a line at each end
+			int around = (BorderStyle.HasValue ? 2 : 0) + 2 + (_showFooter ? 2 : 0); // the border, the box and a rule, the footer and a rule
 			int rows = Math.Max(ControlDefaults.PaletteMinRows, _loading.Count > 0 || _sources.Any(s => s.Prefix.Length > 0)
 				? _maxSize.Height : MainItems().Count);
 			int top = Math.Min(ControlDefaults.PaletteTop, Math.Max(0, area.Height - around - 1));

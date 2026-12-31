@@ -246,7 +246,11 @@ namespace SharpConsoleUI.Controls
 		}
 
 		/// <inheritdoc/>
-		internal override void MoveTo(Rectangle bounds) => PortalBounds = bounds;
+		internal override void MoveTo(Rectangle bounds)
+		{
+			base.MoveTo(bounds);
+			PortalBounds = bounds;
+		}
 
 		/// <summary>
 		/// Sets focus on the first focusable child control.

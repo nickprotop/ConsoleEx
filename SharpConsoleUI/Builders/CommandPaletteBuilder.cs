@@ -90,6 +90,12 @@ namespace SharpConsoleUI.Builders
 		/// <summary>Sets whether the line with the count and the keys is shown.</summary>
 		public CommandPaletteBuilder WithFooter(bool show = true) { _palette.ShowFooter = show; return this; }
 
+		/// <summary>Sets whether the border has a button to close it with the mouse. It has one by default.</summary>
+		public CommandPaletteBuilder WithCloseButton(bool show = true) { _palette.ShowCloseButton = show; return this; }
+
+		/// <summary>Sets whether a click outside closes it. It does by default. Set it before it opens.</summary>
+		public CommandPaletteBuilder WithDismissOnOutsideClick(bool dismiss = true) { _palette.DismissOnOutsideClick = dismiss; return this; }
+
 		/// <summary>Sets your own look for the rows: markup for an item, and whether it is selected.</summary>
 		public CommandPaletteBuilder WithItemFormatter(Func<PaletteItem, bool, string> formatter) { _palette.ItemFormatter = formatter; return this; }
 
@@ -101,6 +107,13 @@ namespace SharpConsoleUI.Builders
 
 		/// <summary>Sets the text color.</summary>
 		public CommandPaletteBuilder WithForegroundColor(Color color) { _palette.ForegroundColor = color; return this; }
+
+		/// <summary>Sets the border. It is rounded by default. With <see cref="BorderStyle.None"/> there is no close button either.</summary>
+		public CommandPaletteBuilder WithBorderStyle(BorderStyle style)
+		{
+			_palette.BorderStyle = style == BorderStyle.None ? null : Drawing.BoxChars.FromBorderStyle(style);
+			return this;
+		}
 
 		/// <summary>Sets the color of the border, and its background.</summary>
 		public CommandPaletteBuilder WithBorderColor(Color color, Color? background = null) { _palette.BorderColor = color; _palette.BorderBackgroundColor = background; return this; }
