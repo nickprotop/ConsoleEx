@@ -4,7 +4,7 @@ SharpConsoleUI is actively maintained and driven by real use, in our own apps ([
 
 This page says where the library is going. It is not a promise of dates, and an app that works today keeps working: nothing here removes or changes an existing API.
 
-*Last updated: 31 December 2026, version 2.18.0.*
+*Last updated: 31 December 2026, version 2.19.0.*
 
 ## Recently shipped
 
