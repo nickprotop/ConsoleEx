@@ -74,7 +74,7 @@ namespace SharpConsoleUI.Controls
 		}
 
 		/// <inheritdoc/>
-		public override int? ContentWidth => (Width ?? 80) + Margin.Left + Margin.Right;
+		public override int? ContentWidth => Width.HasValue ? Width.Value + Margin.Left + Margin.Right : null;
 
 		/// <summary>
 		/// Gets or sets the color of the rule line.
