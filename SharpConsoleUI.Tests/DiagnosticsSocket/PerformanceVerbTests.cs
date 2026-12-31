@@ -140,14 +140,32 @@ public class PerformanceVerbTests : IDisposable
 
 		AskAfterFrames(system, wanted: 2);
 
-		var reset = Ask(new JsonObject { ["cmd"] = "performance", ["reset"] = true });
+		// The loop stands still from here on, so no frame can come between the
+		// reset and the question after it. The socket answers from its own thread.
+		using var held = new ManualResetEventSlim();
+		using var letGo = new ManualResetEventSlim();
+		system.EnqueueOnUIThread(() =>
+		{
+			held.Set();
+			letGo.Wait(TimeSpan.FromSeconds(30));
+		});
+		Assert.True(held.Wait(TimeSpan.FromSeconds(30)));
 
-		Assert.True(reset["reset"]!.GetValue<bool>());
+		try
+		{
+			var before = Ask(new JsonObject { ["cmd"] = "performance" });
+			Assert.True(before["frames"]!.GetValue<int>() > 0);
 
-		// Straight after a reset the window is empty again, whatever had
-		// accumulated before.
-		var after = Ask(new JsonObject { ["cmd"] = "performance" });
-		Assert.Equal(0, after["frames"]!.GetValue<int>());
+			var reset = Ask(new JsonObject { ["cmd"] = "performance", ["reset"] = true });
+			Assert.True(reset["reset"]!.GetValue<bool>());
+
+			var after = Ask(new JsonObject { ["cmd"] = "performance" });
+			Assert.Equal(0, after["frames"]!.GetValue<int>());
+		}
+		finally
+		{
+			letGo.Set();
+		}
 	}
 
 	[Fact]

@@ -7,7 +7,6 @@
 // -----------------------------------------------------------------------
 
 using System.Collections.Specialized;
-using System.Diagnostics;
 using SharpConsoleUI.Builders;
 using SharpConsoleUI.Controls;
 using SharpConsoleUI.Drivers;
@@ -85,7 +84,7 @@ public class TableLargeCellTests
 	public void A_huge_cell_costs_about_what_a_small_one_costs()
 	{
 		// The whole point. Painting draws a column's width either way, so the
-		// time should follow the COLUMN, not the value. Before the fix the full
+		// cost should follow the COLUMN, not the value. Before the fix the full
 		// value was parsed into one Cell per character and all but colW thrown
 		// away, so this grew with the value and the UI stalled on every repaint.
 		var small = WithValue(new string('x', 1_000));
@@ -94,23 +93,25 @@ public class TableLargeCellTests
 		Paint(small);
 		Paint(huge);   // warm both paths
 
-		var smallTime = Time(() => Paint(small));
-		var hugeTime = Time(() => Paint(huge));
+		long smallCost = BytesPerFrame(() => Paint(small));
+		long hugeCost = BytesPerFrame(() => Paint(huge));
 
-		// Generous: a thousandfold more data must not cost ten times more to
-		// draw. A tight bound would make this a flaky timing test; this one
-		// fails by orders of magnitude when the value is parsed in full.
-		Assert.True(hugeTime < smallTime * 10 + TimeSpan.FromMilliseconds(50),
-			$"huge cell took {hugeTime.TotalMilliseconds:F1}ms against "
-			+ $"{smallTime.TotalMilliseconds:F1}ms for a small one");
+		// A cell parsed in full is at least its own length in memory, and there
+		// is room for only a tenth of that.
+		Assert.True(hugeCost < smallCost + 100_000,
+			$"a frame with the huge cell took {hugeCost:N0} bytes against {smallCost:N0} for a small one");
 	}
 
-	private static TimeSpan Time(Action act)
+	/// <summary>
+	/// What one drawing takes in memory. Unlike its time, that does not depend on
+	/// what else the computer is doing, and reading a whole value takes a lot of it.
+	/// </summary>
+	private static long BytesPerFrame(Action draw)
 	{
-		var sw = Stopwatch.StartNew();
-		for (int i = 0; i < 5; i++) act();
-		sw.Stop();
-		return sw.Elapsed;
+		const int frames = 5;
+		long before = GC.GetAllocatedBytesForCurrentThread();
+		for (int i = 0; i < frames; i++) draw();
+		return (GC.GetAllocatedBytesForCurrentThread() - before) / frames;
 	}
 
 	[Fact]
@@ -371,23 +372,18 @@ public class TableLargeCellTests
 		var bounds = new LayoutRect(0, 0, 60, 20);
 
 		table.PaintDOM(buffer, bounds, bounds, Color.White, Color.Black);
-		var sw = System.Diagnostics.Stopwatch.StartNew();
-		for (int i = 0; i < 5; i++) table.PaintDOM(buffer, bounds, bounds, Color.White, Color.Black);
-		var plain = sw.Elapsed;
+		void Frame() => table.PaintDOM(buffer, bounds, bounds, Color.White, Color.Black);
+		long plain = BytesPerFrame(Frame);
 
 		table.EnterFilterMode();
 		foreach (char ch in "MATCH")
 			table.ProcessKey(new ConsoleKeyInfo(ch, ConsoleKey.A, false, false, false));
 
 		table.PaintDOM(buffer, bounds, bounds, Color.White, Color.Black);
-		sw.Restart();
-		for (int i = 0; i < 5; i++) table.PaintDOM(buffer, bounds, bounds, Color.White, Color.Black);
-		var filtered = sw.Elapsed;
+		long filtered = BytesPerFrame(Frame);
 
-		// Generous, so this is not a flaky timing test: it failed by sixty times
-		// before, and passes at about parity now.
-		Assert.True(filtered < plain * 5 + TimeSpan.FromMilliseconds(50),
-			$"filtered frames took {filtered.TotalMilliseconds:F1}ms against "
-			+ $"{plain.TotalMilliseconds:F1}ms unfiltered");
+		// Reading one of these cells to its end takes 400,000 bytes, and a frame shows several.
+		Assert.True(filtered < plain + 200_000,
+			$"a filtered frame took {filtered:N0} bytes against {plain:N0} unfiltered");
 	}
 }
