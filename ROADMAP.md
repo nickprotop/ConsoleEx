@@ -8,10 +8,12 @@ This page says where the library is going. It is not a promise of dates, and an 
 
 ## Recently shipped
 
-From June 2026 up to version 2.17.
+Since June 2026.
 
 **Controls**
 
+- [CommandPalette](docs/controls/CommandPalette.md): find a command and run it
+- [Portals](docs/PORTAL_SYSTEM.md) that take keys and close by themselves
 - [TreeTableControl](docs/controls/TreeTableControl.md): a tree with columns, with checkboxes that understand nesting
 - [HtmlControl](docs/controls/HtmlControl.md): tables with real content in their cells, text selection and copy, readable page colors
 - [ChartControl](docs/controls/ChartControl.md): real axes, legends, heatmaps and gauges, in braille, ASCII or blocks
@@ -26,6 +28,7 @@ From June 2026 up to version 2.17.
 - The mouse pointer can change its shape for each control
 - Hover and press colors for buttons
 - Key release, for apps and terminals that support it
+- The selected row stays in view inside a scroll panel
 - On Windows: large pastes, and arrows, pastes and the mouse over SSH
 
 **Tools**
