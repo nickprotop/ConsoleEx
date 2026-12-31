@@ -594,7 +594,7 @@ public class TimePickerControlTests
 	public void Culture_SetExplicitly()
 	{
 		var picker = new TimePickerControl();
-		var french = new CultureInfo("fr-FR");
+		var french = CultureInfo.GetCultureInfo("fr-FR");
 
 		picker.Culture = french;
 
@@ -615,7 +615,7 @@ public class TimePickerControlTests
 	public void Culture_24HourCulture_DefaultsTo24Hour()
 	{
 		// German culture uses 24h format (HH:mm)
-		var german = new CultureInfo("de-DE");
+		var german = CultureInfo.GetCultureInfo("de-DE");
 		var picker = new TimePickerControl();
 		picker.Culture = german;
 
@@ -628,7 +628,7 @@ public class TimePickerControlTests
 	public void Culture_12HourCulture_DefaultsTo12Hour()
 	{
 		// US culture uses 12h format (h:mm tt)
-		var us = new CultureInfo("en-US");
+		var us = CultureInfo.GetCultureInfo("en-US");
 		var picker = new TimePickerControl();
 		picker.Culture = us;
 

@@ -160,7 +160,7 @@ public class DatePickerControlTests
 	public void Culture_SetAndGet()
 	{
 		var picker = new DatePickerControl();
-		var culture = new CultureInfo("de-DE");
+		var culture = CultureInfo.GetCultureInfo("de-DE");
 
 		picker.Culture = culture;
 
@@ -690,7 +690,7 @@ public class DatePickerControlTests
 	[Fact]
 	public void Culture_GermanFormat_SegmentOrderIsDayMonthYear()
 	{
-		var culture = new CultureInfo("de-DE");
+		var culture = CultureInfo.GetCultureInfo("de-DE");
 		var (picker, _) = CreateFocusedPicker(new DateTime(2025, 3, 15), culture: culture);
 
 		// First segment should be Day in dd.MM.yyyy
@@ -702,7 +702,7 @@ public class DatePickerControlTests
 	[Fact]
 	public void Culture_USFormat_SegmentOrderIsMonthDayYear()
 	{
-		var culture = new CultureInfo("en-US");
+		var culture = CultureInfo.GetCultureInfo("en-US");
 		var (picker, _) = CreateFocusedPicker(new DateTime(2025, 3, 15), culture: culture);
 
 		// First segment should be Month in M/d/yyyy
@@ -714,7 +714,7 @@ public class DatePickerControlTests
 	[Fact]
 	public void FormatOverride_OverridesCultureFormat()
 	{
-		var culture = new CultureInfo("en-US");
+		var culture = CultureInfo.GetCultureInfo("en-US");
 		var (picker, _) = CreateFocusedPicker(new DateTime(2025, 3, 15), "yyyy-MM-dd", culture);
 
 		// First segment should be Year due to override

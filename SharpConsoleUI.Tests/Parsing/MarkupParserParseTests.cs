@@ -358,7 +358,7 @@ namespace SharpConsoleUI.Tests.Parsing
 			var previous = CultureInfo.CurrentCulture;
 			try
 			{
-				CultureInfo.CurrentCulture = new CultureInfo(cultureName);
+				CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(cultureName);
 
 				var original = new Color(10, 150, 200, 128);
 				string markup = original.ToMarkup();

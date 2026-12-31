@@ -837,7 +837,7 @@ public class ControlDrawingTests : ControlAuditBase
 	[InlineData("en-US")]
 	public void CalendarDayNamesLineUpWithTheDays(string culture)
 	{
-		var date = new DatePickerControl { Culture = new CultureInfo(culture) };
+		var date = new DatePickerControl { Culture = CultureInfo.GetCultureInfo(culture) };
 		string header = (string)typeof(DatePickerControl).GetMethod("BuildDayOfWeekHeader", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(date, null)!;
 		Assert.Equal(21, SharpConsoleUI.Helpers.UnicodeWidth.GetStringWidth(header));
 	}

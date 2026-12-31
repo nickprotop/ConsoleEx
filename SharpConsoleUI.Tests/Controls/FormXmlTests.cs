@@ -150,7 +150,7 @@ public class FormXmlTests
 		var prev = System.Globalization.CultureInfo.CurrentCulture;
 		try
 		{
-			System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("de-DE");
+			System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
 			var form = FormXml.FromXml("<form><text name='w' label='W:' min='1.5' max='9.5'/></form>");
 			((PromptControl)form.GetEditor("w")).Input = "0.5";   // below min
 			Assert.False(form.Validate());
