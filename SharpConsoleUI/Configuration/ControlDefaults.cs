@@ -1319,8 +1319,26 @@ namespace SharpConsoleUI.Configuration
 
 		#endregion
 
+		/// <summary>How much lighter the current line of an editor is on a dark background.</summary>
+		public const double CurrentLineTintOnDark = 0.12;
+
+		/// <summary>How much lighter the current line of an editor is on a light background.</summary>
+		public const double CurrentLineTintOnLight = 0.45;
+
+		/// <summary>How much darker the current line of an editor is where the background is nearly white.</summary>
+		public const double CurrentLineShadeOnWhite = 0.06;
+
+		/// <summary>The contrast from which a lighter line can be seen on a light background.</summary>
+		public const double CurrentLineVisibleContrast = 1.1;
+
+		/// <summary>How many pairs of palette and background keep their code colors. A program has a handful.</summary>
+		public const int SyntaxSurfaceCacheSize = 32;
+
 		/// <summary>Minimum luminance gap between syntax colours and the code background.</summary>
 		public const double SyntaxMinimumContrastGap = 80.0;
+
+		/// <summary>Minimum contrast ratio of a syntax color from the theme to what it is drawn on. The WCAG value for text.</summary>
+		public const double SyntaxMinimumContrastRatio = 4.5;
 
 		/// <summary>Milliseconds a single line may spend in the TextMate tokenizer before it gives up.</summary>
 		public const int SyntaxTokenizeTimeoutMs = 500;

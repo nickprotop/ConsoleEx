@@ -85,6 +85,8 @@ namespace SharpConsoleUI.Controls
 		public override void PaintDOM(CharacterBuffer buffer, LayoutRect bounds, LayoutRect clipRect, Color defaultFg, Color defaultBg)
 		{
 			SetActualBounds(bounds);
+			FollowThemeColors();
+			var windowBackground = WindowBackground;
 			_syntaxWantedLine = -1; // the lines about to be drawn say how far the colors are needed
 
 			// Snapshot collections under lock for thread safety
@@ -111,6 +113,7 @@ namespace SharpConsoleUI.Controls
 			Color selBgColor = SelectionBackgroundColor;
 			Color selFgColor = SelectionForegroundColor;
 			var effectiveBg = Color.Transparent;
+			Color currentLineBg = _currentLineHighlightColorValue ?? CurrentLineOn(Color.Blend(bgColor, windowBackground));
 
 			int targetWidth = bounds.Width - Margin.Left - Margin.Right;
 			if (targetWidth <= 0) { _skipUpdateScrollPositionsInRender = false; return; }
@@ -357,7 +360,7 @@ namespace SharpConsoleUI.Controls
 						if (_lineHighlights.TryGetValue(wl.SourceLineIndex, out var customLineBg))
 							lineBg = customLineBg;
 						else if (isCurrentLine)
-							lineBg = CurrentLineHighlightColor;
+							lineBg = currentLineBg;
 						else
 							lineBg = bgColor;
 
@@ -503,9 +506,9 @@ namespace SharpConsoleUI.Controls
 									else if (_syntaxHighlighter != null)
 									{
 										var token = GetSyntaxToken(wl.SourceLineIndex, actualCharPos);
-										charFg = token?.ForegroundColor ?? fgColor;
 										if (token?.BackgroundColor is { } tokenBg)
 											charBg = tokenBg;
+										charFg = token is { } syntax ? ReadableSyntaxColor(syntax, charBg, windowBackground) : fgColor;
 									}
 									else
 									{

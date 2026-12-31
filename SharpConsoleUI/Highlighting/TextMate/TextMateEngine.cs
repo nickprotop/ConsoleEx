@@ -7,10 +7,12 @@
 // -----------------------------------------------------------------------
 
 using System.Collections.Concurrent;
+using SharpConsoleUI.Configuration;
 using SharpConsoleUI.Themes;
 using TextMateSharp.Grammars;
 using TextMateSharp.Registry;
 using TmRegistry = TextMateSharp.Registry.Registry;
+using TmTheme = TextMateSharp.Themes.Theme;
 
 namespace SharpConsoleUI.Highlighting.TextMate
 {
@@ -42,12 +44,45 @@ namespace SharpConsoleUI.Highlighting.TextMate
 		private volatile ScopeColorResolver _resolver;
 		private Color _background = Color.Black;
 
+		// Set once the application chose colors itself. They hold everywhere, whatever the theme.
+		private volatile bool _chosen;
+
+		// One for each palette and background that code was drawn on: few, and records compare by value.
+		private readonly ConcurrentDictionary<CodeSurface, ScopeColorResolver> _bySurface = new();
+
 		private TextMateEngine()
 		{
 			_registry = new TmRegistry(_options);
+			_resolver = UseDefault();
+		}
+
+		private ScopeColorResolver UseDefault()
+		{
 			SyntaxPalette palette = SyntaxPalette.DeriveFrom(new ModernGrayTheme());
 			_registry.SetTheme(new SharpConsoleUIThemeAdapter(palette));
-			_resolver = BuildResolver(palette);
+			return BuildResolver(palette);
+		}
+
+		/// <summary>Drops the colors the application chose, and goes back to those of the theme.</summary>
+		internal void FollowTheme()
+		{
+			lock (_themeLock)
+			{
+				_background = Color.Black;
+				_resolver = UseDefault();
+				_chosen = false;
+			}
+		}
+
+		/// <summary>The colors for a surface, and whether they are the theme's: not when the application chose its own.</summary>
+		internal (ScopeColorResolver Resolver, bool FollowsTheme) ResolverFor(CodeSurface? surface)
+		{
+			if (surface == null || _chosen) return (_resolver, false);
+
+			if (_bySurface.Count > ControlDefaults.SyntaxSurfaceCacheSize) _bySurface.Clear();
+			return (_bySurface.GetOrAdd(surface, s => new ScopeColorResolver(
+				TmTheme.CreateFromRawTheme(new SharpConsoleUIThemeAdapter(s.Palette), _options),
+				s.Palette.Default ?? Color.Silver, s.Background)), true);
 		}
 
 		/// <summary>
@@ -66,6 +101,7 @@ namespace SharpConsoleUI.Highlighting.TextMate
 				if (background is Color bg) _background = bg;
 				_registry.SetTheme(new SharpConsoleUIThemeAdapter(palette));
 				_resolver = BuildResolver(palette);
+				_chosen = true;
 			}
 		}
 
@@ -77,6 +113,7 @@ namespace SharpConsoleUI.Highlighting.TextMate
 			{
 				_registry.SetTheme(_options.LoadTheme(themeName));
 				_resolver = new ScopeColorResolver(_registry.GetTheme(), Color.Silver, _background);
+				_chosen = true;
 			}
 		}
 

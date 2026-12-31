@@ -24,13 +24,19 @@ namespace SharpConsoleUI.Highlighting.TextMate
 		public static ISyntaxHighlighter? For(string? language)
 			=> TextMateEngine.Instance.GetHighlighter(language);
 
-		/// <summary>Recolours all languages from an application palette.</summary>
+		/// <summary>
+		/// Goes back to the colours of the active theme, which is the default, after
+		/// <see cref="UseTheme"/> or <see cref="RegisterAll"/>.
+		/// </summary>
+		public static void FollowTheme() => TextMateEngine.Instance.FollowTheme();
+
+		/// <summary>Recolours all languages from an application palette, which then holds under every theme.</summary>
 		/// <param name="palette">The role colours to apply.</param>
 		/// <param name="codeBackground">Surface code is drawn on, used for the contrast floor.</param>
 		public static void UseTheme(SyntaxPalette palette, Color? codeBackground = null)
 			=> TextMateEngine.Instance.SetTheme(palette, codeBackground);
 
-		/// <summary>Switches every language to one of TextMateSharp's bundled editor themes.</summary>
+		/// <summary>Switches every language to one of TextMateSharp's bundled editor themes, which then holds under every theme.</summary>
 		/// <param name="themeName">The bundled theme (for example <see cref="ThemeName.DarkPlus"/>).</param>
 		public static void RegisterAll(ThemeName themeName)
 			=> TextMateEngine.Instance.SetBundledTheme(themeName);

@@ -69,7 +69,7 @@ A theme supplies colors through `ITheme.SyntaxColors`, a `SyntaxPalette` with on
 `ITheme.SyntaxColors` returns `null` by default, in which case `SyntaxPalette.DeriveFrom(theme)` generates a readable palette from the theme's base colors. To customize, return your own:
 
 ```csharp
-public override SyntaxPalette? SyntaxColors => new()
+public override SyntaxPalette? SyntaxColors { get; set; } = new()
 {
     Keyword = Color.DodgerBlue2,
     String  = Color.DarkSeaGreen,
@@ -78,7 +78,7 @@ public override SyntaxPalette? SyntaxColors => new()
 };
 ```
 
-Every resolved color passes through a contrast floor against the code background, so a low-contrast palette cannot render unreadable code.
+Editors and Markdown code blocks check each of these colors against the background it is really drawn on, and lighten or darken it until it has a contrast of at least 4.5. So a low-contrast palette cannot render unreadable code, in a focused editor or in one with a background of its own either. Colors from a highlighter of your own are drawn as they are.
 
 ### Using a bundled VS Code theme instead
 
@@ -90,6 +90,8 @@ using TextMateSharp.Grammars;
 
 TextMateHighlighting.RegisterAll(ThemeName.DarkPlus);
 ```
+
+`RegisterAll` and `UseTheme` (which takes a `SyntaxPalette`) set the colors of the whole program. They hold whatever the theme is, until `TextMateHighlighting.FollowTheme()` goes back to the colors of the theme.
 
 ## Registering a custom highlighter
 

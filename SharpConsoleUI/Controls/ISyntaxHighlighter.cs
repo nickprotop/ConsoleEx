@@ -35,6 +35,11 @@ namespace SharpConsoleUI.Controls
 		/// Selection and search matches take precedence, as they do over <see cref="ForegroundColor"/>.
 		/// </remarks>
 		public Color? BackgroundColor { get; init; }
+
+		/// <summary>
+		/// Whether <see cref="ForegroundColor"/> came from the theme, so that it may be moved to stay readable.
+		/// </summary>
+		internal bool FollowsTheme { get; init; }
 	}
 
 	/// <summary>

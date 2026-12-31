@@ -16,6 +16,7 @@ using Xunit;
 
 namespace SharpConsoleUI.Tests.Highlighting.TextMate
 {
+	[Collection(nameof(CodeColors))]
 	public class TokenCacheTests
 	{
 		[Fact]
@@ -108,7 +109,7 @@ namespace SharpConsoleUI.Tests.Highlighting.TextMate
 			finally
 			{
 				// Restore so later tests see the default palette.
-				TextMateHighlighting.UseTheme(SyntaxPalette.DeriveFrom(new ModernGrayTheme()));
+				TextMateHighlighting.FollowTheme();
 			}
 		}
 

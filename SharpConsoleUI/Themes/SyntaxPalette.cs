@@ -58,6 +58,29 @@ namespace SharpConsoleUI.Themes
 		/// <summary>Colour for text the grammar marks invalid.</summary>
 		public Color? Invalid { get; init; }
 
+		/// <summary>The palette of a theme: its own colors, and derived ones for the roles it leaves out.</summary>
+		internal static SyntaxPalette For(ITheme theme)
+		{
+			var derived = DeriveFrom(theme);
+			return theme.SyntaxColors is not { } own ? derived : new SyntaxPalette
+			{
+				Default = own.Default ?? derived.Default,
+				Keyword = own.Keyword ?? derived.Keyword,
+				Operator = own.Operator ?? derived.Operator,
+				String = own.String ?? derived.String,
+				Number = own.Number ?? derived.Number,
+				Comment = own.Comment ?? derived.Comment,
+				Type = own.Type ?? derived.Type,
+				Function = own.Function ?? derived.Function,
+				Variable = own.Variable ?? derived.Variable,
+				Constant = own.Constant ?? derived.Constant,
+				Tag = own.Tag ?? derived.Tag,
+				Attribute = own.Attribute ?? derived.Attribute,
+				Punctuation = own.Punctuation ?? derived.Punctuation,
+				Invalid = own.Invalid ?? derived.Invalid,
+			};
+		}
+
 		/// <summary>
 		/// Builds a palette from a theme's base colours, so a theme that specifies no explicit
 		/// syntax colours still renders readable, well-separated code.
@@ -67,8 +90,12 @@ namespace SharpConsoleUI.Themes
 		public static SyntaxPalette DeriveFrom(ITheme theme)
 		{
 			// WindowBackgroundColor / WindowForegroundColor are non-nullable on ITheme.
-			Color background = theme.WindowBackgroundColor;
-			Color foreground = theme.WindowForegroundColor;
+			return DeriveFrom(theme.WindowBackgroundColor, theme.WindowForegroundColor);
+		}
+
+		/// <summary>Builds a palette for code on a background, with the color of its plain text.</summary>
+		internal static SyntaxPalette DeriveFrom(Color background, Color foreground)
+		{
 			bool dark = background.IsDark();
 
 			// Hue anchors chosen for separation at terminal colour depth; lightened on dark

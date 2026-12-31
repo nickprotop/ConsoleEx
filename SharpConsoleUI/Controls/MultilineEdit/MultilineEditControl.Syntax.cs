@@ -8,6 +8,7 @@
 
 using System.Diagnostics;
 using SharpConsoleUI.Configuration;
+using SharpConsoleUI.Highlighting;
 
 namespace SharpConsoleUI.Controls
 {
@@ -54,6 +55,35 @@ namespace SharpConsoleUI.Controls
 			}
 		}
 
+		// What the colors were made for, and those already moved to be readable where they are drawn
+		private CodeSurface? _codeSurface;
+		private readonly Dictionary<(Color Text, Color Background), Color> _readableColors = new();
+
+		/// <summary>Drops the colors when the theme is another one than they were made for.</summary>
+		private void FollowThemeColors()
+		{
+			if (_syntaxHighlighter == null) return;
+			var surface = CodeSurface.For(Container?.GetConsoleWindowSystem?.Theme);
+			lock (_contentLock)
+			{
+				if (surface == _codeSurface) return;
+				_codeSurface = surface;
+				_readableColors.Clear();
+				ForgetSyntax();
+			}
+		}
+
+		/// <summary>The color of a token on the background it is drawn on, which may let the window through.</summary>
+		private Color ReadableSyntaxColor(SyntaxToken token, Color background, Color windowBackground)
+		{
+			if (!token.FollowsTheme) return token.ForegroundColor;
+
+			var key = (token.ForegroundColor, background);
+			if (!_readableColors.TryGetValue(key, out var color))
+				_readableColors[key] = color = CodeSurface.Readable(token, Color.Blend(background, windowBackground));
+			return color;
+		}
+
 		private SyntaxToken? GetSyntaxToken(int lineIndex, int charIndex)
 		{
 			if (_syntaxHighlighter == null) return null;
@@ -93,7 +123,7 @@ namespace SharpConsoleUI.Controls
 			int line = _lineTokens.Count;
 			if (TakeKnownBelow(line)) return;
 
-			var (tokens, endState) = _syntaxHighlighter!.Tokenize(line < _lines.Count ? _lines[line] : string.Empty, line, _lineStartStates[line]);
+			var (tokens, endState) = CodeSurface.Tokenize(_codeSurface, _syntaxHighlighter!, line < _lines.Count ? _lines[line] : string.Empty, line, _lineStartStates[line]);
 			_lineTokens.Add(tokens);
 			_lineStartStates.Add(endState);
 		}
@@ -130,7 +160,7 @@ namespace SharpConsoleUI.Controls
 
 			for (; next <= lineIndex; next++)
 			{
-				var (tokens, endState) = _syntaxHighlighter!.Tokenize(next < _lines.Count ? _lines[next] : string.Empty, next, _guessState);
+				var (tokens, endState) = CodeSurface.Tokenize(_codeSurface, _syntaxHighlighter!, next < _lines.Count ? _lines[next] : string.Empty, next, _guessState);
 				_guessedTokens.Add(tokens);
 				_guessState = endState;
 			}

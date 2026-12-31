@@ -27,6 +27,9 @@ namespace SharpConsoleUI.Configuration
 		/// <summary>Background color for inline code and code blocks.</summary>
 		public Color CodeBackground { get; init; }
 
+		/// <summary>The syntax colors of the theme this style was made from, or null for a style of the application.</summary>
+		internal Themes.SyntaxPalette? CodePalette { get; init; }
+
 		/// <summary>Color for blockquote text and the quote bar glyph.</summary>
 		public Color QuoteColor { get; init; }
 
@@ -135,6 +138,7 @@ namespace SharpConsoleUI.Configuration
 			return new MarkdownStyle
 			{
 				CodeBackground = codeBg,
+				CodePalette = Themes.SyntaxPalette.For(theme),
 				CodeForeground = Helpers.PaletteColors.ReadableOn(codeBg),
 				QuoteColor = fg.Mix(bg, 0.35),   // muted but readable secondary
 				LinkColor = accent,

@@ -59,6 +59,7 @@ namespace SharpConsoleUI.Themes
 			ActiveTitleForegroundColor = source.ActiveTitleForegroundColor;
 			InactiveTitleForegroundColor = source.InactiveTitleForegroundColor;
 			PrimaryColor = source.PrimaryColor;
+			SyntaxColors = source.SyntaxColors;
 			SecondaryColor = source.SecondaryColor;
 			TertiaryColor = source.TertiaryColor;
 			InfoColor = source.InfoColor;

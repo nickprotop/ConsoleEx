@@ -199,7 +199,7 @@ var builder = Controls.MultilineEdit("optional initial content");
 | `ScrollbarColor` | `Color` | Theme | Scrollbar track color |
 | `ScrollbarThumbColor` | `Color` | Theme | Scrollbar handle color |
 | `LineNumberColor` | `Color` | `Grey` | Line number gutter foreground |
-| `CurrentLineHighlightColor` | `Color` | `Grey11` | Current line background |
+| `CurrentLineHighlightColor` | `Color` | a shade of the editor background | Current line background |
 
 ### Extensibility
 

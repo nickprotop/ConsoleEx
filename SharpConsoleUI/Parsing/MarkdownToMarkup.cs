@@ -14,6 +14,7 @@ using Markdig.Syntax.Inlines;
 using SharpConsoleUI.Configuration;
 using SharpConsoleUI.Controls;
 using SharpConsoleUI.Highlighting;
+using SharpConsoleUI.Themes;
 
 namespace SharpConsoleUI.Parsing
 {
@@ -172,6 +173,7 @@ namespace SharpConsoleUI.Parsing
 						string defaultFgWord = ColorWord(style.CodeForeground);
 						var codeLines = codeBlock.Lines;
 						SyntaxLineState state = SyntaxLineState.Initial;
+						var surface = new CodeSurface(style.CodePalette ?? SyntaxPalette.DeriveFrom(style.CodeBackground, style.CodeForeground), style.CodeBackground);
 
 						for (int li = 0; li < codeLines.Count; li++)
 						{
@@ -184,9 +186,9 @@ namespace SharpConsoleUI.Parsing
 								continue;
 							}
 
-							var (tokens, endState) = hl.Tokenize(raw, li, state);
+							var (tokens, endState) = CodeSurface.Tokenize(surface, hl, raw, li, state);
 							state = endState;
-							AppendHighlightedLine(sb, raw, tokens, bgWord, defaultFgWord);
+							AppendHighlightedLine(sb, raw, tokens, style.CodeBackground, bgWord, defaultFgWord);
 						}
 						break;
 					}
@@ -515,7 +517,7 @@ namespace SharpConsoleUI.Parsing
 		/// </summary>
 		private static void AppendHighlightedLine(
 			System.Text.StringBuilder sb, string raw, IReadOnlyList<SyntaxToken> tokens,
-			string bgWord, string defaultFgWord)
+			Color background, string bgWord, string defaultFgWord)
 		{
 			int n = raw.Length;
 			var fgWords = new string[n];
@@ -524,7 +526,7 @@ namespace SharpConsoleUI.Parsing
 			{
 				int start = Math.Max(0, tok.StartIndex);
 				int end = Math.Min(n, tok.StartIndex + tok.Length);
-				string w = ColorWord(tok.ForegroundColor);
+				string w = ColorWord(CodeSurface.Readable(tok, background));
 				for (int i = start; i < end; i++) fgWords[i] = w;
 			}
 

@@ -782,11 +782,12 @@ namespace SharpConsoleUI.Controls
 
 		/// <summary>
 		/// Gets or sets the background color used to highlight the current line.
-		/// Defaults to a slightly lighter shade of the editor background.
+		/// Defaults to a lighter shade of the editor background, or a slightly darker one when that is nearly white.
 		/// </summary>
 		public Color CurrentLineHighlightColor
 		{
-			get => _currentLineHighlightColorValue ?? Color.Grey11;
+			get => _currentLineHighlightColorValue ?? CurrentLineOn(Color.Blend(
+				_focusedBackgroundColorValue ?? ColorResolver.ResolveMultilineEditFocusedBackground(null, Container), WindowBackground));
 			set
 			{
 				_currentLineHighlightColorValue = value;
@@ -794,6 +795,20 @@ namespace SharpConsoleUI.Controls
 				Invalidate(Invalidation.Repaint);
 			}
 		}
+
+		/// <summary>A line of light on the background of the editor, or a soft shade where it is nearly white already.</summary>
+		private static Color CurrentLineOn(Color background)
+		{
+			if (background.IsDark()) return background.Tint(ControlDefaults.CurrentLineTintOnDark);
+
+			var lighter = background.Tint(ControlDefaults.CurrentLineTintOnLight);
+			return PaletteColors.ContrastRatio(lighter, background) >= ControlDefaults.CurrentLineVisibleContrast
+				? lighter
+				: background.Shade(ControlDefaults.CurrentLineShadeOnWhite);
+		}
+
+		/// <summary>What shows through an editor whose background is not solid.</summary>
+		private Color WindowBackground => Color.Blend(this.GetParentWindow()?.BackgroundColor ?? Color.Black, Color.Black);
 
 		/// <summary>
 		/// Gets or sets whether whitespace characters are rendered with visible markers.

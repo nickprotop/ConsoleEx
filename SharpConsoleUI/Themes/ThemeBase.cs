@@ -52,6 +52,9 @@ namespace SharpConsoleUI.Themes
 
 		/// <inheritdoc/>
 		public virtual Color? PrimaryColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual SyntaxPalette? SyntaxColors { get; set; }
 		/// <inheritdoc/>
 		public virtual Color? SecondaryColor { get; set; }
 		/// <inheritdoc/>

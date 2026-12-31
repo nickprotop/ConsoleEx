@@ -29,8 +29,8 @@ namespace SharpConsoleUI.Highlighting.TextMate
 
 		// Tokenizing is the expensive part of a repaint, and callers legitimately re-tokenize the
 		// same text: a control may drop its own token cache, and several controls may show the
-		// same snippet. Results are keyed by (line text + start state), which is exactly what
-		// determines the output, so a hit is always correct.
+		// same snippet. Results are keyed by (line text + start state + colours), which is exactly
+		// what determines the output, so a hit is always correct.
 		private readonly Dictionary<CacheKey, CacheEntry> _cache = new();
 		private readonly LinkedList<CacheKey> _lru = new();
 
@@ -46,21 +46,17 @@ namespace SharpConsoleUI.Highlighting.TextMate
 		{
 			IStateStack? stack = (startState as TextMateLineState)?.Stack;
 
-			var key = new CacheKey(line, stack);
+			// Asked per call rather than captured, so another theme reaches highlighters that were handed
+			// out earlier and are cached by their callers.
+			var (resolver, followsTheme) = _engine.ResolverFor(CodeSurface.Current);
+			var key = new CacheKey(line, stack, resolver);
 
 			lock (_tokenizeLock)
 			{
-				if (_cache.TryGetValue(key, out CacheEntry hit))
+				if (_cache.TryGetValue(key, out CacheEntry? hit))
 				{
-					// Colours can change under a theme swap while the tokens stay valid, so a hit
-					// is only reusable when it was produced by the resolver still in force.
-					if (ReferenceEquals(hit.Resolver, _engine.Resolver))
-					{
-						Touch(key);
-						return (hit.Tokens, hit.EndState);
-					}
-
-					Remove(key);
+					Touch(key);
+					return (hit.Tokens, hit.EndState);
 				}
 			}
 
@@ -71,10 +67,6 @@ namespace SharpConsoleUI.Highlighting.TextMate
 					line, stack, TimeSpan.FromMilliseconds(ControlDefaults.SyntaxTokenizeTimeoutMs));
 			}
 
-			// Read the resolver per call rather than capturing it, so a theme swap reaches
-			// highlighters that were handed out earlier and are cached by their callers.
-			ScopeColorResolver resolver = _engine.Resolver;
-
 			var tokens = new List<SyntaxToken>(result.Tokens.Length);
 			foreach (IToken token in result.Tokens)
 			{
@@ -82,14 +74,17 @@ namespace SharpConsoleUI.Highlighting.TextMate
 				int length = end - token.StartIndex;
 				if (length <= 0) continue;
 
-				tokens.Add(new SyntaxToken(token.StartIndex, length, resolver.Resolve(token.Scopes)));
+				tokens.Add(new SyntaxToken(token.StartIndex, length, resolver.Resolve(token.Scopes))
+				{
+					FollowsTheme = followsTheme
+				});
 			}
 
 			var endState = new TextMateLineState(result.RuleStack);
 
 			lock (_tokenizeLock)
 			{
-				Store(key, new CacheEntry(tokens, endState, resolver));
+				Store(key, new CacheEntry(tokens, endState));
 			}
 
 			return (tokens, endState);
@@ -128,22 +123,26 @@ namespace SharpConsoleUI.Highlighting.TextMate
 			_cache[key] = entry;
 		}
 
-		// The output of TokenizeLine depends only on the line text and the incoming rule stack,
-		// so those two together identify a result. The stack is compared by reference: TextMate
+		// The output of TokenizeLine depends only on the line text and the incoming rule stack, and the
+		// colours on the resolver, so those three together identify a result. The stack is compared by reference: TextMate
 		// hands back the same instance for equivalent states, and a miss only costs a re-tokenize.
 		private readonly struct CacheKey : IEquatable<CacheKey>
 		{
 			private readonly string _line;
 			private readonly IStateStack? _stack;
 
-			public CacheKey(string line, IStateStack? stack)
+			private readonly ScopeColorResolver _resolver;
+
+			public CacheKey(string line, IStateStack? stack, ScopeColorResolver resolver)
 			{
 				_line = line;
 				_stack = stack;
+				_resolver = resolver;
 			}
 
 			public bool Equals(CacheKey other)
 				=> ReferenceEquals(_stack, other._stack)
+				   && ReferenceEquals(_resolver, other._resolver)
 				   && string.Equals(_line, other._line, StringComparison.Ordinal);
 
 			public override bool Equals(object? obj) => obj is CacheKey other && Equals(other);
@@ -151,22 +150,20 @@ namespace SharpConsoleUI.Highlighting.TextMate
 			public override int GetHashCode()
 				=> HashCode.Combine(
 					_line.GetHashCode(StringComparison.Ordinal),
-					_stack == null ? 0 : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(_stack));
+					_stack == null ? 0 : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(_stack),
+					System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(_resolver));
 		}
 
 		private sealed class CacheEntry
 		{
-			public CacheEntry(
-				IReadOnlyList<SyntaxToken> tokens, SyntaxLineState endState, ScopeColorResolver resolver)
+			public CacheEntry(IReadOnlyList<SyntaxToken> tokens, SyntaxLineState endState)
 			{
 				Tokens = tokens;
 				EndState = endState;
-				Resolver = resolver;
 			}
 
 			public IReadOnlyList<SyntaxToken> Tokens { get; }
 			public SyntaxLineState EndState { get; }
-			public ScopeColorResolver Resolver { get; }
 			public LinkedListNode<CacheKey>? Node { get; set; }
 		}
 	}
