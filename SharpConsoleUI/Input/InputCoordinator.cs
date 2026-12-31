@@ -211,6 +211,7 @@ namespace SharpConsoleUI.Input
 			// anything happened, which reads as the app ignoring the keyboard. So look past
 			// non-capturing portals for the top one that actually wants keys; when there is none,
 			// fall through to the normal path exactly as if no portal were open.
+			bool shortcutWasAsked = false;
 			var topPortal = _context.DesktopPortalService.TopCapturingPortal;
 			if (topPortal != null)
 			{
@@ -222,15 +223,19 @@ namespace SharpConsoleUI.Input
 				}
 				else if (topPortal.Content is Controls.PortalContentBase { KeyMode: not Controls.PortalKeyMode.None } content)
 				{
-					handled = keyInfo.Key == ConsoleKey.V && keyInfo.Modifiers == ConsoleModifiers.Control
+					// As in a window: a global shortcut comes first, so the one that opened a portal can close it
+					// although a prompt inside has a use for the key too
+					shortcutWasAsked = true;
+					handled = _context.TryHandleGlobalShortcut(keyInfo)
+						|| (keyInfo.Key == ConsoleKey.V && keyInfo.Modifiers == ConsoleModifiers.Control
 							&& content.PortalFocusedControl is Controls.IPasteTarget
 						? PasteFromClipboard()
-						: content.ProcessPortalKey(keyInfo);
+						: content.ProcessPortalKey(keyInfo));
 
 					// What it does not use is the window's, for a portal that only wants to be asked first
 					passOn = !handled && content.KeyMode == Controls.PortalKeyMode.First && keyInfo.Key != ConsoleKey.Escape;
 				}
-				if (!handled && !passOn)
+				if (!handled && !passOn && !shortcutWasAsked)
 				{
 					handled = _context.TryHandleGlobalShortcut(keyInfo);
 				}
@@ -256,8 +261,8 @@ namespace SharpConsoleUI.Input
 				return;
 			}
 
-			// Check for application-registered global shortcuts
-			if (_context.TryHandleGlobalShortcut(keyInfo))
+			// Check for application-registered global shortcuts, unless a portal's turn already did
+			if (!shortcutWasAsked && _context.TryHandleGlobalShortcut(keyInfo))
 			{
 				return;
 			}

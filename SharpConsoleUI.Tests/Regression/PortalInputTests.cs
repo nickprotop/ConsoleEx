@@ -634,4 +634,27 @@ public class PortalInputTests
 		Assert.Contains(window, _system.Windows.Values);
 		Assert.Equal(WindowState.Maximized, window.State);
 	}
+
+	[Theory]
+	[InlineData(true, PortalKeyMode.All)]
+	[InlineData(false, PortalKeyMode.All)]
+	[InlineData(true, PortalKeyMode.First)]
+	[InlineData(false, PortalKeyMode.First)]
+	public void AGlobalShortcutComesFirst_AlsoWithAKeyThePortalUses(bool onDesktop, PortalKeyMode mode)
+	{
+		int ran = 0;
+		bool takes = true;
+		_system.RegisterGlobalShortcut(ConsoleModifiers.Control, ConsoleKey.K, () => { ran++; return takes; });
+		var (popup, box, _) = Popup(mode);
+		if (onDesktop) _system.OpenPortal(popup, Place); else _window.OpenPortal(popup, Place);
+		Type("abc");
+		Press(ConsoleKey.Home);
+
+		Press(ConsoleKey.K, '\u000b', control: true);
+		Assert.Equal((1, "abc"), (ran, box.Input));
+
+		takes = false; // it declines, so the box deletes to the end of its line
+		Press(ConsoleKey.K, '\u000b', control: true);
+		Assert.Equal((2, ""), (ran, box.Input));
+	}
 }
