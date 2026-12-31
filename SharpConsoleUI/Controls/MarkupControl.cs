@@ -84,7 +84,7 @@ namespace SharpConsoleUI.Controls
 		/// <param name="lines">The lines of text to display, supporting Spectre.Console markup syntax.</param>
 		public MarkupControl(List<string> lines)
 		{
-			lock (_contentLock) { _content = lines; }
+			lock (_contentLock) { _content = lines == null ? new List<string>() : new List<string>(lines); }
 			InitKeyboardNav();
 		}
 
@@ -347,7 +347,8 @@ namespace SharpConsoleUI.Controls
 				// reader sees as flicker.
 				if (SameContent(lines)) return;
 
-				_content = lines;
+				// A copy: an application may add to its list and set it again, and has to be compared with what was shown
+				_content = lines == null ? new List<string>() : new List<string>(lines);
 				BumpContentVersion();
 			}
 			ClearStaleSelection();
