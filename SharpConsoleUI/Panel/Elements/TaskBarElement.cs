@@ -98,7 +98,8 @@ public class TaskBarElement : PanelElement
 			bool isMinimized = w.State == WindowState.Minimized;
 
 			// Build entry markup
-			string title = StringHelper.TrimWithEllipsis(w.Title, MaxTitleLength, TitleEllipsisLength);
+			// Plain text in the title bar, so its brackets are no markup here either
+			string title = MarkupParser.Escape(StringHelper.TrimWithEllipsis(w.Title, MaxTitleLength, TitleEllipsisLength));
 			string shortcutPrefix = ShowShortcutLabels ? $"[bold]Alt-{i + 1}[/] " : "";
 			string markup;
 			if (isActive)

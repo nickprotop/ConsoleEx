@@ -59,7 +59,7 @@ public class CustomElement : PanelElement
 		if (ClickHandler != null &&
 			(args.HasFlag(Drivers.MouseFlags.Button1Pressed) || args.HasFlag(Drivers.MouseFlags.Button1Clicked)))
 		{
-			ClickHandler();
+			if (StartsClick(args)) ClickHandler();
 			return true;
 		}
 		return false;

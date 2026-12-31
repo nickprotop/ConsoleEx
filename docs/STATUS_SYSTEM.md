@@ -221,8 +221,12 @@ var options = new ConsoleWindowSystemOptions(
 
 #### Layout Modes
 
-- **`TwoColumn`** (default): Left column has quick actions and category submenus; right column has a live window list with Alt+N shortcuts and an info strip showing theme, window count, and plugin count.
-- **`SingleColumn`**: Compact vertical menu. Windows appear as a flyout submenu instead of an inline list.
+- **`TwoColumn`** (default): a side bar with the categories (All, Windows, System, Plugins, Actions and your own), and the entries of the chosen one beside it.
+- **`SingleColumn`**: no side bar. One column with everything, and your own categories below it.
+
+#### Keys
+
+**Up / Down** move through all entries, across the sections. **Right** or **Enter** goes from the side bar to the entries, **Left** goes back. **Enter** runs an entry, and **Escape** closes the menu. The menu does not open over a modal dialog.
 
 #### Placement
 
@@ -283,6 +287,8 @@ startMenu.RegisterAction("User Guide", () => ShowGuide(), "Help", 10);
 startMenu.RegisterAction("About", () => ShowAbout(), "Help", 20);
 ```
 
+Each category is a section with its name, on the "Actions" page and under "All". The sections follow the lowest `order` in each, and actions without a category come first, under "User Actions".
+
 ### Built-in Categories
 
 #### System Category
@@ -303,8 +309,7 @@ new StartMenuOptions { ShowSystemCategory = false }
 
 **Enabled by default** via `ShowWindowList: true`. Provides:
 
-- List of all open windows
-- Alt+1-9 shortcuts shown
+- List of all open windows, in the order of the task bar
 - Click to activate/focus
 - Minimized windows shown dimmed
 
@@ -365,9 +370,9 @@ public class MyActions : IPluginActionProvider
 #### Navigation
 
 **Keyboard:**
-- `↑` / `↓` - Navigate categories and items
-- `→` - Open category/submenu
-- `←` - Close submenu
+- `↑` / `↓` - Move through the categories, or through the entries of all sections
+- `→` - Go from a category to its entries
+- `←` - Go back to the categories
 - `Enter` - Select action
 - `Escape` - Close menu
 

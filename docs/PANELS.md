@@ -241,7 +241,7 @@ Elements.StartMenu()
 **StartMenuOptions:**
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `Layout` | `StartMenuLayout` | `TwoColumn` | `SingleColumn` or `TwoColumn` |
+| `Layout` | `StartMenuLayout` | `TwoColumn` | `TwoColumn`: a side bar with a page per category. `SingleColumn`: one column with everything |
 | `AppName` | `string?` | `null` | App name in header |
 | `AppVersion` | `string?` | `null` | App version in header |
 | `ShowIcons` | `bool` | `true` | Show icons in header/exit |
@@ -266,7 +266,7 @@ startMenu.RegisterAction("Calculator", () => OpenCalc(), category: "Tools", orde
 **StartMenuElement Methods:**
 | Method | Description |
 |--------|-------------|
-| `RegisterAction(name, callback, category?, order?)` | Register a menu action |
+| `RegisterAction(name, callback, category?, order?)` | Register a menu action. Actions with a category get a section with its name |
 | `UnregisterAction(name)` | Remove an action |
 | `GetActions()` | Get all registered actions |
 | `Show()` | Programmatically open the menu |

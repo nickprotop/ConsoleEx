@@ -60,6 +60,23 @@ public abstract class PanelElement : IPanelElement
 	/// <inheritdoc/>
 	public virtual bool ProcessMouseEvent(Events.MouseEventArgs args, int elementX, int elementWidth) => false;
 
+	private bool _pressSeen;
+
+	/// <summary>
+	/// Whether a press or a click begins a new click, for an element that acts on the press.
+	/// </summary>
+	/// <remarks>
+	/// A click arrives twice: its press, and then its release as <c>Button1Clicked</c>. Only a click whose
+	/// press was not seen, as a diagnostics client may send it, begins with the second one.
+	/// </remarks>
+	private protected bool StartsClick(Events.MouseEventArgs args)
+	{
+		if (args.HasFlag(Drivers.MouseFlags.Button1Pressed)) return _pressSeen = true;
+		bool endsPress = _pressSeen;
+		_pressSeen = false;
+		return !endsPress;
+	}
+
 	/// <inheritdoc/>
 	public void OnAttached(Panel panel)
 	{

@@ -25,12 +25,8 @@ namespace SharpConsoleUI.Dialogs;
 /// </summary>
 public static class StartMenuDialog
 {
-	// Debounce: track last invocation time to prevent double-trigger from mouse events
-	private static DateTime _lastInvocation = DateTime.MinValue;
+	// Two calls right after each other are one: a double click, or the shortcut held down
 	private static readonly TimeSpan DebounceInterval = TimeSpan.FromMilliseconds(ControlDefaults.DefaultDebounceMs);
-
-	// Resolved colors for the current start menu instance (set during Show, used by content builders)
-	private static Color _dropBg, _dropFg, _dropHiBg, _dropHiFg;
 
 	/// <summary>
 	/// Shows the Start menu for the given element.
@@ -40,13 +36,12 @@ public static class StartMenuDialog
 	/// <param name="element">The StartMenuElement that owns this menu's configuration.</param>
 	public static void Show(ConsoleWindowSystem windowSystem, StartMenuElement element)
 	{
-		// Debounce: Ignore rapid repeated calls (e.g., from Button1Pressed + Button1Clicked)
 		var now = DateTime.Now;
-		if (now - _lastInvocation < DebounceInterval)
+		if (now - element.LastToggled < DebounceInterval)
 		{
 			return;
 		}
-		_lastInvocation = now;
+		element.LastToggled = now;
 
 		// Toggle: close existing start menu window if open
 		var existing = element.MenuWindow;
@@ -57,21 +52,11 @@ public static class StartMenuDialog
 			return;
 		}
 
+		// Over a dialog it would be in front of it, and take neither a key nor a click
+		if (windowSystem.ModalStateService.IsActivationBlocked(new Window(windowSystem))) return;
+
 		var menuOpts = element.Options;
 		var showIcons = menuOpts.ShowIcons;
-
-		// Resolve colors: explicit option -> theme -> default
-		var theme = windowSystem.Theme;
-		var dropBg = ColorResolver.ResolveStartMenuBackground(menuOpts.BackgroundColor, theme);
-		var dropFg = ColorResolver.ResolveStartMenuForeground(menuOpts.ForegroundColor, theme);
-		var dropHiBg = ColorResolver.ResolveStartMenuHighlightBackground(menuOpts.HighlightBackgroundColor, theme);
-		var dropHiFg = ColorResolver.ResolveStartMenuHighlightForeground(menuOpts.HighlightForegroundColor, theme);
-
-		// Store for content builders
-		_dropBg = dropBg;
-		_dropFg = dropFg;
-		_dropHiBg = dropHiBg;
-		_dropHiFg = dropHiFg;
 
 		// Build header markup
 		var appName = menuOpts.AppName ?? "SharpConsoleUI";
@@ -85,27 +70,9 @@ public static class StartMenuDialog
 		// Build header rule separator
 		var headerRule = new RuleControl { BorderStyle = BorderStyle.Single };
 
-		// Build NavigationView
-		var navView = new NavigationView();
-		navView.ShowContentHeader = false;
-		navView.ContentBorderStyle = BorderStyle.None;
-		navView.ContentBackgroundColor = Color.Transparent;
-		navView.ContentPadding = new Padding(1, 0, 1, 0);
-
-		if (menuOpts.SidebarStyle == StartMenuSidebarStyle.IconRail)
-		{
-			navView.PaneDisplayMode = NavigationViewDisplayMode.Compact;
-			navView.CompactPaneWidth = ControlDefaults.StartMenuCompactPaneWidth;
-		}
-		else
-		{
-			navView.PaneDisplayMode = NavigationViewDisplayMode.Expanded;
-			navView.NavPaneWidth = ControlDefaults.StartMenuExpandedPaneWidth;
-		}
-
-		BuildSidebarItems(navView, windowSystem, element);
-		navView.SelectedIndex = 0;
-		navView.VerticalAlignment = VerticalAlignment.Fill;
+		var content = new StartMenuContent(windowSystem, element, () => CloseStartMenu(windowSystem, element));
+		bool hasSidebar = menuOpts.Layout != StartMenuLayout.SingleColumn;
+		var body = hasSidebar ? content.BuildWithSidebar() : content.BuildSingleColumn();
 
 		// Build bottom bar: exit (left) | extensions | info (right) — single line
 		var bottomSeparator = new RuleControl
@@ -131,8 +98,7 @@ public static class StartMenuDialog
 		var themeName = windowSystem.Theme?.Name ?? "Default";
 		var windowCount = windowSystem.Windows.Values.Count(w => w.ParentWindow == null && w.ShowInTaskbar);
 		var pluginCount = windowSystem.PluginStateService.CurrentState.LoadedPluginCount;
-		var windowLabel = windowCount == 1 ? "W" : "W";
-		var infoText = $"[dim]{themeName} | {windowLabel}:{windowCount} P:{pluginCount}[/]";
+		var infoText = $"[dim]{themeName} | W:{windowCount} P:{pluginCount}[/]";
 
 		// Append custom info items
 		foreach (var extraItem in menuOpts.InfoStripItems)
@@ -159,10 +125,11 @@ public static class StartMenuDialog
 		// Compute size explicitly — NavigationView.GetLogicalContentSize() is unreliable
 		// before content is laid out, so compute from sidebar + content widths directly.
 		int borderOverhead = 2; // left + right window border
-		int sidebarWidth = menuOpts.SidebarStyle == StartMenuSidebarStyle.IconRail
-			? ControlDefaults.StartMenuCompactPaneWidth
-			: ControlDefaults.StartMenuExpandedPaneWidth;
-		int splitterWidth = 1;
+		int sidebarWidth = !hasSidebar ? 0
+			: menuOpts.SidebarStyle == StartMenuSidebarStyle.IconRail
+				? ControlDefaults.StartMenuCompactPaneWidth
+				: ControlDefaults.StartMenuExpandedPaneWidth;
+		int splitterWidth = hasSidebar ? 1 : 0;
 		int menuWidth = sidebarWidth + splitterWidth + ControlDefaults.StartMenuContentPanelWidth + borderOverhead;
 		int menuHeight = Math.Min(
 			headerLabel.GetLogicalContentSize().Height
@@ -190,13 +157,9 @@ public static class StartMenuDialog
 			? PortalPlacement.AboveOrBelow
 			: PortalPlacement.BelowOrAbove;
 
-		// For a bottom-panel (taskbar) element, anchor at the last usable desktop row so the menu's
-		// "Above" placement ends its bottom border on that row — directly above the bottom bar. Using
-		// availableHeight (one past the last row) would push the border onto the bottom-bar row, where
-		// the desktop clip drops it.
-		var anchorY = isBottom ? availableHeight - 1 : 0;
+		// The panel is the row just outside the desktop: below its last one, or above its first
 		var anchorInDesktop = new Rectangle(
-			startBounds.X, anchorY,
+			startBounds.X, isBottom ? availableHeight : -1,
 			startBounds.Width, 1);
 
 		var posResult = PortalPositioner.Calculate(new PortalPositionRequest(
@@ -204,10 +167,6 @@ public static class StartMenuDialog
 			ContentSize: new System.Drawing.Size(menuWidth, menuHeight),
 			ScreenBounds: screenBounds,
 			Placement: placement));
-
-		// Convert to absolute screen coordinates
-		int windowX = desktopUpperLeft.X + posResult.Bounds.X;
-		int windowY = desktopUpperLeft.Y + posResult.Bounds.Y;
 
 		// Build the start menu window
 		var builder = new WindowBuilder(windowSystem)
@@ -219,9 +178,9 @@ public static class StartMenuDialog
 			.Resizable(false)
 			.WithAlwaysOnTop()
 			.ShowInTaskbar(false)
-			.WithBounds(windowX, windowY, posResult.Bounds.Width, posResult.Bounds.Height)
-			.WithBackgroundColor(dropBg)
-			.WithForegroundColor(dropFg);
+			.WithBounds(posResult.Bounds.X, posResult.Bounds.Y, posResult.Bounds.Width, posResult.Bounds.Height)
+			.WithBackgroundColor(content.Background)
+			.WithForegroundColor(content.Foreground);
 
 		if (menuOpts.BackgroundGradient != null)
 			builder.WithBackgroundGradient(menuOpts.BackgroundGradient.Gradient, menuOpts.BackgroundGradient.Direction);
@@ -229,7 +188,7 @@ public static class StartMenuDialog
 		builder
 			.AddControl(headerLabel)
 			.AddControl(headerRule)
-			.AddControl(navView)
+			.AddControl(body)
 			.AddControl(bottomSeparator)
 			.AddControl(bottomBar)
 			.WithCloseOnDeactivate()
@@ -240,6 +199,7 @@ public static class StartMenuDialog
 				e.Handled = true;
 			});
 
+		var window = builder.Build();
 		// A left press elsewhere deactivates the menu, which closes it. The other buttons deactivate nothing.
 		void CloseOnPressOutside(object? sender, Events.MouseEventArgs e)
 		{
@@ -251,461 +211,36 @@ public static class StartMenuDialog
 		}
 		windowSystem.PreviewMouseEvent += CloseOnPressOutside;
 
-		// Subscribe to options changes — close and reopen when config changes
-		EventHandler? optionsHandler = null;
-		optionsHandler = (_, _) =>
+		// What the menu shows was read when it opened: with other options or another theme it opens again
+		void Reopen()
 		{
-			menuOpts.OptionsChanged -= optionsHandler;
+			if (!ReferenceEquals(element.MenuWindow, window)) return;
 			CloseStartMenu(windowSystem, element);
-			_lastInvocation = DateTime.MinValue;
+			element.LastToggled = DateTime.MinValue;
 			Show(windowSystem, element);
-		};
-		menuOpts.OptionsChanged += optionsHandler;
+		}
+		void OnOptionsChanged(object? sender, EventArgs e) => Reopen();
+		void OnThemeChanged(object? sender, Core.ThemeChangedEventArgs e) =>
+			windowSystem.EnqueueOnUIThread(Reopen, "startMenu.theme");
+		menuOpts.OptionsChanged += OnOptionsChanged;
+		windowSystem.ThemeStateService.ThemeChanged += OnThemeChanged;
 
-		builder.OnClosed((s, e) =>
+		window.PreviewKeyPressed += (_, e) =>
+			e.Handled = content.ProcessKey(e.KeyInfo, window.FocusManager.FocusedControl as IWindowControl);
+		window.FocusManager.FocusChanged += content.OnFocusChanged;
+		window.OnClosed += (_, _) =>
 		{
-			menuOpts.OptionsChanged -= optionsHandler;
+			menuOpts.OptionsChanged -= OnOptionsChanged;
+			windowSystem.ThemeStateService.ThemeChanged -= OnThemeChanged;
 			windowSystem.PreviewMouseEvent -= CloseOnPressOutside;
 			element.MenuWindow = null;
-		});
+		};
 
-		// Register BEFORE BuildAndShow so OnDeactivated can find it
-		var window = builder.Build();
+		// Known before it is added, so the deactivation can find it
 		element.MenuWindow = window;
 		windowSystem.AddWindow(window, activateWindow: true);
+		content.FocusFirstEntry();
 	}
-
-	#region Sidebar Building
-
-	private static void BuildSidebarItems(
-		NavigationView navView, ConsoleWindowSystem windowSystem, StartMenuElement element)
-	{
-		var menuOpts = element.Options;
-		bool useIcons = menuOpts.SidebarStyle != StartMenuSidebarStyle.TextLabel;
-
-		// "All" category — always present (order 0)
-		var allItem = navView.AddItem("All", icon: useIcons ? ControlDefaults.StartMenuAllIcon : null);
-		navView.SetItemContent(allItem, panel => BuildAllContent(panel, windowSystem, element));
-
-		// "Windows" category — conditional (order 10)
-		if (menuOpts.ShowWindowList)
-		{
-			var topLevelWindows = windowSystem.Windows.Values
-				.Where(w => w.ParentWindow == null && w.ShowInTaskbar)
-				.ToList();
-
-			if (topLevelWindows.Count > 0)
-			{
-				var windowsItem = navView.AddItem("Windows", icon: useIcons ? ControlDefaults.StartMenuWindowsIcon : null);
-				navView.SetItemContent(windowsItem, panel => BuildWindowsContent(panel, windowSystem, element));
-			}
-		}
-
-		// "System" category — conditional (order 20)
-		if (menuOpts.ShowSystemCategory)
-		{
-			var systemItem = navView.AddItem("System", icon: useIcons ? ControlDefaults.StartMenuSystemIcon : null);
-			navView.SetItemContent(systemItem, panel => BuildSystemContent(panel, windowSystem, element));
-		}
-
-		// "Plugins" category — conditional (order 30)
-		var pluginState = windowSystem.PluginStateService.CurrentState;
-		if (pluginState.LoadedPluginCount > 0)
-		{
-			var pluginsItem = navView.AddItem("Plugins", icon: useIcons ? ControlDefaults.StartMenuPluginsIcon : null);
-			navView.SetItemContent(pluginsItem, panel => BuildPluginsContent(panel, windowSystem, element));
-		}
-
-		// "Actions" category — conditional (order 40)
-		var userActions = element.GetActions();
-		if (userActions.Count > 0)
-		{
-			var actionsItem = navView.AddItem("Actions", icon: useIcons ? ControlDefaults.StartMenuActionsIcon : null);
-			navView.SetItemContent(actionsItem, panel => BuildActionsContent(panel, windowSystem, element));
-		}
-
-		// Custom categories sorted by Order
-		foreach (var cat in menuOpts.Categories.OrderBy(c => c.Order))
-		{
-			var customItem = navView.AddItem(cat.Name, icon: useIcons ? cat.Icon : null);
-			navView.SetItemContent(customItem, panel => cat.ContentFactory?.Invoke(panel));
-		}
-	}
-
-	#endregion
-
-	#region Content Builders
-
-
-	/// <summary>A list that behaves like a menu: one click activates.</summary>
-	/// <remarks>
-	/// A ListControl activates on a DOUBLE click, which is right for a file list
-	/// and wrong here - nobody double clicks a start menu. Every list in this
-	/// dialog is a menu, so they all go through this.
-	/// </remarks>
-	private static ListControl MenuList()
-	{
-		var list = new ListControl { ActivateOnSingleClick = true };
-		// One current item for the mouse and the keys, as in every menu. A list shows hover only with the
-		// focus, and in this menu nothing gives it one until Tab is pressed.
-		list.ItemHovered += (_, index) =>
-		{
-			if (index < 0) return;
-			list.SelectedIndex = index;
-			list.GetParentWindow()?.FocusManager.SetFocus(list, FocusReason.Mouse);
-		};
-		return list;
-	}
-
-	private static void BuildAllContent(
-		ScrollablePanelControl panel, ConsoleWindowSystem windowSystem, StartMenuElement element)
-	{
-		var menuOpts = element.Options;
-		var allLists = new List<ListControl>();
-
-		// Quick actions (system)
-		if (menuOpts.ShowSystemCategory)
-		{
-			var quickActions = MenuList();
-			quickActions.AddItem(new ListItem("Change Theme..."));
-			quickActions.AddItem(new ListItem("Settings..."));
-			quickActions.AddItem(new ListItem("About..."));
-			quickActions.ItemActivated += (_, item) =>
-			{
-				CloseStartMenu(windowSystem, element);
-				switch (item.Text)
-				{
-					case "Change Theme...":
-						ThemeSelectorDialog.Show(windowSystem);
-						break;
-					case "Settings...":
-						SettingsDialog.Show(windowSystem);
-						break;
-					case "About...":
-						AboutDialog.Show(windowSystem);
-						break;
-				}
-			};
-			StyleListControl(quickActions, _dropBg, _dropFg, _dropHiBg, _dropHiFg);
-			panel.AddControl(quickActions);
-			allLists.Add(quickActions);
-		}
-
-		// Plugins
-		var pluginState = windowSystem.PluginStateService.CurrentState;
-		if (pluginState.LoadedPluginCount > 0)
-		{
-			var pluginsRule = new RuleControl { Title = "Plugins", BorderStyle = BorderStyle.Single };
-			panel.AddControl(pluginsRule);
-
-			var pluginList = MenuList();
-			AddPluginItems(pluginList, windowSystem, element);
-			StyleListControl(pluginList, _dropBg, _dropFg, _dropHiBg, _dropHiFg);
-			panel.AddControl(pluginList);
-			allLists.Add(pluginList);
-		}
-
-		// Windows
-		if (menuOpts.ShowWindowList)
-		{
-			var topLevelWindows = windowSystem.Windows.Values
-				.Where(w => w.ParentWindow == null && w.ShowInTaskbar)
-				.ToList();
-
-			if (topLevelWindows.Count > 0)
-			{
-				var windowsRule = new RuleControl { Title = "Windows", BorderStyle = BorderStyle.Single };
-				panel.AddControl(windowsRule);
-
-				var windowList = MenuList();
-				windowList.MaxVisibleItems = ControlDefaults.StartMenuMaxVisibleWindows;
-				PopulateWindowList(windowSystem, windowList);
-				windowList.ItemActivated += (_, item) =>
-				{
-					if (item.Tag is Window targetWindow)
-					{
-						CloseStartMenu(windowSystem, element);
-						windowSystem.SetActiveWindow(targetWindow);
-						if (targetWindow.State == WindowState.Minimized)
-							targetWindow.State = WindowState.Normal;
-					}
-				};
-				StyleListControl(windowList, _dropBg, _dropFg, _dropHiBg, _dropHiFg);
-				panel.AddControl(windowList);
-				allLists.Add(windowList);
-			}
-		}
-
-		// User actions
-		var userActions = element.GetActions();
-		if (userActions.Count > 0)
-		{
-			var userRule = new RuleControl { Title = "User Actions", BorderStyle = BorderStyle.Single };
-			panel.AddControl(userRule);
-
-			var userList = MenuList();
-			foreach (var action in userActions.OrderBy(a => a.Order))
-			{
-				var callback = action.Callback;
-				var listItem = new ListItem(action.Name) { Tag = callback };
-				userList.AddItem(listItem);
-			}
-			userList.ItemActivated += (_, item) =>
-			{
-				if (item.Tag is Action callback)
-				{
-					CloseStartMenu(windowSystem, element);
-					callback();
-				}
-			};
-			StyleListControl(userList, _dropBg, _dropFg, _dropHiBg, _dropHiFg);
-			panel.AddControl(userList);
-			allLists.Add(userList);
-		}
-
-		// Ensure only one list shows a selection at a time
-		if (allLists.Count > 1)
-			SetupExclusiveSelection(allLists.ToArray());
-	}
-
-	private static void BuildWindowsContent(
-		ScrollablePanelControl panel, ConsoleWindowSystem windowSystem, StartMenuElement element)
-	{
-		var windowList = MenuList();
-		windowList.MaxVisibleItems = ControlDefaults.StartMenuMaxVisibleWindows;
-		PopulateWindowList(windowSystem, windowList);
-
-		windowList.ItemActivated += (_, item) =>
-		{
-			if (item.Tag is Window targetWindow)
-			{
-				CloseStartMenu(windowSystem, element);
-				windowSystem.SetActiveWindow(targetWindow);
-				if (targetWindow.State == WindowState.Minimized)
-					targetWindow.State = WindowState.Normal;
-			}
-		};
-
-		StyleListControl(windowList, _dropBg, _dropFg, _dropHiBg, _dropHiFg);
-		panel.AddControl(windowList);
-	}
-
-	private static void BuildSystemContent(
-		ScrollablePanelControl panel, ConsoleWindowSystem windowSystem, StartMenuElement element)
-	{
-		var allLists = new List<ListControl>();
-
-		// Quick actions
-		var actionsList = MenuList();
-		actionsList.AddItem(new ListItem("Change Theme..."));
-		actionsList.AddItem(new ListItem("Settings..."));
-		actionsList.ItemActivated += (_, item) =>
-		{
-			CloseStartMenu(windowSystem, element);
-			switch (item.Text)
-			{
-				case "Change Theme...":
-					ThemeSelectorDialog.Show(windowSystem);
-					break;
-				case "Settings...":
-					SettingsDialog.Show(windowSystem);
-					break;
-			}
-		};
-		StyleListControl(actionsList, _dropBg, _dropFg, _dropHiBg, _dropHiFg);
-		panel.AddControl(actionsList);
-		allLists.Add(actionsList);
-
-		// Performance section
-		var perfRule = new RuleControl { Title = "Performance", BorderStyle = BorderStyle.Single };
-		panel.AddControl(perfRule);
-
-		var perfList = MenuList();
-		var metricsEnabled = windowSystem.Performance.IsPerformanceMetricsEnabled;
-		var frameLimitingEnabled = windowSystem.Performance.IsFrameRateLimitingEnabled;
-
-		perfList.AddItem(new ListItem($"Toggle Metrics [{(metricsEnabled ? "ON" : "OFF")}]"));
-		perfList.AddItem(new ListItem($"Toggle Frame Limiting [{(frameLimitingEnabled ? "ON" : "OFF")}]"));
-		perfList.AddItem(new ListItem("Set Target FPS..."));
-		perfList.ItemActivated += (_, item) =>
-		{
-			CloseStartMenu(windowSystem, element);
-			if (item.Text.StartsWith("Toggle Metrics"))
-			{
-				windowSystem.Performance.SetPerformanceMetrics(!windowSystem.Performance.IsPerformanceMetricsEnabled);
-			}
-			else if (item.Text.StartsWith("Toggle Frame Limiting"))
-			{
-				windowSystem.Performance.SetFrameRateLimiting(!windowSystem.Performance.IsFrameRateLimitingEnabled);
-			}
-			else if (item.Text == "Set Target FPS...")
-			{
-				PerformanceDialog.Show(windowSystem);
-			}
-		};
-		StyleListControl(perfList, _dropBg, _dropFg, _dropHiBg, _dropHiFg);
-		panel.AddControl(perfList);
-		allLists.Add(perfList);
-
-		// Info section
-		var infoRule = new RuleControl { Title = "Info", BorderStyle = BorderStyle.Single };
-		panel.AddControl(infoRule);
-
-		var infoList = MenuList();
-		infoList.AddItem(new ListItem("About..."));
-		infoList.ItemActivated += (_, _) =>
-		{
-			CloseStartMenu(windowSystem, element);
-			AboutDialog.Show(windowSystem);
-		};
-		StyleListControl(infoList, _dropBg, _dropFg, _dropHiBg, _dropHiFg);
-		panel.AddControl(infoList);
-		allLists.Add(infoList);
-
-		// Ensure only one list shows a selection at a time
-		if (allLists.Count > 1)
-			SetupExclusiveSelection(allLists.ToArray());
-	}
-
-	private static void BuildPluginsContent(
-		ScrollablePanelControl panel, ConsoleWindowSystem windowSystem, StartMenuElement element)
-	{
-		var pluginList = MenuList();
-		AddPluginItems(pluginList, windowSystem, element);
-		StyleListControl(pluginList, _dropBg, _dropFg, _dropHiBg, _dropHiFg);
-		panel.AddControl(pluginList);
-	}
-
-	private static void BuildActionsContent(
-		ScrollablePanelControl panel, ConsoleWindowSystem windowSystem, StartMenuElement element)
-	{
-		var userActions = element.GetActions();
-		var actionList = MenuList();
-		foreach (var action in userActions.OrderBy(a => a.Order))
-		{
-			var callback = action.Callback;
-			actionList.AddItem(new ListItem(action.Name) { Tag = callback });
-		}
-		actionList.ItemActivated += (_, item) =>
-		{
-			if (item.Tag is Action callback)
-			{
-				CloseStartMenu(windowSystem, element);
-				callback();
-			}
-		};
-		StyleListControl(actionList, _dropBg, _dropFg, _dropHiBg, _dropHiFg);
-		panel.AddControl(actionList);
-	}
-
-	#endregion
-
-	#region Shared Helpers
-
-	/// <summary>
-	/// Applies start menu styling to a ListControl — transparent background,
-	/// theme-matched highlight colors, and proper margin for breathing room.
-	/// </summary>
-	private static void StyleListControl(ListControl list, Color dropBg, Color dropFg, Color dropHiBg, Color dropHiFg)
-	{
-		list.BackgroundColor = Color.Transparent;
-		list.FocusedBackgroundColor = Color.Transparent;
-		list.ForegroundColor = dropFg;
-		list.FocusedForegroundColor = dropFg;
-		list.HighlightBackgroundColor = dropHiBg;
-		list.HighlightForegroundColor = dropHiFg;
-		list.Margin = new Margin(0, 0, 0, 1); // bottom margin for spacing between sections
-	}
-
-	/// <summary>
-	/// Wires up exclusive selection across sibling ListControls — when one list
-	/// gains a valid selection, all others in the group have their selection cleared.
-	/// </summary>
-	private static void SetupExclusiveSelection(params ListControl[] lists)
-	{
-		foreach (var list in lists)
-		{
-			var capturedList = list;
-			capturedList.SelectedIndexChanged += (_, index) =>
-			{
-				if (index < 0) return;
-				foreach (var sibling in lists)
-				{
-					if (!ReferenceEquals(sibling, capturedList) && sibling.SelectedIndex >= 0)
-						sibling.SelectedIndex = -1;
-				}
-			};
-		}
-	}
-
-	private static void AddPluginItems(ListControl pluginList, ConsoleWindowSystem windowSystem, StartMenuElement element)
-	{
-		foreach (var plugin in windowSystem.PluginStateService.LoadedPlugins)
-		{
-			var windows = plugin.GetWindows();
-			var actionProviders = plugin.GetActionProviders();
-			var allActions = actionProviders
-				.SelectMany(p => p.GetAvailableActions().Select(a => (Provider: p, Action: a)))
-				.ToList();
-
-			if (windows.Count == 0 && allActions.Count == 0)
-				continue;
-
-			foreach (var window in windows)
-			{
-				var windowName = window.Name;
-				pluginList.AddItem(new ListItem(windowName) { Tag = ("PluginWindow", windowName) });
-			}
-
-			foreach (var (provider, action) in allActions)
-			{
-				var providerName = provider.ProviderName;
-				var actionName = action.Name;
-				pluginList.AddItem(new ListItem(actionName) { Tag = ("PluginAction", providerName, actionName) });
-			}
-		}
-
-		pluginList.ItemActivated += (_, item) =>
-		{
-			if (item.Tag is (string type, string name) && type == "PluginWindow")
-			{
-				var w = windowSystem.PluginStateService.CreateWindow(name);
-				if (w != null)
-				{
-					windowSystem.AddWindow(w);
-					windowSystem.SetActiveWindow(w);
-				}
-				CloseStartMenu(windowSystem, element);
-			}
-			else if (item.Tag is (string actionType, string providerName, string actionName) && actionType == "PluginAction")
-			{
-				windowSystem.PluginStateService.ExecutePluginAction(
-					providerName, actionName, context: null);
-				CloseStartMenu(windowSystem, element);
-			}
-		};
-	}
-
-	private static void PopulateWindowList(ConsoleWindowSystem windowSystem, ListControl windowList)
-	{
-		var topLevelWindows = windowSystem.Windows.Values
-			.Where(w => w.ParentWindow == null && w.ShowInTaskbar)
-			.ToList();
-
-		var activeWindow = windowSystem.WindowStateService.ActiveWindow;
-
-		for (int i = 0; i < Math.Min(topLevelWindows.Count, ControlDefaults.StartMenuMaxVisibleWindows); i++)
-		{
-			var window = topLevelWindows[i];
-			var isMinimized = window.State == WindowState.Minimized;
-			var isActive = ReferenceEquals(window, activeWindow);
-			var text = StartMenuStyleHelper.FormatWindowItem(window.Title, i, isMinimized, isActive);
-
-			windowList.AddItem(new ListItem(text) { Tag = window });
-		}
-	}
-
-	#endregion
 
 	#region Helpers
 

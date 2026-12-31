@@ -546,6 +546,9 @@ namespace SharpConsoleUI.Input
 			}
 		}
 
+		/// <summary>Whether the button that is down was pressed on a panel, which then has it until the release.</summary>
+		private bool _panelTookPress;
+
 		private void HandleMouseEventCore(MouseReport report)
 		{
 			var point = report.Position;
@@ -558,6 +561,7 @@ namespace SharpConsoleUI.Input
 			// Idempotent for a caller that already supplied a gesture (the
 			// diagnostics socket does, and so do tests): Recognize only adds flags
 			// that are not already present.
+			bool wasHeld = _gestures.HeldButton == MouseFlags.Button1Pressed;
 			var flags = _gestures.Recognize(MouseGestureRecognizer.SeparateModifiers(report.Flags), point, report.At);
 
 			// Taped here rather than on the way in: Recognize is stateful, so a
@@ -576,15 +580,24 @@ namespace SharpConsoleUI.Input
 				flags = preview.Flags;
 			}
 
+			// A held button repeats its press, and says it again with every movement. Neither is a new press
+			// for a panel, and neither goes on to the windows when the first one was the panel's.
+			if (flags.Contains(MouseFlags.Button1Released)) _panelTookPress = false;
+			bool repeatsPress = wasHeld && flags.Contains(MouseFlags.Button1Pressed);
+			if (repeatsPress && _panelTookPress) return;
+
 			// Check panel clicks first (both Pressed and Clicked)
-			if (flags.Contains(MouseFlags.Button1Pressed) || flags.Contains(MouseFlags.Button1Clicked))
+			if (!repeatsPress && (flags.Contains(MouseFlags.Button1Pressed) || flags.Contains(MouseFlags.Button1Clicked)))
 			{
 				// Route to top panel
 				if (_context.TopPanel != null && _context.TopPanel.Visible && point.Y == 0)
 				{
 					var args = new Events.MouseEventArgs(flags, point, point, point);
 					if (_context.TopPanel.ProcessMouseEvent(args))
+					{
+						_panelTookPress = flags.Contains(MouseFlags.Button1Pressed);
 						return;
+					}
 				}
 
 				// Route to bottom panel
@@ -593,7 +606,10 @@ namespace SharpConsoleUI.Input
 				{
 					var args = new Events.MouseEventArgs(flags, point, point, point);
 					if (_context.BottomPanel.ProcessMouseEvent(args))
+					{
+						_panelTookPress = flags.Contains(MouseFlags.Button1Pressed);
 						return;
+					}
 				}
 
 				// Panel click handling is done above via TopPanel/BottomPanel routing

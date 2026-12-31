@@ -92,6 +92,9 @@ public class StartMenuElement : PanelElement
 	/// </summary>
 	internal Window? MenuWindow { get; set; }
 
+	/// <summary>When the menu was last opened or closed through this element.</summary>
+	internal DateTime LastToggled { get; set; } = DateTime.MinValue;
+
 	#endregion
 
 	#region Actions
@@ -194,12 +197,10 @@ public class StartMenuElement : PanelElement
 		if (WindowSystem == null)
 			return false;
 
-		if (args.HasFlag(Drivers.MouseFlags.Button1Pressed) || args.HasFlag(Drivers.MouseFlags.Button1Clicked))
-		{
-			Show();
-			return true;
-		}
-		return false;
+		if (!args.HasAnyFlag(Drivers.MouseFlags.Button1Pressed, Drivers.MouseFlags.Button1Clicked))
+			return false;
+		if (StartsClick(args)) Show();
+		return true;
 	}
 
 	#endregion
