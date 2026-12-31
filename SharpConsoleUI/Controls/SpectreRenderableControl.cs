@@ -399,7 +399,7 @@ namespace SharpConsoleUI.Controls
 			var writer = new StringWriter();
 			var console = CreateCaptureConsole(writer, width, height);
 
-			if (width.HasValue) console.Profile.Width = width.Value;
+			if (width.HasValue) console.Profile.Width = Math.Max(1, width.Value); // Spectre refuses 0
 			if (height.HasValue) console.Profile.Height = height.Value;
 
 			console.Write(renderable);
@@ -467,7 +467,7 @@ namespace SharpConsoleUI.Controls
 				}
 			});
 
-			if (width.HasValue) console.Profile.Width = width.Value;
+			if (width.HasValue) console.Profile.Width = Math.Max(1, width.Value); // Spectre refuses 0
 			if (height.HasValue) console.Profile.Height = height.Value;
 
 			return console;

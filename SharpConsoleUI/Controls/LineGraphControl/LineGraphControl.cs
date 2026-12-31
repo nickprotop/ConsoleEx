@@ -35,21 +35,55 @@ namespace SharpConsoleUI.Controls
 	/// </summary>
 	public class LineGraphSeries
 	{
+		private string _name;
+		private Color _lineColor = Color.Cyan1;
+		private ColorGradient? _gradient;
+
 		/// <summary>
 		/// Gets or sets the display name of this series.
 		/// </summary>
-		public string Name { get; set; }
+		public string Name
+		{
+			get => _name;
+			set
+			{
+				if (_name == value) return;
+				_name = value;
+				Graph?.Invalidate(Invalidation.Relayout); // the legend shows it
+			}
+		}
 
 		/// <summary>
 		/// Gets or sets the line color for this series.
 		/// </summary>
-		public Color LineColor { get; set; } = Color.Cyan1;
+		public Color LineColor
+		{
+			get => _lineColor;
+			set
+			{
+				if (_lineColor == value) return;
+				_lineColor = value;
+				Graph?.Invalidate(Invalidation.Repaint);
+			}
+		}
 
 		/// <summary>
 		/// Gets or sets an optional horizontal color gradient for this series.
 		/// When set, color interpolates across the graph width.
 		/// </summary>
-		public ColorGradient? Gradient { get; set; }
+		public ColorGradient? Gradient
+		{
+			get => _gradient;
+			set
+			{
+				if (_gradient == value) return;
+				_gradient = value;
+				Graph?.Invalidate(Invalidation.Repaint);
+			}
+		}
+
+		/// <summary>The graph the series is drawn in, which paints again when its look changes.</summary>
+		internal LineGraphControl? Graph { get; set; }
 
 		/// <summary>
 		/// The data points for this series.
@@ -64,9 +98,9 @@ namespace SharpConsoleUI.Controls
 		/// <param name="gradient">Optional color gradient.</param>
 		public LineGraphSeries(string name, Color lineColor, ColorGradient? gradient = null)
 		{
-			Name = name;
-			LineColor = lineColor;
-			Gradient = gradient;
+			_name = name;
+			_lineColor = lineColor;
+			_gradient = gradient;
 		}
 	}
 
@@ -556,16 +590,18 @@ namespace SharpConsoleUI.Controls
 		/// <returns>The created series.</returns>
 		public LineGraphSeries AddSeries(string name, Color lineColor, ColorGradient? gradient = null)
 		{
+			LineGraphSeries series;
 			lock (_dataLock)
 			{
 				var existing = _series.Find(s => s.Name == name);
 				if (existing != null)
 					return existing;
 
-				var series = new LineGraphSeries(name, lineColor, gradient);
+				series = new LineGraphSeries(name, lineColor, gradient) { Graph = this };
 				_series.Add(series);
-				return series;
 			}
+			Invalidate(Invalidation.Relayout);
+			return series;
 		}
 
 		/// <summary>
@@ -582,6 +618,7 @@ namespace SharpConsoleUI.Controls
 					return false;
 
 				series.DataPoints.Clear();
+				series.Graph = null;
 				_series.Remove(series);
 			}
 			Invalidate(Invalidation.Relayout);
@@ -748,7 +785,7 @@ namespace SharpConsoleUI.Controls
 			var series = _series.Find(s => s.Name == DEFAULT_SERIES_NAME);
 			if (series == null)
 			{
-				series = new LineGraphSeries(DEFAULT_SERIES_NAME, LineColor);
+				series = new LineGraphSeries(DEFAULT_SERIES_NAME, LineColor) { Graph = this };
 				_series.Add(series);
 			}
 			return series;

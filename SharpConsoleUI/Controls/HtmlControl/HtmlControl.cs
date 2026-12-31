@@ -292,7 +292,12 @@ namespace SharpConsoleUI.Controls
 		public int BlockSpacing
 		{
 			get => _blockSpacing;
-			set => SetProperty(ref _blockSpacing, value, v => Math.Max(0, v));
+			set
+			{
+				// The spacing is part of the laid-out page, so one on screen is laid out again.
+				if (SetProperty(ref _blockSpacing, value, v => Math.Max(0, v)))
+					RelayoutForStyleChange();
+			}
 		}
 
 		/// <summary>

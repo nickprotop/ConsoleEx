@@ -115,6 +115,7 @@ namespace SharpConsoleUI.Controls
 		// Mouse interaction state
 		private int _hoveredIndex = -1;
 		private bool _hoverEnabled = true;
+		private int? _maxVisibleItems;
 		private bool _selectOnRightClick = false;
 		private TreeNode? _lastRightClickedNode;
 		private readonly object _clickLock = new object();
@@ -271,7 +272,11 @@ namespace SharpConsoleUI.Controls
 		/// Gets or sets the maximum number of items to display at once.
 		/// If null, shows as many as will fit in available height.
 		/// </summary>
-		public int? MaxVisibleItems { get; set; }
+		public int? MaxVisibleItems
+		{
+			get => _maxVisibleItems;
+			set => SetProperty(ref _maxVisibleItems, value);
+		}
 
 		/// <summary>
 		/// Gets or sets whether a right-click selects the node under the mouse cursor

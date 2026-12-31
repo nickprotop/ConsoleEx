@@ -510,16 +510,31 @@ public sealed class TerminalControl
 
 	// ── IWindowControl ───────────────────────────────────────────────────────
 
+	private HorizontalAlignment _horizontalAlignment = HorizontalAlignment.Stretch;
+	private VerticalAlignment _verticalAlignment = VerticalAlignment.Fill;
+	private Margin _margin;
+	private Layout.Dock _dock;
+	private bool _visible = true;
+	private int? _width;
+	private int? _height;
+
+	private void SetLayoutProperty<T>(ref T field, T value)
+	{
+		if (EqualityComparer<T>.Default.Equals(field, value)) return;
+		field = value;
+		Invalidate(Invalidation.Relayout);
+	}
+
 	/// <inheritdoc/>
 	public int? ContentWidth { get; } = null;
 	/// <inheritdoc/>
-	public HorizontalAlignment HorizontalAlignment { get; set; } = HorizontalAlignment.Stretch;
+	public HorizontalAlignment HorizontalAlignment { get => _horizontalAlignment; set => SetLayoutProperty(ref _horizontalAlignment, value); }
 	/// <inheritdoc/>
-	public VerticalAlignment VerticalAlignment { get; set; } = VerticalAlignment.Fill;
+	public VerticalAlignment VerticalAlignment { get => _verticalAlignment; set => SetLayoutProperty(ref _verticalAlignment, value); }
 	/// <inheritdoc/>
 	public IContainer? Container { get; set; }
 	/// <inheritdoc/>
-	public Margin Margin { get; set; } = new Margin(0, 0, 0, 0);
+	public Margin Margin { get => _margin; set => SetLayoutProperty(ref _margin, value); }
 	/// <inheritdoc/>
 	public StickyPosition StickyPosition
 	{
@@ -538,17 +553,17 @@ public sealed class TerminalControl
 	}
 
 	/// <inheritdoc/>
-	public Layout.Dock Dock { get; set; } = Layout.Dock.None;
+	public Layout.Dock Dock { get => _dock; set => SetLayoutProperty(ref _dock, value); }
 	/// <inheritdoc/>
 	public string? Name { get; set; }
 	/// <inheritdoc/>
 	public object? Tag { get; set; }
 	/// <inheritdoc/>
-	public bool Visible { get; set; } = true;
+	public bool Visible { get => _visible; set => SetLayoutProperty(ref _visible, value); }
 	/// <inheritdoc/>
-	public int? Width { get; set; }
+	public int? Width { get => _width; set => SetLayoutProperty(ref _width, value); }
 	/// <inheritdoc/>
-	public int? Height { get; set; }
+	public int? Height { get => _height; set => SetLayoutProperty(ref _height, value); }
 
 	/// <inheritdoc/>
 	public int ActualX => _actualX;

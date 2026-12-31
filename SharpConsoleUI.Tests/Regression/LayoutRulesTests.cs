@@ -260,6 +260,86 @@ public class LayoutRulesTests
 
 	#endregion
 
+	#region Properties that asked for nothing
+
+	[Fact]
+	public void TreeMaxVisibleItems_TakesEffectOnScreen()
+	{
+		var tree = Tree("one", "two", "three");
+		var shown = new Shown(tree, 30, 10);
+		tree.MaxVisibleItems = 1;
+		shown.Settle();
+
+		Assert.Contains("one", shown.Screen());
+		Assert.DoesNotContain("three", shown.Screen());
+	}
+
+	[Fact]
+	public void HtmlBlockSpacing_TakesEffectOnALoadedPage()
+	{
+		// As wide as the page is laid out before it has been shown, so no resize gets in the way
+		var html = new HtmlControl { ScrollbarVisibility = ScrollbarVisibility.Never };
+		html.SetContent("<p>first</p><p>second</p>");
+		var shown = new Shown(html, 82, 10);
+		Assert.Equal(new[] { "first", "", "second" }, shown.Lines().Take(3));
+
+		html.BlockSpacing = 0;
+		shown.Settle();
+		Assert.Equal(new[] { "first", "second" }, shown.Lines().Take(2));
+	}
+
+	#endregion
+
+	#region Spectre content
+
+	[Fact]
+	public void SpectreContent_WithoutAnyWidth_DoesNotThrow()
+	{
+		var content = new SpectreRenderableControl(new Spectre.Console.Panel("inside"));
+		var shown = new Shown(content, 30, 8);
+		content.Width = 0;
+		shown.Settle();
+	}
+
+	#endregion
+
+	#region Changes of the look
+
+	[Fact]
+	public void ALineGraphSeries_PaintsItsNewLookAtOnce()
+	{
+		var graph = Ctl.LineGraph().Build();
+		graph.Title = "load";
+		graph.HorizontalAlignment = HorizontalAlignment.Stretch;
+		graph.ShowLegend = true;
+		var series = graph.AddSeries("cpu", Color.Red);
+		graph.AddDataPoint("cpu", 1);
+		graph.AddDataPoint("cpu", 5);
+		var shown = new Shown(graph, 40, 16);
+		string before = shown.Cells();
+
+		series.LineColor = new Color(1, 200, 3);
+		Assert.Equal(FrameWork.Repaint, shown.Pending);
+		shown.Settle();
+		string recolored = shown.Cells();
+		Assert.NotEqual(before, recolored);
+
+		series.Gradient = SharpConsoleUI.Helpers.ColorGradient.FromColors(Color.Blue, Color.Yellow);
+		shown.Settle();
+		Assert.NotEqual(recolored, shown.Cells());
+
+		series.Name = "memory";
+		shown.Settle();
+		Assert.Contains("memory", shown.Screen());
+
+		graph.RemoveSeries("memory");
+		shown.Settle();
+		series.LineColor = Color.Red;
+		Assert.Equal(FrameWork.None, shown.Pending);
+	}
+
+	#endregion
+
 	#region Everything, everywhere
 
 	private static readonly Dictionary<string, Func<IWindowControl>> Contents = new()
