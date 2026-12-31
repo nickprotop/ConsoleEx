@@ -38,6 +38,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The Control Board page is the ControlBoard example itself, not a copy of it. -->
+    <Compile Include="..\ControlBoard\Board.cs;..\ControlBoard\Orders.cs" LinkBase="ControlBoard" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Content Include="sample.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="sample.mp4" CopyToOutputDirectory="PreserveNewest" />
     <!-- Kept in the repository for trying larger clips by hand, but no demo loads it, and

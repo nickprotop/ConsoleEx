@@ -32,15 +32,19 @@ internal sealed class Board
 		}
 		""";
 
-	private static readonly Color BoxColor = new(62, 84, 128);
-
 	private readonly ConsoleWindowSystem _system;
 	private readonly Orders _orders = new();
 	private readonly ChartControl _chart;
+	private readonly Color _boxColor;
+	private readonly Color _titleColor;
 
-	public Board(ConsoleWindowSystem system)
+	/// <param name="boxColor">The color of the lines around the boxes.</param>
+	/// <param name="titleColor">The color of their names.</param>
+	public Board(ConsoleWindowSystem system, Color boxColor, Color titleColor)
 	{
 		_system = system;
+		_boxColor = boxColor;
+		_titleColor = titleColor;
 		_chart = Fill(Controls.Chart()
 			.WithRenderMode(ChartRenderMode.Braille)
 			.WithYRange(0, 100)
@@ -50,7 +54,23 @@ internal sealed class Board
 			.Build());
 	}
 
-	public void Show()
+	/// <summary>Shows the board alone on the screen.</summary>
+	public void Show() => new WindowBuilder(_system)
+		.WithTitle("Controls")
+		.Maximized()
+		.Frameless()
+		.WithBackgroundGradient(
+			ColorGradient.FromColors(new Color(16, 28, 58), new Color(8, 10, 24)),
+			GradientDirection.Vertical)
+		.AddControls(Contents("Quit", () => _system.Shutdown(), "Ctrl+Q"))
+		.WithWindowThreadOnUI(async (_, token) => await UpdateChartAsync(token))
+		.BuildAndShow();
+
+	/// <summary>The menu, the boxes and the status bar, for any window.</summary>
+	/// <param name="closeText">What the last entry of the File menu says.</param>
+	/// <param name="close">What it does.</param>
+	/// <param name="closeKey">The key that does the same, for the status bar.</param>
+	public IWindowControl[] Contents(string closeText, Action close, string? closeKey = null)
 	{
 		var grid = Controls.Grid()
 			.Columns(GridLength.Star(5), GridLength.Star(6), GridLength.Star(6), GridLength.Star(6))
@@ -74,7 +94,7 @@ internal sealed class Board
 			.AddItem("File", file => file
 				.AddItem("Save", Save)
 				.AddSeparator()
-				.AddItem("Quit", "Ctrl+Q", () => _system.Shutdown()))
+				.AddItem(closeText, closeKey ?? "", close))
 			.AddItem("Help", help => help
 				.AddItem("About", () => _system.ToastService.Show("Every box is one control, or a few", NotificationSeverity.Info)))
 			.Build();
@@ -82,31 +102,21 @@ internal sealed class Board
 		var status = Controls.StatusBar()
 			.AddLeft("Tab", "Next control")
 			.AddLeft("/", "Filter the table")
-			.AddRight("Ctrl+Q", "Quit", () => _system.Shutdown())
-			.StickyBottom()
-			.Build();
+			.StickyBottom();
+		if (closeKey != null) status.AddRight(closeKey, closeText, close);
 
-		new WindowBuilder(_system)
-			.WithTitle("Controls")
-			.Maximized()
-			.Frameless()
-			.WithBackgroundGradient(
-				ColorGradient.FromColors(new Color(16, 28, 58), new Color(8, 10, 24)),
-				GradientDirection.Vertical)
-			.AddControls(menu, grid, status)
-			.WithWindowThreadOnUI(async (_, token) => await UpdateChartAsync(token))
-			.BuildAndShow();
+		return [menu, grid, status.Build()];
 	}
 
 	#region The boxes
 
-	private static IWindowControl Box(string name, params IWindowControl[] controls)
+	private IWindowControl Box(string name, params IWindowControl[] controls)
 	{
 		var panel = Controls.Panel()
-			.WithHeader($"[cyan]{name}[/]")
+			.WithHeader($"[{_titleColor.ToMarkup()}]{name}[/]")
 			.HeaderLeft()
 			.Rounded()
-			.WithBorderColor(BoxColor)
+			.WithBorderColor(_boxColor)
 			.WithPadding(1, 0)
 			.StretchHorizontal()
 			.FillVertical();
@@ -233,7 +243,7 @@ internal sealed class Board
 	private void Save() => _system.ToastService.Show("Saved", NotificationSeverity.Success);
 
 	/// <summary>Moves the chart one step every second. It runs on the UI thread, so it changes the series directly.</summary>
-	private async Task UpdateChartAsync(CancellationToken token)
+	public async Task UpdateChartAsync(CancellationToken token)
 	{
 		(ChartSeries Series, double Middle, double Height, double Speed)[] lines =
 		[

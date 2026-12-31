@@ -21,5 +21,5 @@ var system = new ConsoleWindowSystem(driver, ConsoleWindowSystemOptions.Create()
 });
 system.ThemeStateService.SwitchTheme("Slate");
 
-new Board(system).Show();
+new Board(system, boxColor: new Color(62, 84, 128), titleColor: Color.Cyan1).Show();
 system.Run();

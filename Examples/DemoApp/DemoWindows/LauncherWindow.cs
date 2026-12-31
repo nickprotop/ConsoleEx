@@ -21,6 +21,7 @@ public static class LauncherWindow
 			.WithContentPadding(1, 0, 1, 0)
 			.WithContentMargin(1, 0, 0, 0)
 			.AddHeader("Layout & Windows", Color.Cyan1, header => header
+				.AddItem("Control Board", subtitle: "Many controls in one window, all of them live", content: MakeInfoPanel("Control Board"))
 				.AddItem("Border Styles", subtitle: "Explore window border styles", content: MakeInfoPanel("Border Styles"))
 				.AddItem("IDE Layout", subtitle: "IDE-like application UI", content: MakeInfoPanel("IDE Layout"))
 				.AddItem("File Explorer", subtitle: "Filesystem browser", content: MakeInfoPanel("File Explorer"))
@@ -252,6 +253,7 @@ public static class LauncherWindow
 	{
 		_ = demoName switch
 		{
+			"Control Board" => ControlBoardWindow.Create(ws),
 			"Border Styles" => BorderStyleWindow.Create(ws),
 			"IDE Layout" => IdeLayoutWindow.Create(ws),
 			"File Explorer" => FileExplorerWindow.Create(ws),
@@ -357,6 +359,22 @@ public static class LauncherWindow
 				"[dim]Why it matters:[/]",
 				"  - One container does both, so no separate",
 				"    dock-panel control is needed",
+			},
+			"Control Board" => new List<string>
+			{
+				"[bold]Control Board[/]",
+				"",
+				"The common controls in one window. Try them: everything here works.",
+				"",
+				"[dim]Shows:[/]",
+				"  - A chart that moves, and a heatmap",
+				"  - A form with a date, a time and a slider",
+				"  - A tree, and an editor with C# highlighting",
+				"  - A picture drawn in pixels",
+				"  - A table with 100,000 rows and a filter",
+				"  - Bars and markup",
+				"",
+				"[dim]Its source is a small example of its own: Examples/ControlBoard[/]"
 			},
 			"Border Styles" => new List<string>
 			{
