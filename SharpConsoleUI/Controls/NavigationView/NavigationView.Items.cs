@@ -189,6 +189,12 @@ namespace SharpConsoleUI.Controls
 						SelectItem(item);
 				};
 
+				itemControl.MouseDoubleClick += (_, _) =>
+				{
+					// Its first click selected it, unless the application did not let it
+					if (IsEnabled && IsSelectable(item) && ReferenceEquals(SelectedItem, item)) FireItemInvoked();
+				};
+
 				_itemControls.Insert(index, itemControl);
 				if (_selectedIndex >= index) _selectedIndex++;
 				select = _selectedIndex < 0 && IsSelectable(item) && IsItemVisible(item);

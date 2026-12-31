@@ -112,7 +112,7 @@ NavigationView supports **headers**, **sub-items**, and **separators** in additi
 |-------|-----------|-------------|
 | `SelectedItemChanging` | `NavigationItemChangingEventArgs` | Raised before selection changes (cancelable) |
 | `SelectedItemChanged` | `NavigationItemChangedEventArgs` | Raised after selection has changed |
-| `ItemInvoked` | `NavigationItemChangedEventArgs` | Raised when Enter/Space is pressed on the selected item |
+| `ItemInvoked` | `NavigationItemChangedEventArgs` | Raised when Enter or Space is pressed on the selected item, or an item is double-clicked |
 | `DisplayModeChanged` | `NavigationViewDisplayMode` | Raised when the resolved display mode changes |
 | `GotFocus` | `EventArgs` | Raised when the control receives focus |
 | `LostFocus` | `EventArgs` | Raised when the control loses focus |

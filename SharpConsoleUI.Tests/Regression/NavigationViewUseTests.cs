@@ -488,6 +488,49 @@ public class NavigationViewUseTests
 
 	#endregion
 
+	#region Invoking
+
+	[Theory]
+	[InlineData(NavigationViewDisplayMode.Expanded)]
+	[InlineData(NavigationViewDisplayMode.Compact)]
+	public void ADoubleClick_InvokesTheEntry(NavigationViewDisplayMode mode)
+	{
+		Show(mode: mode);
+		var invoked = new List<string>();
+		_view.ItemInvoked += (_, e) => invoked.Add(e.NewItem!.Text);
+		var zeta = mode == NavigationViewDisplayMode.Compact
+			? new Point(3, Lines().FindIndex(line => line[1..6].Contains('z')))
+			: InPane("Zeta");
+
+		Click(zeta);
+		Assert.Empty(invoked); // one click only selects
+		Click(zeta);
+		Assert.Equal(["Zeta"], invoked);
+		Assert.Equal(["Alpha>Zeta"], _changes);
+	}
+
+	[Fact]
+	public void ADoubleClick_InvokesNothingElse()
+	{
+		Show();
+		int invoked = 0;
+		_view.ItemInvoked += (_, _) => invoked++;
+		Click(InPane("Group"));
+		Click(InPane("Group"));
+		Assert.True(_group.IsExpanded); // closed and opened again, as two clicks do
+
+		_view.Items[4].IsEnabled = false;
+		Click(InPane("Zeta"));
+		Click(InPane("Zeta"));
+
+		_view.SelectedItemChanging += (_, e) => e.Cancel = true;
+		Click(InPane("Beta"));
+		Click(InPane("Beta"));
+		Assert.Equal(0, invoked);
+	}
+
+	#endregion
+
 	#region Looks
 
 	[Fact]
