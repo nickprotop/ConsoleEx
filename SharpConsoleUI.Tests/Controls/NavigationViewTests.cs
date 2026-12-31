@@ -714,7 +714,7 @@ public class NavigationViewTests
 	}
 
 	[Fact]
-	public void ToggleHeaderExpanded_SelectionRecovery()
+	public void ToggleHeaderExpanded_KeepsTheSelection()
 	{
 		var nav = new NavigationView();
 		nav.AddItem("Top");
@@ -727,11 +727,10 @@ public class NavigationViewTests
 		nav.SelectedIndex = 2;
 		Assert.Equal(child1, nav.SelectedItem);
 
-		// Collapse header — selection should move to a visible item
+		// Closing a group is not going to another page
 		nav.ToggleHeaderExpanded(header);
 
-		Assert.NotEqual(child1, nav.SelectedItem);
-		Assert.True(nav.SelectedIndex >= 0);
+		Assert.Equal(child1, nav.SelectedItem);
 	}
 
 	[Fact]

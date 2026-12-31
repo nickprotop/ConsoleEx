@@ -249,7 +249,7 @@ public class NavigationViewBehaviorTests
 	}
 
 	[Fact]
-	public void CollapsingHeader_MovesSelectionOffHiddenChild()
+	public void CollapsingHeader_KeepsTheSelectedChild()
 	{
 		var nav = new NavigationView();
 		nav.AddItem("Top");
@@ -257,13 +257,13 @@ public class NavigationViewBehaviorTests
 		var child = nav.AddItemToHeader(header, "Child");
 		var (_, _, _) = RenderedNav(nav);
 
-		// Select the child, then collapse — selection must leave the now-hidden child.
+		// Select the child, then collapse: its page stays, so it stays selected.
 		int childIndex = nav.Items.ToList().FindIndex(i => i == child);
 		nav.SelectedIndex = childIndex;
 		Assert.Equal(child, nav.SelectedItem);
 
 		nav.ToggleHeaderExpanded(header);
-		Assert.NotEqual(child, nav.SelectedItem);
+		Assert.Equal(child, nav.SelectedItem);
 	}
 
 	[Fact]

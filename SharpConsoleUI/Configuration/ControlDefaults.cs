@@ -526,6 +526,11 @@ namespace SharpConsoleUI.Configuration
 		/// </summary>
 		public const int NavigationViewItemOverhead = 4;
 
+		/// <summary>
+		/// Columns of a navigation header row beside its text: the two spaces in front of it.
+		/// </summary>
+		public const int NavigationViewHeaderOverhead = 2;
+
 		#region CollapsiblePanel
 
 		/// <summary>Default indicator shown on a CollapsiblePanel header when expanded (U+25BE, narrow ▾).</summary>

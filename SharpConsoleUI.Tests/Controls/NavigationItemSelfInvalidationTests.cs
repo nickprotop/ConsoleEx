@@ -115,6 +115,8 @@ public class NavigationItemSelfInvalidationTests
 	public void IsExpanded_False_HidesChildRows()
 	{
 		var (_, window, nav) = Build();
+		nav.PaneDisplayMode = NavigationViewDisplayMode.Expanded; // names, not icons
+		nav.AddItem("Top"); // the page that shows, so the name of the child is only in its row
 		var header = nav.AddHeader("Group");
 		var child = nav.AddItemToHeader(header, "Child");
 		Render(window);

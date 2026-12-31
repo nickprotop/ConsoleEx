@@ -57,15 +57,18 @@ namespace SharpConsoleUI.Controls
 
 			// Item markup is formatted at add-time (cached on each item's MarkupControl) and bakes in the
 			// resolved foreground. At add-time the control often isn't attached yet (no theme reachable),
-			// and a later theme switch changes the resolved colors. Re-format when the resolved item
-			// foreground actually changes — covers first attach AND runtime theme switches, cheaply.
-			var resolvedItemFg = ItemForeground;
-			if (resolvedItemFg != _lastFormattedItemForeground)
+			// and a later theme switch changes the resolved colors. Re-format when the resolved
+			// colors actually change: covers first attach AND runtime theme switches, cheaply.
+			var formatted = (ItemForeground, SelectedItemBackground, SelectedItemForeground,
+				_currentDisplayMode == NavigationViewDisplayMode.Compact ? CompactRowWidth : 0);
+			if (formatted != _lastFormatted)
 			{
-				_lastFormattedItemForeground = resolvedItemFg;
+				_lastFormatted = formatted;
 				RefreshAllItemMarkup();
+				UpdatePaneHeaderForMode(_currentDisplayMode);
 				UpdateContentHeaderForMode(); // content-header title is cached too; re-color it on theme change
 			}
+			SyncPopupBounds();
 
 			// Background fill — preserve gradient if no explicit background
 			var bgColor = ColorResolver.ResolveBackground(_backgroundColorValue, Container);

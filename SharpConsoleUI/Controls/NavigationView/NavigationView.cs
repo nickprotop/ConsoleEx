@@ -79,7 +79,9 @@ namespace SharpConsoleUI.Controls
 		private IReadOnlyList<NavigationItem>? _cachedReadOnlyItems;
 
 		private int _selectedIndex = -1;
-		private int _previousSelectedIndex = -1;
+		private NavigationItem? _litItem; // whose row shows the selection
+		private NavigationItem? _pageItem; // whose page and title are showing
+		private bool _panelHoldsPage; // the content panel was filled for an entry, not by the application
 
 		// Configuration
 		private int _navPaneWidth = ControlDefaults.DefaultNavigationViewPaneWidth;
@@ -94,9 +96,9 @@ namespace SharpConsoleUI.Controls
 		private Color? _selectedItemForeground;
 		private Color? _itemForeground;
 
-		// The resolved item foreground last baked into the cached item markup; when the live resolved
-		// value differs (first attach, or a theme switch), the render pass re-formats the items.
-		private Color? _lastFormattedItemForeground;
+		// What was last baked into the cached item markup: the resolved colors, and the room for an icon. When
+		// the live values differ (first attach, a theme switch, a role), the render pass re-formats the items.
+		private (Color Item, Color SelectedBackground, Color SelectedForeground, int CompactWidth)? _lastFormatted;
 		private char _selectionIndicator = '▸';
 		private BorderStyle _contentBorderStyle = BorderStyle.Rounded;
 		private Color? _contentBorderColor;
@@ -337,10 +339,7 @@ namespace SharpConsoleUI.Controls
 			set
 			{
 				_paneHeaderText = value;
-				if (value != null)
-					_paneHeader.SetContent(new List<string> { value, "" });
-				else
-					_paneHeader.SetContent(new List<string>());
+				UpdatePaneHeaderForMode(_currentDisplayMode);
 				OnPropertyChanged();
 				Invalidate(Invalidation.Relayout);
 			}
@@ -464,6 +463,7 @@ namespace SharpConsoleUI.Controls
 				_showContentHeader = value;
 				_contentHeaderGrid.Visible = value;
 				_contentSubtitle.Visible = value;
+				UpdateContentHeaderForMode(); // it was not kept up to date while it was hidden
 				OnPropertyChanged();
 				Invalidate(Invalidation.Relayout);
 			}

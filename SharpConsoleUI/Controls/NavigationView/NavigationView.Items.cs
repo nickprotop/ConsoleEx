@@ -95,6 +95,7 @@ namespace SharpConsoleUI.Controls
 				// Phase 4: Fire changed event
 				if (changedArgs != null)
 				{
+					RefreshPopup();
 					Core.AsyncEvent.Raise(SelectedItemChanged, SelectedItemChangedAsync, this, changedArgs, Container?.GetConsoleWindowSystem?.LogService);
 					Invalidate(Invalidation.Relayout);
 				}
@@ -110,48 +111,9 @@ namespace SharpConsoleUI.Controls
 		/// </summary>
 		public void AddItem(NavigationItem item)
 		{
-			MarkupControl itemControl;
 			int count;
-			lock (_itemsLock)
-			{
-				_items.Add(item);
-				item.Owner = this;
-				_cachedReadOnlyItems = null;
-				count = _items.Count;
-
-				itemControl = new MarkupControl(new List<string>
-				{
-					FormatNavEntry(item, false)
-				});
-				itemControl.Wrap = false;
-
-				// Wire click handler — use runtime IndexOf to avoid stale captured index
-				itemControl.MouseClick += (_, _) =>
-				{
-					int currentIndex = _items.IndexOf(item);
-					if (currentIndex < 0) return;
-
-					if (item.ItemType == NavigationItemType.Header)
-					{
-						ToggleHeaderExpanded(item);
-					}
-					else if (item.IsEnabled)
-					{
-						SelectedIndex = currentIndex;
-					}
-				};
-
-				_itemControls.Add(itemControl);
-			}
-
-			_navScrollPanel.AddControl(itemControl);
-
-			// Auto-select the first selectable item added
-			if (_selectedIndex < 0 && item.IsEnabled && item.ItemType == NavigationItemType.Item)
-				SelectedIndex = count - 1;
-
-			this.GetParentWindow()?.ForceRebuildLayout();
-			Invalidate(Invalidation.Relayout);
+			lock (_itemsLock) { count = _items.Count; }
+			InsertItem(count, item);
 		}
 
 		/// <summary>
@@ -194,15 +156,6 @@ namespace SharpConsoleUI.Controls
 			int insertIndex = FindInsertIndexForHeader(header);
 			InsertItem(insertIndex, child);
 
-			// If header is collapsed, hide the new child
-			if (!header.IsExpanded)
-			{
-				int childControlIndex;
-				lock (_itemsLock) { childControlIndex = _items.IndexOf(child); }
-				if (childControlIndex >= 0 && childControlIndex < _itemControls.Count)
-					_itemControls[childControlIndex].Visible = false;
-			}
-
 			return child;
 		}
 
@@ -212,6 +165,7 @@ namespace SharpConsoleUI.Controls
 		public void InsertItem(int index, NavigationItem item)
 		{
 			MarkupControl itemControl;
+			bool select;
 			lock (_itemsLock)
 			{
 				index = Math.Clamp(index, 0, _items.Count);
@@ -219,39 +173,42 @@ namespace SharpConsoleUI.Controls
 				item.Owner = this;
 				_cachedReadOnlyItems = null;
 
-				itemControl = new MarkupControl(new List<string>
+				itemControl = new MarkupControl(new List<string> { FormatEntryForCurrentMode(item, false) })
 				{
-					FormatNavEntry(item, false)
-				});
-				itemControl.Wrap = false;
+					Wrap = false,
+					Visible = ShowsRow(item)
+				};
 
+				// By item, not by index: entries may come and go before the click
 				itemControl.MouseClick += (_, _) =>
 				{
-					int currentIndex = _items.IndexOf(item);
-					if (currentIndex < 0) return;
-
+					if (!IsEnabled) return;
 					if (item.ItemType == NavigationItemType.Header)
-					{
 						ToggleHeaderExpanded(item);
-					}
 					else if (item.IsEnabled)
-					{
-						SelectedIndex = currentIndex;
-					}
+						SelectItem(item);
 				};
 
 				_itemControls.Insert(index, itemControl);
-
-				// Adjust selected/previous indices
 				if (_selectedIndex >= index) _selectedIndex++;
-				if (_previousSelectedIndex >= index) _previousSelectedIndex++;
+				select = _selectedIndex < 0 && IsSelectable(item) && IsItemVisible(item);
 			}
 
-			// Insert into nav scroll panel at the matching position
 			_navScrollPanel.InsertControl(index, itemControl);
 
+			// The first entry that can be selected is, also when it comes under a header
+			if (select) SelectItem(item);
+
+			RefreshPopup();
 			this.GetParentWindow()?.ForceRebuildLayout();
 			Invalidate(Invalidation.Relayout);
+		}
+
+		private void SelectItem(NavigationItem item)
+		{
+			int index;
+			lock (_itemsLock) { index = _items.IndexOf(item); }
+			if (index >= 0) SelectedIndex = index;
 		}
 
 		/// <summary>
@@ -260,74 +217,69 @@ namespace SharpConsoleUI.Controls
 		/// </summary>
 		public void RemoveItem(int index)
 		{
+			NavigationItemChangedEventArgs? changedArgs = null;
 			lock (_itemsLock)
 			{
 				if (index < 0 || index >= _items.Count) return;
 
 				_cachedReadOnlyItems = null;
 				var item = _items[index];
-				bool hadSelection = _selectedIndex >= 0;
+				int oldIndex = _selectedIndex;
+				var selected = oldIndex >= 0 && oldIndex < _items.Count ? _items[oldIndex] : null;
 
-				// If removing a header, cascade-remove children first
-				if (item.ItemType == NavigationItemType.Header)
+				// A header takes its children with it
+				for (int i = _items.Count - 1; i >= 0; i--)
 				{
-					for (int i = _items.Count - 1; i > index; i--)
-					{
-						if (_items[i].ParentHeader == item)
-						{
-							var childItem = _items[i];
-							var childControl = _itemControls[i];
-							childItem.Owner = null;
-							_items.RemoveAt(i);
-							_itemControls.RemoveAt(i);
-							ForgetContent(childItem);
-							_navScrollPanel.RemoveControl(childControl);
+					var candidate = _items[i];
+					if (!ReferenceEquals(candidate, item) && !ReferenceEquals(candidate.ParentHeader, item)) continue;
 
-							if (_selectedIndex == i) _selectedIndex = -1;
-							else if (_selectedIndex > i) _selectedIndex--;
-							if (_previousSelectedIndex == i) _previousSelectedIndex = -1;
-							else if (_previousSelectedIndex > i) _previousSelectedIndex--;
-						}
-					}
+					var control = _itemControls[i];
+					candidate.Owner = null;
+					_items.RemoveAt(i);
+					_itemControls.RemoveAt(i);
+					ForgetContent(candidate);
+					_navScrollPanel.RemoveControl(control);
+					if (ReferenceEquals(_pageItem, candidate)) _pageItem = null;
+					if (ReferenceEquals(_litItem, candidate)) _litItem = null;
 				}
 
-				// Remove the item itself
-				var control = _itemControls[index];
-				item.Owner = null;
-				_items.RemoveAt(index);
-				_itemControls.RemoveAt(index);
-				ForgetContent(item);
-				_navScrollPanel.RemoveControl(control);
-
-				// Adjust selected index
-				if (_selectedIndex == index)
+				_selectedIndex = selected == null ? -1 : _items.IndexOf(selected);
+				if (selected != null && _selectedIndex < 0)
 				{
-					_selectedIndex = -1;
-					_previousSelectedIndex = -1;
-					// Try to select next enabled item
-					for (int i = Math.Min(index, _items.Count - 1); i >= 0; i--)
-					{
-						if (_items[i].IsEnabled && _items[i].ItemType == NavigationItemType.Item)
-						{
-							_selectedIndex = i;
-							ApplySelection(i);
-							break;
-						}
-					}
-				}
-				else if (_selectedIndex > index)
-				{
-					_selectedIndex--;
+					_selectedIndex = NearestSelectable(index);
+					if (_selectedIndex >= 0) ApplySelection(_selectedIndex);
+					changedArgs = new NavigationItemChangedEventArgs(oldIndex, _selectedIndex, selected,
+						_selectedIndex >= 0 ? _items[_selectedIndex] : null);
 				}
 
-				if (_previousSelectedIndex > index) _previousSelectedIndex--;
-				else if (_previousSelectedIndex == index) _previousSelectedIndex = -1;
-
-				if (hadSelection && _selectedIndex < 0) ClearContentPane();
+				// Its page goes with the entry, also when the selection was on a header meanwhile
+				if (selected != null && _pageItem == null) ClearContentPane();
 			}
 
+			if (changedArgs != null)
+			{
+				OnPropertyChanged(nameof(SelectedIndex));
+				Core.AsyncEvent.Raise(SelectedItemChanged, SelectedItemChangedAsync, this, changedArgs, Container?.GetConsoleWindowSystem?.LogService);
+			}
+
+			RefreshPopup();
 			this.GetParentWindow()?.ForceRebuildLayout();
 			Invalidate(Invalidation.Relayout);
+		}
+
+		/// <summary>What to select when the entry at an index is gone: the one that took its place, else one before it, else one after it.</summary>
+		private int NearestSelectable(int index)
+		{
+			// Must be called under _itemsLock
+			foreach (bool visibleOnly in new[] { true, false })
+			{
+				bool Fits(int i) => IsSelectable(_items[i]) && (!visibleOnly || IsItemVisible(_items[i]));
+				for (int i = Math.Min(index, _items.Count - 1); i >= 0; i--)
+					if (Fits(i)) return i;
+				for (int i = index + 1; i < _items.Count; i++)
+					if (Fits(i)) return i;
+			}
+			return -1;
 		}
 
 		/// <summary>
@@ -357,10 +309,12 @@ namespace SharpConsoleUI.Controls
 				_contentFactories.Clear();
 				_directContent.Clear();
 				_selectedIndex = -1;
-				_previousSelectedIndex = -1;
+				_litItem = null;
+				_pageItem = null;
 			}
 
 			ClearContentPane();
+			RefreshPopup();
 
 			this.GetParentWindow()?.ForceRebuildLayout();
 			Invalidate(Invalidation.Relayout);
@@ -392,62 +346,15 @@ namespace SharpConsoleUI.Controls
 
 			lock (_itemsLock)
 			{
-				// Update child visibility
 				for (int i = 0; i < _items.Count; i++)
 				{
 					if (_items[i].ParentHeader == header)
-					{
-						_itemControls[i].Visible = header.IsExpanded;
-					}
+						_itemControls[i].Visible = ShowsRow(_items[i]);
 				}
 
-				// If current selection is now hidden, move to the header or next visible item
-				if (!header.IsExpanded && _selectedIndex >= 0 && _selectedIndex < _items.Count
-					&& _items[_selectedIndex].ParentHeader == header)
-				{
-					int headerIndex = _items.IndexOf(header);
-					// Find next selectable visible item
-					int newSelection = -1;
-					for (int i = headerIndex + 1; i < _items.Count; i++)
-					{
-						if (_items[i].ParentHeader != header && _items[i].IsEnabled
-							&& _items[i].ItemType == NavigationItemType.Item
-							&& IsItemVisible(i))
-						{
-							newSelection = i;
-							break;
-						}
-					}
-					// Search backward if nothing found forward
-					if (newSelection < 0)
-					{
-						for (int i = headerIndex - 1; i >= 0; i--)
-						{
-							if (_items[i].IsEnabled && _items[i].ItemType == NavigationItemType.Item
-								&& IsItemVisible(i))
-							{
-								newSelection = i;
-								break;
-							}
-						}
-					}
-
-					if (newSelection >= 0)
-					{
-						_selectedIndex = newSelection;
-						ApplySelection(newSelection);
-					}
-				}
-
-				// Refresh header markup to update expand/collapse indicator
-				int hdrIdx = _items.IndexOf(header);
-				if (hdrIdx >= 0 && hdrIdx < _itemControls.Count)
-				{
-					_itemControls[hdrIdx].SetContent(new List<string>
-					{
-						FormatNavEntry(header, false)
-					});
-				}
+				// The page stays when its entry is hidden. The header is lit in its place.
+				UpdateLitRow();
+				RefreshRow(header);
 			}
 		}
 
@@ -460,12 +367,10 @@ namespace SharpConsoleUI.Controls
 		{
 			lock (_itemsLock)
 			{
-				int i = _items.IndexOf(item);
-				if (i < 0 || i >= _itemControls.Count) return;
-				bool selected = (i == _selectedIndex);
-				_itemControls[i].SetContent(new List<string> { FormatEntryForCurrentMode(item, selected) });
+				if (!RefreshRow(item)) return;
 				RefreshContentHeaderIfSelected(item);
 			}
+			RefreshPopup();
 			Invalidate(Invalidation.Relayout);
 		}
 
@@ -489,35 +394,30 @@ namespace SharpConsoleUI.Controls
 		internal void OnItemExpandChanged(NavigationItem header)
 		{
 			SyncHeaderChildVisibility(header);
+			RefreshPopup();
 			this.GetParentWindow()?.ForceRebuildLayout();
 			Invalidate(Invalidation.Relayout);
 		}
 
 		/// <summary>
-		/// Refreshes the content header for <paramref name="item"/> if it is the currently selected,
-		/// non-header item and the content header is shown. The content header (title + subtitle) only
-		/// renders for the selected page item.
+		/// Refreshes the content header for <paramref name="item"/> if its page is the one showing.
 		/// </summary>
 		private void RefreshContentHeaderIfSelected(NavigationItem item)
 		{
-			if (_showContentHeader && _selectedIndex >= 0 && _items.IndexOf(item) == _selectedIndex
-				&& item.ItemType != NavigationItemType.Header)
-			{
+			if (_showContentHeader && ReferenceEquals(item, _pageItem))
 				ApplyContentHeader(item);
-			}
 		}
 
 		/// <summary>
-		/// Returns whether the item at the given index is visible (not hidden by a collapsed header).
+		/// Returns whether an item is visible (not hidden by a collapsed header).
 		/// </summary>
-		private bool IsItemVisible(int index)
-		{
-			// Must be called under _itemsLock
-			var item = _items[index];
-			if (item.ParentHeader != null && !item.ParentHeader.IsExpanded)
-				return false;
-			return true;
-		}
+		private static bool IsItemVisible(NavigationItem item) => item.ParentHeader is not { IsExpanded: false };
+
+		/// <summary>Whether an entry has a row in the pane. In compact mode the headers and separators have none.</summary>
+		private bool ShowsRow(NavigationItem item) => IsItemVisible(item)
+			&& (item.ItemType == NavigationItemType.Item || _currentDisplayMode != NavigationViewDisplayMode.Compact);
+
+		private static bool IsSelectable(NavigationItem item) => item.IsEnabled && item.ItemType == NavigationItemType.Item;
 
 		#endregion
 
@@ -535,15 +435,9 @@ namespace SharpConsoleUI.Controls
 				_directContent.Remove(item);
 			}
 
-			// If this is the currently selected item, apply the content now
-			if (SelectedItem == item)
-			{
-				MountContent(_contentPanel);
-				_contentPanel.ClearContents();
-				populate(_contentPanel);
-				_contentPanel.ScrollToTop();
-				Invalidate(Invalidation.Relayout);
-			}
+			// If its page is showing, apply the content now
+			if (ReferenceEquals(_pageItem, item) || SelectedItem == item)
+				ApplyDirectOrPanelContent(item);
 		}
 
 		/// <summary>
@@ -570,7 +464,7 @@ namespace SharpConsoleUI.Controls
 				_directContent[item] = content;
 				_contentFactories.Remove(item);
 			}
-			if (SelectedItem == item)
+			if (ReferenceEquals(_pageItem, item) || SelectedItem == item)
 				ApplyDirectOrPanelContent(item);
 		}
 
@@ -599,45 +493,49 @@ namespace SharpConsoleUI.Controls
 
 		private void ApplySelection(int newIndex)
 		{
-			// Update only the previously selected and newly selected item markup
-			if (_previousSelectedIndex >= 0 && _previousSelectedIndex < _items.Count
-				&& _previousSelectedIndex < _itemControls.Count)
-			{
-				_itemControls[_previousSelectedIndex].SetContent(new List<string>
-				{
-					FormatEntryForCurrentMode(_items[_previousSelectedIndex], false)
-				});
-			}
+			UpdateLitRow();
+			if (_litItem != null) _navScrollPanel.ScrollChildIntoView(_itemControls[_items.IndexOf(_litItem)]);
 
-			if (newIndex >= 0 && newIndex < _items.Count && newIndex < _itemControls.Count)
-			{
-				_itemControls[newIndex].SetContent(new List<string>
-				{
-					FormatEntryForCurrentMode(_items[newIndex], true)
-				});
-			}
+			// A header is a stop for the keys, not a page: the page and its title stay as they are.
+			var item = _items[newIndex];
+			if (item.ItemType == NavigationItemType.Header && !HasContent(item)) return;
 
-			_previousSelectedIndex = newIndex;
+			_pageItem = item;
+			if (_showContentHeader) ApplyContentHeader(item);
+			ApplyDirectOrPanelContent(item);
+		}
 
-			// Scroll nav pane to keep selected item visible
-			if (newIndex >= 0 && newIndex < _itemControls.Count)
-			{
-				_navScrollPanel.ScrollChildIntoView(_itemControls[newIndex]);
-			}
+		private bool HasContent(NavigationItem item) => _directContent.ContainsKey(item) || _contentFactories.ContainsKey(item);
 
-			// Update content header — only Minimal mode gets hamburger prefix.
-			// Headers are navigable selection stops but are not content pages, so selecting one
-			// does not overwrite the content header title (it keeps showing the last content item).
-			if (_showContentHeader && newIndex >= 0 && newIndex < _items.Count
-				&& _items[newIndex].ItemType != NavigationItemType.Header)
-			{
-				var item = _items[newIndex];
-				ApplyContentHeader(item);
-			}
+		/// <summary>The entry whose row shows the selection: the header of a closed group stands for the entries in it.</summary>
+		private int RowOf(int index)
+		{
+			// Must be called under _itemsLock
+			if (index < 0 || index >= _items.Count || IsItemVisible(_items[index])) return index;
+			int header = _items.IndexOf(_items[index].ParentHeader!);
+			return header >= 0 ? header : index;
+		}
 
-			// Switch content — direct control (bypasses SPC) or SPC populate factory.
-			if (newIndex >= 0 && newIndex < _items.Count)
-				ApplyDirectOrPanelContent(_items[newIndex]);
+		private void UpdateLitRow()
+		{
+			// Must be called under _itemsLock
+			int row = RowOf(_selectedIndex);
+			var lit = row >= 0 && row < _items.Count ? _items[row] : null;
+			if (ReferenceEquals(lit, _litItem)) return;
+
+			var before = _litItem;
+			_litItem = lit;
+			if (before != null) RefreshRow(before);
+			if (lit != null) RefreshRow(lit);
+		}
+
+		private bool RefreshRow(NavigationItem item)
+		{
+			// Must be called under _itemsLock
+			int i = _items.IndexOf(item);
+			if (i < 0 || i >= _itemControls.Count) return false;
+			_itemControls[i].SetContent(new List<string> { FormatEntryForCurrentMode(item, ReferenceEquals(item, _litItem)) });
+			return true;
 		}
 
 		// The content column holds [contentHeaderGrid, <body>]. <body> is the SPC by default; for a
@@ -662,6 +560,13 @@ namespace SharpConsoleUI.Controls
 					_contentPanel.ClearContents();
 					factory(_contentPanel);
 					_contentPanel.ScrollToTop();
+					_panelHoldsPage = true;
+				}
+				else if (_panelHoldsPage)
+				{
+					// Not the page of another entry. What the application put there itself stays.
+					_contentPanel.ClearContents();
+					_panelHoldsPage = false;
 				}
 			}
 			Invalidate(Invalidation.Relayout);
@@ -690,6 +595,7 @@ namespace SharpConsoleUI.Controls
 		{
 			MountContent(_contentPanel);
 			_contentPanel.ClearContents();
+			_panelHoldsPage = false;
 			_contentHeader.SetContent(new List<string>());
 			_contentSubtitle.SetContent(new List<string>());
 		}
@@ -698,14 +604,9 @@ namespace SharpConsoleUI.Controls
 		{
 			lock (_itemsLock)
 			{
-				for (int i = 0; i < _items.Count && i < _itemControls.Count; i++)
-				{
-					_itemControls[i].SetContent(new List<string>
-					{
-						FormatEntryForCurrentMode(_items[i], i == _selectedIndex)
-					});
-				}
+				foreach (var item in _items) RefreshRow(item);
 			}
+			RefreshPopup();
 		}
 
 		/// <summary>

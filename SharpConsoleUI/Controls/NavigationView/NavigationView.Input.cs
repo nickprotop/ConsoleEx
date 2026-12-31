@@ -45,6 +45,8 @@ namespace SharpConsoleUI.Controls
 		/// <inheritdoc/>
 		public bool ProcessMouseEvent(MouseEventArgs args)
 		{
+			if (!IsEnabled) return false;
+
 			// Route focus between nav pane and content pane on click events.
 			// The FocusCoordinator handles window-level focus (targeting NavigationView),
 			// but it can't unfocus sibling containers within the NavigationView —
@@ -56,7 +58,7 @@ namespace SharpConsoleUI.Controls
 
 			if (isClick)
 			{
-				bool clickedNavSide = args.Position.X < _navColumn.ActualWidth;
+				bool clickedNavSide = args.Position.X < Margin.Left + _navColumn.ActualWidth;
 				if (clickedNavSide)
 					FocusNavPane();
 				else
@@ -84,7 +86,13 @@ namespace SharpConsoleUI.Controls
 		}
 
 		/// <inheritdoc/>
-		public bool IsEnabled { get; set; } = true;
+		public bool IsEnabled
+		{
+			get => _isEnabled;
+			set { if (SetProperty(ref _isEnabled, value)) RefreshAllItemMarkup(); }
+		}
+
+		private bool _isEnabled = true;
 
 		/// <inheritdoc/>
 		public bool CanReceiveFocus => IsEnabled;
@@ -175,9 +183,19 @@ namespace SharpConsoleUI.Controls
 		private bool IsNavigable(int index)
 		{
 			var item = _items[index];
-			if (!IsItemVisible(index)) return false;
+			if (!ShowsRow(item)) return false;
 			if (item.ItemType == NavigationItemType.Header) return true;
-			return item.IsEnabled && item.ItemType == NavigationItemType.Item;
+			return IsSelectable(item);
+		}
+
+		/// <summary>The entry whose row the keys act on: a closed group stands for the entries in it.</summary>
+		private NavigationItem? CurrentRow()
+		{
+			lock (_itemsLock)
+			{
+				int row = RowOf(_selectedIndex);
+				return row >= 0 && row < _items.Count ? _items[row] : null;
+			}
 		}
 
 		private bool MoveSelection(int direction)
@@ -187,7 +205,7 @@ namespace SharpConsoleUI.Controls
 			{
 				if (_items.Count == 0) return false;
 
-				int candidate = _selectedIndex + direction;
+				int candidate = RowOf(_selectedIndex) + direction;
 				while (candidate >= 0 && candidate < _items.Count)
 				{
 					if (IsNavigable(candidate))
@@ -252,32 +270,9 @@ namespace SharpConsoleUI.Controls
 		/// </summary>
 		private bool HandleInvokeKey()
 		{
-			lock (_itemsLock)
+			if (CurrentRow() is { ItemType: NavigationItemType.Header } header)
 			{
-				if (_selectedIndex >= 0 && _selectedIndex < _items.Count
-					&& _items[_selectedIndex].ItemType == NavigationItemType.Header)
-				{
-					var header = _items[_selectedIndex];
-					// ToggleHeaderExpanded needs to be called outside the lock
-					// but we captured the header reference
-					System.Threading.Tasks.Task.CompletedTask.ContinueWith(_ => { }, System.Threading.Tasks.TaskScheduler.Default);
-				}
-			}
-
-			// Check again outside lock for header toggle
-			NavigationItem? headerToToggle = null;
-			lock (_itemsLock)
-			{
-				if (_selectedIndex >= 0 && _selectedIndex < _items.Count
-					&& _items[_selectedIndex].ItemType == NavigationItemType.Header)
-				{
-					headerToToggle = _items[_selectedIndex];
-				}
-			}
-
-			if (headerToToggle != null)
-			{
-				ToggleHeaderExpanded(headerToToggle);
+				ToggleHeaderExpanded(header);
 				return true;
 			}
 
@@ -293,17 +288,7 @@ namespace SharpConsoleUI.Controls
 		/// </summary>
 		private bool HandleLeftArrow()
 		{
-			NavigationItem? current = null;
-			NavigationItem? parentHeader = null;
-			lock (_itemsLock)
-			{
-				if (_selectedIndex >= 0 && _selectedIndex < _items.Count)
-				{
-					current = _items[_selectedIndex];
-					parentHeader = current.ParentHeader;
-				}
-			}
-
+			var current = CurrentRow();
 			if (current == null) return false;
 
 			// Expanded header → collapse in place.
@@ -313,16 +298,11 @@ namespace SharpConsoleUI.Controls
 				return true;
 			}
 
-			// Sub-item → move selection up to its parent header.
-			if (parentHeader != null)
+			// Sub-item → move selection up to its parent header, which has a row to go to.
+			if (current.ParentHeader is { } parentHeader && ShowsRow(parentHeader))
 			{
-				int headerIndex;
-				lock (_itemsLock) { headerIndex = _items.IndexOf(parentHeader); }
-				if (headerIndex >= 0)
-				{
-					SelectedIndex = headerIndex;
-					return true;
-				}
+				SelectItem(parentHeader);
+				return true;
 			}
 
 			return false;
@@ -336,13 +316,7 @@ namespace SharpConsoleUI.Controls
 		/// </summary>
 		private bool HandleRightArrow()
 		{
-			NavigationItem? current = null;
-			lock (_itemsLock)
-			{
-				if (_selectedIndex >= 0 && _selectedIndex < _items.Count)
-					current = _items[_selectedIndex];
-			}
-
+			var current = CurrentRow();
 			if (current == null || current.ItemType != NavigationItemType.Header)
 				return false;
 

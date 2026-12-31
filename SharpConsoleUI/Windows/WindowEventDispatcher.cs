@@ -88,6 +88,15 @@ namespace SharpConsoleUI.Windows
 		}
 
 		/// <summary>
+		/// Forgets the control under the last click, because something else is under the pointer now.
+		/// </summary>
+		/// <remarks>
+		/// For a popup that opened or closed. A second click in the same place would otherwise go through the
+		/// popup, to what was there before it.
+		/// </remarks>
+		internal void ForgetClickTarget() => _lastClickTarget = null;
+
+		/// <summary>
 		/// Walks UP the parent chain from <paramref name="origin"/> (exclusive), offering the click to
 		/// each ancestor <see cref="Controls.IMouseAwareControl"/> until one consumes it. Mirrors the
 		/// scroll-event bubbling: a click that the deepest hit-target (or captured control) did not

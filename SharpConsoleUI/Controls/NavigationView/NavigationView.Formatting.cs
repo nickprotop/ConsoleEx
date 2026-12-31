@@ -22,7 +22,7 @@ namespace SharpConsoleUI.Controls
 		{
 			return item.ItemType switch
 			{
-				NavigationItemType.Header => FormatNavHeader(item),
+				NavigationItemType.Header => FormatNavHeader(item, selected),
 				NavigationItemType.Separator => FormatNavSeparator(),
 				_ => FormatNavItem(item, selected)
 			};
@@ -41,20 +41,48 @@ namespace SharpConsoleUI.Controls
 			return FormatNavItemCompact(item, selected);
 		}
 
+		/// <summary>The columns an icon is centered in: the compact pane, less its scrollbar when it has one.</summary>
+		private int CompactRowWidth
+		{
+			get
+			{
+				int besideScrollbar = _compactPaneWidth - ScrollablePanelControl.VerticalScrollbarColumns;
+				return besideScrollbar > 0 && _navScrollPanel.ContentViewportWidth == besideScrollbar
+					? besideScrollbar
+					: _compactPaneWidth;
+			}
+		}
+
+		private Color RowForeground(NavigationItem item) => IsEnabled && item.IsEnabled
+			? ItemForeground
+			: ColorResolver.ResolveButtonDisabledForeground(null, Container);
+
 		private static string Rgb(Color c) => $"rgb({c.R},{c.G},{c.B})";
 
-		private string FormatNavHeader(NavigationItem item)
+		private string FormatNavHeader(NavigationItem item, bool selected)
 		{
 			var indicator = item.IsExpanded
 				? ControlDefaults.NavigationViewExpandedIndicator
 				: ControlDefaults.NavigationViewCollapsedIndicator;
+			var text = $"{indicator} {item.Text}";
+			if (selected)
+			{
+				// As wide as a selected item: the item overhead is the two leading spaces and the indicator's two
+				int fill = _navPaneWidth - ControlDefaults.NavigationViewHeaderOverhead;
+				return $"[bold {Rgb(SelectedItemForeground)} on {Rgb(SelectedItemBackground)}]  {PadMarkup(text, fill)}[/]";
+			}
+
 			// Explicit HeaderColor wins; otherwise follow the theme foreground (not a hardcoded white,
 			// which is invisible on light themes).
 			var colorTag = item.HeaderColor.HasValue
 				? Rgb(item.HeaderColor.Value)
 				: Rgb(ItemForeground);
-			return $"[bold {colorTag}]  {indicator} {item.Text}[/]";
+			return $"[bold {colorTag}]  {text}[/]";
 		}
+
+		/// <summary>Fills a text that may hold markup up to a width in columns.</summary>
+		private static string PadMarkup(string markup, int width) =>
+			markup + new string(' ', Math.Max(0, width - Parsing.MarkupParser.StripLength(markup)));
 
 		private string FormatNavSeparator()
 		{
@@ -96,12 +124,8 @@ namespace SharpConsoleUI.Controls
 		{
 			var icon = item.Icon != null ? $"{item.Icon} " : "";
 			int extraIndent = item.ParentHeader != null ? ControlDefaults.NavigationViewSubItemExtraIndent : 0;
-			var content = icon + item.Text;
-			int contentDisplayWidth = UnicodeWidth.GetStringWidth(content);
 			int targetWidth = _navPaneWidth - ControlDefaults.NavigationViewItemOverhead - extraIndent;
-			if (targetWidth < 1) targetWidth = 1;
-			int padSpaces = Math.Max(0, targetWidth - contentDisplayWidth);
-			var paddedText = content + new string(' ', padSpaces);
+			var paddedText = PadMarkup(icon + item.Text, Math.Max(1, targetWidth));
 			var indentSpaces = new string(' ', extraIndent);
 
 			if (selected)
@@ -115,7 +139,7 @@ namespace SharpConsoleUI.Controls
 			{
 				// Theme foreground (not the bare [dim] tag, which dims toward the surface and
 				// vanishes on light themes).
-				return $"[{Rgb(ItemForeground)}]    {indentSpaces}{paddedText}[/]";
+				return $"[{Rgb(RowForeground(item))}]    {indentSpaces}{paddedText}[/]";
 			}
 		}
 
@@ -140,7 +164,7 @@ namespace SharpConsoleUI.Controls
 					: "?";
 			}
 			int iconWidth = UnicodeWidth.GetStringWidth(icon);
-			int totalWidth = _compactPaneWidth;
+			int totalWidth = CompactRowWidth;
 			int leftPad = Math.Max(0, (totalWidth - iconWidth) / 2);
 			int rightPad = Math.Max(0, totalWidth - iconWidth - leftPad);
 			var padded = new string(' ', leftPad) + icon + new string(' ', rightPad);
@@ -152,7 +176,7 @@ namespace SharpConsoleUI.Controls
 			}
 			else
 			{
-				return $"[{Rgb(ItemForeground)}]{padded}[/]";
+				return $"[{Rgb(RowForeground(item))}]{padded}[/]";
 			}
 		}
 
@@ -165,46 +189,10 @@ namespace SharpConsoleUI.Controls
 		{
 			lock (_itemsLock)
 			{
-				bool isCompact = _currentDisplayMode == NavigationViewDisplayMode.Compact;
-
 				for (int i = 0; i < _items.Count && i < _itemControls.Count; i++)
 				{
-					var item = _items[i];
-					bool selected = i == _selectedIndex;
-
-					if (isCompact)
-					{
-						// Hide headers and separators in compact mode
-						if (item.ItemType == NavigationItemType.Header || item.ItemType == NavigationItemType.Separator)
-						{
-							_itemControls[i].Visible = false;
-						}
-						else
-						{
-							_itemControls[i].Visible = IsItemVisible(i);
-							_itemControls[i].SetContent(new List<string>
-							{
-								FormatNavEntryCompact(item, selected)
-							});
-						}
-					}
-					else
-					{
-						// Expanded/Minimal: restore visibility and full formatting
-						if (item.ItemType == NavigationItemType.Header || item.ItemType == NavigationItemType.Separator)
-						{
-							_itemControls[i].Visible = true;
-						}
-						else
-						{
-							_itemControls[i].Visible = IsItemVisible(i);
-						}
-
-						_itemControls[i].SetContent(new List<string>
-						{
-							FormatNavEntry(item, selected)
-						});
-					}
+					_itemControls[i].Visible = ShowsRow(_items[i]);
+					RefreshRow(_items[i]);
 				}
 			}
 		}

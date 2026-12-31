@@ -77,6 +77,7 @@ namespace SharpConsoleUI
 			}
 
 			var portalNode = _renderer?.CreatePortal(ownerControl, portalContent);
+			EventDispatcher?.ForgetClickTarget();
 			if (portalNode != null)
 			{
 				Invalidate(Invalidation.Relayout);
@@ -92,6 +93,7 @@ namespace SharpConsoleUI
 		public void RemovePortal(IWindowControl ownerControl, LayoutNode portalNode)
 		{
 			EventDispatcher?.ForgetPortalPointer(portalNode.Control);
+			EventDispatcher?.ForgetClickTarget();
 			if (UsesDesktopPortalHost)
 			{
 				RemoveDesktopPortal(ownerControl, portalNode);

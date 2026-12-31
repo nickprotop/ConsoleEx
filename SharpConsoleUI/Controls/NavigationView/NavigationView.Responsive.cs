@@ -185,7 +185,7 @@ namespace SharpConsoleUI.Controls
 				case NavigationViewDisplayMode.Compact:
 					// Show hamburger button centered in compact width, with bottom spacing
 					_paneHeader.Visible = true;
-					int totalWidth = _compactPaneWidth;
+					int totalWidth = CompactRowWidth;
 					int hamburgerWidth = 1; // single char
 					int leftPad = Math.Max(0, (totalWidth - hamburgerWidth) / 2);
 					int rightPad = Math.Max(0, totalWidth - hamburgerWidth - leftPad);
@@ -219,11 +219,7 @@ namespace SharpConsoleUI.Controls
 
 			lock (_itemsLock)
 			{
-				if (_selectedIndex >= 0 && _selectedIndex < _items.Count)
-				{
-					var item = _items[_selectedIndex];
-					ApplyContentHeader(item);
-				}
+				if (_pageItem != null) ApplyContentHeader(_pageItem);
 			}
 		}
 
