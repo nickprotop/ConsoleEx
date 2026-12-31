@@ -397,9 +397,13 @@ public class StartMenuKeysAndPagesTests
 		Open();
 		var before = Fill("Settings...");
 		_system.ThemeStateService.SwitchTheme("Daylight");
-		Render();
-		Assert.True(IsOpen);
-		Assert.NotEqual(before, Fill("Settings..."));
+
+		// The change is announced on another thread, which a busy computer may start late
+		Assert.True(SpinWait.SpinUntil(() =>
+		{
+			Render();
+			return IsOpen && Shows("Settings...") && Fill("Settings...") != before;
+		}, TimeSpan.FromSeconds(10)));
 	}
 
 	[Fact]

@@ -37,14 +37,14 @@ namespace SharpConsoleUI.Controls
 		public ColorRole ColorRole
 		{
 			get => _role;
-			set => SetProperty(ref _role, value);
+			set => SetAppearance(ref _role, value);
 		}
 
 		/// <inheritdoc/>
 		public ThemeMode? ColorRoleMode
 		{
 			get => _colorRoleMode;
-			set => SetProperty(ref _colorRoleMode, value);
+			set => SetAppearance(ref _colorRoleMode, value);
 		}
 
 		/// <inheritdoc/>
@@ -358,7 +358,7 @@ namespace SharpConsoleUI.Controls
 					ControlDefaults.NavigationViewSelectedBgR,
 					ControlDefaults.NavigationViewSelectedBgG,
 					ControlDefaults.NavigationViewSelectedBgB);
-			set { if (SetProperty(ref _selectedItemBackground, value)) RefreshAllItemMarkup(); }
+			set { if (SetAppearance(ref _selectedItemBackground, value)) RefreshAllItemMarkup(); }
 		}
 
 		/// <summary>
@@ -372,7 +372,7 @@ namespace SharpConsoleUI.Controls
 				?? ColorResolver.ColorRoleTextOnBackground(ColorRole, Container, Outline, ColorRoleState.Normal, mode: ColorRoleMode)
 				?? Container?.GetConsoleWindowSystem?.Theme?.MenuDropdownHighlightForegroundColor
 				?? PaletteColors.ReadableOn(SelectedItemBackground);
-			set { if (SetProperty(ref _selectedItemForeground, value)) RefreshAllItemMarkup(); }
+			set { if (SetAppearance(ref _selectedItemForeground, value)) RefreshAllItemMarkup(); }
 		}
 
 		/// <summary>
@@ -384,7 +384,7 @@ namespace SharpConsoleUI.Controls
 			get => _itemForeground
 				?? Container?.GetConsoleWindowSystem?.Theme?.MenuDropdownForegroundColor
 				?? ForegroundColor;
-			set { if (SetProperty(ref _itemForeground, value)) RefreshAllItemMarkup(); }
+			set { if (SetAppearance(ref _itemForeground, value)) RefreshAllItemMarkup(); }
 		}
 
 		/// <summary>
@@ -411,7 +411,7 @@ namespace SharpConsoleUI.Controls
 		public Color? ContentBorderColor
 		{
 			get => _contentBorderColor;
-			set { if (SetProperty(ref _contentBorderColor, value)) SyncInternalControls(); }
+			set { if (SetAppearance(ref _contentBorderColor, value)) SyncInternalControls(); }
 		}
 
 		/// <summary>
@@ -420,7 +420,7 @@ namespace SharpConsoleUI.Controls
 		public Color? ContentBackgroundColor
 		{
 			get => _contentBackgroundColor;
-			set { if (SetProperty(ref _contentBackgroundColor, value)) SyncInternalControls(); }
+			set { if (SetAppearance(ref _contentBackgroundColor, value)) SyncInternalControls(); }
 		}
 
 		/// <summary>

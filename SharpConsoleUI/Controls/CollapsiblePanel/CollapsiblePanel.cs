@@ -42,14 +42,14 @@ namespace SharpConsoleUI.Controls
 		public ColorRole ColorRole
 		{
 			get => _role;
-			set => SetProperty(ref _role, value);
+			set => SetAppearance(ref _role, value);
 		}
 
 		/// <inheritdoc/>
 		public ThemeMode? ColorRoleMode
 		{
 			get => _colorRoleMode;
-			set => SetProperty(ref _colorRoleMode, value);
+			set => SetAppearance(ref _colorRoleMode, value);
 		}
 
 		/// <inheritdoc/>
@@ -277,7 +277,7 @@ namespace SharpConsoleUI.Controls
 		public Color? BorderColor
 		{
 			get => _borderColorValue;
-			set => SetProperty(ref _borderColorValue, value);
+			set => SetAppearance(ref _borderColorValue, value);
 		}
 
 		/// <summary>
@@ -288,7 +288,7 @@ namespace SharpConsoleUI.Controls
 		public Color? FocusedForegroundColor
 		{
 			get => _focusedForegroundValue;
-			set => SetProperty(ref _focusedForegroundValue, value);
+			set => SetAppearance(ref _focusedForegroundValue, value);
 		}
 
 		/// <summary>
@@ -299,7 +299,7 @@ namespace SharpConsoleUI.Controls
 		public Color? FocusedBackgroundColor
 		{
 			get => _focusedBackgroundValue;
-			set => SetProperty(ref _focusedBackgroundValue, value);
+			set => SetAppearance(ref _focusedBackgroundValue, value);
 		}
 
 		#endregion
@@ -562,7 +562,7 @@ namespace SharpConsoleUI.Controls
 		public bool IsEnabled
 		{
 			get => _isEnabled;
-			set => SetProperty(ref _isEnabled, value);
+			set => SetAppearance(ref _isEnabled, value);
 		}
 
 		// ProcessKey is implemented in CollapsiblePanel.Keyboard.cs (Task 6).

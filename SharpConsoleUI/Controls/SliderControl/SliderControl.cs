@@ -51,14 +51,14 @@ namespace SharpConsoleUI.Controls
 		public ColorRole ColorRole
 		{
 			get => _role;
-			set => SetProperty(ref _role, value);
+			set => SetAppearance(ref _role, value);
 		}
 
 		/// <inheritdoc/>
 		public ThemeMode? ColorRoleMode
 		{
 			get => _colorRoleMode;
-			set => SetProperty(ref _colorRoleMode, value);
+			set => SetAppearance(ref _colorRoleMode, value);
 		}
 
 		/// <inheritdoc/>
@@ -252,7 +252,7 @@ namespace SharpConsoleUI.Controls
 		public Color? TrackColor
 		{
 			get => _trackColor ?? Container?.GetConsoleWindowSystem?.Theme?.SliderTrackColor ?? Color.Grey35;
-			set => SetProperty(ref _trackColor, value);
+			set => SetAppearance(ref _trackColor, value);
 		}
 
 		/// <summary>
@@ -263,7 +263,7 @@ namespace SharpConsoleUI.Controls
 			get => _filledTrackColor
 				?? ColorResolver.ColorRoleBackground(ColorRole, Container, Outline, CurrentRoleState, mode: ColorRoleMode)
 				?? Container?.GetConsoleWindowSystem?.Theme?.SliderFilledTrackColor ?? Color.Cyan1;
-			set => SetProperty(ref _filledTrackColor, value);
+			set => SetAppearance(ref _filledTrackColor, value);
 		}
 
 		/// <summary>
@@ -272,7 +272,7 @@ namespace SharpConsoleUI.Controls
 		public Color? ThumbColor
 		{
 			get => _thumbColor ?? Container?.GetConsoleWindowSystem?.Theme?.SliderThumbColor ?? Color.White;
-			set => SetProperty(ref _thumbColor, value);
+			set => SetAppearance(ref _thumbColor, value);
 		}
 
 		/// <summary>
@@ -281,7 +281,7 @@ namespace SharpConsoleUI.Controls
 		public Color? FocusedThumbColor
 		{
 			get => _focusedThumbColor ?? Container?.GetConsoleWindowSystem?.Theme?.SliderFocusedThumbColor ?? Color.Yellow;
-			set => SetProperty(ref _focusedThumbColor, value);
+			set => SetAppearance(ref _focusedThumbColor, value);
 		}
 
 		/// <summary>
@@ -290,7 +290,7 @@ namespace SharpConsoleUI.Controls
 		public Color? BackgroundColor
 		{
 			get => _backgroundColorValue;
-			set => SetProperty(ref _backgroundColorValue, value);
+			set => SetAppearance(ref _backgroundColorValue, value);
 		}
 
 		#endregion
@@ -334,7 +334,7 @@ namespace SharpConsoleUI.Controls
 		public bool IsEnabled
 		{
 			get => _isEnabled;
-			set => PropertySetterHelper.SetBoolProperty(ref _isEnabled, value, Container);
+			set => SetAppearance(ref _isEnabled, value);
 		}
 
 		/// <inheritdoc/>

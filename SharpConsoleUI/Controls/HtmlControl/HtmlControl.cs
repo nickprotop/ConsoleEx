@@ -177,7 +177,7 @@ namespace SharpConsoleUI.Controls
 		public Color ForegroundColor
 		{
 			get => _foregroundColorValue ?? Container?.GetConsoleWindowSystem?.Theme?.HtmlForegroundColor ?? Color.White;
-			set => SetProperty(ref _foregroundColorValue, (Color?)value);
+			set => SetAppearance(ref _foregroundColorValue, (Color?)value);
 		}
 
 		/// <summary>
@@ -197,7 +197,7 @@ namespace SharpConsoleUI.Controls
 					return cbg;
 				return Container?.GetConsoleWindowSystem?.Theme?.WindowBackgroundColor ?? Color.Black;
 			}
-			set => SetProperty(ref _backgroundColorValue, (Color?)value);
+			set => SetAppearance(ref _backgroundColorValue, (Color?)value);
 		}
 
 		/// <summary>
@@ -209,7 +209,7 @@ namespace SharpConsoleUI.Controls
 			get => _linkColor
 				?? Container?.GetConsoleWindowSystem?.Theme?.ActiveBorderForegroundColor
 				?? HtmlConstants.DefaultLinkColor;
-			set => SetProperty(ref _linkColor, value);
+			set => SetAppearance(ref _linkColor, value);
 		}
 
 		/// <summary>
@@ -218,7 +218,7 @@ namespace SharpConsoleUI.Controls
 		public Color VisitedLinkColor
 		{
 			get => _visitedLinkColor;
-			set => SetProperty(ref _visitedLinkColor, value);
+			set => SetAppearance(ref _visitedLinkColor, value);
 		}
 
 		/// <summary>
@@ -382,7 +382,7 @@ namespace SharpConsoleUI.Controls
 		public bool IsEnabled
 		{
 			get => _isEnabled;
-			set => SetProperty(ref _isEnabled, value);
+			set => SetAppearance(ref _isEnabled, value);
 		}
 
 		/// <inheritdoc/>

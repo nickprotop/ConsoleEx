@@ -79,14 +79,14 @@ namespace SharpConsoleUI.Controls
 		public Color? SelectionForegroundColor
 		{
 			get => _selectionForegroundColor;
-			set => SetProperty(ref _selectionForegroundColor, value);
+			set => SetAppearance(ref _selectionForegroundColor, value);
 		}
 
 		/// <summary>Gets or sets the background color used for selected text. Null uses a default highlight color.</summary>
 		public Color? SelectionBackgroundColor
 		{
 			get => _selectionBackgroundColor;
-			set => SetProperty(ref _selectionBackgroundColor, value);
+			set => SetAppearance(ref _selectionBackgroundColor, value);
 		}
 
 		#region ICopyableControl

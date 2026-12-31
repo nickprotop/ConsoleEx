@@ -148,7 +148,7 @@ namespace SharpConsoleUI.Controls
 		public Color BackgroundColor
 		{
 			get => _backgroundColorValue ?? Container?.BackgroundColor ?? Color.Black;
-			set => SetProperty(ref _backgroundColorValue, (Color?)value);
+			set => SetAppearance(ref _backgroundColorValue, (Color?)value);
 		}
 
 		/// <summary>
@@ -157,7 +157,7 @@ namespace SharpConsoleUI.Controls
 		public Color ForegroundColor
 		{
 			get => _foregroundColorValue ?? Container?.ForegroundColor ?? Color.White;
-			set => SetProperty(ref _foregroundColorValue, (Color?)value);
+			set => SetAppearance(ref _foregroundColorValue, (Color?)value);
 		}
 
 		/// <summary>
@@ -166,7 +166,7 @@ namespace SharpConsoleUI.Controls
 		public bool IsEnabled
 		{
 			get => _isEnabled;
-			set => SetProperty(ref _isEnabled, value);
+			set => SetAppearance(ref _isEnabled, value);
 		}
 
 		#endregion

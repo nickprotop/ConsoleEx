@@ -34,14 +34,14 @@ namespace SharpConsoleUI.Controls
 		public ColorRole ColorRole
 		{
 			get => _role;
-			set => SetProperty(ref _role, value);
+			set => SetAppearance(ref _role, value);
 		}
 
 		/// <inheritdoc/>
 		public ThemeMode? ColorRoleMode
 		{
 			get => _colorRoleMode;
-			set => SetProperty(ref _colorRoleMode, value);
+			set => SetAppearance(ref _colorRoleMode, value);
 		}
 
 		/// <inheritdoc/>
@@ -155,7 +155,7 @@ namespace SharpConsoleUI.Controls
 		public BorderStyle Border { get => _border; set => SetProperty(ref _border, value); }
 
 		/// <summary>Border color. Null falls back to the ColorRole border / foreground.</summary>
-		public Color? BorderColor { get => _borderColor; set => SetProperty(ref _borderColor, value); }
+		public Color? BorderColor { get => _borderColor; set => SetAppearance(ref _borderColor, value); }
 
 		/// <summary>Optional header text rendered in the top border (only when bordered).</summary>
 		public string? Header { get => _header; set => SetProperty(ref _header, value); }
@@ -203,7 +203,7 @@ namespace SharpConsoleUI.Controls
 		public Color? BackgroundColor
 		{
 			get => _backgroundColor;
-			set => SetProperty(ref _backgroundColor, value);
+			set => SetAppearance(ref _backgroundColor, value);
 		}
 
 		/// <summary>
@@ -212,7 +212,7 @@ namespace SharpConsoleUI.Controls
 		public Color? ForegroundColor
 		{
 			get => _foregroundColor;
-			set => SetProperty(ref _foregroundColor, value);
+			set => SetAppearance(ref _foregroundColor, value);
 		}
 
 		/// <summary>

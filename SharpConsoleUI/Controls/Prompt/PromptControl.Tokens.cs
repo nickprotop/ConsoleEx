@@ -31,7 +31,7 @@ namespace SharpConsoleUI.Controls
 		public Color? TokenBackgroundColor
 		{
 			get => _tokenBackgroundColor;
-			set => SetProperty(ref _tokenBackgroundColor, value);
+			set => SetAppearance(ref _tokenBackgroundColor, value);
 		}
 
 		/// <summary>
@@ -45,7 +45,7 @@ namespace SharpConsoleUI.Controls
 		public Color? TokenForegroundColor
 		{
 			get => _tokenForegroundColor;
-			set => SetProperty(ref _tokenForegroundColor, value);
+			set => SetAppearance(ref _tokenForegroundColor, value);
 		}
 
 		/// <summary>

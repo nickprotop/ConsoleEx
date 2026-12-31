@@ -61,7 +61,7 @@ namespace SharpConsoleUI.Controls
 		public Color? MessageRailColor
 		{
 			get => _messageRailColor;
-			set => SetProperty(ref _messageRailColor, value);
+			set => SetAppearance(ref _messageRailColor, value);
 		}
 
 		/// <summary>

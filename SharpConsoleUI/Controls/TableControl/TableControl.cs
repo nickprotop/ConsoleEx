@@ -62,14 +62,14 @@ public partial class TableControl : BaseControl, IInteractiveControl, IFocusable
 	public ColorRole ColorRole
 	{
 		get => _role;
-		set => SetProperty(ref _role, value);
+		set => SetAppearance(ref _role, value);
 	}
 
 	/// <inheritdoc/>
 	public ThemeMode? ColorRoleMode
 	{
 		get => _colorRoleMode;
-		set => SetProperty(ref _colorRoleMode, value);
+		set => SetAppearance(ref _colorRoleMode, value);
 	}
 
 	/// <inheritdoc/>
@@ -309,14 +309,14 @@ public partial class TableControl : BaseControl, IInteractiveControl, IFocusable
 	public Color? BackgroundColor
 	{
 		get => _backgroundColorValue;
-		set => SetProperty(ref _backgroundColorValue, value);
+		set => SetAppearance(ref _backgroundColorValue, value);
 	}
 
 	/// <inheritdoc/>
 	public Color? ForegroundColor
 	{
 		get => _foregroundColorValue;
-		set => SetProperty(ref _foregroundColorValue, value);
+		set => SetAppearance(ref _foregroundColorValue, value);
 	}
 
 	/// <summary>
@@ -354,7 +354,7 @@ public partial class TableControl : BaseControl, IInteractiveControl, IFocusable
 	public bool IsEnabled
 	{
 		get => _isEnabled;
-		set => SetProperty(ref _isEnabled, value);
+		set => SetAppearance(ref _isEnabled, value);
 	}
 
 	#endregion
@@ -411,7 +411,7 @@ public partial class TableControl : BaseControl, IInteractiveControl, IFocusable
 	public Color? BorderColor
 	{
 		get => _borderColorValue;
-		set => SetProperty(ref _borderColorValue, value);
+		set => SetAppearance(ref _borderColorValue, value);
 	}
 
 	/// <summary>
@@ -420,7 +420,7 @@ public partial class TableControl : BaseControl, IInteractiveControl, IFocusable
 	public Color? HeaderBackgroundColor
 	{
 		get => _headerBackgroundColorValue;
-		set => SetProperty(ref _headerBackgroundColorValue, value);
+		set => SetAppearance(ref _headerBackgroundColorValue, value);
 	}
 
 	/// <summary>
@@ -429,7 +429,7 @@ public partial class TableControl : BaseControl, IInteractiveControl, IFocusable
 	public Color? HeaderForegroundColor
 	{
 		get => _headerForegroundColorValue;
-		set => SetProperty(ref _headerForegroundColorValue, value);
+		set => SetAppearance(ref _headerForegroundColorValue, value);
 	}
 
 	/// <summary>

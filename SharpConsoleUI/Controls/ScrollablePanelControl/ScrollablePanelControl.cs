@@ -33,14 +33,14 @@ namespace SharpConsoleUI.Controls
 		public ColorRole ColorRole
 		{
 			get => _role;
-			set => SetProperty(ref _role, value);
+			set => SetAppearance(ref _role, value);
 		}
 
 		/// <inheritdoc/>
 		public ThemeMode? ColorRoleMode
 		{
 			get => _colorRoleMode;
-			set => SetProperty(ref _colorRoleMode, value);
+			set => SetAppearance(ref _colorRoleMode, value);
 		}
 
 		/// <inheritdoc/>
@@ -732,7 +732,7 @@ namespace SharpConsoleUI.Controls
 		public Color? BorderColor
 		{
 			get => _borderColor;
-			set => SetProperty(ref _borderColor, value);
+			set => SetAppearance(ref _borderColor, value);
 		}
 
 		/// <summary>
@@ -742,7 +742,7 @@ namespace SharpConsoleUI.Controls
 		public Color? ScrollbarColor
 		{
 			get => _scrollbarColor;
-			set => SetProperty(ref _scrollbarColor, value);
+			set => SetAppearance(ref _scrollbarColor, value);
 		}
 
 		/// <summary>
@@ -752,7 +752,7 @@ namespace SharpConsoleUI.Controls
 		public Color? ScrollbarThumbColor
 		{
 			get => _scrollbarThumbColor;
-			set => SetProperty(ref _scrollbarThumbColor, value);
+			set => SetAppearance(ref _scrollbarThumbColor, value);
 		}
 
 		/// <summary>
@@ -875,7 +875,7 @@ namespace SharpConsoleUI.Controls
 		public bool IsEnabled
 		{
 			get => _isEnabled;
-			set => SetProperty(ref _isEnabled, value);
+			set => SetAppearance(ref _isEnabled, value);
 		}
 
 		/// <summary>

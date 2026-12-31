@@ -50,14 +50,14 @@ namespace SharpConsoleUI.Controls
 		public ColorRole ColorRole
 		{
 			get => _role;
-			set => SetProperty(ref _role, value);
+			set => SetAppearance(ref _role, value);
 		}
 
 		/// <inheritdoc/>
 		public ThemeMode? ColorRoleMode
 		{
 			get => _colorRoleMode;
-			set => SetProperty(ref _colorRoleMode, value);
+			set => SetAppearance(ref _colorRoleMode, value);
 		}
 
 		/// <inheritdoc/>
@@ -158,7 +158,7 @@ namespace SharpConsoleUI.Controls
 					if (_keyboardPressed)
 						this.GetParentWindow()?.FocusManager.CancelKeyPress();
 				}
-				SetProperty(ref _enabled, value);
+				SetAppearance(ref _enabled, value);
 			}
 		}
 
@@ -177,7 +177,7 @@ namespace SharpConsoleUI.Controls
 		public Color? BackgroundColor
 		{
 			get => _backgroundColor;
-			set => SetProperty(ref _backgroundColor, value);
+			set => SetAppearance(ref _backgroundColor, value);
 		}
 
 		/// <summary>
@@ -190,7 +190,7 @@ namespace SharpConsoleUI.Controls
 		public Color ForegroundColor
 		{
 			get => ResolveFaceColors(CurrentRoleState).Foreground;
-			set => SetProperty(ref _foregroundColor, (Color?)value);
+			set => SetAppearance(ref _foregroundColor, (Color?)value);
 		}
 
 		/// <summary>
@@ -199,7 +199,7 @@ namespace SharpConsoleUI.Controls
 		public Color? FocusedBackgroundColor
 		{
 			get => _focusedBackgroundColor;
-			set => SetProperty(ref _focusedBackgroundColor, value);
+			set => SetAppearance(ref _focusedBackgroundColor, value);
 		}
 
 		/// <summary>
@@ -213,7 +213,7 @@ namespace SharpConsoleUI.Controls
 		public Color FocusedForegroundColor
 		{
 			get => ResolveForeground(ColorRoleState.Focused);
-			set => SetProperty(ref _focusedForegroundColor, (Color?)value);
+			set => SetAppearance(ref _focusedForegroundColor, (Color?)value);
 		}
 
 		/// <summary>
@@ -222,7 +222,7 @@ namespace SharpConsoleUI.Controls
 		public Color? DisabledBackgroundColor
 		{
 			get => _disabledBackgroundColor;
-			set => SetProperty(ref _disabledBackgroundColor, value);
+			set => SetAppearance(ref _disabledBackgroundColor, value);
 		}
 
 		/// <summary>
@@ -236,7 +236,7 @@ namespace SharpConsoleUI.Controls
 		public Color DisabledForegroundColor
 		{
 			get => ResolveForeground(ColorRoleState.Disabled);
-			set => SetProperty(ref _disabledForegroundColor, (Color?)value);
+			set => SetAppearance(ref _disabledForegroundColor, (Color?)value);
 		}
 
 		/// <summary>
@@ -246,7 +246,7 @@ namespace SharpConsoleUI.Controls
 		public Color? HoverBackgroundColor
 		{
 			get => _hoverBackgroundColor;
-			set => SetProperty(ref _hoverBackgroundColor, value);
+			set => SetAppearance(ref _hoverBackgroundColor, value);
 		}
 
 		/// <summary>
@@ -256,7 +256,7 @@ namespace SharpConsoleUI.Controls
 		public Color? HoverForegroundColor
 		{
 			get => _hoverForegroundColor;
-			set => SetProperty(ref _hoverForegroundColor, value);
+			set => SetAppearance(ref _hoverForegroundColor, value);
 		}
 
 		public ButtonBorderStyle ButtonBorder
@@ -268,7 +268,7 @@ namespace SharpConsoleUI.Controls
 		public Color? BorderColor
 		{
 			get => _borderColor;
-			set => SetProperty(ref _borderColor, value);
+			set => SetAppearance(ref _borderColor, value);
 		}
 
 		/// <summary>
@@ -278,7 +278,7 @@ namespace SharpConsoleUI.Controls
 		public Color? BorderBackgroundColor
 		{
 			get => _borderBackgroundColor;
-			set => SetProperty(ref _borderBackgroundColor, value);
+			set => SetAppearance(ref _borderBackgroundColor, value);
 		}
 
 		/// <inheritdoc/>

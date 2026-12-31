@@ -121,14 +121,14 @@ namespace SharpConsoleUI.Controls
 		public ColorRole ColorRole
 		{
 			get => _role;
-			set => SetProperty(ref _role, value);
+			set => SetAppearance(ref _role, value);
 		}
 
 		/// <inheritdoc/>
 		public ThemeMode? ColorRoleMode
 		{
 			get => _colorRoleMode;
-			set => SetProperty(ref _colorRoleMode, value);
+			set => SetAppearance(ref _colorRoleMode, value);
 		}
 
 		/// <inheritdoc/>
@@ -274,7 +274,7 @@ namespace SharpConsoleUI.Controls
 		public Color? TitleColor
 		{
 			get => _titleColor;
-			set => SetProperty(ref _titleColor, value);
+			set => SetAppearance(ref _titleColor, value);
 		}
 
 		/// <summary>
@@ -310,7 +310,7 @@ namespace SharpConsoleUI.Controls
 		public Color AxisLabelColor
 		{
 			get => _axisLabelColor;
-			set => SetProperty(ref _axisLabelColor, value);
+			set => SetAppearance(ref _axisLabelColor, value);
 		}
 
 		/// <summary>
@@ -337,7 +337,7 @@ namespace SharpConsoleUI.Controls
 		public Color BaselineColor
 		{
 			get => _baselineColor;
-			set => SetProperty(ref _baselineColor, value);
+			set => SetAppearance(ref _baselineColor, value);
 		}
 
 		/// <summary>
@@ -384,7 +384,7 @@ namespace SharpConsoleUI.Controls
 		public Color? BorderColor
 		{
 			get => _borderColor;
-			set => SetProperty(ref _borderColor, value);
+			set => SetAppearance(ref _borderColor, value);
 		}
 
 		/// <summary>
@@ -393,7 +393,7 @@ namespace SharpConsoleUI.Controls
 		public Color? BackgroundColor
 		{
 			get => _backgroundColorValue;
-			set => SetProperty(ref _backgroundColorValue, value);
+			set => SetAppearance(ref _backgroundColorValue, value);
 		}
 
 		/// <summary>
@@ -402,7 +402,7 @@ namespace SharpConsoleUI.Controls
 		public Color? ForegroundColor
 		{
 			get => _foregroundColorValue;
-			set => SetProperty(ref _foregroundColorValue, value);
+			set => SetAppearance(ref _foregroundColorValue, value);
 		}
 
 		/// <summary>
@@ -462,7 +462,7 @@ namespace SharpConsoleUI.Controls
 		public Color HighLabelColor
 		{
 			get => _highLabelColor;
-			set => SetProperty(ref _highLabelColor, value);
+			set => SetAppearance(ref _highLabelColor, value);
 		}
 
 		/// <summary>
@@ -471,7 +471,7 @@ namespace SharpConsoleUI.Controls
 		public Color LowLabelColor
 		{
 			get => _lowLabelColor;
-			set => SetProperty(ref _lowLabelColor, value);
+			set => SetAppearance(ref _lowLabelColor, value);
 		}
 
 		/// <summary>

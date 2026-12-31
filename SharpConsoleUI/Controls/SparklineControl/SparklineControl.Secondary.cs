@@ -32,7 +32,7 @@ namespace SharpConsoleUI.Controls
 		public Color SecondaryBarColor
 		{
 			get => _secondaryBarColor;
-			set => SetProperty(ref _secondaryBarColor, value);
+			set => SetAppearance(ref _secondaryBarColor, value);
 		}
 
 		/// <summary>

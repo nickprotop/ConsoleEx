@@ -267,7 +267,7 @@ namespace SharpConsoleUI.Controls
 			get => _isEnabled;
 			set
 			{
-				if (!SetProperty(ref _isEnabled, value)) return;
+				if (!SetAppearance(ref _isEnabled, value)) return;
 
 				// A disabled bar hears no release, so a drag in progress ends here.
 				_gesture.Reset();
@@ -282,7 +282,7 @@ namespace SharpConsoleUI.Controls
 		public Color? ScrollbarColor
 		{
 			get => _scrollbarColor;
-			set => SetProperty(ref _scrollbarColor, value);
+			set => SetAppearance(ref _scrollbarColor, value);
 		}
 
 		/// <summary>
@@ -292,7 +292,7 @@ namespace SharpConsoleUI.Controls
 		public Color? ScrollbarThumbColor
 		{
 			get => _scrollbarThumbColor;
-			set => SetProperty(ref _scrollbarThumbColor, value);
+			set => SetAppearance(ref _scrollbarThumbColor, value);
 		}
 
 		#endregion

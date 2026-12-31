@@ -31,14 +31,14 @@ namespace SharpConsoleUI.Controls
 		public ColorRole ColorRole
 		{
 			get => _role;
-			set => SetProperty(ref _role, value);
+			set => SetAppearance(ref _role, value);
 		}
 
 		/// <inheritdoc/>
 		public ThemeMode? ColorRoleMode
 		{
 			get => _colorRoleMode;
-			set => SetProperty(ref _colorRoleMode, value);
+			set => SetAppearance(ref _colorRoleMode, value);
 		}
 
 		/// <inheritdoc/>
@@ -213,7 +213,7 @@ namespace SharpConsoleUI.Controls
 			get => _filledColorValue
 				?? ColorResolver.ColorRoleBackground(ColorRole, Container, Outline, mode: ColorRoleMode)
 				?? Container?.GetConsoleWindowSystem?.Theme?.ProgressBarFilledColor ?? Color.Cyan1;
-			set => SetProperty(ref _filledColorValue, value);
+			set => SetAppearance(ref _filledColorValue, value);
 		}
 
 		/// <summary>
@@ -223,7 +223,7 @@ namespace SharpConsoleUI.Controls
 		public Color? UnfilledColor
 		{
 			get => _unfilledColorValue ?? Container?.GetConsoleWindowSystem?.Theme?.ProgressBarUnfilledColor ?? Color.Grey35;
-			set => SetProperty(ref _unfilledColorValue, value);
+			set => SetAppearance(ref _unfilledColorValue, value);
 		}
 
 		/// <summary>
@@ -233,7 +233,7 @@ namespace SharpConsoleUI.Controls
 		public Color? PercentageColor
 		{
 			get => _percentageColorValue ?? Container?.GetConsoleWindowSystem?.Theme?.ProgressBarPercentageColor ?? Color.White;
-			set => SetProperty(ref _percentageColorValue, value);
+			set => SetAppearance(ref _percentageColorValue, value);
 		}
 
 		/// <summary>
@@ -243,7 +243,7 @@ namespace SharpConsoleUI.Controls
 		public Color? BackgroundColor
 		{
 			get => _backgroundColorValue;
-			set => SetProperty(ref _backgroundColorValue, value);
+			set => SetAppearance(ref _backgroundColorValue, value);
 		}
 
 		#endregion

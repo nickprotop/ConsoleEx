@@ -160,14 +160,14 @@ public class StatusBarControl : BaseControl, IMouseAwareControl, IColorRoleableC
 	public ColorRole ColorRole
 	{
 		get => _role;
-		set => SetProperty(ref _role, value);
+		set => SetAppearance(ref _role, value);
 	}
 
 	/// <inheritdoc/>
 	public ThemeMode? ColorRoleMode
 	{
 		get => _colorRoleMode;
-		set => SetProperty(ref _colorRoleMode, value);
+		set => SetAppearance(ref _colorRoleMode, value);
 	}
 
 	/// <inheritdoc/>
@@ -244,7 +244,7 @@ public class StatusBarControl : BaseControl, IMouseAwareControl, IColorRoleableC
 	public Color? BackgroundColor
 	{
 		get => _backgroundColorValue;
-		set => SetProperty(ref _backgroundColorValue, value);
+		set => SetAppearance(ref _backgroundColorValue, value);
 	}
 
 	/// <summary>
@@ -257,7 +257,7 @@ public class StatusBarControl : BaseControl, IMouseAwareControl, IColorRoleableC
 		get => _foregroundColorValue
 			?? ColorResolver.ColorRoleTextOnBackground(ColorRole, Container, Outline, ColorRoleState.Normal, mode: ColorRoleMode)
 			?? ColorResolver.ResolveStatusBarForeground(null, Container);
-		set => SetProperty(ref _foregroundColorValue, (Color?)value);
+		set => SetAppearance(ref _foregroundColorValue, (Color?)value);
 	}
 
 	/// <summary>
@@ -266,7 +266,7 @@ public class StatusBarControl : BaseControl, IMouseAwareControl, IColorRoleableC
 	public Color ShortcutForegroundColor
 	{
 		get => ColorResolver.ResolveStatusBarShortcutForeground(_shortcutForegroundColorValue, Container);
-		set => SetProperty(ref _shortcutForegroundColorValue, (Color?)value);
+		set => SetAppearance(ref _shortcutForegroundColorValue, (Color?)value);
 	}
 
 	/// <summary>
@@ -311,7 +311,7 @@ public class StatusBarControl : BaseControl, IMouseAwareControl, IColorRoleableC
 	public Color? AboveLineColor
 	{
 		get => _aboveLineColor;
-		set => SetProperty(ref _aboveLineColor, value);
+		set => SetAppearance(ref _aboveLineColor, value);
 	}
 
 	/// <summary>Gets the items in the left alignment zone.</summary>

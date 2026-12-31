@@ -338,6 +338,39 @@ public class LayoutRulesTests
 		Assert.Equal(FrameWork.None, shown.Pending);
 	}
 
+	public static TheoryData<string> EveryContent()
+	{
+		var data = new TheoryData<string>();
+		foreach (string content in Contents.Keys) data.Add(content);
+		return data;
+	}
+
+	/// <summary>Colors, color roles and the enabled state paint without measuring, and show the same.</summary>
+	[Theory]
+	[MemberData(nameof(EveryContent))]
+	public void AChangeOfTheLook_NeedsNoLayout(string content)
+	{
+		var look = Contents[content]().GetType().GetProperties()
+			.Where(p => p.SetMethod is { IsPublic: true } && (p.Name == "IsEnabled"
+				|| p.PropertyType == typeof(Color) || p.PropertyType == typeof(Color?) || p.PropertyType == typeof(ColorRole)));
+
+		foreach (var property in look)
+		{
+			var control = Contents[content]();
+			var shown = new Shown(Ctl.ScrollablePanel().AddControl(control).Build(), 44, 16);
+			shown.AfterFullLayout();
+
+			property.SetValue(control, property.PropertyType == typeof(bool) ? false
+				: property.PropertyType == typeof(ColorRole) ? ColorRole.Danger : new Color(1, 200, 3));
+
+			Assert.True(shown.Pending != FrameWork.Relayout, $"{property.Name} asks for a layout");
+			shown.Settle();
+			string atOnce = shown.Cells();
+			shown.AfterFullLayout();
+			Assert.True(shown.Cells() == atOnce, $"{property.Name} looks different after a layout");
+		}
+	}
+
 	#endregion
 
 	#region Everything, everywhere

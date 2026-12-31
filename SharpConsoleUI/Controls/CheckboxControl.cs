@@ -34,14 +34,14 @@ namespace SharpConsoleUI.Controls
 		public ColorRole ColorRole
 		{
 			get => _role;
-			set => SetProperty(ref _role, value);
+			set => SetAppearance(ref _role, value);
 		}
 
 		/// <inheritdoc/>
 		public ThemeMode? ColorRoleMode
 		{
 			get => _colorRoleMode;
-			set => SetProperty(ref _colorRoleMode, value);
+			set => SetAppearance(ref _colorRoleMode, value);
 		}
 
 		/// <inheritdoc/>
@@ -162,7 +162,7 @@ namespace SharpConsoleUI.Controls
 		public Color? BackgroundColor
 		{
 			get => _backgroundColorValue;
-			set => SetProperty(ref _backgroundColorValue, value);
+			set => SetAppearance(ref _backgroundColorValue, value);
 		}
 
 		/// <summary>
@@ -267,7 +267,7 @@ namespace SharpConsoleUI.Controls
 		public Color CheckmarkColor
 		{
 			get => _checkmarkColorValue ?? Container?.GetConsoleWindowSystem?.Theme?.CheckboxCheckmarkColor ?? Color.Cyan1;
-			set => SetProperty(ref _checkmarkColorValue, (Color?)value);
+			set => SetAppearance(ref _checkmarkColorValue, (Color?)value);
 		}
 
 		/// <summary>
@@ -276,7 +276,7 @@ namespace SharpConsoleUI.Controls
 		public Color? DisabledBackgroundColor
 		{
 			get => _disabledBackgroundColorValue;
-			set => SetProperty(ref _disabledBackgroundColorValue, value);
+			set => SetAppearance(ref _disabledBackgroundColorValue, value);
 		}
 
 		/// <summary>
@@ -285,7 +285,7 @@ namespace SharpConsoleUI.Controls
 		public Color DisabledForegroundColor
 		{
 			get => ResolveForeground(ColorRoleState.Disabled);
-			set => SetProperty(ref _disabledForegroundColorValue, (Color?)value);
+			set => SetAppearance(ref _disabledForegroundColorValue, (Color?)value);
 		}
 
 		/// <summary>
@@ -294,7 +294,7 @@ namespace SharpConsoleUI.Controls
 		public Color? FocusedBackgroundColor
 		{
 			get => _focusedBackgroundColorValue;
-			set => SetProperty(ref _focusedBackgroundColorValue, value);
+			set => SetAppearance(ref _focusedBackgroundColorValue, value);
 		}
 
 		/// <summary>
@@ -303,7 +303,7 @@ namespace SharpConsoleUI.Controls
 		public Color FocusedForegroundColor
 		{
 			get => ResolveForeground(ColorRoleState.Focused);
-			set => SetProperty(ref _focusedForegroundColorValue, (Color?)value);
+			set => SetAppearance(ref _focusedForegroundColorValue, (Color?)value);
 		}
 
 		/// <summary>
@@ -312,7 +312,7 @@ namespace SharpConsoleUI.Controls
 		public Color ForegroundColor
 		{
 			get => ResolveForeground(CurrentRoleState);
-			set => SetProperty(ref _foregroundColorValue, (Color?)value);
+			set => SetAppearance(ref _foregroundColorValue, (Color?)value);
 		}
 
 		/// <inheritdoc/>
@@ -330,7 +330,7 @@ namespace SharpConsoleUI.Controls
 		public bool IsEnabled
 		{
 			get => _isEnabled;
-			set => SetProperty(ref _isEnabled, value);
+			set => SetAppearance(ref _isEnabled, value);
 		}
 
 		/// <summary>

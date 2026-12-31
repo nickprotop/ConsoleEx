@@ -56,14 +56,14 @@ namespace SharpConsoleUI.Controls
 		public ColorRole ColorRole
 		{
 			get => _role;
-			set => SetProperty(ref _role, value);
+			set => SetAppearance(ref _role, value);
 		}
 
 		/// <inheritdoc/>
 		public ThemeMode? ColorRoleMode
 		{
 			get => _colorRoleMode;
-			set => SetProperty(ref _colorRoleMode, value);
+			set => SetAppearance(ref _colorRoleMode, value);
 		}
 
 		/// <inheritdoc/>
@@ -431,7 +431,7 @@ namespace SharpConsoleUI.Controls
 		public Color? BackgroundColor
 		{
 			get => _backgroundColorValue;
-			set => SetProperty(ref _backgroundColorValue, (Color?)value);
+			set => SetAppearance(ref _backgroundColorValue, (Color?)value);
 		}
 
 		/// <summary>
@@ -440,7 +440,7 @@ namespace SharpConsoleUI.Controls
 		public Color? FocusedBackgroundColor
 		{
 			get => _focusedBackgroundColorValue;
-			set => SetProperty(ref _focusedBackgroundColorValue, (Color?)value);
+			set => SetAppearance(ref _focusedBackgroundColorValue, (Color?)value);
 		}
 
 		/// <summary>
@@ -449,7 +449,7 @@ namespace SharpConsoleUI.Controls
 		public Color FocusedForegroundColor
 		{
 			get => _focusedForegroundColorValue ?? Container?.GetConsoleWindowSystem?.Theme?.ListFocusedForegroundColor ?? Color.White;
-			set => SetProperty(ref _focusedForegroundColorValue, (Color?)value);
+			set => SetAppearance(ref _focusedForegroundColorValue, (Color?)value);
 		}
 
 		/// <summary>
@@ -458,7 +458,7 @@ namespace SharpConsoleUI.Controls
 		public Color ForegroundColor
 		{
 			get => _foregroundColorValue ?? Container?.GetConsoleWindowSystem?.Theme?.ListForegroundColor ?? Color.White;
-			set => SetProperty(ref _foregroundColorValue, (Color?)value);
+			set => SetAppearance(ref _foregroundColorValue, (Color?)value);
 		}
 
 		/// <inheritdoc/>
@@ -475,7 +475,7 @@ namespace SharpConsoleUI.Controls
 			get => _highlightBackgroundColorValue
 				?? ColorResolver.ColorRoleBackground(ColorRole, Container, Outline, mode: ColorRoleMode)
 				?? Container?.GetConsoleWindowSystem?.Theme?.ListSelectedBackgroundColor ?? Color.DarkBlue;
-			set => SetProperty(ref _highlightBackgroundColorValue, (Color?)value);
+			set => SetAppearance(ref _highlightBackgroundColorValue, (Color?)value);
 		}
 
 		/// <summary>
@@ -486,7 +486,7 @@ namespace SharpConsoleUI.Controls
 			get => _highlightForegroundColorValue
 				?? ColorResolver.ColorRoleTextOnBackground(ColorRole, Container, Outline, mode: ColorRoleMode)
 				?? Container?.GetConsoleWindowSystem?.Theme?.ListSelectedForegroundColor ?? Color.White;
-			set => SetProperty(ref _highlightForegroundColorValue, (Color?)value);
+			set => SetAppearance(ref _highlightForegroundColorValue, (Color?)value);
 		}
 
 		/// <summary>
@@ -525,7 +525,7 @@ namespace SharpConsoleUI.Controls
 		public bool IsEnabled
 		{
 			get => _isEnabled;
-			set => SetProperty(ref _isEnabled, value);
+			set => SetAppearance(ref _isEnabled, value);
 		}
 
 		/// <summary>

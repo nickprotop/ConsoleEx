@@ -44,7 +44,7 @@ From June 2026 up to version 2.17.
 
 ## Next
 
-- **Repaint instead of layout for more properties.** A change that only affects the look should never measure the layout again. The engine can do it and many properties use it, but the default for a property is still a full layout. What remains is to go through them one by one.
+- **Repaint instead of layout for more properties.** A change that only affects the look should never measure the layout again. Colors, color roles and the enabled state work this way now. What remains are the properties that may or may not change a size, like titles and formats, and those are gone through one by one.
 - **Alt+1 to 9 when no window is active.** The keys are ignored then, but they should select a window.
 - **Faster key input on Windows.** Reading a key can wait up to 10 ms. Linux and macOS already read without this wait.
 - **Ctrl+Q on Windows when the terminal itself is stuck.** If the app hangs while it writes to the terminal, the key that should end it is not read either.

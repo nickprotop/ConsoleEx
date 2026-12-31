@@ -38,14 +38,14 @@ namespace SharpConsoleUI.Controls
 		public ColorRole ColorRole
 		{
 			get => _role;
-			set => SetProperty(ref _role, value);
+			set => SetAppearance(ref _role, value);
 		}
 
 		/// <inheritdoc/>
 		public ThemeMode? ColorRoleMode
 		{
 			get => _colorRoleMode;
-			set => SetProperty(ref _colorRoleMode, value);
+			set => SetAppearance(ref _colorRoleMode, value);
 		}
 
 		/// <inheritdoc/>
@@ -94,7 +94,7 @@ namespace SharpConsoleUI.Controls
 		public Color? BackgroundColor
 		{
 			get => _backgroundColorValue;
-			set => SetProperty(ref _backgroundColorValue, value);
+			set => SetAppearance(ref _backgroundColorValue, value);
 		}
 
 		/// <summary>
@@ -114,7 +114,7 @@ namespace SharpConsoleUI.Controls
 			get => _filledColor
 				?? ColorResolver.ColorRoleBackground(ColorRole, Container, Outline, mode: ColorRoleMode)
 				?? Color.Cyan1;
-			set => SetProperty(ref _filledColor, value);
+			set => SetAppearance(ref _filledColor, value);
 		}
 
 		/// <summary>
@@ -124,7 +124,7 @@ namespace SharpConsoleUI.Controls
 		public Color? ForegroundColor
 		{
 			get => _foregroundColorValue;
-			set => SetProperty(ref _foregroundColorValue, value);
+			set => SetAppearance(ref _foregroundColorValue, value);
 		}
 
 		/// <summary>
@@ -190,7 +190,7 @@ namespace SharpConsoleUI.Controls
 		public Color UnfilledColor
 		{
 			get => _unfilledColor;
-			set => SetProperty(ref _unfilledColor, value);
+			set => SetAppearance(ref _unfilledColor, value);
 		}
 
 		/// <summary>

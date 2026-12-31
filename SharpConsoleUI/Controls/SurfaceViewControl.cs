@@ -43,14 +43,14 @@ namespace SharpConsoleUI.Controls
 		public Color BackgroundColor
 		{
 			get => _backgroundColorValue ?? Container?.BackgroundColor ?? Color.Black;
-			set => SetProperty(ref _backgroundColorValue, value);
+			set => SetAppearance(ref _backgroundColorValue, value);
 		}
 
 		/// <summary>The colour of the padding around the surface.</summary>
 		public Color ForegroundColor
 		{
 			get => _foregroundColorValue ?? Container?.ForegroundColor ?? Color.White;
-			set => SetProperty(ref _foregroundColorValue, value);
+			set => SetAppearance(ref _foregroundColorValue, value);
 		}
 
 		/// <summary>

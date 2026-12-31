@@ -156,6 +156,25 @@ namespace SharpConsoleUI.Controls
 			return true;
 		}
 
+		/// <summary>
+		/// Sets a property that changes how the control looks and never how large it is: a color, a color role,
+		/// whether it is enabled. Like <see cref="SetProperty{T}(ref T, T, string?)"/>, but the window paints
+		/// again without measuring.
+		/// </summary>
+		/// <param name="field">Reference to the backing field.</param>
+		/// <param name="value">The new value.</param>
+		/// <param name="propertyName">The property name (auto-filled by compiler).</param>
+		/// <returns>True if the value changed.</returns>
+		private protected bool SetAppearance<T>(ref T field, T value,
+			[CallerMemberName] string? propertyName = null)
+		{
+			if (EqualityComparer<T>.Default.Equals(field, value)) return false;
+			field = value;
+			OnPropertyChanged(propertyName);
+			Invalidate(Invalidation.Repaint);
+			return true;
+		}
+
 		/// <inheritdoc/>
 		public abstract int? ContentWidth { get; }
 

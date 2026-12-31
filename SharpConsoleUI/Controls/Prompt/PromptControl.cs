@@ -41,14 +41,14 @@ namespace SharpConsoleUI.Controls
 		public ColorRole ColorRole
 		{
 			get => _role;
-			set => SetProperty(ref _role, value);
+			set => SetAppearance(ref _role, value);
 		}
 
 		/// <inheritdoc/>
 		public ThemeMode? ColorRoleMode
 		{
 			get => _colorRoleMode;
-			set => SetProperty(ref _colorRoleMode, value);
+			set => SetAppearance(ref _colorRoleMode, value);
 		}
 
 		/// <inheritdoc/>
@@ -201,7 +201,7 @@ namespace SharpConsoleUI.Controls
 		public Color? InputBackgroundColor
 		{
 			get => _inputBackgroundColor;
-			set => SetProperty(ref _inputBackgroundColor, value);
+			set => SetAppearance(ref _inputBackgroundColor, value);
 		}
 
 		/// <summary>
@@ -210,7 +210,7 @@ namespace SharpConsoleUI.Controls
 		public Color? InputFocusedBackgroundColor
 		{
 			get => _inputFocusedBackgroundColor;
-			set => SetProperty(ref _inputFocusedBackgroundColor, value);
+			set => SetAppearance(ref _inputFocusedBackgroundColor, value);
 		}
 
 		/// <summary>
@@ -219,7 +219,7 @@ namespace SharpConsoleUI.Controls
 		public Color? InputFocusedForegroundColor
 		{
 			get => _inputFocusedForegroundColor;
-			set => SetProperty(ref _inputFocusedForegroundColor, value);
+			set => SetAppearance(ref _inputFocusedForegroundColor, value);
 		}
 
 		/// <summary>
@@ -228,7 +228,7 @@ namespace SharpConsoleUI.Controls
 		public Color? InputForegroundColor
 		{
 			get => _inputForegroundColor;
-			set => SetProperty(ref _inputForegroundColor, value);
+			set => SetAppearance(ref _inputForegroundColor, value);
 		}
 
 		/// <summary>

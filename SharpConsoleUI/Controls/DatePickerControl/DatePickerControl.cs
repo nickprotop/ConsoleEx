@@ -34,14 +34,14 @@ namespace SharpConsoleUI.Controls
 		public ColorRole ColorRole
 		{
 			get => _role;
-			set => SetProperty(ref _role, value);
+			set => SetAppearance(ref _role, value);
 		}
 
 		/// <inheritdoc/>
 		public ThemeMode? ColorRoleMode
 		{
 			get => _colorRoleMode;
-			set => SetProperty(ref _colorRoleMode, value);
+			set => SetAppearance(ref _colorRoleMode, value);
 		}
 
 		/// <inheritdoc/>
@@ -232,7 +232,7 @@ namespace SharpConsoleUI.Controls
 		public Color? BackgroundColor
 		{
 			get => _backgroundColorValue;
-			set => SetProperty(ref _backgroundColorValue, value);
+			set => SetAppearance(ref _backgroundColorValue, value);
 		}
 
 		/// <summary>
@@ -243,7 +243,7 @@ namespace SharpConsoleUI.Controls
 			get => _foregroundColorValue
 				?? ColorResolver.ColorRoleTextOnBackground(ColorRole, Container, Outline, CurrentRoleState, mode: ColorRoleMode)
 				?? ColorResolver.ResolveDatePickerForeground(null, Container);
-			set => SetProperty(ref _foregroundColorValue, (Color?)value);
+			set => SetAppearance(ref _foregroundColorValue, (Color?)value);
 		}
 
 		/// <summary>
@@ -252,7 +252,7 @@ namespace SharpConsoleUI.Controls
 		public Color? FocusedBackgroundColor
 		{
 			get => _focusedBackgroundColorValue;
-			set => SetProperty(ref _focusedBackgroundColorValue, value);
+			set => SetAppearance(ref _focusedBackgroundColorValue, value);
 		}
 
 		/// <summary>
@@ -263,7 +263,7 @@ namespace SharpConsoleUI.Controls
 			get => _focusedForegroundColorValue
 				?? ColorResolver.ColorRoleTextOnBackground(ColorRole, Container, Outline, ColorRoleState.Focused, mode: ColorRoleMode)
 				?? ColorResolver.ResolveDatePickerFocusedForeground(null, Container);
-			set => SetProperty(ref _focusedForegroundColorValue, (Color?)value);
+			set => SetAppearance(ref _focusedForegroundColorValue, (Color?)value);
 		}
 
 		/// <summary>
@@ -272,7 +272,7 @@ namespace SharpConsoleUI.Controls
 		public Color? SegmentBackgroundColor
 		{
 			get => _segmentBackgroundColorValue;
-			set => SetProperty(ref _segmentBackgroundColorValue, value);
+			set => SetAppearance(ref _segmentBackgroundColorValue, value);
 		}
 
 		/// <summary>
@@ -281,7 +281,7 @@ namespace SharpConsoleUI.Controls
 		public Color SegmentForegroundColor
 		{
 			get => ColorResolver.ResolveDatePickerSegmentForeground(_segmentForegroundColorValue, Container);
-			set => SetProperty(ref _segmentForegroundColorValue, (Color?)value);
+			set => SetAppearance(ref _segmentForegroundColorValue, (Color?)value);
 		}
 
 		/// <inheritdoc/>
@@ -306,7 +306,7 @@ namespace SharpConsoleUI.Controls
 		public bool IsEnabled
 		{
 			get => _isEnabled;
-			set => SetProperty(ref _isEnabled, value);
+			set => SetAppearance(ref _isEnabled, value);
 		}
 
 		/// <inheritdoc/>

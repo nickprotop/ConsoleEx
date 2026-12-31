@@ -37,14 +37,14 @@ namespace SharpConsoleUI.Controls
 		public ColorRole ColorRole
 		{
 			get => _role;
-			set => SetProperty(ref _role, value);
+			set => SetAppearance(ref _role, value);
 		}
 
 		/// <inheritdoc/>
 		public ThemeMode? ColorRoleMode
 		{
 			get => _colorRoleMode;
-			set => SetProperty(ref _colorRoleMode, value);
+			set => SetAppearance(ref _colorRoleMode, value);
 		}
 
 		/// <inheritdoc/>
@@ -119,7 +119,7 @@ namespace SharpConsoleUI.Controls
 				?? Container?.GetConsoleWindowSystem?.Theme?.ToolbarBackgroundColor
 				?? Container?.BackgroundColor
 				?? Color.Black;
-			set => SetProperty(ref _backgroundColorValue, (Color?)value);
+			set => SetAppearance(ref _backgroundColorValue, (Color?)value);
 		}
 
 		/// <inheritdoc/>
@@ -163,7 +163,7 @@ namespace SharpConsoleUI.Controls
 				?? Container?.GetConsoleWindowSystem?.Theme?.ToolbarForegroundColor
 				?? Container?.ForegroundColor
 				?? Color.White;
-			set => SetProperty(ref _foregroundColorValue, (Color?)value);
+			set => SetAppearance(ref _foregroundColorValue, (Color?)value);
 		}
 
 		/// <inheritdoc/>
@@ -189,7 +189,7 @@ namespace SharpConsoleUI.Controls
 			get => _isEnabled;
 			set
 			{
-				if (!SetProperty(ref _isEnabled, value) || value) return;
+				if (!SetAppearance(ref _isEnabled, value) || value) return;
 				// A disabled toolbar gets no mouse events, so it would never hear that the mouse left.
 				var nowhere = new Point(-1, -1);
 				_hover.Leave(new MouseEventArgs([MouseFlags.MouseLeave], nowhere, nowhere, nowhere));
@@ -260,7 +260,7 @@ namespace SharpConsoleUI.Controls
 		public Color? AboveLineColor
 		{
 			get => _aboveLineColor;
-			set => SetProperty(ref _aboveLineColor, value);
+			set => SetAppearance(ref _aboveLineColor, value);
 		}
 
 		/// <summary>
@@ -269,7 +269,7 @@ namespace SharpConsoleUI.Controls
 		public Color? BelowLineColor
 		{
 			get => _belowLineColor;
-			set => SetProperty(ref _belowLineColor, value);
+			set => SetAppearance(ref _belowLineColor, value);
 		}
 
 		/// <summary>

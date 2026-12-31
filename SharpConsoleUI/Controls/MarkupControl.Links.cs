@@ -54,7 +54,7 @@ namespace SharpConsoleUI.Controls
 		public Color? FocusedLinkForegroundColor
 		{
 			get => _focusedLinkForegroundColor;
-			set => SetProperty(ref _focusedLinkForegroundColor, value);
+			set => SetAppearance(ref _focusedLinkForegroundColor, value);
 		}
 
 		/// <summary>
@@ -64,7 +64,7 @@ namespace SharpConsoleUI.Controls
 		public Color? FocusedLinkBackgroundColor
 		{
 			get => _focusedLinkBackgroundColor;
-			set => SetProperty(ref _focusedLinkBackgroundColor, value);
+			set => SetAppearance(ref _focusedLinkBackgroundColor, value);
 		}
 
 		// Absolute screen Y of the first row + the last clip rectangle, captured in PaintDOM under

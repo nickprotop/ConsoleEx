@@ -593,7 +593,7 @@ namespace SharpConsoleUI.Controls
 			get => _enabled;
 			set
 			{
-				if (SetProperty(ref _enabled, value)) CancelDrag();
+				if (SetAppearance(ref _enabled, value)) CancelDrag();
 			}
 		}
 
