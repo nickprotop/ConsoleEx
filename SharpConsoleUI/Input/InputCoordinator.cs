@@ -1123,6 +1123,9 @@ namespace SharpConsoleUI.Input
 			return relativePoint.X >= start && relativePoint.X < end;
 		}
 
+		/// <summary>Whether the close button is drawn. Without it the others move to its place.</summary>
+		private static bool HasCloseButton(Window window) => window.IsClosable && window.ShowCloseButton;
+
 		/// <summary>
 		/// Checks if a point is on the window close button.
 		/// </summary>
@@ -1131,7 +1134,7 @@ namespace SharpConsoleUI.Input
 			if (window.BorderStyle == BorderStyle.None || !window.HasInteractiveFrame)
 				return false;
 
-			if (!window.IsClosable)
+			if (!HasCloseButton(window))
 				return false;
 
 			var relativePoint = GeometryHelpers.TranslateToRelative(window, point, _context.DesktopUpperLeft.Y);
@@ -1162,7 +1165,7 @@ namespace SharpConsoleUI.Input
 				return false;
 
 			int offset = 0;
-			if (window.IsClosable) offset += 3;
+			if (HasCloseButton(window)) offset += 3;
 
 			int maximizeButtonStart = window.Width - 4 - offset;
 			int maximizeButtonEnd = window.Width - 2 - offset;
@@ -1187,7 +1190,7 @@ namespace SharpConsoleUI.Input
 				return false;
 
 			int offset = 0;
-			if (window.IsClosable) offset += 3;
+			if (HasCloseButton(window)) offset += 3;
 			if (window.IsMaximizable) offset += 3;
 
 			int minimizeButtonStart = window.Width - 4 - offset;
