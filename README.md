@@ -474,6 +474,7 @@ SharpConsoleUI is an independent project.
   <a href="https://github.com/GrampHoang"><img src="https://github.com/GrampHoang.png?size=120" width="60" height="60" alt="GrampHoang" title="GrampHoang"></a>
   <a href="https://github.com/nanov"><img src="https://github.com/nanov.png?size=120" width="60" height="60" alt="nanov" title="nanov"></a>
   <a href="https://github.com/Sherifelshryf"><img src="https://github.com/Sherifelshryf.png?size=120" width="60" height="60" alt="Sherifelshryf" title="Sherifelshryf"></a>
+  <a href="https://github.com/mhaseebhassan"><img src="https://github.com/mhaseebhassan.png?size=120" width="60" height="60" alt="mhaseebhassan" title="mhaseebhassan"></a>
 </p>
 
 - **[DerPeit](https://github.com/DerPeit):** TreeTableControl and the extensible TableControl it stands on, scrolling, focus and panel fixes, a private security report
@@ -491,6 +492,7 @@ SharpConsoleUI is an independent project.
 - **[GrampHoang](https://github.com/GrampHoang):** a tree whose scrollbar no longer covers the end of its widest rows
 - **[nanov](https://github.com/nanov):** a fix for a crash on Macs with Apple processors
 - **[Sherifelshryf](https://github.com/Sherifelshryf):** a rule in a grid that no longer pushes the next column out of the window
+- **[mhaseebhassan](https://github.com/mhaseebhassan):** Spectre.Console content that takes the width it needs instead of 80 columns
 
 Thanks also to those who reported problems and proposed ideas: [krokots](https://github.com/krokots), [davidkudera](https://github.com/davidkudera), [wokket](https://github.com/wokket), [richardcarrmaker](https://github.com/richardcarrmaker), [CarrnellTech](https://github.com/CarrnellTech), [alex09x](https://github.com/alex09x) and [sqlnew](https://github.com/sqlnew).
 
