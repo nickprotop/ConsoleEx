@@ -262,7 +262,7 @@ namespace SharpConsoleUI.Controls
 				backgroundColor = ColorResolver.ResolveButtonDisabledBackground(null, Container);
 				foregroundColor = ColorResolver.ResolveButtonDisabledForeground(null, Container, Color.DarkSlateGray1);
 			}
-			else if (HasFocus)
+			else if (LooksFocused)
 			{
 				// Focus must NOT flood the whole list with an accent (the old behavior borrowed the
 				// button-focused background, painting every row blue). The list surface stays the list
@@ -378,7 +378,7 @@ namespace SharpConsoleUI.Controls
 						string lineText = itemLines[lineIndex];
 						if (lineIndex == 0 && _itemFormatter != null)
 						{
-							lineText = _itemFormatter(items[itemIndex], itemIndex == selectedIndex, HasFocus);
+							lineText = _itemFormatter(items[itemIndex], itemIndex == selectedIndex, LooksFocused);
 						}
 
 						// Truncate if necessary
@@ -415,7 +415,7 @@ namespace SharpConsoleUI.Controls
 							itemBg = Container?.GetConsoleWindowSystem?.Theme?.ListDisabledBackgroundColor ?? Color.Grey;
 							itemFg = Container?.GetConsoleWindowSystem?.Theme?.ListDisabledForegroundColor ?? Color.DarkSlateGray1;
 						}
-						else if (isHovered && _hoverHighlightsItems && HasFocus)
+						else if (isHovered && _hoverHighlightsItems && LooksFocused)
 						{
 							if (roleFill != null)
 							{
@@ -430,14 +430,14 @@ namespace SharpConsoleUI.Controls
 								itemFg = theme?.ListHoverForegroundColor ?? HighlightForegroundColor;
 							}
 						}
-						else if (_isSelectable && itemIndex == selectedIndex && HasFocus)
+						else if (_isSelectable && itemIndex == selectedIndex && LooksFocused)
 						{
 							// Full-strength selection (HighlightBackgroundColor/ForegroundColor already
 							// resolve to the role fill + readable text when a role is set).
 							itemBg = HighlightBackgroundColor;
 							itemFg = HighlightForegroundColor;
 						}
-						else if (_isSelectable && itemIndex == selectedIndex && !HasFocus)
+						else if (_isSelectable && itemIndex == selectedIndex && !LooksFocused)
 						{
 							if (roleFill != null)
 							{

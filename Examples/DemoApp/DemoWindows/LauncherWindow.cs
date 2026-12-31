@@ -43,6 +43,7 @@ public static class LauncherWindow
 				.AddItem("Interactive Demo", subtitle: "Real-time key press handling", content: MakeInfoPanel("Interactive Demo"))
 				.AddItem("Dropdown", subtitle: "Cascading dropdowns", content: MakeInfoPanel("Dropdown"))
 				.AddItem("List View", subtitle: "NuGet-style package browser", content: MakeInfoPanel("List View"))
+				.AddItem("Command Palette", subtitle: "Find a command and run it: ranking, sources, previews", content: MakeInfoPanel("Command Palette"))
 				.AddItem("Disabled States", subtitle: "Enabled vs. disabled controls — compare theme rendering", content: MakeInfoPanel("Disabled States"))
 				.AddItem("Control Roles", subtitle: "Semantic roles (Danger/Success…) — solid & outline, per theme", content: MakeInfoPanel("Control Roles"))
 					.AddItem("Chat Transcript", subtitle: "Agent chat - role styles, streaming, collapsible tool msgs, gradient/alpha/animation", content: MakeInfoPanel("Chat Transcript"))
@@ -271,6 +272,7 @@ public static class LauncherWindow
 			"Interactive Demo" => InteractiveWindow.Create(ws),
 			"Dropdown" => DropdownWindow.Create(ws),
 			"List View" => ListViewWindow.Create(ws),
+			"Command Palette" => CommandPaletteWindow.Create(ws),
 			"Disabled States" => DisabledStatesWindow.Create(ws),
 			"Control Roles" => ControlRolesWindow.Create(ws),
 			"Chat Transcript" => ChatTranscriptDemoWindow.Create(ws),
@@ -1271,6 +1273,20 @@ public static class LauncherWindow
 				"[dim]Formats:[/] MP4, MKV, AVI, WebM, MOV, FLV, WMV",
 				"",
 				"[dim]Requires:[/] FFmpeg installed and on system PATH",
+			},
+			"Command Palette" => new List<string>
+			{
+				"[bold underline]Command Palette[/]",
+				"",
+				"One box to find a command and run it.",
+				"",
+				"[bold]Shows:[/]",
+				"  - Ranking and matching letters",
+				"  - Icons, categories, shortcuts, disabled items",
+				"  - Files behind [yellow]/[/], loaded in the background",
+				"  - Themes behind [yellow]#[/], previewed as you move",
+				"  - On the desktop, in a window, in a color role",
+				"  - Waiting for a choice with PickAsync",
 			},
 			"Disabled States" => new List<string>
 			{

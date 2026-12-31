@@ -1644,5 +1644,40 @@ namespace SharpConsoleUI.Configuration
 		/// <summary>The gap between dashes along a pixel gridline.</summary>
 		public const int ChartGridlineDashGap = 2;
 
+		/// <summary>The widest a command palette gets, with its border.</summary>
+		public const int PaletteMaxWidth = 85;
+
+		/// <summary>The tallest a command palette gets, with its border.</summary>
+		public const int PaletteMaxHeight = 22;
+
+		/// <summary>The least rows of items a command palette has, so that it does not look squeezed with two.</summary>
+		public const int PaletteMinRows = 5;
+
+		/// <summary>Columns left free at each side of a command palette, where there is room.</summary>
+		public const int PaletteSideGap = 2;
+
+		/// <summary>The row a command palette starts at.</summary>
+		public const int PaletteTop = 1;
+
+		/// <summary>How many chosen items a command palette remembers.</summary>
+		public const int PaletteMaxRecent = 10;
+
+		/// <summary>The widest column for the categories in a command palette.</summary>
+		public const int PaletteMaxCategoryWidth = 14;
+
+		/// <summary>The most rows a command palette lists. What matches less well than these is better found by typing on.</summary>
+		public const int PaletteMaxResults = 500;
+
+		/// <summary>How far the secondary text in a command palette fades into its background.</summary>
+		public const double PaletteDimAmount = 0.45;
+
+		/// <summary>The text in the empty box of a command palette.</summary>
+		public const string PalettePlaceholder = "Type to search";
+
+		/// <summary>How far the strongest and the weakest part of an accent are apart at least; below it is a gray.</summary>
+		public const int PaletteLeastColorful = 60;
+
+		/// <summary>The contrast an accent needs for the matching letters, which are bold and underlined too.</summary>
+		public const double PaletteAccentContrast = 3.0;
 	}
 }

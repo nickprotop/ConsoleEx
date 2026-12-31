@@ -461,6 +461,14 @@ namespace SharpConsoleUI.Controls
 			set => SetAppearance(ref _foregroundColorValue, (Color?)value);
 		}
 
+		/// <summary>
+		/// Whether the list looks as if it had the focus. For a list whose selection is moved by the keys of another
+		/// control: the search box of a palette.
+		/// </summary>
+		internal bool ShowsFocus { get; set; }
+
+		private bool LooksFocused => ShowsFocus || HasFocus;
+
 		/// <inheritdoc/>
 		public bool HasFocus
 		{

@@ -65,6 +65,14 @@ namespace SharpConsoleUI
 			return true;
 		}
 
+		/// <summary>Has it placed again although the area has the same size: its content wants another one.</summary>
+		internal void PlaceAgain()
+		{
+			if (!IsOpen) return;
+			_placedFor = new Size(-1, -1);
+			Content.Invalidate(Invalidation.Relayout);
+		}
+
 		private void OnDismissRequested(object? sender, EventArgs e) => Close();
 	}
 }

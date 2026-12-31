@@ -225,6 +225,12 @@ public static class Controls
 	}
 
 	/// <summary>
+	/// Creates a new command palette builder
+	/// </summary>
+	/// <returns>A new command palette builder</returns>
+	public static CommandPaletteBuilder CommandPalette() => new CommandPaletteBuilder();
+
+	/// <summary>
 	/// Creates a new menu builder
 	/// </summary>
 	/// <returns>A new menu builder</returns>

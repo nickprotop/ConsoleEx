@@ -122,6 +122,7 @@ see [Window layout](WINDOW_LAYOUT.md) and [Docking](DOCKING.md).
 | **[ToolbarControl](controls/ToolbarControl.md)** | Horizontal button toolbar | Auto-height, wrapping, separator lines, content padding, Tab navigation |
 | **[StatusBarControl](controls/StatusBarControl.md)** | Three-zone status bar | Left/center/right zones, clickable items, shortcut hints, above line separator |
 | **SeparatorControl** | Vertical separator line | Non-interactive single vertical line (`Controls.VerticalSeparator()`); placed automatically by ToolbarControl and NavigationView. Documented in [RuleControl](controls/RuleControl.md#vertical-separators-separatorcontrol) |
+| **[CommandPalette](controls/CommandPalette.md)** | Find a command and run it | Ranked matches with the letters highlighted, sources behind a prefix, background loading, recent items, live preview; on the desktop or in a window |
 | **PortalContentContainer** | Portal overlay container | Host child controls in [portal overlays](PORTAL_SYSTEM.md), mouse/keyboard routing, focus tracking |
 
 ## Utility Controls
