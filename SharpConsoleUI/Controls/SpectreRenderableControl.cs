@@ -68,7 +68,17 @@ namespace SharpConsoleUI.Controls
 				if (_renderable == null) return Margin.Left + Margin.Right;
 
 				var bgColor = BackgroundColor;
-				var content = RenderToAnsi(_renderable, Width ?? 80, null, bgColor);
+				if (!Width.HasValue)
+				{
+					// Without a fixed width, a renderable that fills the room it is offered (a rule,
+					// an expanded panel) has no width of its own; one that draws at its natural size
+					// (a small panel) reports that size instead of a made-up 80 columns.
+					int naturalWidth = MeasureNaturalWidth(_renderable, bgColor, LayoutDefaults.MaxSafeRenderWidth);
+					if (naturalWidth >= LayoutDefaults.MaxSafeRenderWidth) return null;
+					return naturalWidth + Margin.Left + Margin.Right;
+				}
+
+				var content = RenderToAnsi(_renderable, Width.Value, null, bgColor);
 
 				int maxLength = 0;
 				foreach (var line in content)
@@ -242,11 +252,14 @@ namespace SharpConsoleUI.Controls
 				return new System.Drawing.Size(Margin.Left + Margin.Right, Margin.Top + Margin.Bottom);
 
 			// Reuse ContentWidth for width
-			int width = ContentWidth ?? 0;
+			int? contentWidth = ContentWidth;
+			int width = contentWidth ?? 0;
 
-			// Calculate height
+			// Calculate height at the width the content actually has
 			var bgColor = BackgroundColor;
-			var content = RenderToAnsi(_renderable, Width ?? 80, null, bgColor);
+			int margins = Margin.Left + Margin.Right;
+			int renderWidth = Width ?? (contentWidth.HasValue ? Math.Max(1, contentWidth.Value - margins) : 80);
+			var content = RenderToAnsi(_renderable, renderWidth, null, bgColor);
 			int height = content.Count + Margin.Top + Margin.Bottom;
 
 			return new System.Drawing.Size(width, height);
@@ -280,7 +293,19 @@ namespace SharpConsoleUI.Controls
 
 			var content = RenderToAnsi(_renderable, targetWidth, null, bgColor);
 
-			int maxWidth = content.Count > 0 ? content.Max(line => StripAnsiLength(line)) : 0;
+			int maxWidth;
+			if (Width.HasValue)
+			{
+				// Padded to the fixed width, so this is the fixed width (as before).
+				maxWidth = content.Count > 0 ? content.Max(line => StripAnsiLength(line)) : 0;
+			}
+			else
+			{
+				// A renderable that fills its width takes the offered room; one with a natural size
+				// keeps it, clipped to the room there is. Measure at the offered width so nothing is
+				// ever rendered wider than the room the control actually has.
+				maxWidth = MeasureNaturalWidth(_renderable, bgColor, targetWidth);
+			}
 			int width = maxWidth + Margin.Left + Margin.Right;
 			int height = content.Count + Margin.Top + Margin.Bottom;
 
@@ -389,10 +414,40 @@ namespace SharpConsoleUI.Controls
 		#region Spectre Rendering Helpers
 
 		/// <summary>
+		/// Width a renderable draws at when offered at most <paramref name="offeredWidth"/>: its own
+		/// natural width (clipped to the offer), or the full offer when it fills whatever width it is
+		/// given (a rule, a bar chart, an expanded panel, columns).
+		/// </summary>
+		private static int MeasureNaturalWidth(IRenderable renderable, Color backgroundColor, int offeredWidth)
+		{
+			int probe = Math.Max(1, offeredWidth);
+
+			// Exact measure first: renderables that report the full offer (Rule, BarChart, ...)
+			// need no render at all, and most others report their exact natural width.
+			var console = CreateCaptureConsole(TextWriter.Null, probe, 1);
+			var options = new RenderOptions(console.Profile.Capabilities, new Spectre.Console.Size(probe, 1));
+			int measured = renderable.Measure(options, probe).Max;
+			if (measured >= probe) return probe;
+
+			// Some renderables (an expanded Panel, Columns) measure at their content but draw at the
+			// full width they are offered. Offer a little more than they measured: one with a natural
+			// size stays at that size, one that fills takes the extra room. The offer stays narrow
+			// instead of rendering the full probe width (10000 columns) just to find out.
+			int testWidth = (int)Math.Min(probe, (long)measured + LayoutDefaults.NaturalWidthProbeSlack);
+			int rendered = 0;
+			foreach (var line in RenderToAnsi(renderable, testWidth, null, backgroundColor, padToWidth: false))
+			{
+				int length = StripAnsiLength(line);
+				if (length > rendered) rendered = length;
+			}
+			return rendered >= testWidth ? probe : rendered;
+		}
+
+		/// <summary>
 		/// Converts a Spectre.Console IRenderable to ANSI-formatted strings, padded to width.
 		/// This is the only place in the codebase that renders Spectre IRenderable objects.
 		/// </summary>
-		private static List<string> RenderToAnsi(IRenderable renderable, int? width, int? height, Color backgroundColor)
+		private static List<string> RenderToAnsi(IRenderable renderable, int? width, int? height, Color backgroundColor, bool padToWidth = true)
 		{
 			if (renderable == null) return new List<string>();
 
@@ -410,7 +465,7 @@ namespace SharpConsoleUI.Controls
 				.ToList();
 
 			// Pad each line to width with spaces using the background color
-			if (width.HasValue && width.Value > 0)
+			if (padToWidth && width.HasValue && width.Value > 0)
 			{
 				for (int i = 0; i < lines.Count; i++)
 				{
