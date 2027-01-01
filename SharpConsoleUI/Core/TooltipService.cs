@@ -11,6 +11,7 @@ using SharpConsoleUI.Configuration;
 using SharpConsoleUI.Controls;
 using SharpConsoleUI.Drivers;
 using SharpConsoleUI.Helpers;
+using SharpConsoleUI.Layout;
 using Size = System.Drawing.Size;
 
 namespace SharpConsoleUI.Core
@@ -25,18 +26,25 @@ namespace SharpConsoleUI.Core
 		private readonly TimeProvider _time;
 		private ITimer? _timer;
 
+		/// <summary>What the mouse is on: a control or a part of it, and where that is on the screen.</summary>
+		private readonly record struct Target(BaseControl Control, TooltipPart? Part, Rectangle About)
+		{
+			public bool IsSame(Target? other) => other is { } o && ReferenceEquals(Control, o.Control) && Equals(Part?.Part, o.Part?.Part);
+		}
+
 		// What waits for its tooltip or has it, and where the mouse was then.
-		private BaseControl? _target;
+		private Target? _target;
 		private Point _mouse;
 		private bool _waits;
 		private long _waitsSince;
 		private TimeSpan _wait;
 
 		// The user pressed or typed here: no tooltip until the mouse has been elsewhere.
-		private BaseControl? _quiet;
+		private Target? _quiet;
 
 		private DesktopPortal? _portal;
-		private Rectangle _about;
+		// Whose text is shown: what the mouse is on, or a container around it.
+		private Target _shown;
 		private long? _leftAt;
 
 		public TooltipService(ConsoleWindowSystem system, TimeProvider time)
@@ -59,21 +67,21 @@ namespace SharpConsoleUI.Core
 				bool wheel = !flags.Exists(flag => !IsMovement(flag) && flag is not (MouseFlags.WheeledUp or MouseFlags.WheeledDown or MouseFlags.WheeledLeft or MouseFlags.WheeledRight));
 				Stop();
 				_leftAt = null;
-				if (!wheel) _quiet = TargetAt(point)?.Control;
+				if (!wheel) _quiet = TargetAt(point);
 				return;
 			}
 
-			var target = TargetAt(point)?.Control;
-			if (!ReferenceEquals(target, _quiet)) _quiet = null;
-			if (target == null || _quiet != null) { Stop(); return; }
+			if (TargetAt(point) is not { } target) { _quiet = null; Stop(); return; }
+			if (!target.IsSame(_quiet)) _quiet = null;
+			if (_quiet != null) { Stop(); return; }
 
-			if (_portal != null && ReferenceEquals(target, _target))
+			if (_portal != null && target.IsSame(_target))
 			{
 				if (!_portal.Bounds.Contains(point)) return; // it stays where it is
 				Stop(); // in something tall the mouse can reach it, and wants to see what is there
 				_leftAt = null;
 			}
-			else if (!ReferenceEquals(target, _target)) Stop();
+			else if (!target.IsSame(_target)) Stop();
 
 			_target = target;
 			_mouse = point;
@@ -94,7 +102,8 @@ namespace SharpConsoleUI.Core
 		public void OnFrame()
 		{
 			if (_portal is not { } shown || _target is not { } target) return;
-			if (TargetAt(_mouse) is { } now && ReferenceEquals(now.Control, target) && now.About == _about) return;
+			var now = TargetsAt(_mouse);
+			if (now.Count > 0 && target.IsSame(now[0]) && now.Exists(one => one.IsSame(_shown) && one.About == _shown.About)) return;
 
 			// Not in the middle of a frame.
 			_system.EnqueueOnUIThread(() => { if (ReferenceEquals(_portal, shown)) Stop(); }, "tooltip");
@@ -104,9 +113,9 @@ namespace SharpConsoleUI.Core
 		public void Stop()
 		{
 			_waits = false;
-			if (_target != null) _target.PropertyChanged -= OnTargetChanged;
 			_target = null;
 			if (_portal is not { } portal) return;
+			_shown.Control.PropertyChanged -= OnShownChanged;
 			_portal = null;
 			_leftAt = _time.GetTimestamp();
 			_system.DesktopPortalService.RemovePortal(portal);
@@ -134,69 +143,103 @@ namespace SharpConsoleUI.Core
 
 		private void Show()
 		{
-			if (!Options.Enabled || TargetAt(_mouse) is not var (target, about) || !ReferenceEquals(target, _target)) return;
-			if (target.Tooltip is not { Length: > 0 } text) return;
+			if (!Options.Enabled || _target is not { } target) return;
+			var targets = TargetsAt(_mouse);
+			if (targets.Count == 0 || !target.IsSame(targets[0])) return;
 
-			var content = new TooltipContent(target, text, target.TooltipAccentBar ?? Options.ShowAccentBar);
+			foreach (var one in targets)
+			{
+				var asked = one.Control.RequestTooltip(one.Part);
+				if (_target == null) return; // the application closed the window, say
+				if (string.IsNullOrEmpty(asked.Text)) continue;
+				Show(one, asked.Text, asked.Placement);
+				return;
+			}
+		}
+
+		private void Show(Target target, string text, TooltipPlacement placement)
+		{
+			var content = new TooltipContent(target.Control, text, target.Control.TooltipAccentBar ?? Options.ShowAccentBar);
 			var screen = new Rectangle(_system.DesktopUpperLeft, new Size(_system.DesktopDimensions.Width, _system.DesktopDimensions.Height));
 			int widest = Math.Max(ControlDefaults.TooltipMinWidth, Options.MaxWidth);
-			if (TooltipPositioner.Place(about, _mouse, screen, target.TooltipPlacement, room => content.Measure(Math.Min(room, widest))) is not { } bounds) return;
+			if (TooltipPositioner.Place(target.About, _mouse, screen, placement, room => content.Measure(Math.Min(room, widest)),
+				beside: target.Part is { AfterText: true } or { Row: not null }) is not { } bounds) return;
 
 			content.Place(bounds);
-			_about = about;
 			DesktopPortal? portal = null;
 			portal = _system.DesktopPortalService.CreatePortal(new DesktopPortalOptions(content, bounds,
 				DismissOnClickOutside: false, ConsumeClickOnDismiss: false, CapturesInput: false, IsHitTestVisible: false,
 				OnDismiss: () => { if (ReferenceEquals(_portal, portal)) _portal = null; }));
 			_portal = portal;
-			target.PropertyChanged += OnTargetChanged;
+			_shown = target;
+			target.Control.PropertyChanged += OnShownChanged;
 		}
 
-		/// <summary>Another text or color while it shows: it is shown again at once.</summary>
-		private void OnTargetChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+		private void OnShownChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
 		{
-			if (args.PropertyName?.StartsWith(nameof(BaseControl.Tooltip), StringComparison.Ordinal) != true) return;
-			_system.EnqueueOnUIThread(() =>
-			{
-				if (_portal == null || !ReferenceEquals(sender, _target)) return;
-				var target = _target;
-				Stop();
-				_target = target;
-				Show();
-			}, "tooltip");
+			if (args.PropertyName?.StartsWith(nameof(BaseControl.Tooltip), StringComparison.Ordinal) == true) Refresh((BaseControl)sender!);
 		}
 
-		/// <summary>The innermost control with a tooltip at a cell of the screen, and where that control is.</summary>
-		private (BaseControl Control, Rectangle About)? TargetAt(Point point)
+		/// <summary>Another text or color of a control: if its tooltip shows, it is shown again at once.</summary>
+		public void Refresh(BaseControl control) => _system.EnqueueOnUIThread(() =>
 		{
+			if (_portal == null || !ReferenceEquals(control, _shown.Control)) return;
+			var target = _target;
+			Stop();
+			_target = target;
+			Show();
+		}, "tooltip");
+
+		/// <summary>What may have a tooltip at a cell of the screen, from the innermost control outward.</summary>
+		private List<Target> TargetsAt(Point point)
+		{
+			var targets = new List<Target>();
+
 			// Under an open menu, a list or a notification nothing is pointed at.
-			if (_system.DesktopPortalService.TopCapturingPortal != null || _system.DesktopPortalService.HitTest(point) != null) return null;
-			if (_system.GetWindowAtPoint(point) is not { EventDispatcher: { } dispatcher } window || window != _system.ActiveWindow) return null;
+			if (_system.DesktopPortalService.TopCapturingPortal != null || _system.DesktopPortalService.HitTest(point) != null) return targets;
+			if (_system.GetWindowAtPoint(point) is not { EventDispatcher: { } dispatcher } window || window != _system.ActiveWindow) return targets;
 
 			var inWindow = GeometryHelpers.TranslateToRelative(window, point, _system.DesktopUpperLeft.Y);
-			var innermost = dispatcher.GetControlAtPosition(inWindow);
-			if (innermost is BaseControl host && host.OwnChildAt(dispatcher.GetControlRelativePosition(host, inWindow)) is (BaseControl { Tooltip.Length: > 0 } child, var bounds))
+			if (dispatcher.GetControlAtPosition(inWindow) is not { } innermost) return targets;
+
+			if (innermost is BaseControl host && host.OwnChildAt(dispatcher.GetControlRelativePosition(host, inWindow)) is (BaseControl child, var place))
 			{
-				var at = dispatcher.GetControlRelativePosition(host, inWindow);
-				return Visible(window, child, new Rectangle(point.X - at.X + bounds.X, point.Y - at.Y + bounds.Y, bounds.Width, bounds.Height));
+				var origin = Origin(host);
+				Add(child, new Point(origin.X + place.X, origin.Y + place.Y), new Size(place.Width, place.Height), child);
+			}
+			for (var control = innermost; control != null; control = control.Container as IWindowControl)
+				if (control is BaseControl found) Add(found, Origin(found), new Size(found.ActualWidth, found.ActualHeight), innermost);
+			return targets;
+
+			Point Origin(IWindowControl control)
+			{
+				var at = dispatcher.GetControlRelativePosition(control, inWindow);
+				return new Point(point.X - at.X, point.Y - at.Y);
 			}
 
-			for (var control = innermost; control != null; control = control.Container as IWindowControl)
+			void Add(BaseControl control, Point origin, Size size, IWindowControl deepest)
 			{
-				if (control is not BaseControl { Tooltip.Length: > 0 } found) continue;
-				var at = dispatcher.GetControlRelativePosition(found, inWindow);
-				return Visible(window, found, new Rectangle(point.X - at.X, point.Y - at.Y, found.ActualWidth, found.ActualHeight));
+				var part = control.TooltipPartAt(new Point(point.X - origin.X, point.Y - origin.Y), deepest);
+				bool ownText = part?.Text is { Length: > 0 };
+				if (!control.MayHaveTooltip && !ownText) return;
+				if (!control.AsksForTooltip && !ownText) part = null; // one text for all of it: it must not blink from row to row
+
+				Rectangle about;
+				if (part is { Row: { } row }) about = Visible(window, Origin(row), new Size(row.ActualWidth - 1, row.ActualHeight), default); // no gap beside a pane
+				else if (part is { } piece) about = Visible(window, new Point(origin.X + piece.Bounds.X, origin.Y + piece.Bounds.Y), new Size(piece.Bounds.Width, piece.Bounds.Height), default);
+				else about = Visible(window, origin, size, control.Margin);
+				if (about.Width > 0 && about.Height > 0) targets.Add(new Target(control, part, about));
 			}
-			return null;
 		}
 
-		/// <summary>The place of a control without its margin and without what its window hides.</summary>
-		private (BaseControl Control, Rectangle About)? Visible(Window window, BaseControl control, Rectangle place)
+		private Target? TargetAt(Point point) => TargetsAt(point) is [var first, ..] ? first : null;
+
+		/// <summary>A place without the margin and without what the window hides.</summary>
+		private Rectangle Visible(Window window, Point origin, Size size, Margin margin)
 		{
-			var margin = control.Margin;
-			place = new Rectangle(place.X + margin.Left, place.Y + margin.Top, Math.Max(1, place.Width - margin.Left - margin.Right), Math.Max(1, place.Height - margin.Top - margin.Bottom));
+			var place = new Rectangle(origin.X + margin.Left, origin.Y + margin.Top, Math.Max(1, size.Width - margin.Left - margin.Right), Math.Max(1, size.Height - margin.Top - margin.Bottom));
 			place.Intersect(new Rectangle(window.Left + window.InsetLeft, window.Top + window.InsetTop + _system.DesktopUpperLeft.Y, window.ContentWidth, window.ContentHeight));
-			return place.Width > 0 && place.Height > 0 ? (control, place) : null;
+			return place;
 		}
 	}
 }

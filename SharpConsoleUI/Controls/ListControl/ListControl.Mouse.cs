@@ -150,6 +150,7 @@ namespace SharpConsoleUI.Controls
 			// Don't process if already handled
 			if (args.Handled)
 				return false;
+			Helpers.MouseCrossing.Raise(this, args, MouseEnter, null);
 
 			_barHover.Update(args, _hoverHighlightsItems && IsClickOnScrollbar(args) ? ScrollbarAxis.Vertical : null);
 
@@ -408,6 +409,11 @@ namespace SharpConsoleUI.Controls
 
 			return -1;
 		}
+
+		private readonly RowTexts _rowTexts = new();
+
+		/// <inheritdoc/>
+		internal override TooltipPart? TooltipPartAt(System.Drawing.Point position, IWindowControl innermost) => _rowTexts.At(position);
 
 		/// <summary>The item at an index, or null when there is none.</summary>
 		private ListItem? ItemAt(int index)

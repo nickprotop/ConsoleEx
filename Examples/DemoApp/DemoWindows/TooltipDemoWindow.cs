@@ -23,7 +23,7 @@ namespace DemoApp.DemoWindows;
 internal static class TooltipDemoWindow
 {
 	private const int WindowWidth = 84;
-	private const int WindowHeight = 29;
+	private const int WindowHeight = 30;
 	private const int NoteWidth = 34;
 	private const int ListRows = 5;
 
@@ -61,13 +61,20 @@ internal static class TooltipDemoWindow
 			Controls.Prompt("Text: ").WithInputWidth(NoteWidth).WithInput(note.Text).Build().BindTwoWay(note, n => n.Text, p => p.Input),
 			Controls.Button("Rest here").Build().Bind(note, n => n.Text, b => b.Tooltip!)));
 
-		page.AddControl(Title("Something tall", "it stays next to the row of the mouse"));
-		page.AddControl(new ListControl(Enumerable.Range(1, ListRows).Select(i => $"Chapter {i}"))
+		page.AddControl(Title("A text for each row and cell", "OnTooltipRequested"));
+		var chapters = Controls.List().OnTooltipRequested((_, e) =>
 		{
-			Tooltip = "Double click opens the chapter",
-			Height = ListRows,
-			Margin = new Margin(2, 0, 2, 0)
-		});
+			if (e.Part is ListItem item) e.Text = $"{item.Text}: {item.Tag} pages";
+		}).Build();
+		for (int i = 1; i <= ListRows; i++) chapters.AddItem(new ListItem($"Chapter {i}") { Tag = 7 * i });
+		chapters.Height = ListRows;
+		var cities = Controls.Table().AddColumn("City", TextJustification.Left, 12).AddColumn("People", TextJustification.Right, 10)
+			.AddRow("Athens", "643 452").AddRow("Patra", "173 600").AddRow("Chania", "54 559").OnTooltipRequested((_, e) =>
+			{
+				if (e.Part is TableHitTestResult { Zone: TableHitZone.Cell, ColumnIndex: 1 }) e.Text = "Census of 2021";
+			}).Build();
+		page.AddControl(Controls.Grid().Columns(GridLength.Star(1), GridLength.Star(1)).Rows(GridLength.Auto())
+			.Place(chapters, 0, 0).Place(cities, 0, 1).WithAlignment(HorizontalAlignment.Stretch).WithMargin(2, 0, 2, 0).Build());
 
 		page.AddControl(Title("For the whole application", "Options.Tooltips"));
 		page.AddControl(Row(

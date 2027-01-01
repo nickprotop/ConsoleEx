@@ -64,6 +64,14 @@ namespace SharpConsoleUI.Controls
 			return item is { IsSeparator: false } ? item : null;
 		}
 
+		/// <inheritdoc/>
+		internal override TooltipPart? TooltipPartAt(System.Drawing.Point position, IWindowControl innermost)
+		{
+			if (ItemAt(position) is not { } item) return null;
+			var drawn = _cachedLayout.Last(rendered => ReferenceEquals(rendered.Item, item));
+			return new TooltipPart(item, new Layout.LayoutRect(drawn.StartX - ActualX, position.Y, drawn.EndX - drawn.StartX, 1));
+		}
+
 		private bool CanClick(StatusBarItem item) => item.OnClick != null || ItemClicked != null || ItemClickedAsync != null;
 
 		/// <summary>Lights the item a click would act on, or puts it out.</summary>

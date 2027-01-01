@@ -39,6 +39,7 @@ ListControl displays a scrollable list of items with selection support. Users ca
 | `ItemActivated` | `EventHandler<ListItem>` | Fired when item is double-clicked or Enter pressed |
 | `GotFocus` | `EventHandler` | Fired when list receives focus |
 | `LostFocus` | `EventHandler` | Fired when list loses focus |
+| `TooltipRequested` | `EventHandler<TooltipRequestedEventArgs>` | Asks for the tooltip of the `ListItem` under the mouse. See [Tooltips](../CONTROLS.md#tooltips) |
 
 ## Creating Lists
 

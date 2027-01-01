@@ -573,6 +573,12 @@ public class LogViewerControl : BaseControl, IInteractiveControl, IFocusableCont
 			return true;
 		}
 
+		if (args.HasAnyFlag(MouseFlags.MouseEnter, MouseFlags.MouseLeave))
+		{
+			Helpers.MouseCrossing.Raise(this, args, MouseEnter, MouseLeave);
+			return false; // the table hears it by itself
+		}
+
 		// Delegate to the table, which owns follow state. Note the window dispatcher bubbles wheel
 		// events deepest-first and stops at the first consumer, so the inner table often handles the
 		// wheel WITHOUT this method ever running — which is exactly why follow state must not live here.

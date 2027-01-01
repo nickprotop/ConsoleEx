@@ -8,6 +8,7 @@
 
 using SharpConsoleUI.Controls;
 using SharpConsoleUI.DataBinding;
+using SharpConsoleUI.Events;
 using SharpConsoleUI.Themes;
 
 namespace SharpConsoleUI.Builders;
@@ -28,6 +29,16 @@ public static class TooltipBuilderExtensions
 			control.Tooltip = text;
 			if (placement != TooltipPlacement.Auto) control.TooltipPlacement = placement;
 		});
+
+	/// <summary>
+	/// Asks for the text when the mouse rested on the control, to give each row, cell or tab one of its own.
+	/// </summary>
+	/// <typeparam name="TBuilder">The builder.</typeparam>
+	/// <param name="builder">The builder of the control.</param>
+	/// <param name="handler">Sets the text for the part under the mouse.</param>
+	/// <returns>The builder, to go on with.</returns>
+	public static TBuilder OnTooltipRequested<TBuilder>(this TBuilder builder, EventHandler<TooltipRequestedEventArgs> handler)
+		where TBuilder : IControlBuilder<BaseControl> => With(builder, control => control.TooltipRequested += handler);
 
 	/// <summary>Sets the side the tooltip takes when there is room for it.</summary>
 	/// <typeparam name="TBuilder">The builder.</typeparam>

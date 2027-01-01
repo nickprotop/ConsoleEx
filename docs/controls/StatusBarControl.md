@@ -155,6 +155,7 @@ Each item in the status bar is a `StatusBarItem` with these properties:
 |-------|-----------|-------------|
 | `ItemClicked` | `StatusBarItemClickedEventArgs` | Fired when any non-separator item is clicked |
 | `MouseClick` | `MouseEventArgs` | Fired on any mouse click on the status bar |
+| `TooltipRequested` | `TooltipRequestedEventArgs` | Asks for the tooltip of the `StatusBarItem` under the mouse. See [Tooltips](../CONTROLS.md#tooltips) |
 
 ## Mouse Interaction
 

@@ -685,6 +685,7 @@ namespace SharpConsoleUI.Controls
 		private string _title = "";
 		private IWindowControl _content = null!;
 		private bool _isClosable;
+		private string? _tooltip;
 
 		/// <summary>
 		/// The <see cref="TabControl"/> that owns this page, or null if the page is not attached to a
@@ -747,10 +748,19 @@ namespace SharpConsoleUI.Controls
 		}
 
 		/// <summary>
-		/// Gets or sets the tooltip text shown when hovering over the tab header.
-		/// Future feature: tooltip display on hover. Not currently rendered; no invalidation.
+		/// Gets or sets the text that shows while the mouse rests on the tab in the header, with markup. Null shows the
+		/// <see cref="BaseControl.Tooltip"/> of the tab control.
 		/// </summary>
-		public string? Tooltip { get; set; }
+		public string? Tooltip
+		{
+			get => _tooltip;
+			set
+			{
+				if (_tooltip == value) return;
+				_tooltip = value;
+				if (Owner is { } owner) owner.Container?.GetConsoleWindowSystem?.Tooltips.Refresh(owner);
+			}
+		}
 
 	}
 }

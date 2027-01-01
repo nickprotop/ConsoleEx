@@ -358,6 +358,8 @@ namespace SharpConsoleUI.Controls
 
 			int itemsToShow = Math.Min(effectiveMaxVisibleItems, items.Count - scrollOffset);
 
+			_rowTexts.Clear();
+
 			// Render each visible item
 			for (int i = 0; i < itemsToShow && currentY < bounds.Bottom - Margin.Bottom; i++)
 			{
@@ -463,6 +465,7 @@ namespace SharpConsoleUI.Controls
 								: "     ";
 						}
 
+						int contentWidth;
 						string itemContent;
 						if (lineIndex == 0 && items[itemIndex].Icon != null)
 						{
@@ -472,6 +475,7 @@ namespace SharpConsoleUI.Controls
 							int iconVisibleLength = GetCachedTextLength(iconText) + 1;
 							itemContent = selectionIndicator + iconMarkup + lineText;
 							int visibleTextLength = UnicodeWidth.GetStringWidth(selectionIndicator) + iconVisibleLength + GetCachedTextLength(lineText);
+							contentWidth = visibleTextLength;
 							int paddingNeeded = Math.Max(0, listWidth - visibleTextLength);
 							if (paddingNeeded > 0) itemContent += new string(' ', paddingNeeded);
 						}
@@ -486,10 +490,12 @@ namespace SharpConsoleUI.Controls
 							}
 							itemContent = selectionIndicator + indent + lineText;
 							int visibleTextLength = UnicodeWidth.GetStringWidth(selectionIndicator) + indent.Length + GetCachedTextLength(lineText);
+							contentWidth = visibleTextLength;
 							int paddingNeeded = Math.Max(0, listWidth - visibleTextLength);
 							if (paddingNeeded > 0) itemContent += new string(' ', paddingNeeded);
 						}
 
+						_rowTexts.Add(items[itemIndex], startX - bounds.X, currentY - bounds.Y, Math.Min(contentWidth, listWidth), startX - bounds.X + listWidth);
 						var itemCells = Parsing.MarkupParser.Parse(itemContent, itemFg, itemBg);
 						buffer.WriteCellsClipped(startX, currentY, itemCells, clipRect);
 

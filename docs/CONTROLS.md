@@ -78,6 +78,33 @@ the role, the color of the [theme](THEMES.md#tooltips), one derived from the win
 The placement is the side it takes when there is room. Without room it takes another one, and it never covers its
 control. `Auto` is below. In a control of more than three rows, such as a list, it is next to the row of the mouse.
 
+#### A text for each row, cell or tab
+
+`TooltipRequested` asks for the text when the mouse rested. `Part` says what is under it:
+
+```csharp
+var files = Controls.List()
+    .OnTooltipRequested((_, e) =>
+    {
+        if (e.Part is ListItem item) e.Text = SizeOf(item);
+    })
+    .Build();
+```
+
+| Control | `Part` | Where the tooltip goes |
+|---------|--------|------------------------|
+| List, tree | `ListItem`, `TreeNode` | After the text of the row, below without room |
+| Table, tree table | `TableHitTestResult` with the zone, the row and the column | Below the cell |
+| Tab control | `TabPage` | Below the tab |
+| Navigation view | `NavigationItem` | Beside the pane |
+| Status bar | `StatusBarItem` | Below or above the item |
+
+`Part` is null on other controls and between the parts. `Text` starts as the `Tooltip` of the control, so a handler sets
+only what differs. Null or empty shows none, or that of the container. `Placement` can be set too. It is asked once for a
+part, not for every move, on the UI thread.
+
+A `TabPage` also has a `Tooltip` of its own, for when the text is fixed.
+
 The properties can be [bound](BINDING.md) like any other. A tooltip on the screen changes with them:
 
 ```csharp

@@ -444,6 +444,170 @@ public class TooltipTests
 		Assert.Equal(new Color(255, 0, 0), _system.ComposedSurface()[at.X, at.Y].Foreground);
 	}
 
+	private void Ask(BaseControl control, Func<object?, string?> text) => control.TooltipRequested += (sender, e) =>
+	{
+		Assert.Same(control, sender);
+		_asked.Add(e.Part);
+		e.Text = text(e.Part) ?? e.Text;
+	};
+
+	private readonly List<object?> _asked = [];
+
+	private Point Shown => _system.Tooltips.Shown!.Bounds.Location;
+
+	[Fact]
+	public void EachRowOfAList_HasItsOwn_AfterItsText()
+	{
+		var list = new ListControl(Enumerable.Range(1, 12).Select(i => $"Row {i:00}")) { VerticalAlignment = VerticalAlignment.Fill };
+		Ask(list, part => part is ListItem item ? $"About {item.Text}" : null);
+		Show([list], at: new Rectangle(0, 0, 30, 9));
+		Mouse(Find("Row 03"));
+		Assert.Empty(_asked);
+		Wait(ControlDefaults.TooltipDelayMs);
+		var row = Find("Row 03");
+		Assert.Equal(new Point(row.X + 7, row.Y), Shown);
+		Assert.True(Sees("About Row 03"));
+		Assert.True(Sees("Row 04"));
+
+		Mouse(row with { X = row.X + 3 }); // the same row: not asked again
+		Assert.True(IsShown);
+		Assert.Single(_asked);
+
+		Mouse(Find("Row 04"));
+		Assert.False(IsShown);
+		Wait(ControlDefaults.TooltipNextDelayMs);
+		Assert.True(Sees("About Row 04"));
+
+		Mouse(Find("Row 04"), MouseFlags.WheeledDown);
+		RestOn("Row 06");
+		Assert.Equal(Find("Row 06").Y, Shown.Y);
+		Assert.Equal("Row 06", ((ListItem)_asked[^1]!).Text);
+	}
+
+	[Fact]
+	public void WithoutRoomBesideARow_ItIsBelow()
+	{
+		var list = new ListControl(["One", "Two", "Three"]);
+		Ask(list, _ => new string('x', 30));
+		Show([list], at: new Rectangle(Width - 20, 0, 20, 9));
+		RestOn("One");
+		Assert.Equal(Find("One").Y + 1, Shown.Y);
+	}
+
+	[Fact]
+	public void TheRowsOfATree()
+	{
+		var tree = new TreeControl { VerticalAlignment = VerticalAlignment.Fill };
+		var root = tree.AddRootNode("Root");
+		root.AddChild("Leaf");
+		root.IsExpanded = true;
+		Ask(tree, part => (part as TreeNode)?.Text + "!");
+		Show([tree]);
+		RestOn("Leaf");
+		Assert.True(Sees("▌ Leaf!"));
+		var leaf = Find("Leaf");
+		Assert.Equal(new Point(leaf.X + 5, leaf.Y), Shown);
+	}
+
+	[Fact]
+	public void TheCellsOfATable_AreBelowTheCell()
+	{
+		var table = Build.Table().AddColumn("Name", width: 12).AddColumn("Place", width: 20).Build();
+		table.AddRow("Anna", "Chania");
+		table.AddRow("Nikos", "Patra");
+		Ask(table, part => part is TableHitTestResult hit ? $"{hit.Zone} {hit.DataRowIndex} {hit.ColumnIndex}" : null);
+		Show([table]);
+		RestOn("Chania");
+		Assert.True(Sees("Cell 0 1"));
+		Assert.Equal(Find("Chania").Y + 1, Shown.Y);
+		Assert.InRange(Find("Chania").X - Shown.X, 0, 2);
+		Mouse(Find("Chania") with { X = Find("Chania").X + 3 }); // elsewhere in the same cell
+		Assert.Single(_asked);
+		Assert.True(IsShown);
+		RestOn("Nikos");
+		Assert.True(Sees("Cell 1 0"));
+		Mouse(new Point(60, 15));
+		RestOn("Place");
+		Assert.True(Sees("Header -1 1"));
+	}
+
+	[Fact]
+	public void ATab_ShowsItsTooltip_AndThePageDoesNot()
+	{
+		var tabs = Build.TabControl().AddTab("First", Build.Label("The page")).AddTab("Second", Build.Label("b")).Build();
+		tabs.TabPages[1].Tooltip = "The second one";
+		Show([tabs]);
+		RestOn("Second");
+		Assert.Equal(new Point(Find("Second").X - 1, Find("Second").Y + 1), Shown);
+		tabs.TabPages[1].Tooltip = "Another text";
+		Render();
+		Assert.True(Sees("Another text"));
+		Mouse(Find("First"));
+		Wait(2000);
+		Assert.False(IsShown);
+
+		tabs.Tooltip = "All the tabs";
+		Mouse(new Point(60, 15));
+		RestOn("First");
+		Assert.True(Sees("All the tabs"));
+	}
+
+	[Fact]
+	public void TheItemsOfAStatusBar()
+	{
+		var bar = Build.StatusBar().AddLeft("F1", "Help", () => { }).AddLeftText("ready").Build();
+		Ask(bar, part => (part as StatusBarItem)?.Label + "?");
+		Show([bar]);
+		RestOn("ready");
+		Assert.True(Sees("ready?"));
+		RestOn("Help");
+		Assert.True(Sees("Help?"));
+	}
+
+	[Fact]
+	public void TheEntriesOfASidebar_AreBesideThePane()
+	{
+		var nav = Build.NavigationView().AddItem("Home").AddItem("Files").WithPaneDisplayMode(NavigationViewDisplayMode.Expanded)
+			.WithAlignment(HorizontalAlignment.Stretch).WithVerticalAlignment(VerticalAlignment.Fill).Build();
+		nav.NavPaneWidth = 20;
+		Ask(nav, part => part is NavigationItem item ? $"{item.Text} opened" : null);
+		Show([nav]);
+		RestOn("Files");
+		Assert.Equal(Find("Files").Y, Shown.Y);
+		Assert.InRange(Shown.X, 19, 22);
+		Assert.True(Sees("Files opened"));
+		Assert.True(Sees("Home"));
+	}
+
+	[Fact]
+	public void AnEmptyAnswer_LeavesItToTheContainer_AndThePlacementCanBeChosen()
+	{
+		var panel = Build.ScrollablePanel().WithTooltip("The panel").Build();
+		var list = new ListControl(["One", "Two"]);
+		list.TooltipRequested += (_, e) => { if (e.Part is ListItem { Text: "Two" }) { e.Text = "Number two"; e.Placement = TooltipPlacement.Above; } };
+		panel.AddControl(Build.Label("\n\n"));
+		panel.AddControl(list);
+		Show([panel]);
+		RestOn("One");
+		Assert.True(Sees("The panel"));
+		Render();
+		Assert.True(IsShown);
+		Mouse(new Point(60, 15));
+		RestOn("Two");
+		Assert.Equal(Find("Two").Y - 1, Find("Number two").Y);
+	}
+
+	[Fact]
+	public void TheApplicationMayCloseTheWindowWhenAsked()
+	{
+		var button = Build.Button("Save").OnTooltipRequested((_, e) => { _system.CloseWindow(_window); e.Text = "Too late"; }).Build();
+		Show([button]);
+		RestOn("Save");
+		Render();
+		Render();
+		Assert.False(IsShown);
+	}
+
 	/// <summary>Every place and size: it is on the screen and not on what it is about.</summary>
 	[Fact]
 	public void WhereverTheControlIs_ItIsNotCovered()

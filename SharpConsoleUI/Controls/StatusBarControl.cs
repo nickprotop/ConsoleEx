@@ -688,6 +688,7 @@ public partial class StatusBarControl : BaseControl, IMouseAwareControl, IColorR
 	public bool ProcessMouseEvent(MouseEventArgs args)
 	{
 		UpdateHover(args);
+		Helpers.MouseCrossing.Raise(this, args, MouseEnter, MouseLeave);
 
 		if (!args.HasAnyFlag(Drivers.MouseFlags.Button1Clicked) || ItemAt(args.Position) is not { } item)
 			return false;

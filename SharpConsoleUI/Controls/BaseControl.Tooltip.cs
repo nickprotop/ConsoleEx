@@ -6,6 +6,10 @@
 // License: MIT
 // -----------------------------------------------------------------------
 
+using System.Drawing;
+using SharpConsoleUI.Core;
+using SharpConsoleUI.Events;
+using SharpConsoleUI.Helpers;
 using SharpConsoleUI.Themes;
 
 namespace SharpConsoleUI.Controls
@@ -25,6 +29,36 @@ namespace SharpConsoleUI.Controls
 		/// the default, shows that of the nearest container that has one. A disabled control shows it too.
 		/// </summary>
 		public string? Tooltip { get => _tooltip; set => SetOption(ref _tooltip, value); }
+
+		/// <summary>
+		/// Occurs when the mouse rested on the control, before its tooltip shows, to give each row, cell or tab a text of
+		/// its own. It comes once for a part and not for every move, so it may take a moment to find the text.
+		/// </summary>
+		/// <example>
+		/// <code>files.TooltipRequested += (_, e) => { if (e.Part is ListItem item) e.Text = SizeOf(item); };</code>
+		/// </example>
+		public event EventHandler<TooltipRequestedEventArgs>? TooltipRequested;
+
+		/// <summary>Whether the control may have a tooltip, by its text or by asking for one.</summary>
+		internal bool MayHaveTooltip => !string.IsNullOrEmpty(_tooltip) || AsksForTooltip;
+
+		/// <summary>Whether the application gives the text, which may differ from part to part.</summary>
+		internal bool AsksForTooltip => TooltipRequested != null;
+
+		/// <summary>Asks the application for the tooltip of a part, or of the control.</summary>
+		internal TooltipRequestedEventArgs RequestTooltip(TooltipPart? part)
+		{
+			var args = new TooltipRequestedEventArgs(part?.Part, part?.Text is { Length: > 0 } own ? own : _tooltip, _tooltipPlacement);
+			if (TooltipRequested is not { } asked) return args;
+			using var scope = new UiCallbackScope(Container?.GetConsoleWindowSystem, "TooltipRequested");
+			asked(this, args);
+			return args;
+		}
+
+		/// <summary>The part with a tooltip of its own at a place in the control. Null: the control is one piece there.</summary>
+		/// <param name="position">The place.</param>
+		/// <param name="innermost">The control the window found there, this one or one inside it.</param>
+		internal virtual TooltipPart? TooltipPartAt(Point position, IWindowControl innermost) => null;
 
 		/// <summary>Gets or sets the side the tooltip takes when there is room for it.</summary>
 		public TooltipPlacement TooltipPlacement { get => _tooltipPlacement; set => SetOption(ref _tooltipPlacement, value); }

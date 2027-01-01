@@ -57,6 +57,7 @@ unscrolled state as soon as an early tab is selected again.
 | `TabChanged` | `TabChangedEventArgs` | Raised after tab has changed |
 | `TabAdded` | `TabEventArgs` | Raised when a tab is added |
 | `TabRemoved` | `TabEventArgs` | Raised when a tab is removed |
+| `TooltipRequested` | `TooltipRequestedEventArgs` | Asks for the tooltip of the `TabPage` under the mouse. See [Tooltips](../CONTROLS.md#tooltips) |
 
 ## Methods
 

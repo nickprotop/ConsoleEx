@@ -158,6 +158,11 @@ namespace SharpConsoleUI.Controls
 		private ScrollbarHover? _barHoverPart;
 		private ScrollbarHover _barHover => _barHoverPart ??= new ScrollbarHover(this);
 
+		private readonly RowTexts _rowTexts = new();
+
+		/// <inheritdoc/>
+		internal override TooltipPart? TooltipPartAt(System.Drawing.Point position, IWindowControl innermost) => _rowTexts.At(position);
+
 		/// <inheritdoc/>
 		public bool ProcessMouseEvent(MouseEventArgs args)
 		{
@@ -166,6 +171,7 @@ namespace SharpConsoleUI.Controls
 
 			if (args.Handled)
 				return false;
+			Helpers.MouseCrossing.Raise(this, args, MouseEnter, null);
 
 			_barHover.Update(args, _hoverEnabled && HitTestRegion(args) == TreeGestureRegion.Scrollbar ? ScrollbarAxis.Vertical : null);
 

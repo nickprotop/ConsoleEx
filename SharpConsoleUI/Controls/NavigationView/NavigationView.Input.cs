@@ -46,6 +46,7 @@ namespace SharpConsoleUI.Controls
 		public bool ProcessMouseEvent(MouseEventArgs args)
 		{
 			if (!IsEnabled) return false;
+			Helpers.MouseCrossing.Raise(this, args, MouseEnter, MouseLeave);
 
 			// Route focus between nav pane and content pane on click events.
 			// The FocusCoordinator handles window-level focus (targeting NavigationView),

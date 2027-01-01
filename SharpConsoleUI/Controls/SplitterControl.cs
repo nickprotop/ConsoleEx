@@ -415,6 +415,7 @@ namespace SharpConsoleUI.Controls
 		public bool ProcessMouseEvent(MouseEventArgs args)
 		{
 			if (!IsEnabled || args.Handled) return false;
+			Helpers.MouseCrossing.Raise(this, args, MouseEnter, MouseLeave);
 
 			UpdateHover(args);
 

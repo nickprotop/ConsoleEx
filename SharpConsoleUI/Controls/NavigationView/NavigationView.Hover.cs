@@ -58,6 +58,16 @@ namespace SharpConsoleUI.Controls
 			row.MouseLeave += (_, _) => { if (_hover.IsLit(item)) _hover.Clear(); };
 		}
 
+		/// <summary>An entry of the pane. Its tooltip goes beside the pane, where it covers no other entry.</summary>
+		internal override TooltipPart? TooltipPartAt(System.Drawing.Point position, IWindowControl innermost)
+		{
+			lock (_itemsLock)
+			{
+				int index = innermost is MarkupControl row ? _itemControls.IndexOf(row) : -1;
+				return index >= 0 && index < _items.Count ? new TooltipPart(_items[index], default, Row: _itemControls[index]) : null;
+			}
+		}
+
 		private void LightEntry(NavigationItem item)
 		{
 			if (_hoverEnabled && IsEnabled && (item.ItemType == NavigationItemType.Header || IsSelectable(item))) _hover.MoveTo(item);

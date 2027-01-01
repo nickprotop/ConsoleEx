@@ -203,6 +203,7 @@ assume on an arbitrary one.
 | `MouseMove` | `EventHandler<MouseEventArgs>` | Fired when the mouse moves over the control |
 | `GotFocus` | `EventHandler` | Fired when the tree receives focus |
 | `LostFocus` | `EventHandler` | Fired when the tree loses focus |
+| `TooltipRequested` | `EventHandler<TooltipRequestedEventArgs>` | Asks for the tooltip of the `TreeNode` under the mouse. See [Tooltips](../CONTROLS.md#tooltips) |
 
 `TreeNodeEventArgs` exposes a single `Node` property (`TreeNode?`) identifying the affected node.
 

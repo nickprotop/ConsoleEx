@@ -62,6 +62,26 @@ public partial class TableControl
 	private ScrollbarHover? _barHoverPart;
 	private ScrollbarHover _barHover => _barHoverPart ??= new ScrollbarHover(this);
 
+	/// <summary>A cell, the header of a column, or a row between its cells.</summary>
+	internal override TooltipPart? TooltipPartAt(System.Drawing.Point position, IWindowControl innermost)
+	{
+		if (_geometry is not { } geometry) return null;
+		var hit = HitTest(position.X, position.Y);
+		if (hit.Zone is not (TableHitZone.Cell or TableHitZone.Header or TableHitZone.Row or TableHitZone.Checkbox)) return null;
+
+		int left = geometry.ContentLeft, right = geometry.ContentRight;
+		if (hit.ColumnIndex >= 0)
+		{
+			left = Math.Max(left, geometry.ToScreen(geometry.GetColumnStart(hit.ColumnIndex)));
+			right = Math.Min(right, geometry.ToScreen(geometry.GetColumnStart(hit.ColumnIndex) + geometry.GetColumnWidth(hit.ColumnIndex)));
+		}
+		var (line, height) = hit.DisplayRowIndex >= 0 && geometry.HasRowBands ? geometry.GetBandForRow(hit.DisplayRowIndex) : (position.Y, 1);
+
+		// The same part for every cell of it that the mouse is on.
+		var part = new TableHitTestResult(hit.Zone, hit.DisplayRowIndex, hit.DataRowIndex, hit.ColumnIndex, hit.ColumnIndex >= 0 ? 0 : -1);
+		return new TooltipPart(part, new Layout.LayoutRect(left, line, Math.Max(1, right - left), Math.Max(1, height)));
+	}
+
 	/// <inheritdoc/>
 	public bool ProcessMouseEvent(MouseEventArgs args)
 	{

@@ -10,6 +10,7 @@ using System.Linq;
 using SharpConsoleUI.Drivers;
 using SharpConsoleUI.Events;
 using SharpConsoleUI.Extensions;
+using SharpConsoleUI.Helpers;
 using SharpConsoleUI.Parsing;
 
 namespace SharpConsoleUI.Controls
@@ -143,10 +144,25 @@ namespace SharpConsoleUI.Controls
 			return new TabHitTestResult(TabHitZone.Tab, tabIndex);
 		}
 
+		/// <summary>A tab in the header, with its close button.</summary>
+		internal override TooltipPart? TooltipPartAt(System.Drawing.Point position, IWindowControl innermost)
+		{
+			if (!ReferenceEquals(innermost, this)) return null; // in the page
+			List<TabPage> snapshot;
+			lock (_tabLock) { snapshot = _tabPages.ToList(); }
+			var hit = HitTestIn(position.X, position.Y, snapshot);
+			if (hit.Zone is not (TabHitZone.Tab or TabHitZone.CloseButton)) return null;
+			var strip = HeaderStrip(snapshot);
+			int drawn = hit.TabIndex - strip.First;
+			var page = snapshot[hit.TabIndex];
+			return new TooltipPart(page, new Layout.LayoutRect(Margin.Left + strip.Offsets[drawn], Margin.Top, strip.Widths[drawn], 1), Text: page.Tooltip);
+		}
+
 		/// <inheritdoc/>
 		public bool ProcessMouseEvent(MouseEventArgs args)
 		{
 			if (!IsEnabled) return false;
+			Helpers.MouseCrossing.Raise(this, args, MouseEnter, MouseLeave);
 
 			List<TabPage> snapshot;
 			lock (_tabLock) { snapshot = _tabPages.ToList(); }

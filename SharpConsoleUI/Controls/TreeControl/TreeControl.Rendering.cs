@@ -286,6 +286,8 @@ namespace SharpConsoleUI.Controls
 			var guideChars = GetGuideChars();
 			int selectedIndex = CurrentSelectedIndex;
 
+			_rowTexts.Clear();
+
 			// Render visible nodes
 			int endIndex = Math.Min(scrollOffset + effectiveMaxVisibleItems, snapshot.Count);
 			int paintRow = 0;
@@ -402,6 +404,8 @@ namespace SharpConsoleUI.Controls
 				{
 					buffer.FillRect(new LayoutRect(startX, paintY, alignOffset, 1), ' ', textColor, nodeBgColor);
 				}
+
+				_rowTexts.Add(node, startX - bounds.X + alignOffset, paintY - bounds.Y, visibleLength, startX - bounds.X + renderContentWidth);
 
 				// Render the node text
 				var cells = Parsing.MarkupParser.Parse(nodeText, textColor, nodeBgColor);

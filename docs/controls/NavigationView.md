@@ -119,6 +119,7 @@ NavigationView supports **headers**, **sub-items**, and **separators** in additi
 | `DisplayModeChanged` | `NavigationViewDisplayMode` | Raised when the resolved display mode changes |
 | `GotFocus` | `EventArgs` | Raised when the control receives focus |
 | `LostFocus` | `EventArgs` | Raised when the control loses focus |
+| `TooltipRequested` | `TooltipRequestedEventArgs` | Asks for the tooltip of the `NavigationItem` under the mouse. See [Tooltips](../CONTROLS.md#tooltips) |
 
 ### Event Args
 

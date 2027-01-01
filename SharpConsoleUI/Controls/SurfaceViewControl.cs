@@ -93,6 +93,7 @@ namespace SharpConsoleUI.Controls
 		public bool ProcessMouseEvent(Events.MouseEventArgs args)
 		{
 			ArgumentNullException.ThrowIfNull(args);
+			Helpers.MouseCrossing.Raise(this, args, MouseEnter, MouseLeave);
 
 			// Most specific first, and only a plain click: a view of someone
 			// else's screen has no drag of its own, and consuming a press it

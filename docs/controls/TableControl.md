@@ -69,6 +69,7 @@ By default, `ReadOnly = true` preserves backward-compatible static table renderi
 | `MouseDoubleClick` | `EventHandler<MouseEventArgs>` | Double click |
 | `GotFocus` | `EventHandler` | Table received focus |
 | `LostFocus` | `EventHandler` | Table lost focus |
+| `TooltipRequested` | `EventHandler<TooltipRequestedEventArgs>` | Asks for the tooltip of a `TableHitTestResult` under the mouse. See [Tooltips](../CONTROLS.md#tooltips) |
 
 ## Creating Tables
 

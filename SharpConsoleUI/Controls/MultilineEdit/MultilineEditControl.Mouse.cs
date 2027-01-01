@@ -75,6 +75,7 @@ namespace SharpConsoleUI.Controls
 		{
 			if (!IsEnabled || !WantsMouseEvents)
 				return false;
+			Helpers.MouseCrossing.Raise(this, args, MouseEnter, MouseLeave);
 
 			_barHover.Update(args, ScrollbarAt(args));
 
