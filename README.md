@@ -476,6 +476,7 @@ SharpConsoleUI is an independent project.
   <a href="https://github.com/Sherifelshryf"><img src="https://github.com/Sherifelshryf.png?size=120" width="60" height="60" alt="Sherifelshryf" title="Sherifelshryf"></a>
   <a href="https://github.com/mhaseebhassan"><img src="https://github.com/mhaseebhassan.png?size=120" width="60" height="60" alt="mhaseebhassan" title="mhaseebhassan"></a>
   <a href="https://github.com/ttbhh892"><img src="https://github.com/ttbhh892.png?size=120" width="60" height="60" alt="ttbhh892" title="ttbhh892"></a>
+  <a href="https://github.com/Noamcelermajer"><img src="https://github.com/Noamcelermajer.png?size=120" width="60" height="60" alt="Noamcelermajer" title="Noamcelermajer"></a>
 </p>
 
 - **[DerPeit](https://github.com/DerPeit):** TreeTableControl and the extensible TableControl it stands on, scrolling, focus and panel fixes, a private security report
@@ -495,6 +496,7 @@ SharpConsoleUI is an independent project.
 - **[Sherifelshryf](https://github.com/Sherifelshryf):** a rule in a grid that no longer pushes the next column out of the window
 - **[mhaseebhassan](https://github.com/mhaseebhassan):** Spectre.Console content that takes the width it needs instead of 80 columns
 - **[ttbhh892](https://github.com/ttbhh892):** the old window title comes back on Windows when a program ends
+- **[Noamcelermajer](https://github.com/Noamcelermajer):** the Windows console is put back when a Ctrl+C signal ends the app
 
 Thanks also to those who reported problems and proposed ideas: [krokots](https://github.com/krokots), [davidkudera](https://github.com/davidkudera), [wokket](https://github.com/wokket), [richardcarrmaker](https://github.com/richardcarrmaker), [CarrnellTech](https://github.com/CarrnellTech), [alex09x](https://github.com/alex09x) and [sqlnew](https://github.com/sqlnew).
 
