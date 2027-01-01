@@ -291,6 +291,10 @@ namespace SharpConsoleUI.Drivers
 			// An unhandled exception ends the process without raising ProcessExit.
 			_unhandledExceptionHandler = OnUnhandledException;
 			AppDomain.CurrentDomain.UnhandledException += _unhandledExceptionHandler;
+
+			// Nor does a Ctrl+C or Ctrl+Break signal on Windows (issue #128).
+			if (OperatingSystem.IsWindows())
+				WindowsSignalExit.Ending += HandBackTerminal;
 		}
 
 		/// <summary>
@@ -791,6 +795,8 @@ namespace SharpConsoleUI.Drivers
 				AppDomain.CurrentDomain.UnhandledException -= _unhandledExceptionHandler;
 				_unhandledExceptionHandler = null;
 			}
+			if (OperatingSystem.IsWindows())
+				WindowsSignalExit.Ending -= HandBackTerminal;
 
 			// Post-restore cleanup via Console (now that Console.Out is back)
 			var mouseDisablePost =
