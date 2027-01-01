@@ -21,7 +21,7 @@ namespace SharpConsoleUI.Controls
 	/// A locale-aware date picker control with inline segment editing and a calendar portal overlay.
 	/// Supports keyboard navigation, digit entry, and mouse interaction.
 	/// </summary>
-	public partial class DatePickerControl : BaseControl, IInteractiveControl, IFocusableControl, IMouseAwareControl, ICursorShapeProvider, IColorRoleableControl
+	public partial class DatePickerControl : BaseControl, IInteractiveControl, IFocusableControl, IMouseAwareControl, ICursorShapeProvider, IColorRoleableControl, IPopupOwner
 	{
 
 		#region ColorRole
@@ -150,8 +150,9 @@ namespace SharpConsoleUI.Controls
 			get => _selectedDate;
 			set
 			{
+				value = ClampDate(value);
 				if (_selectedDate == value) return;
-				_selectedDate = ClampDate(value);
+				_selectedDate = value;
 				OnPropertyChanged();
 				Core.AsyncEvent.Raise(SelectedDateChanged, SelectedDateChangedAsync, this, _selectedDate, Container?.GetConsoleWindowSystem?.LogService);
 				Invalidate(Invalidation.Relayout);
@@ -496,7 +497,7 @@ namespace SharpConsoleUI.Controls
 					SegmentType.Year => new DateTime(Math.Clamp(newValue, 1, 9999), date.Month, Math.Min(date.Day, DateTime.DaysInMonth(Math.Clamp(newValue, 1, 9999), date.Month))),
 					_ => date
 				};
-				SelectedDate = newDate;
+				SelectedDate = newDate + date.TimeOfDay;
 
 				// Auto-advance to next segment after completing a 2-digit entry
 				if (seg.DisplayWidth == 2 && _focusedSegment < _segments.Length - 1)
@@ -524,10 +525,11 @@ namespace SharpConsoleUI.Controls
 			return d;
 		}
 
+		/// <summary>Whether a day can be picked. The limits may carry a time, which says nothing about their own day.</summary>
 		private bool IsDateInRange(DateTime date)
 		{
-			if (_minDate.HasValue && date < _minDate.Value) return false;
-			if (_maxDate.HasValue && date > _maxDate.Value) return false;
+			if (_minDate.HasValue && date.Date < _minDate.Value.Date) return false;
+			if (_maxDate.HasValue && date.Date > _maxDate.Value.Date) return false;
 			return true;
 		}
 
@@ -535,34 +537,10 @@ namespace SharpConsoleUI.Controls
 
 		#region Focus side effects
 
-		private Window? _subscribedWindow;
-
-		/// <inheritdoc/>
-		public override IContainer? Container
+		private protected override void OnFocusLeft()
 		{
-			get => base.Container;
-			set
-			{
-				base.Container = value;
-				var newWindow = this.GetParentWindow();
-				if (!ReferenceEquals(newWindow, _subscribedWindow))
-				{
-					if (_subscribedWindow != null)
-						_subscribedWindow.FocusManager.FocusChanged -= OnFocusChanged;
-					_subscribedWindow = newWindow;
-					if (_subscribedWindow != null)
-						_subscribedWindow.FocusManager.FocusChanged += OnFocusChanged;
-				}
-			}
-		}
-
-		private void OnFocusChanged(object? sender, Core.FocusChangedEventArgs e)
-		{
-			if (ReferenceEquals(e.Previous, this))
-			{
-				if (_isCalendarOpen) CloseCalendar();
-				_pendingDigit = -1;
-			}
+			CloseCalendar();
+			_pendingDigit = -1;
 		}
 
 		#endregion
@@ -581,11 +559,6 @@ namespace SharpConsoleUI.Controls
 		protected override void OnDisposing()
 		{
 			if (_isCalendarOpen) CloseCalendar();
-			if (_subscribedWindow != null)
-			{
-				_subscribedWindow.FocusManager.FocusChanged -= OnFocusChanged;
-				_subscribedWindow = null;
-			}
 			SelectedDateChanged = null;
 			SelectedDateChangedAsync = null;
 			MouseClick = null;

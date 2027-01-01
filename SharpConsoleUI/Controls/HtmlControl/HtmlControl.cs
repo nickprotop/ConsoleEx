@@ -382,7 +382,7 @@ namespace SharpConsoleUI.Controls
 		public bool IsEnabled
 		{
 			get => _isEnabled;
-			set => SetAppearance(ref _isEnabled, value);
+			set { if (SetAppearance(ref _isEnabled, value)) ClearHoverState(); }
 		}
 
 		/// <inheritdoc/>

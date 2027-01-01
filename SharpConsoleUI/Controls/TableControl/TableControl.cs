@@ -354,7 +354,12 @@ public partial class TableControl : BaseControl, IFocusRows, IInteractiveControl
 	public bool IsEnabled
 	{
 		get => _isEnabled;
-		set => SetAppearance(ref _isEnabled, value);
+		set
+		{
+			if (!SetAppearance(ref _isEnabled, value)) return;
+			_hoveredRowIndex = -1; // it gets no mouse events now, so it would never hear that the mouse left
+			_gesture.Reset();
+		}
 	}
 
 	#endregion
@@ -1330,29 +1335,7 @@ public partial class TableControl : BaseControl, IFocusRows, IInteractiveControl
 	/// <summary>
 	/// Traverses up the container hierarchy to find the containing Window.
 	/// </summary>
-	internal Window? FindContainingWindow()
-	{
-		IContainer? currentContainer = Container;
-		const int MaxLevels = 10;
-		int level = 0;
-
-		while (currentContainer != null && level < MaxLevels)
-		{
-			if (currentContainer is Window window)
-				return window;
-
-			if (currentContainer is IWindowControl control)
-				currentContainer = control.Container;
-			else if (currentContainer is ColumnContainer columnContainer)
-				currentContainer = columnContainer.OwnerControl?.Container;
-			else
-				break;
-
-			level++;
-		}
-
-		return null;
-	}
+	internal Window? FindContainingWindow() => this.GetParentWindow();
 
 	#endregion
 

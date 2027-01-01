@@ -89,7 +89,12 @@ namespace SharpConsoleUI.Controls
 		public bool IsEnabled
 		{
 			get => _isEnabled;
-			set { if (SetAppearance(ref _isEnabled, value)) RefreshAllItemMarkup(); }
+			set
+			{
+				if (!SetAppearance(ref _isEnabled, value)) return;
+				_navScrollPanel.IsEnabled = value; // a click reaches it without asking the view
+				RefreshAllItemMarkup();
+			}
 		}
 
 		private bool _isEnabled = true;

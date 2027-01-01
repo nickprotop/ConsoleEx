@@ -146,6 +146,8 @@ namespace SharpConsoleUI.Controls
 		/// <inheritdoc/>
 		public bool ProcessMouseEvent(MouseEventArgs args)
 		{
+			if (!IsEnabled) return false;
+
 			List<TabPage> snapshot;
 			lock (_tabLock) { snapshot = _tabPages.ToList(); }
 
@@ -198,7 +200,13 @@ namespace SharpConsoleUI.Controls
 		}
 
 		/// <inheritdoc/>
-		public bool IsEnabled { get; set; } = true;
+		public bool IsEnabled
+		{
+			get => _isEnabled;
+			set => SetAppearance(ref _isEnabled, value);
+		}
+
+		private bool _isEnabled = true;
 
 		/// <inheritdoc/>
 		// Left/Right change the active tab; everything else is unhandled so Tab/Shift+Tab
@@ -217,7 +225,7 @@ namespace SharpConsoleUI.Controls
 
 		// IFocusableControl — the header row is a real Tab focus stop.
 		/// <inheritdoc/>
-		public bool CanReceiveFocus { get { lock (_tabLock) { return _tabPages.Count > 0; } } }
+		public bool CanReceiveFocus { get { lock (_tabLock) { return IsEnabled && _tabPages.Count > 0; } } }
 
 		#endregion
 	}

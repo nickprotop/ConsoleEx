@@ -371,6 +371,7 @@ namespace SharpConsoleUI.Controls
 			Color unfilledColor = UnfilledColor ?? Color.Grey35;
 			Color percentageColor = PercentageColor ?? Color.White;
 			var effectiveBg = Color.Transparent;
+			Color contentBg = _backgroundColorValue ?? Color.Transparent;
 
 			int startX = bounds.X + Margin.Left;
 			int startY = bounds.Y + Margin.Top;
@@ -385,10 +386,10 @@ namespace SharpConsoleUI.Controls
 				if (currentY >= clipRect.Y && currentY < clipRect.Bottom && currentY < bounds.Bottom)
 				{
 					// Fill the header line
-					ControlRenderingHelpers.FillRect(buffer, new LayoutRect(bounds.X, currentY, bounds.Width, 1), defaultFg, effectiveBg);
+					ControlRenderingHelpers.FillRect(buffer, new LayoutRect(startX, currentY, Math.Max(0, bounds.Width - Margin.Left - Margin.Right), 1), defaultFg, contentBg);
 
 					// Parse header with markup support and paint cells
-					var headerCells = Parsing.MarkupParser.Parse(_header, defaultFg, effectiveBg);
+					var headerCells = Parsing.MarkupParser.Parse(_header, defaultFg, contentBg);
 					int headerX = startX;
 					foreach (var cell in headerCells)
 					{
@@ -412,19 +413,19 @@ namespace SharpConsoleUI.Controls
 			if (currentY >= clipRect.Y && currentY < clipRect.Bottom && currentY < bounds.Bottom)
 			{
 				// Fill the bar line background
-				ControlRenderingHelpers.FillRect(buffer, new LayoutRect(bounds.X, currentY, bounds.Width, 1), defaultFg, effectiveBg);
+				ControlRenderingHelpers.FillRect(buffer, new LayoutRect(startX, currentY, Math.Max(0, bounds.Width - Margin.Left - Margin.Right), 1), defaultFg, contentBg);
 
 				int currentX = startX;
 
 				if (_isIndeterminate)
 				{
 					// Indeterminate mode: paint pulsing bar
-					PaintIndeterminateBar(buffer, contentClip, bounds, currentX, currentY, barWidth, filledColor, unfilledColor, effectiveBg);
+					PaintIndeterminateBar(buffer, contentClip, bounds, currentX, currentY, barWidth, filledColor, unfilledColor, contentBg);
 				}
 				else
 				{
 					// Determinate mode: paint filled/unfilled portions
-					PaintDeterminateBar(buffer, contentClip, bounds, currentX, currentY, barWidth, filledColor, unfilledColor, effectiveBg);
+					PaintDeterminateBar(buffer, contentClip, bounds, currentX, currentY, barWidth, filledColor, unfilledColor, contentBg);
 					currentX = startX + barWidth;
 
 					// Paint percentage if showing

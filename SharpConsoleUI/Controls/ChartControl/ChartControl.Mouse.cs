@@ -91,6 +91,13 @@ namespace SharpConsoleUI.Controls
 			// drag and whatever else wanted the event.
 			if (!WantsMouseEvents) return false;
 
+			if (args.HasFlag(MouseFlags.MouseLeave))
+			{
+				ClearHover();
+				RaiseMouse(MouseLeave, args);
+				return true;
+			}
+
 			if (_enableZoom && args.HasAnyFlag(MouseFlags.WheeledUp, MouseFlags.WheeledDown))
 			{
 				return HandleWheel(args);

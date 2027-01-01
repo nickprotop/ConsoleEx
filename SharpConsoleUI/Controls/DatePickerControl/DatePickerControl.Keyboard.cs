@@ -174,25 +174,18 @@ namespace SharpConsoleUI.Controls
 
 		private void MoveHighlightedDay(int delta)
 		{
-			int newDay = _highlightedDay + delta;
-
-			if (newDay < 1)
+			DateTime day;
+			try
 			{
-				// Move to previous month
-				NavigateCalendarMonth(-1);
-				_highlightedDay = _cachedDaysInMonth;
+				day = new DateTime(_displayMonth.Year, _displayMonth.Month, _highlightedDay).AddDays(delta);
 			}
-			else if (newDay > _cachedDaysInMonth)
+			catch (ArgumentOutOfRangeException)
 			{
-				// Move to next month
-				NavigateCalendarMonth(1);
-				_highlightedDay = 1;
-			}
-			else
-			{
-				_highlightedDay = newDay;
+				return; // the calendar ends here
 			}
 
+			if (day.Month != _displayMonth.Month) NavigateCalendarMonth(Math.Sign(delta));
+			_highlightedDay = day.Day;
 			Invalidate(Invalidation.Relayout);
 		}
 
@@ -218,7 +211,7 @@ namespace SharpConsoleUI.Controls
 				var newDate = new DateTime(_displayMonth.Year, _displayMonth.Month, _highlightedDay);
 				if (IsDateInRange(newDate))
 				{
-					SelectedDate = newDate;
+					SelectedDate = newDate + (_selectedDate?.TimeOfDay ?? TimeSpan.Zero);
 				}
 			}
 			catch (ArgumentOutOfRangeException)

@@ -62,6 +62,8 @@ public partial class TableControl
 	/// <inheritdoc/>
 	public bool ProcessMouseEvent(MouseEventArgs args)
 	{
+		if (!_isEnabled) return false;
+
 		// Mouse enter/leave/move events
 		if (args.HasFlag(MouseFlags.MouseEnter))
 		{

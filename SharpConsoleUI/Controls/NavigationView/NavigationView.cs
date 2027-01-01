@@ -24,7 +24,7 @@ namespace SharpConsoleUI.Controls
 	/// </summary>
 	public partial class NavigationView : BaseControl, IInteractiveControl,
 		IFocusableControl, IMouseAwareControl, IContainer, IContainerControl,
-		IFocusScope, IColorRoleableControl, IDisposesChildrenOnRemove
+		IFocusScope, IColorRoleableControl, IDisposesChildrenOnRemove, IPopupOwner
 	{
 
 		#region ColorRole

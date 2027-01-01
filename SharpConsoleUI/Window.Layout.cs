@@ -234,6 +234,17 @@ namespace SharpConsoleUI
 			}
 		}
 
+		/// <summary>The controls of this window that show a popup right now.</summary>
+		internal List<Controls.IPopupOwner> PopupOwners { get; } = new();
+
+		/// <summary>Closes the popups whose control was disabled, hidden or removed, or is in something that was.</summary>
+		private void CloseAbandonedPopups()
+		{
+			if (PopupOwners.Count == 0) return;
+			foreach (var owner in PopupOwners.ToArray())
+				if (!owner.IsUsableIn(this)) owner.ClosePopup();
+		}
+
 		/// <summary>
 		/// Gets the root layout node for this window.
 		/// </summary>
@@ -302,6 +313,8 @@ namespace SharpConsoleUI
 				// renderer exists) re-enters and rebuilds. Do NOT clear PendingWork here.
 				return;
 			}
+
+			CloseAbandonedPopups();
 
 			// Consume = atomic snapshot-and-clear of the frame intent, BEFORE any work. This is the ONLY
 			// consume point; the accumulator resets to None here and is re-raised by any later Request.

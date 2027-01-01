@@ -126,6 +126,7 @@ namespace SharpConsoleUI.Controls
 				{
 					// Check if click is near the thumb
 					int thumbPos = SliderRenderingHelper.ValueToPosition(_value, _minValue, _maxValue, trackLength);
+					if (isVertical) thumbPos = trackLength - 1 - thumbPos; // the highest value is on the first row
 					int distance = Math.Abs(trackPos - thumbPos);
 
 					if (distance > ControlDefaults.SliderThumbHitRadius)

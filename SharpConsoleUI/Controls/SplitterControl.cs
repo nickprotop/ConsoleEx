@@ -57,7 +57,6 @@ namespace SharpConsoleUI.Controls
 
 		private Color? _backgroundColorValue;
 		private Color _borderColor = Color.White;
-		private Window? _subscribedWindow;
 		private Color? _draggingBackgroundColorValue;
 		private Color? _draggingForegroundColorValue;
 		private Color? _focusedBackgroundColorValue;
@@ -122,25 +121,15 @@ namespace SharpConsoleUI.Controls
 			{
 				base.Container = value;
 				Invalidate(Invalidation.Relayout);
-				var newWindow = this.GetParentWindow();
-				if (!ReferenceEquals(newWindow, _subscribedWindow))
-				{
-					if (_subscribedWindow != null)
-						_subscribedWindow.FocusManager.FocusChanged -= OnFocusChanged;
-					_subscribedWindow = newWindow;
-					if (_subscribedWindow != null)
-						_subscribedWindow.FocusManager.FocusChanged += OnFocusChanged;
-				}
 			}
 		}
 
-		private void OnFocusChanged(object? sender, FocusChangedEventArgs e)
+		private protected override void OnFocusLeft()
 		{
-			if (ReferenceEquals(e.Previous, this) && _isDragging)
-			{
-				_isDragging = false;
-				_isMouseDragging = false;
-			}
+			if (!_isDragging) return;
+			_isDragging = false;
+			_isMouseDragging = false;
+			Invalidate(Invalidation.Repaint);
 		}
 
 		/// <summary>
@@ -271,16 +260,6 @@ namespace SharpConsoleUI.Controls
 			{
 				var validatedValue = value.HasValue ? Math.Max(1, value.Value) : value;
 				base.Width = validatedValue;
-			}
-		}
-
-		/// <inheritdoc/>
-		protected override void OnDisposing()
-		{
-			if (_subscribedWindow != null)
-			{
-				_subscribedWindow.FocusManager.FocusChanged -= OnFocusChanged;
-				_subscribedWindow = null;
 			}
 		}
 

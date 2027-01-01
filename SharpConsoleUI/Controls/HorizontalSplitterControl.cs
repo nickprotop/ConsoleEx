@@ -63,7 +63,6 @@ namespace SharpConsoleUI.Controls
 		private Color? _focusedBackgroundColorValue;
 		private Color? _focusedForegroundColorValue;
 
-		private Window? _subscribedWindow;
 		private bool _isDragging;
 		private bool _isEnabled = true;
 		private bool _isMouseDragging;
@@ -136,15 +135,6 @@ namespace SharpConsoleUI.Controls
 				if (_aboveControl == null && _belowControl == null)
 					_neighborsResolved = false;
 				Invalidate(Invalidation.Relayout);
-				var newWindow = this.GetParentWindow();
-				if (!ReferenceEquals(newWindow, _subscribedWindow))
-				{
-					if (_subscribedWindow != null)
-						_subscribedWindow.FocusManager.FocusChanged -= OnFocusChanged;
-					_subscribedWindow = newWindow;
-					if (_subscribedWindow != null)
-						_subscribedWindow.FocusManager.FocusChanged += OnFocusChanged;
-				}
 			}
 		}
 
@@ -643,13 +633,12 @@ namespace SharpConsoleUI.Controls
 
 		#region IFocusableControl Implementation
 
-		private void OnFocusChanged(object? sender, Core.FocusChangedEventArgs e)
+		private protected override void OnFocusLeft()
 		{
-			if (ReferenceEquals(e.Previous, this) && _isDragging)
-			{
-				_isDragging = false;
-				_isMouseDragging = false;
-			}
+			if (!_isDragging) return;
+			_isDragging = false;
+			_isMouseDragging = false;
+			Invalidate(Invalidation.Repaint);
 		}
 
 		#endregion
@@ -737,16 +726,6 @@ namespace SharpConsoleUI.Controls
 		public override System.Drawing.Size GetLogicalContentSize()
 		{
 			return new System.Drawing.Size(1, 1);
-		}
-
-		/// <inheritdoc/>
-		protected override void OnDisposing()
-		{
-			if (_subscribedWindow != null)
-			{
-				_subscribedWindow.FocusManager.FocusChanged -= OnFocusChanged;
-				_subscribedWindow = null;
-			}
 		}
 
 		/// <inheritdoc/>

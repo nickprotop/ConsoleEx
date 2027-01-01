@@ -11,7 +11,7 @@ A dropdown/combobox control that displays a list of selectable items with keyboa
 
 The `DropdownControl` renders a single-line header showing the prompt and the currently selected item, followed by a triangle indicator. Activating the control expands a scrollable list of items rendered as a portal overlay, so the list can extend beyond the bounds of the parent container without affecting the control's own height (which stays constant at one line plus margins).
 
-The dropdown supports full keyboard navigation (arrow keys, Home/End, Page Up/Down), type-ahead search (type the first letters of an item to jump to it), and mouse interaction including hover highlighting, click-to-select, and wheel scrolling. The open list auto-flips upward when there is not enough room below the header. Items can carry an optional icon, an icon color, a programmatic `Value`, and an arbitrary `Tag` for associating user data.
+The dropdown supports full keyboard navigation (arrow keys, Home/End, Page Up/Down), type-ahead search (type the first letters of an item to jump to it), and mouse interaction including hover highlighting, click-to-select, and wheel scrolling. The open list auto-flips upward when there is not enough room below the header. Items can carry an optional icon, an icon color, a programmatic `Value`, and an arbitrary `Tag` for associating user data. An item with `IsEnabled = false` is shown dimmed; the keys skip it and a click does not pick it.
 
 Selection is exposed three ways — by index (`SelectedIndex`), by item (`SelectedItem`), and by text/value (`SelectedValue`) — each with its own change event. A custom `ItemFormatter` delegate lets you control how each item is rendered in the open list.
 

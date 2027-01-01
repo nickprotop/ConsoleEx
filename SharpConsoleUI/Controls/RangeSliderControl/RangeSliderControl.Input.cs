@@ -249,13 +249,13 @@ namespace SharpConsoleUI.Controls
 				int start = _lastLayoutBounds.X + Margin.Left;
 				if (_showMinMaxLabels)
 					start += FormatValue(_minValue).Length + ControlDefaults.SliderLabelSpacing;
-				return start;
+				return start + 1; // past the end cap
 			}
 			else
 			{
 				int start = _lastLayoutBounds.Y + Margin.Top;
 				if (_showMinMaxLabels) start += 1;
-				return start;
+				return start + 1; // past the end cap
 			}
 		}
 
@@ -266,13 +266,13 @@ namespace SharpConsoleUI.Controls
 				int start = Margin.Left;
 				if (_showMinMaxLabels)
 					start += FormatValue(_minValue).Length + ControlDefaults.SliderLabelSpacing;
-				return start;
+				return start + 1; // past the end cap
 			}
 			else
 			{
 				int start = Margin.Top;
 				if (_showMinMaxLabels) start += 1;
-				return start;
+				return start + 1; // past the end cap
 			}
 		}
 
@@ -293,13 +293,13 @@ namespace SharpConsoleUI.Controls
 				{
 					available -= FormatValue(_maxValue).Length * 2 + 1 + ControlDefaults.SliderLabelSpacing;
 				}
-				return Math.Max(ControlDefaults.SliderMinTrackLength, available);
+				return Math.Max(ControlDefaults.SliderMinTrackLength, available - 2);
 			}
 			else
 			{
 				int available = _lastLayoutBounds.Height - Margin.Top - Margin.Bottom;
 				if (_showMinMaxLabels) available -= 2;
-				return Math.Max(ControlDefaults.SliderMinTrackLength, available);
+				return Math.Max(ControlDefaults.SliderMinTrackLength, available - 2);
 			}
 		}
 	}

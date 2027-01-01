@@ -490,7 +490,19 @@ public class LogViewerControl : BaseControl, IInteractiveControl, IFocusableCont
 	/// <inheritdoc/>
 	public bool HasFocus => ComputeHasFocus();
 	/// <inheritdoc/>
-	public bool IsEnabled { get; set; } = true;
+	public bool IsEnabled
+	{
+		get => _isEnabled;
+		set
+		{
+			if (!SetAppearance(ref _isEnabled, value)) return;
+			// The mouse reaches these two without asking the viewer.
+			_table.IsEnabled = value;
+			if (_toolbar != null) _toolbar.IsEnabled = value;
+		}
+	}
+
+	private bool _isEnabled = true;
 	/// <inheritdoc/>
 	public bool CanReceiveFocus => Visible && IsEnabled;
 	/// <inheritdoc/>
@@ -501,7 +513,16 @@ public class LogViewerControl : BaseControl, IInteractiveControl, IFocusableCont
 	/// <inheritdoc/>
 	public bool ProcessKey(ConsoleKeyInfo keyInfo)
 	{
-		if (!IsEnabled || !HasFocus) return false;
+		if (!IsEnabled) return false;
+
+		// After a click the table inside has the focus, and passes on the keys it has no use for.
+		if (!HasFocus)
+		{
+			if (keyInfo.Key != ConsoleKey.Delete || !_table.HasFocus) return false;
+			_table.AutoScroll = _autoScroll;
+			_logService.ClearLogs();
+			return true;
+		}
 
 		if (keyInfo.Key == ConsoleKey.Delete ||
 			(keyInfo.Key == ConsoleKey.C && keyInfo.Modifiers.HasFlag(ConsoleModifiers.Control)))

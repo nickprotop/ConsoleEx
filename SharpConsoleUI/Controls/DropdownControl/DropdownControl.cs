@@ -25,7 +25,7 @@ namespace SharpConsoleUI.Controls
 	/// A dropdown/combobox control that displays a list of selectable items.
 	/// Supports keyboard navigation, type-ahead search, and custom item formatting.
 	/// </summary>
-	public partial class DropdownControl : BaseControl, IInteractiveControl, IFocusableControl, IMouseAwareControl, IColorRoleableControl
+	public partial class DropdownControl : BaseControl, IInteractiveControl, IFocusableControl, IMouseAwareControl, IColorRoleableControl, IPopupOwner
 	{
 
 		#region ColorRole
@@ -683,27 +683,6 @@ namespace SharpConsoleUI.Controls
 			return new System.Drawing.Size(width, height);
 		}
 
-		private Window? _subscribedWindow;
-
-		/// <inheritdoc/>
-		public override IContainer? Container
-		{
-			get => base.Container;
-			set
-			{
-				base.Container = value;
-				var newWindow = this.GetParentWindow();
-				if (!ReferenceEquals(newWindow, _subscribedWindow))
-				{
-					if (_subscribedWindow != null)
-						_subscribedWindow.FocusManager.FocusChanged -= OnFocusChanged;
-					_subscribedWindow = newWindow;
-					if (_subscribedWindow != null)
-						_subscribedWindow.FocusManager.FocusChanged += OnFocusChanged;
-				}
-			}
-		}
-
 		/// <inheritdoc/>
 		protected override void OnDisposing()
 		{
@@ -711,16 +690,12 @@ namespace SharpConsoleUI.Controls
 			base.OnDisposing();
 		}
 
-		private void OnFocusChanged(object? sender, Core.FocusChangedEventArgs e)
+		private protected override void OnFocusLeft()
 		{
-			if (ReferenceEquals(e.Previous, this))
-			{
-				_mouseHoveredIndex = -1;
-				_isHeaderPressed = false;
-				_highlightedIndex = CurrentSelectedIndex;
-				if (_isDropdownOpen)
-					IsDropdownOpen = false;
-			}
+			_mouseHoveredIndex = -1;
+			_isHeaderPressed = false;
+			_highlightedIndex = CurrentSelectedIndex;
+			IsDropdownOpen = false;
 		}
 
 		// Calculate header width using the standard ComboBox pattern:

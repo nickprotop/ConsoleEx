@@ -71,7 +71,7 @@ namespace SharpConsoleUI.Controls
 			SetActualBounds(bounds);
 			_lastLayoutBounds = bounds;
 
-			Color bgColor = _backgroundColorValue ?? Container?.BackgroundColor ?? defaultBg;
+			Color bgColor = _backgroundColorValue ?? Color.Transparent;
 			var effectiveBg = Color.Transparent;
 
 			int startX = bounds.X + Margin.Left;
@@ -82,11 +82,11 @@ namespace SharpConsoleUI.Controls
 
 			if (_orientation == SliderOrientation.Horizontal)
 			{
-				PaintHorizontal(buffer, bounds, clipRect, startX, startY, defaultFg, effectiveBg);
+				PaintHorizontal(buffer, bounds, clipRect, startX, startY, defaultFg, bgColor);
 			}
 			else
 			{
-				PaintVertical(buffer, bounds, clipRect, startX, startY, defaultFg, effectiveBg);
+				PaintVertical(buffer, bounds, clipRect, startX, startY, defaultFg, bgColor);
 			}
 
 			int contentEndY = _orientation == SliderOrientation.Horizontal
@@ -106,7 +106,7 @@ namespace SharpConsoleUI.Controls
 				return;
 
 			// Fill line background
-			ControlRenderingHelpers.FillRect(buffer, new LayoutRect(bounds.X, y, bounds.Width, 1), defaultFg, bgColor);
+			ControlRenderingHelpers.FillRect(buffer, new LayoutRect(startX, y, Math.Max(0, bounds.Width - Margin.Left - Margin.Right), 1), defaultFg, bgColor);
 
 			int currentX = startX;
 
@@ -206,7 +206,7 @@ namespace SharpConsoleUI.Controls
 			{
 				if (currentY >= clipRect.Y && currentY < clipRect.Bottom && currentY < bounds.Bottom)
 				{
-					ControlRenderingHelpers.FillRect(buffer, new LayoutRect(bounds.X, currentY, bounds.Width, 1), defaultFg, bgColor);
+					ControlRenderingHelpers.FillRect(buffer, new LayoutRect(startX, currentY, Math.Max(0, bounds.Width - Margin.Left - Margin.Right), 1), defaultFg, bgColor);
 					string maxLabel = FormatValue(_maxValue);
 					PaintLabel(buffer, clipRect, bounds, startX, currentY, maxLabel, defaultFg, bgColor);
 				}
@@ -227,7 +227,7 @@ namespace SharpConsoleUI.Controls
 			// Paint top end-cap
 			if (trackStart >= clipRect.Y && trackStart < clipRect.Bottom && trackStart < bounds.Bottom)
 			{
-				ControlRenderingHelpers.FillRect(buffer, new LayoutRect(bounds.X, trackStart, bounds.Width, 1), defaultFg, bgColor);
+				ControlRenderingHelpers.FillRect(buffer, new LayoutRect(startX, trackStart, Math.Max(0, bounds.Width - Margin.Left - Margin.Right), 1), defaultFg, bgColor);
 				if (startX >= clipRect.X && startX < clipRect.Right && startX < bounds.Right)
 					buffer.SetNarrowCell(startX, trackStart, ControlDefaults.SliderVerticalTopCap, trackColor, bgColor);
 			}
@@ -243,7 +243,7 @@ namespace SharpConsoleUI.Controls
 				int paintY = trackContentStart + i;
 				if (paintY >= clipRect.Y && paintY < clipRect.Bottom && paintY < bounds.Bottom)
 				{
-					ControlRenderingHelpers.FillRect(buffer, new LayoutRect(bounds.X, paintY, bounds.Width, 1), defaultFg, bgColor);
+					ControlRenderingHelpers.FillRect(buffer, new LayoutRect(startX, paintY, Math.Max(0, bounds.Width - Margin.Left - Margin.Right), 1), defaultFg, bgColor);
 
 					if (i == thumbRow)
 					{
@@ -277,7 +277,7 @@ namespace SharpConsoleUI.Controls
 			int bottomCapY = trackContentStart + trackLength;
 			if (bottomCapY >= clipRect.Y && bottomCapY < clipRect.Bottom && bottomCapY < bounds.Bottom)
 			{
-				ControlRenderingHelpers.FillRect(buffer, new LayoutRect(bounds.X, bottomCapY, bounds.Width, 1), defaultFg, bgColor);
+				ControlRenderingHelpers.FillRect(buffer, new LayoutRect(startX, bottomCapY, Math.Max(0, bounds.Width - Margin.Left - Margin.Right), 1), defaultFg, bgColor);
 				if (startX >= clipRect.X && startX < clipRect.Right && startX < bounds.Right)
 					buffer.SetNarrowCell(startX, bottomCapY, ControlDefaults.SliderVerticalBottomCap, trackColor, bgColor);
 			}
@@ -289,7 +289,7 @@ namespace SharpConsoleUI.Controls
 			{
 				if (currentY >= clipRect.Y && currentY < clipRect.Bottom && currentY < bounds.Bottom)
 				{
-					ControlRenderingHelpers.FillRect(buffer, new LayoutRect(bounds.X, currentY, bounds.Width, 1), defaultFg, bgColor);
+					ControlRenderingHelpers.FillRect(buffer, new LayoutRect(startX, currentY, Math.Max(0, bounds.Width - Margin.Left - Margin.Right), 1), defaultFg, bgColor);
 					string minLabel = FormatValue(_minValue);
 					PaintLabel(buffer, clipRect, bounds, startX, currentY, minLabel, defaultFg, bgColor);
 				}

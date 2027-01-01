@@ -20,6 +20,11 @@ namespace SharpConsoleUI.Controls
 	{
 		#region Portal Methods
 
+		// The window the popup is in, while it is open
+		private Window? _portalWindow;
+
+		void IPopupOwner.ClosePopup() => CloseDropdown();
+
 		/// <summary>
 		/// Opens the dropdown and creates the portal overlay.
 		/// </summary>
@@ -33,7 +38,7 @@ namespace SharpConsoleUI.Controls
 			CalculatePortalBounds();
 
 			// Create portal content and add to window
-			var window = Container as Window ?? FindContainingWindow();
+			var window = this.GetParentWindow();
 			if (window != null)
 			{
 				_portalContent = new DropdownPortalContent(this);
@@ -45,6 +50,8 @@ namespace SharpConsoleUI.Controls
 					CloseDropdown();
 				};
 				_dropdownPortal = window.CreatePortal(this, _portalContent);
+				_portalWindow = window;
+				window.PopupOwners.Add(this);
 			}
 
 			Invalidate(Invalidation.Relayout);
@@ -57,17 +64,12 @@ namespace SharpConsoleUI.Controls
 		{
 			if (!_isDropdownOpen) return;
 
-			// Remove portal
-			if (_dropdownPortal != null)
-			{
-				var window = Container as Window ?? FindContainingWindow();
-				if (window != null)
-				{
-					window.RemovePortal(this, _dropdownPortal);
-				}
-				_dropdownPortal = null;
-				_portalContent = null;
-			}
+			// The window is remembered: a control that was removed can no longer find it.
+			_portalWindow?.PopupOwners.Remove(this);
+			if (_dropdownPortal != null) _portalWindow?.RemovePortal(this, _dropdownPortal);
+			_dropdownPortal = null;
+			_portalContent = null;
+			_portalWindow = null;
 
 			_isDropdownOpen = false;
 			_mouseHoveredIndex = -1;
@@ -85,7 +87,7 @@ namespace SharpConsoleUI.Controls
 			int screenWidth = 160;
 			int screenHeight = 40;
 
-			var window = Container as Window ?? FindContainingWindow();
+			var window = this.GetParentWindow();
 			if (window != null)
 			{
 				screenWidth = window.Width;
@@ -222,6 +224,9 @@ namespace SharpConsoleUI.Controls
 						itemFg = HighlightForegroundColor;
 					}
 
+					if (!items[itemIndex].IsEnabled)
+						itemFg = Container?.GetConsoleWindowSystem?.Theme?.DropdownDisabledForegroundColor ?? Color.Grey;
+
 					string selectionIndicator = itemIndex == highlightedIdx ? "● " : "  ";
 					string itemContent = selectionIndicator + itemText;
 					int visibleTextLength = 2 + Parsing.MarkupParser.StripLength(itemText);
@@ -256,47 +261,5 @@ namespace SharpConsoleUI.Controls
 
 		#endregion
 
-		// Helper method to traverse up the container hierarchy until finding a Window instance
-		private Window? FindContainingWindow()
-		{
-			// Start with the immediate container
-			IContainer? currentContainer = Container;
-
-			// Maximum number of levels to prevent infinite loops in case of circular references
-			const int MaxLevels = 10;
-			int level = 0;
-
-			// Continue traversing up until we find a Window or reach the top
-			while (currentContainer != null && level < MaxLevels)
-			{
-				// If the current container is a Window, return it
-				if (currentContainer is Window window)
-				{
-					return window;
-				}
-
-				// If the current container is an IWindowControl, move up to its container
-				if (currentContainer is IWindowControl control)
-				{
-					currentContainer = control.Container;
-				}
-				else
-				{
-					if (currentContainer is ColumnContainer columnContainer)
-					{
-						currentContainer = columnContainer.OwnerControl?.Container;
-					}
-					else
-					{
-						break;
-					}
-				}
-
-				level++;
-			}
-
-			// If we didn't find a Window in the hierarchy, return null
-			return null;
-		}
 	}
 }

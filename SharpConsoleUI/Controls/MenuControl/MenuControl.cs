@@ -20,7 +20,7 @@ namespace SharpConsoleUI.Controls;
 /// A full-featured menu control supporting horizontal (menu bar) and vertical (sidebar) orientations,
 /// unlimited submenu nesting, keyboard and mouse navigation, and overlay rendering.
 /// </summary>
-public partial class MenuControl : BaseControl, IInteractiveControl, IFocusableControl, IMouseAwareControl, IContainer, IColorRoleableControl
+public partial class MenuControl : BaseControl, IInteractiveControl, IFocusableControl, IMouseAwareControl, IContainer, IColorRoleableControl, IPopupOwner
 {
 
 	#region ColorRole
@@ -313,7 +313,13 @@ public partial class MenuControl : BaseControl, IInteractiveControl, IFocusableC
 	public bool IsEnabled
 	{
 		get => _enabled;
-		set => SetAppearance(ref _enabled, value);
+		set
+		{
+			// A disabled menu gets no mouse events, so it would never hear that the mouse left.
+			if (!SetAppearance(ref _enabled, value) || value) return;
+			_hoveredItem = null;
+			_pressedItem = null;
+		}
 	}
 
 	/// <inheritdoc/>

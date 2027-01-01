@@ -28,7 +28,7 @@ namespace SharpConsoleUI.Controls
 					if (_isDropdownOpen)
 					{
 						// Select the currently highlighted item and close the dropdown
-						if (currentHighlight >= 0 && currentHighlight < _items.Count)
+						if (IsPickable(currentHighlight))
 						{
 							SelectedIndex = currentHighlight; // Actually select the highlighted item
 						}
@@ -57,79 +57,27 @@ namespace SharpConsoleUI.Controls
 					return false;
 
 				case ConsoleKey.DownArrow:
-					if (_isDropdownOpen)
-					{
-						if (currentHighlight < _items.Count - 1)
-						{
-							_highlightedIndex = currentHighlight + 1;
-							EnsureHighlightedItemVisible();
-							Invalidate(Invalidation.Repaint);
-							return true;
-						}
-					}
-					else if (_items.Count > 0)
-					{
-						// Open dropdown - use property to trigger OpenDropdown()
-						IsDropdownOpen = true;
-						_highlightedIndex = currentSelection;
-						return true;
-					}
-					return false;
+					if (_isDropdownOpen) return HighlightFrom(currentHighlight + 1, 1);
+					if (_items.Count == 0) return false;
+					// Open dropdown - use property to trigger OpenDropdown()
+					IsDropdownOpen = true;
+					_highlightedIndex = currentSelection;
+					return true;
 
 				case ConsoleKey.UpArrow:
-					if (_isDropdownOpen)
-					{
-						if (currentHighlight > 0)
-						{
-							_highlightedIndex = currentHighlight - 1;
-							EnsureHighlightedItemVisible();
-							Invalidate(Invalidation.Repaint);
-							return true;
-						}
-					}
-					return false;
+					return _isDropdownOpen && HighlightFrom(currentHighlight - 1, -1);
 
 				case ConsoleKey.Home:
-					if (_isDropdownOpen && _items.Count > 0)
-					{
-						_highlightedIndex = 0;
-						EnsureHighlightedItemVisible();
-						Invalidate(Invalidation.Repaint);
-						return true;
-					}
-					return false;
+					return _isDropdownOpen && HighlightFrom(0, 1);
 
 				case ConsoleKey.End:
-					if (_isDropdownOpen && _items.Count > 0)
-					{
-						_highlightedIndex = _items.Count - 1;
-						EnsureHighlightedItemVisible();
-						Invalidate(Invalidation.Repaint);
-						return true;
-					}
-					return false;
+					return _isDropdownOpen && HighlightFrom(_items.Count - 1, -1);
 
 				case ConsoleKey.PageUp:
-					if (_isDropdownOpen && currentHighlight > 0)
-					{
-						int newIndex = Math.Max(0, currentHighlight - _maxVisibleItems);
-						_highlightedIndex = newIndex;
-						EnsureHighlightedItemVisible();
-						Invalidate(Invalidation.Repaint);
-						return true;
-					}
-					return false;
+					return _isDropdownOpen && HighlightFrom(Math.Max(0, currentHighlight - _maxVisibleItems), 1, currentHighlight);
 
 				case ConsoleKey.PageDown:
-					if (_isDropdownOpen && currentHighlight < _items.Count - 1)
-					{
-						int newIndex = Math.Min(_items.Count - 1, currentHighlight + _maxVisibleItems);
-						_highlightedIndex = newIndex;
-						EnsureHighlightedItemVisible();
-						Invalidate(Invalidation.Repaint);
-						return true;
-					}
-					return false;
+					return _isDropdownOpen && HighlightFrom(Math.Min(_items.Count - 1, currentHighlight + _maxVisibleItems), -1, currentHighlight);
 
 				default:
 					// Check if it's a letter/number key for quick selection
@@ -152,7 +100,7 @@ namespace SharpConsoleUI.Controls
 						// Search for items starting with the search text
 						for (int i = 0; i < _items.Count; i++)
 						{
-							if (_items[i].Text.StartsWith(_searchText, StringComparison.OrdinalIgnoreCase))
+							if (IsPickable(i) && _items[i].Text.StartsWith(_searchText, StringComparison.OrdinalIgnoreCase))
 							{
 								_highlightedIndex = i;
 								EnsureHighlightedItemVisible();
@@ -163,6 +111,26 @@ namespace SharpConsoleUI.Controls
 					}
 					return false;
 			}
+		}
+
+		/// <summary>
+		/// Moves the highlight of the open list to the first item that can be picked, looking from
+		/// <paramref name="start"/> on in steps of <paramref name="step"/>. Stays where it is when there is none
+		/// before <paramref name="stopAt"/>.
+		/// </summary>
+		/// <returns>True: the open list takes the key also at its ends, or the page behind it would scroll.</returns>
+		private bool HighlightFrom(int start, int step, int stopAt = -1)
+		{
+			for (int i = start; i >= 0 && i < _items.Count && (stopAt < 0 || i != stopAt); i += step)
+			{
+				if (!IsPickable(i)) continue;
+				if (i == _highlightedIndex) return true;
+				_highlightedIndex = i;
+				EnsureHighlightedItemVisible();
+				Invalidate(Invalidation.Repaint);
+				return true;
+			}
+			return true;
 		}
 	}
 }

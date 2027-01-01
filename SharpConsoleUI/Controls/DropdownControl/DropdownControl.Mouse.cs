@@ -32,6 +32,8 @@ namespace SharpConsoleUI.Controls
 			return index >= 0 && _items[index].IsEnabled ? ItemPointerShape ?? PointerShape : PointerShape;
 		}
 
+		private bool IsPickable(int index) => index >= 0 && index < _items.Count && _items[index].IsEnabled;
+
 		private int PortalItemIndex(int row)
 		{
 			int index = _dropdownScrollOffset + row;
@@ -261,9 +263,10 @@ namespace SharpConsoleUI.Controls
 			// Handle mouse move (hover)
 			if (args.HasAnyFlag(MouseFlags.ReportMousePosition))
 			{
-				if (hitItemIndex != _mouseHoveredIndex)
+				int hovered = IsPickable(hitItemIndex) ? hitItemIndex : -1;
+				if (hovered != _mouseHoveredIndex)
 				{
-					_mouseHoveredIndex = hitItemIndex;
+					_mouseHoveredIndex = hovered;
 					Invalidate(Invalidation.Repaint);
 				}
 				return true;
@@ -301,7 +304,7 @@ namespace SharpConsoleUI.Controls
 			// Handle mouse down on items
 			if (args.HasAnyFlag(MouseFlags.Button1Pressed))
 			{
-				if (hitItemIndex >= 0)
+				if (IsPickable(hitItemIndex))
 				{
 					_mouseHoveredIndex = hitItemIndex;
 					Invalidate(Invalidation.Relayout);
@@ -312,7 +315,7 @@ namespace SharpConsoleUI.Controls
 			// Handle mouse up - select item
 			if (args.HasFlag(MouseFlags.Button1Released))
 			{
-				if (hitItemIndex >= 0 && hitItemIndex == _mouseHoveredIndex)
+				if (IsPickable(hitItemIndex) && hitItemIndex == _mouseHoveredIndex)
 				{
 					// Select the item and close dropdown
 					SelectedIndex = hitItemIndex;

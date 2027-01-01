@@ -8,6 +8,7 @@
 
 using System.Drawing;
 using SharpConsoleUI.Configuration;
+using SharpConsoleUI.Extensions;
 using SharpConsoleUI.Layout;
 using Size = System.Drawing.Size;
 
@@ -16,6 +17,11 @@ namespace SharpConsoleUI.Controls
 	public partial class DatePickerControl
 	{
 		#region Portal Lifecycle
+
+		// The window the popup is in, while it is open
+		private Window? _portalWindow;
+
+		void IPopupOwner.ClosePopup() => CloseCalendar();
 
 		private void OpenCalendar()
 		{
@@ -32,7 +38,7 @@ namespace SharpConsoleUI.Controls
 			UpdateCalendarCache();
 			CalculateCalendarBounds();
 
-			var window = Container as Window ?? FindContainingWindow();
+			var window = this.GetParentWindow();
 			if (window != null)
 			{
 				_portalContent = new CalendarPortalContent(this);
@@ -40,6 +46,8 @@ namespace SharpConsoleUI.Controls
 				_portalContent.DismissOnOutsideClick = true;
 				_portalContent.DismissRequested += (s, e) => CloseCalendar();
 				_calendarPortal = window.CreatePortal(this, _portalContent);
+				_portalWindow = window;
+				window.PopupOwners.Add(this);
 			}
 
 			Invalidate(Invalidation.Relayout);
@@ -49,16 +57,12 @@ namespace SharpConsoleUI.Controls
 		{
 			if (!_isCalendarOpen) return;
 
-			if (_calendarPortal != null)
-			{
-				var window = Container as Window ?? FindContainingWindow();
-				if (window != null)
-				{
-					window.RemovePortal(this, _calendarPortal);
-				}
-				_calendarPortal = null;
-				_portalContent = null;
-			}
+			// The window is remembered: a control that was removed can no longer find it.
+			_portalWindow?.PopupOwners.Remove(this);
+			if (_calendarPortal != null) _portalWindow?.RemovePortal(this, _calendarPortal);
+			_calendarPortal = null;
+			_portalContent = null;
+			_portalWindow = null;
 
 			_isCalendarOpen = false;
 			_mouseHoveredDay = -1;
@@ -77,7 +81,7 @@ namespace SharpConsoleUI.Controls
 			int screenWidth = 160;
 			int screenHeight = 40;
 
-			var window = Container as Window ?? FindContainingWindow();
+			var window = this.GetParentWindow();
 			if (window != null)
 			{
 				screenWidth = window.Width;
@@ -105,40 +109,6 @@ namespace SharpConsoleUI.Controls
 		internal Rectangle GetCalendarPortalBounds()
 		{
 			return _calendarBounds;
-		}
-
-		#endregion
-
-		#region Find Window Helper
-
-		private Window? FindContainingWindow()
-		{
-			IContainer? currentContainer = Container;
-			const int MaxLevels = 10;
-			int level = 0;
-
-			while (currentContainer != null && level < MaxLevels)
-			{
-				if (currentContainer is Window window)
-					return window;
-
-				if (currentContainer is IWindowControl control)
-				{
-					currentContainer = control.Container;
-				}
-				else if (currentContainer is ColumnContainer columnContainer)
-				{
-					currentContainer = columnContainer.OwnerControl?.Container;
-				}
-				else
-				{
-					break;
-				}
-
-				level++;
-			}
-
-			return null;
 		}
 
 		#endregion

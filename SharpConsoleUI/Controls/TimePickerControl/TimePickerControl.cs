@@ -466,33 +466,7 @@ namespace SharpConsoleUI.Controls
 
 		#region Focus
 
-		private Window? _subscribedWindow;
-
-		/// <inheritdoc/>
-		public override IContainer? Container
-		{
-			get => base.Container;
-			set
-			{
-				base.Container = value;
-				// Subscribe to FocusManager.FocusChanged to clear _pendingDigit on focus loss
-				var newWindow = this.GetParentWindow();
-				if (!ReferenceEquals(newWindow, _subscribedWindow))
-				{
-					if (_subscribedWindow != null)
-						_subscribedWindow.FocusManager.FocusChanged -= OnFocusChanged;
-					_subscribedWindow = newWindow;
-					if (_subscribedWindow != null)
-						_subscribedWindow.FocusManager.FocusChanged += OnFocusChanged;
-				}
-			}
-		}
-
-		private void OnFocusChanged(object? sender, Core.FocusChangedEventArgs e)
-		{
-			if (ReferenceEquals(e.Previous, this))
-				_pendingDigit = -1;
-		}
+		private protected override void OnFocusLeft() => _pendingDigit = -1;
 
 		#endregion
 
@@ -501,11 +475,6 @@ namespace SharpConsoleUI.Controls
 		/// <inheritdoc/>
 		protected override void OnDisposing()
 		{
-			if (_subscribedWindow != null)
-			{
-				_subscribedWindow.FocusManager.FocusChanged -= OnFocusChanged;
-				_subscribedWindow = null;
-			}
 			SelectedTimeChanged = null;
 			SelectedTimeChangedAsync = null;
 			MouseClick = null;

@@ -41,7 +41,7 @@ namespace SharpConsoleUI.Controls
 		/// </summary>
 		internal void OpenNavigationPortal()
 		{
-			if (_isPortalOpen) return;
+			if (_isPortalOpen || !IsEnabled) return;
 
 			var window = this.GetParentWindow();
 			if (window == null) return;
@@ -79,9 +79,12 @@ namespace SharpConsoleUI.Controls
 
 			_portalNode = window.CreatePortal(this, _portalContent);
 			_portalWindow = window;
+			window.PopupOwners.Add(this);
 			ScrollPopupToCurrent();
 			Invalidate(Invalidation.Relayout);
 		}
+
+		void IPopupOwner.ClosePopup() => CloseNavigationPortal();
 
 		/// <summary>
 		/// Closes the navigation portal overlay and cleans up references.
@@ -93,6 +96,7 @@ namespace SharpConsoleUI.Controls
 			var window = _portalWindow;
 			if (window != null)
 			{
+				window.PopupOwners.Remove(this);
 				window.PreviewKeyPressed -= OnPopupKey;
 				if (_portalNode != null && _portalContent != null)
 					window.RemovePortal(this, _portalNode);

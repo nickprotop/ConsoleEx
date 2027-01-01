@@ -39,6 +39,7 @@ public partial class MenuControl
 
 		_watchedWindow = window;
 		if (window == null) return;
+		window.PopupOwners.Add(this);
 		window.UnhandledMouseClick += OnWindowUnhandledMouseClick;
 		window.Deactivated += OnPlaceLost;
 		window.OnResize += OnPlaceLost;
@@ -58,12 +59,15 @@ public partial class MenuControl
 		_watchedSystem = null;
 
 		if (_watchedWindow == null) return;
+		_watchedWindow.PopupOwners.Remove(this);
 		_watchedWindow.UnhandledMouseClick -= OnWindowUnhandledMouseClick;
 		_watchedWindow.Deactivated -= OnPlaceLost;
 		_watchedWindow.OnResize -= OnPlaceLost;
 		_watchedWindow.StateChanged -= OnPlaceLost;
 		_watchedWindow = null;
 	}
+
+	void IPopupOwner.ClosePopup() => CloseAllMenus();
 
 	private void OnPlaceLost(object? sender, EventArgs args) => CloseAllMenus();
 

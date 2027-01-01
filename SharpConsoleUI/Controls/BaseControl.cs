@@ -115,8 +115,15 @@ namespace SharpConsoleUI.Controls
 		{
 			if (_lastLostFocusSequence == sequence) return;
 			_lastLostFocusSequence = sequence;
+			OnFocusLeft();
 			LostFocus?.Invoke(this, EventArgs.Empty);
 		}
+
+		/// <summary>
+		/// Called once each time the keyboard leaves this control, before <see cref="LostFocus"/>. It arrives
+		/// however the control got into its window, which a subscription made in <see cref="Container"/> does not.
+		/// </summary>
+		private protected virtual void OnFocusLeft() { }
 
 		/// <summary>
 		/// Sets a property value with change detection, notification, and automatic invalidation.
