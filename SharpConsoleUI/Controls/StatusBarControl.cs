@@ -147,7 +147,7 @@ public class StatusBarItem
 /// A single-row status bar with left/center/right alignment zones, clickable items,
 /// and optional shortcut key hints. Does not receive keyboard focus — display and click only.
 /// </summary>
-public class StatusBarControl : BaseControl, IMouseAwareControl, IColorRoleableControl
+public partial class StatusBarControl : BaseControl, IMouseAwareControl, IColorRoleableControl
 {
 
 	#region ColorRole
@@ -687,31 +687,15 @@ public class StatusBarControl : BaseControl, IMouseAwareControl, IColorRoleableC
 	/// <inheritdoc/>
 	public bool ProcessMouseEvent(MouseEventArgs args)
 	{
-		if (!args.HasAnyFlag(Drivers.MouseFlags.Button1Clicked))
+		UpdateHover(args);
+
+		if (!args.HasAnyFlag(Drivers.MouseFlags.Button1Clicked) || ItemAt(args.Position) is not { } item)
 			return false;
 
-		if (args.Position.Y != Margin.Top + (_showAboveLine ? 1 : 0))
-			return false;
-
-		int absX = args.Position.X + ActualX;
-
-		// Where items overlap, the one drawn last is the one shown.
-		var layout = _cachedLayout;
-		for (int i = layout.Count - 1; i >= 0; i--)
-		{
-			var rendered = layout[i];
-			if (absX >= rendered.StartX && absX < rendered.EndX)
-			{
-				if (rendered.Item.IsSeparator) return false;
-
-				rendered.Item.OnClick?.Invoke();
-				Core.AsyncEvent.Raise(ItemClicked, ItemClickedAsync, this, new StatusBarItemClickedEventArgs(rendered.Item), Container?.GetConsoleWindowSystem?.LogService);
-				MouseClick?.Invoke(this, args);
-				return true;
-			}
-		}
-
-		return false;
+		item.OnClick?.Invoke();
+		Core.AsyncEvent.Raise(ItemClicked, ItemClickedAsync, this, new StatusBarItemClickedEventArgs(item), Container?.GetConsoleWindowSystem?.LogService);
+		MouseClick?.Invoke(this, args);
+		return true;
 	}
 
 	#endregion
@@ -791,6 +775,8 @@ public class StatusBarControl : BaseControl, IMouseAwareControl, IColorRoleableC
 				Color scBg = item.ShortcutBackground ?? bgColor;
 				Color lbFg = item.LabelForeground ?? fgColor;
 				Color lbBg = item.LabelBackground ?? bgColor;
+				bool isLit = _hover.IsLit(item) && CanClick(item);
+				if (isLit) LightItem(item, ref scFg, ref scBg, ref lbFg, ref lbBg);
 
 				if (!string.IsNullOrEmpty(item.Shortcut))
 				{
@@ -799,7 +785,7 @@ public class StatusBarControl : BaseControl, IMouseAwareControl, IColorRoleableC
 
 					if (!string.IsNullOrEmpty(item.Label))
 					{
-						var sepCells = MarkupParser.Parse(_shortcutLabelSeparator, fgColor, bgColor);
+						var sepCells = MarkupParser.Parse(_shortcutLabelSeparator, fgColor, isLit ? lbBg : bgColor);
 						WriteClippedCells(buffer, sepCells, ref writeX, y, clipLeft, clipRight, clipRect, bgColor);
 					}
 				}

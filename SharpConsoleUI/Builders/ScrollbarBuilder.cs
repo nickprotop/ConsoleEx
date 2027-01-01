@@ -21,6 +21,8 @@ public sealed class ScrollbarBuilder : IControlBuilder<ScrollbarControl>
 	private readonly List<EventHandler<int>> _valueChangedHandlers = new();
 	private readonly List<EventHandler<int>> _userValueChangedHandlers = new();
 
+	private bool _hoverEnabled = true;
+	private Color? _hoverThumbColor;
 	private ScrollbarOrientation _orientation = ScrollbarOrientation.Vertical;
 	private int _maximum;
 	private int _viewportLength = 1;
@@ -356,6 +358,8 @@ public sealed class ScrollbarBuilder : IControlBuilder<ScrollbarControl>
 			IsActive = _isActive,
 			IsEnabled = _isEnabled,
 			ScrollbarColor = _scrollbarColor,
+			HoverEnabled = _hoverEnabled,
+			HoverThumbColor = _hoverThumbColor,
 			ScrollbarThumbColor = _scrollbarThumbColor,
 			HorizontalAlignment = _alignment,
 			VerticalAlignment = _verticalAlignment,
@@ -394,5 +398,19 @@ public sealed class ScrollbarBuilder : IControlBuilder<ScrollbarControl>
 	public static implicit operator ScrollbarControl(ScrollbarBuilder builder)
 	{
 		return builder.Build();
+	}
+
+	/// <summary>Sets whether the thumb lights up while the mouse is on the bar. It does by default.</summary>
+	public ScrollbarBuilder WithHoverHighlighting(bool enabled = true)
+	{
+		_hoverEnabled = enabled;
+		return this;
+	}
+
+	/// <summary>Sets the color of the thumb while the mouse is on the bar. Without it the theme decides.</summary>
+	public ScrollbarBuilder WithHoverThumbColor(Color color)
+	{
+		_hoverThumbColor = color;
+		return this;
 	}
 }

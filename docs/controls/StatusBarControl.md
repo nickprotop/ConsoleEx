@@ -119,6 +119,9 @@ StatusBarControl control = Controls.StatusBar()
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `BackgroundColor` | `Color` | theme/container | Status bar background color |
+| `HoverEnabled` | `bool` | `true` | Whether an item that can be clicked lights up under the mouse, with or without the focus. That is an item with an `OnClick`, and every item when `ItemClicked` is used. Builder: `WithHoverHighlighting` |
+| `HoverBackgroundColor` | `Color?` | `null` | Background under the mouse. Null takes the theme's `StatusBarHoverBackgroundColor`, else a tint just strong enough to be seen. Builder: `WithHoverBackgroundColor`, `WithHoverColors` |
+| `HoverForegroundColor` | `Color?` | `null` | Text color under the mouse. Null keeps the text readable. Builder: `WithHoverForegroundColor`, `WithHoverColors` |
 | `ForegroundColor` | `Color` | theme/container | Label text color |
 | `ShortcutForegroundColor` | `Color` | theme/Cyan1 | Accent color for shortcut hints |
 | `ItemSpacing` | `int` | `2` | Space between adjacent items |

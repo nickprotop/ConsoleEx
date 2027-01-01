@@ -17,6 +17,9 @@ namespace SharpConsoleUI.Builders;
 /// </summary>
 public sealed class HorizontalSplitterBuilder : IControlBuilder<HorizontalSplitterControl>
 {
+	private bool _hoverEnabled = true;
+	private Color? _hoverBackgroundColor;
+	private Color? _hoverForegroundColor;
 	private Color? _focusedForegroundColor;
 	private Color? _focusedBackgroundColor;
 	private Color? _draggingForegroundColor;
@@ -190,6 +193,9 @@ public sealed class HorizontalSplitterBuilder : IControlBuilder<HorizontalSplitt
 			? new HorizontalSplitterControl(_aboveControl, _belowControl)
 			: new HorizontalSplitterControl();
 
+		control.HoverEnabled = _hoverEnabled;
+		control.HoverBackgroundColor = _hoverBackgroundColor;
+		control.HoverForegroundColor = _hoverForegroundColor;
 		control.Margin = _margin;
 		control.Visible = _visible;
 		control.Name = _name;
@@ -223,4 +229,33 @@ public sealed class HorizontalSplitterBuilder : IControlBuilder<HorizontalSplitt
 	/// Implicit conversion to HorizontalSplitterControl.
 	/// </summary>
 	public static implicit operator HorizontalSplitterControl(HorizontalSplitterBuilder builder) => builder.Build();
+
+	/// <summary>Sets whether the splitter lights up under the mouse. It does by default.</summary>
+	public HorizontalSplitterBuilder WithHoverHighlighting(bool enabled = true)
+	{
+		_hoverEnabled = enabled;
+		return this;
+	}
+
+	/// <summary>Sets the background of the splitter under the mouse. Without it the theme decides.</summary>
+	public HorizontalSplitterBuilder WithHoverBackgroundColor(Color color)
+	{
+		_hoverBackgroundColor = color;
+		return this;
+	}
+
+	/// <summary>Sets the text color of the splitter under the mouse. Without it the text stays readable by itself.</summary>
+	public HorizontalSplitterBuilder WithHoverForegroundColor(Color color)
+	{
+		_hoverForegroundColor = color;
+		return this;
+	}
+
+	/// <summary>Sets both colors of the splitter under the mouse.</summary>
+	public HorizontalSplitterBuilder WithHoverColors(Color foregroundColor, Color backgroundColor)
+	{
+		_hoverForegroundColor = foregroundColor;
+		_hoverBackgroundColor = backgroundColor;
+		return this;
+	}
 }

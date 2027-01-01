@@ -22,7 +22,7 @@ namespace SharpConsoleUI.Controls
 	/// Renders as a thin horizontal bar (═══) and supports keyboard and mouse interaction.
 	/// Works in any container: Window, ColumnContainer, ScrollablePanelControl.
 	/// </summary>
-	public class HorizontalSplitterControl : BaseControl, IInteractiveControl, IFocusableControl, IMouseAwareControl, IColorRoleableControl
+	public partial class HorizontalSplitterControl : BaseControl, IInteractiveControl, IFocusableControl, IMouseAwareControl, IColorRoleableControl
 	{
 
 		#region ColorRole
@@ -530,6 +530,7 @@ namespace SharpConsoleUI.Controls
 				bgColor = ColorResolver.ResolveBackground(_backgroundColorValue, Container);
 				fgColor = ForegroundColor;
 			}
+			if (_isEnabled && !_isDragging && _hover.IsLit(0)) (fgColor, bgColor) = HoverFace(fgColor, bgColor);
 
 			int startX = bounds.X + Margin.Left;
 			int startY = bounds.Y + Margin.Top;
@@ -579,6 +580,8 @@ namespace SharpConsoleUI.Controls
 		public bool ProcessKey(ConsoleKeyInfo key)
 		{
 			if (!_isEnabled || !(ComputeHasFocus())) return false;
+
+			_hover.Clear(); // the keyboard took over, until the mouse moves
 
 			int delta = 0;
 
@@ -650,6 +653,8 @@ namespace SharpConsoleUI.Controls
 		public bool ProcessMouseEvent(MouseEventArgs args)
 		{
 			if (!IsEnabled) return false;
+
+			UpdateHover(args);
 
 			if (args.HasFlag(MouseFlags.Button3Clicked))
 			{

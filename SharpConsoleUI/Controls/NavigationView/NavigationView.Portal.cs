@@ -63,6 +63,7 @@ namespace SharpConsoleUI.Controls
 				VerticalAlignment = VerticalAlignment.Fill,
 				ArrowKeyScrolling = false // the arrows move from entry to entry
 			};
+			_popupPanel.VerticalScrollOffsetChanged += (_, _) => _hover.Clear();
 			_portalContent.AddChild(_popupPanel);
 
 			_isPortalOpen = true;
@@ -106,6 +107,7 @@ namespace SharpConsoleUI.Controls
 			_popupPanel = null;
 			_popupRows.Clear();
 			_popupCurrent = null;
+			_hover.Clear();
 			_portalNode = null;
 			_portalWindow = null;
 			_isPortalOpen = false;
@@ -157,6 +159,12 @@ namespace SharpConsoleUI.Controls
 			}
 		}
 
+		private void RefreshPopupRow(NavigationItem item)
+		{
+			foreach (var (rowItem, row) in _popupRows)
+				if (ReferenceEquals(rowItem, item)) row.SetContent(new List<string> { FormatNavEntry(item, ReferenceEquals(item, _popupCurrent)) });
+		}
+
 		private void BuildPopupRows()
 		{
 			_popupPanel!.ClearContents();
@@ -168,6 +176,7 @@ namespace SharpConsoleUI.Controls
 			{
 				var row = new MarkupControl(new List<string>()) { Wrap = false };
 				row.MouseClick += (_, _) => InvokePopupRow(item);
+				TrackHover(row, item);
 				_popupPanel.AddControl(row);
 				_popupRows.Add((item, row));
 			}
@@ -235,6 +244,7 @@ namespace SharpConsoleUI.Controls
 
 		private void OnPopupKey(object? sender, KeyPressedEventArgs e)
 		{
+			_hover.Clear(); // the keyboard took over, until the mouse moves
 			if (e.KeyInfo.Modifiers != 0) return;
 			var current = _popupCurrent;
 			switch (e.KeyInfo.Key)

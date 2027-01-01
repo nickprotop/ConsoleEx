@@ -300,4 +300,33 @@ public sealed class CollapsiblePanelBuilder : IControlBuilder<CollapsiblePanel>
 		_panel.DisabledBackgroundColor = color;
 		return this;
 	}
+
+	/// <summary>Sets whether the header lights up under the mouse. It does by default.</summary>
+	public CollapsiblePanelBuilder WithHoverHighlighting(bool enabled = true)
+	{
+		_panel.HoverEnabled = enabled;
+		return this;
+	}
+
+	/// <summary>Sets the background of the header under the mouse. Without it the theme decides.</summary>
+	public CollapsiblePanelBuilder WithHoverBackgroundColor(Color color)
+	{
+		_panel.HoverBackgroundColor = color;
+		return this;
+	}
+
+	/// <summary>Sets the text color of the header under the mouse. Without it the text stays readable by itself.</summary>
+	public CollapsiblePanelBuilder WithHoverForegroundColor(Color color)
+	{
+		_panel.HoverForegroundColor = color;
+		return this;
+	}
+
+	/// <summary>Sets both colors of the header under the mouse.</summary>
+	public CollapsiblePanelBuilder WithHoverColors(Color foregroundColor, Color backgroundColor)
+	{
+		_panel.HoverForegroundColor = foregroundColor;
+		_panel.HoverBackgroundColor = backgroundColor;
+		return this;
+	}
 }

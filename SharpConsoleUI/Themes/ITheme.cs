@@ -177,6 +177,39 @@ public interface ITheme
 	/// <summary>Gets the color of the thumb of a slider that a click would move. Null, the default, tints what is behind it.</summary>
 	Color? SliderHoverThumbColor => null;
 
+	/// <summary>Gets the background of a tab, or its close button, under the mouse. Null, the default, is a tint just strong enough to be seen.</summary>
+	Color? TabHeaderHoverBackgroundColor => null;
+
+	/// <summary>Gets the text color of a tab, or its close button, under the mouse. Null, the default, keeps it readable.</summary>
+	Color? TabHeaderHoverForegroundColor => null;
+
+	/// <summary>Gets the background of an item of a status bar that can be clicked, under the mouse. Null, the default, is a tint just strong enough to be seen.</summary>
+	Color? StatusBarHoverBackgroundColor => null;
+
+	/// <summary>Gets the text color of an item of a status bar that can be clicked, under the mouse. Null, the default, keeps it readable.</summary>
+	Color? StatusBarHoverForegroundColor => null;
+
+	/// <summary>Gets the background of the header of a collapsible panel under the mouse. Null, the default, is a tint just strong enough to be seen.</summary>
+	Color? CollapsibleHeaderHoverBackgroundColor => null;
+
+	/// <summary>Gets the text color of the header of a collapsible panel under the mouse. Null, the default, keeps it readable.</summary>
+	Color? CollapsibleHeaderHoverForegroundColor => null;
+
+	/// <summary>Gets the background of an entry of a navigation view under the mouse. Null, the default, is a tint just strong enough to be seen.</summary>
+	Color? NavigationHoverBackgroundColor => null;
+
+	/// <summary>Gets the text color of an entry of a navigation view under the mouse. Null, the default, keeps it readable.</summary>
+	Color? NavigationHoverForegroundColor => null;
+
+	/// <summary>Gets the background of a splitter under the mouse. Null, the default, is a tint just strong enough to be seen.</summary>
+	Color? SplitterHoverBackgroundColor => null;
+
+	/// <summary>Gets the text color of a splitter under the mouse. Null, the default, keeps it readable. In a grid null is the color of a splitter that has the focus.</summary>
+	Color? SplitterHoverForegroundColor => null;
+
+	/// <summary>Gets the color of the thumb of a scrollbar control under the mouse. Null, the default, is a step away from its own color.</summary>
+	Color? ScrollbarHoverThumbColor => null;
+
 	/// <summary>
 	/// Gets the background color for the desktop area behind all windows.
 	/// </summary>

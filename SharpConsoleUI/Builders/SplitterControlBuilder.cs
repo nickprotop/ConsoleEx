@@ -18,6 +18,9 @@ namespace SharpConsoleUI.Builders;
 /// </summary>
 public sealed class SplitterControlBuilder : IControlBuilder<SplitterControl>
 {
+	private bool _hoverEnabled = true;
+	private Color? _hoverBackgroundColor;
+	private Color? _hoverForegroundColor;
 	private Color? _borderColor;
 	private Color? _focusedForegroundColor;
 	private Color? _focusedBackgroundColor;
@@ -180,6 +183,9 @@ public sealed class SplitterControlBuilder : IControlBuilder<SplitterControl>
 			? new SplitterControl(_leftColumn, _rightColumn)
 			: new SplitterControl();
 
+		control.HoverEnabled = _hoverEnabled;
+		control.HoverBackgroundColor = _hoverBackgroundColor;
+		control.HoverForegroundColor = _hoverForegroundColor;
 		control.Margin = _margin;
 		control.Visible = _visible;
 		control.Name = _name;
@@ -213,4 +219,33 @@ public sealed class SplitterControlBuilder : IControlBuilder<SplitterControl>
 	/// Implicit conversion to SplitterControl.
 	/// </summary>
 	public static implicit operator SplitterControl(SplitterControlBuilder builder) => builder.Build();
+
+	/// <summary>Sets whether the splitter lights up under the mouse. It does by default.</summary>
+	public SplitterControlBuilder WithHoverHighlighting(bool enabled = true)
+	{
+		_hoverEnabled = enabled;
+		return this;
+	}
+
+	/// <summary>Sets the background of the splitter under the mouse. Without it the theme decides.</summary>
+	public SplitterControlBuilder WithHoverBackgroundColor(Color color)
+	{
+		_hoverBackgroundColor = color;
+		return this;
+	}
+
+	/// <summary>Sets the text color of the splitter under the mouse. Without it the text stays readable by itself.</summary>
+	public SplitterControlBuilder WithHoverForegroundColor(Color color)
+	{
+		_hoverForegroundColor = color;
+		return this;
+	}
+
+	/// <summary>Sets both colors of the splitter under the mouse.</summary>
+	public SplitterControlBuilder WithHoverColors(Color foregroundColor, Color backgroundColor)
+	{
+		_hoverForegroundColor = foregroundColor;
+		_hoverBackgroundColor = backgroundColor;
+		return this;
+	}
 }

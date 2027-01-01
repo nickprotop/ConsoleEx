@@ -20,7 +20,7 @@ namespace SharpConsoleUI.Controls
 	/// A vertical splitter control that allows users to resize adjacent columns in a <see cref="HorizontalGridControl"/>.
 	/// Supports keyboard-based resizing with arrow keys and provides visual feedback during focus and dragging.
 	/// </summary>
-	public class SplitterControl : BaseControl, IInteractiveControl, IFocusableControl, IMouseAwareControl, IColorRoleableControl
+	public partial class SplitterControl : BaseControl, IInteractiveControl, IFocusableControl, IMouseAwareControl, IColorRoleableControl
 	{
 
 		#region ColorRole
@@ -247,6 +247,8 @@ namespace SharpConsoleUI.Controls
 			if (!_isEnabled || !(ComputeHasFocus()))
 				return false;
 
+			_hover.Clear(); // the keyboard took over, until the mouse moves
+
 			bool handled = false;
 			int delta = 0;
 
@@ -335,6 +337,7 @@ namespace SharpConsoleUI.Controls
 				bgColor = ColorResolver.ResolveBackground(_backgroundColorValue, Container);
 				fgColor = ForegroundColor;
 			}
+			if (_isEnabled && !_isDragging && _hover.IsLit(0)) (fgColor, bgColor) = HoverFace(fgColor, bgColor);
 
 			int startX = bounds.X + Margin.Left;
 			int startY = bounds.Y + Margin.Top;
@@ -412,6 +415,8 @@ namespace SharpConsoleUI.Controls
 		public bool ProcessMouseEvent(MouseEventArgs args)
 		{
 			if (!IsEnabled || args.Handled) return false;
+
+			UpdateHover(args);
 
 			// Handle right-click
 			if (args.HasFlag(MouseFlags.Button3Clicked))

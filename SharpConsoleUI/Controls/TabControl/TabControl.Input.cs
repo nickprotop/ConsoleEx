@@ -151,6 +151,8 @@ namespace SharpConsoleUI.Controls
 			List<TabPage> snapshot;
 			lock (_tabLock) { snapshot = _tabPages.ToList(); }
 
+			UpdateHover(args, snapshot);
+
 			// Handle right-click
 			if (args.HasFlag(MouseFlags.Button3Clicked))
 			{
@@ -214,6 +216,8 @@ namespace SharpConsoleUI.Controls
 		public bool ProcessKey(ConsoleKeyInfo key)
 		{
 			if (!IsEnabled || !(ComputeHasFocus())) return false;
+
+			_hover.Clear(); // the keyboard took over, until the mouse moves
 
 			if (key.Key == ConsoleKey.LeftArrow || key.Key == ConsoleKey.RightArrow)
 			{

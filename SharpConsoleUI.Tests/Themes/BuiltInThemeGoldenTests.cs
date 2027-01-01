@@ -207,6 +207,17 @@ public class BuiltInThemeGoldenTests
 		{ "ModernGray.TimePickerHoverBackgroundColor", "" },
 		{ "ModernGray.TimePickerHoverForegroundColor", "" },
 		{ "ModernGray.SliderHoverThumbColor", "" },
+		{ "ModernGray.TabHeaderHoverBackgroundColor", "" },
+		{ "ModernGray.TabHeaderHoverForegroundColor", "" },
+		{ "ModernGray.StatusBarHoverBackgroundColor", "" },
+		{ "ModernGray.StatusBarHoverForegroundColor", "" },
+		{ "ModernGray.CollapsibleHeaderHoverBackgroundColor", "" },
+		{ "ModernGray.CollapsibleHeaderHoverForegroundColor", "" },
+		{ "ModernGray.NavigationHoverBackgroundColor", "" },
+		{ "ModernGray.NavigationHoverForegroundColor", "" },
+		{ "ModernGray.SplitterHoverBackgroundColor", "" },
+		{ "ModernGray.SplitterHoverForegroundColor", "" },
+		{ "ModernGray.ScrollbarHoverThumbColor", "" },
 	};
 
 	[Theory]

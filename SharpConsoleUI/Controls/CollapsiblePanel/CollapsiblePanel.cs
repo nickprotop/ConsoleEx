@@ -715,17 +715,18 @@ namespace SharpConsoleUI.Controls
 			int clippedLeft = Math.Max(left, clipRect.X);
 			int clippedRight = Math.Min(right, clipRect.Right);
 
-			if (headerVisible)
-			{
-				for (int x = clippedLeft; x < clippedRight; x++)
-					buffer.SetNarrowCell(x, headerY, ' ', fg, bg);
-			}
-
 			// The title follows BorderColor when one is set (so WithBorderColor colors the title even in
 			// borderless mode, issue #49); otherwise the resolved foreground. Markup in the title still
 			// overrides per-span. Falls back to fg.
-			Color titleFg = ResolveChromeColor(fg);
-			var cells = MarkupParser.Parse(ComposeHeaderText(), titleFg, bg);
+			var (titleFg, headerBg) = HeaderFace(ResolveChromeColor(fg), bg);
+
+			if (headerVisible)
+			{
+				for (int x = clippedLeft; x < clippedRight; x++)
+					buffer.SetNarrowCell(x, headerY, ' ', fg, headerBg);
+			}
+
+			var cells = MarkupParser.Parse(ComposeHeaderText(), titleFg, headerBg);
 
 			int avail = Math.Max(0, right - left);
 			int textWidth = Math.Min(cells.Count, avail);
@@ -837,6 +838,7 @@ namespace SharpConsoleUI.Controls
 			LayoutRect clipRect, Color fg, Color bg)
 		{
 			Color border = ResolveChromeColor(fg);
+			var (headerFg, headerBg) = HeaderFace(border, bg);
 			var box = HeaderBox;
 
 			int x = bounds.X + Margin.Left;
@@ -846,7 +848,7 @@ namespace SharpConsoleUI.Controls
 			if (!ShowsBody)
 			{
 				// Collapsed footprint: a flat titled rule (horizontal ends, no corners).
-				PanelBorderRenderer.DrawTitledRule(buffer, x, top, width, clipRect, box, border, bg,
+				PanelBorderRenderer.DrawTitledRule(buffer, x, top, width, clipRect, box, headerFg, headerBg,
 					ComposeHeaderText(), MapAlignment(_headerAlignment));
 				return;
 			}
@@ -854,7 +856,7 @@ namespace SharpConsoleUI.Controls
 			// Expanded: full box. Top border carries the title + indicator, unless the header is
 			// hidden (non-collapsible panel mode) in which case the top border is drawn titleless.
 			string? topHeader = EffectiveShowHeader ? ComposeHeaderText() : null;
-			PanelBorderRenderer.DrawTopBorder(buffer, x, top, width, clipRect, box, border, bg,
+			PanelBorderRenderer.DrawTopBorder(buffer, x, top, width, clipRect, box, headerFg, headerBg,
 				topHeader, MapAlignment(_headerAlignment));
 
 			// Frame the body: side rows from top+1 down to the row above the bottom border.

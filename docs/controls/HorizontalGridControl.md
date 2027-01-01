@@ -145,6 +145,8 @@ The following mouse events are declared (from `IMouseAwareControl`). Note that `
 | `MouseLeave` | `MouseEventArgs` | Declared for interface compatibility (not raised by the grid) |
 | `MouseMove` | `MouseEventArgs` | Declared for interface compatibility (not raised by the grid) |
 
+A splitter lights up under the mouse. `HoverEnabled`, `HoverBackgroundColor` and `HoverForegroundColor` on the `SplitterControl` change that, or `WithHoverHighlighting`, `WithHoverBackgroundColor`, `WithHoverForegroundColor` and `WithHoverColors` in its builder.
+
 Splitters expose their own `SplitterMoved` / `SplitterMovedAsync` events on the `SplitterControl` instances.
 
 ## Methods

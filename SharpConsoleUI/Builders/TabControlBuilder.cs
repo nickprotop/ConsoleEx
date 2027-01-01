@@ -425,4 +425,33 @@ public sealed class TabControlBuilder : IControlBuilder<TabControl>
 		_control.DisabledBackgroundColor = color;
 		return this;
 	}
+
+	/// <summary>Sets whether a tab or its close button lights up under the mouse. It does by default.</summary>
+	public TabControlBuilder WithHoverHighlighting(bool enabled = true)
+	{
+		_control.HoverEnabled = enabled;
+		return this;
+	}
+
+	/// <summary>Sets the background of a tab or its close button under the mouse. Without it the theme decides.</summary>
+	public TabControlBuilder WithHoverBackgroundColor(Color color)
+	{
+		_control.HoverBackgroundColor = color;
+		return this;
+	}
+
+	/// <summary>Sets the text color of a tab or its close button under the mouse. Without it the text stays readable by itself.</summary>
+	public TabControlBuilder WithHoverForegroundColor(Color color)
+	{
+		_control.HoverForegroundColor = color;
+		return this;
+	}
+
+	/// <summary>Sets both colors of a tab or its close button under the mouse.</summary>
+	public TabControlBuilder WithHoverColors(Color foregroundColor, Color backgroundColor)
+	{
+		_control.HoverForegroundColor = foregroundColor;
+		_control.HoverBackgroundColor = backgroundColor;
+		return this;
+	}
 }

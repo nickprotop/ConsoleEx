@@ -147,6 +147,7 @@ namespace SharpConsoleUI.Controls
 				// auto-scrolls to keep the selection visible) rather than scrolling the viewport.
 				ArrowKeyScrolling = false
 			};
+			_navScrollPanel.VerticalScrollOffsetChanged += (_, _) => _hoverPart?.Clear(); // another entry is under the mouse now
 
 			_contentHeader = new MarkupControl(new List<string>());
 			_contentHeader.Margin = new Margin(0, 0, 0, 0);

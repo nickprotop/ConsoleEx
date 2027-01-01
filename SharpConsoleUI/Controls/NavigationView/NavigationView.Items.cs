@@ -195,6 +195,7 @@ namespace SharpConsoleUI.Controls
 					if (IsEnabled && IsSelectable(item) && ReferenceEquals(SelectedItem, item)) FireItemInvoked();
 				};
 
+				TrackHover(itemControl, item);
 				_itemControls.Insert(index, itemControl);
 				if (_selectedIndex >= index) _selectedIndex++;
 				select = _selectedIndex < 0 && IsSelectable(item) && IsItemVisible(item);

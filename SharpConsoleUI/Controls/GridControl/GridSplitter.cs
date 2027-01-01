@@ -42,7 +42,7 @@ namespace SharpConsoleUI.Controls
 		/// <summary>The grid that owns this splitter; set when the splitter is created. Acts as its container.</summary>
 		public GridControl? OwnerGrid { get; set; }
 
-		public bool IsHovered { get; set; }
+		public bool IsHovered => OwnerGrid?.IsSplitterHovered(this) == true;
 		public bool IsDragging { get; set; }
 
 		/// <summary>The rectangle of the splitter handle in the gap, set during paint. Used for hit-testing.

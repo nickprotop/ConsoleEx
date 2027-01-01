@@ -107,6 +107,8 @@ namespace SharpConsoleUI.Controls
 		{
 			if (!IsEnabled) return false;
 
+			_hover.Clear(); // the keyboard took over, until the mouse moves
+
 			if (NavPaneHasFocus)
 				return ProcessNavPaneKey(key);
 			else

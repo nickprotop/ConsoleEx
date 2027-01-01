@@ -55,7 +55,7 @@ namespace SharpConsoleUI.Controls
 
 		private Color RowForeground(NavigationItem item) => IsEnabled && item.IsEnabled
 			? ItemForeground
-			: ColorResolver.ResolveButtonDisabledForeground(null, Container);
+			: Color.Blend(ColorResolver.ResolveButtonDisabledForeground(null, Container), RowSurface()); // markup has no transparency
 
 		private static string Rgb(Color c) => $"rgb({c.R},{c.G},{c.B})";
 
@@ -74,10 +74,9 @@ namespace SharpConsoleUI.Controls
 
 			// Explicit HeaderColor wins; otherwise follow the theme foreground (not a hardcoded white,
 			// which is invisible on light themes).
-			var colorTag = item.HeaderColor.HasValue
-				? Rgb(item.HeaderColor.Value)
-				: Rgb(ItemForeground);
-			return $"[bold {colorTag}]  {text}[/]";
+			var colors = RowColors(item, item.HeaderColor ?? ItemForeground);
+			if (ReferenceEquals(item, _hoverItem)) text = PadMarkup(text, _navPaneWidth - ControlDefaults.NavigationViewHeaderOverhead);
+			return $"[bold {colors}]  {text}[/]";
 		}
 
 		/// <summary>Fills a text that may hold markup up to a width in columns.</summary>
@@ -139,7 +138,7 @@ namespace SharpConsoleUI.Controls
 			{
 				// Theme foreground (not the bare [dim] tag, which dims toward the surface and
 				// vanishes on light themes).
-				return $"[{Rgb(RowForeground(item))}]    {indentSpaces}{paddedText}[/]";
+				return $"[{RowColors(item, RowForeground(item))}]    {indentSpaces}{paddedText}[/]";
 			}
 		}
 
@@ -176,7 +175,7 @@ namespace SharpConsoleUI.Controls
 			}
 			else
 			{
-				return $"[{Rgb(RowForeground(item))}]{padded}[/]";
+				return $"[{RowColors(item, RowForeground(item))}]{padded}[/]";
 			}
 		}
 

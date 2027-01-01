@@ -572,4 +572,33 @@ public sealed class NavigationViewBuilder : IControlBuilder<NavigationView>
 	/// Implicit conversion to NavigationView.
 	/// </summary>
 	public static implicit operator NavigationView(NavigationViewBuilder builder) => builder.Build();
+
+	/// <summary>Sets whether an entry lights up under the mouse. It does by default.</summary>
+	public NavigationViewBuilder WithHoverHighlighting(bool enabled = true)
+	{
+		_control.HoverEnabled = enabled;
+		return this;
+	}
+
+	/// <summary>Sets the background of an entry under the mouse. Without it the theme decides.</summary>
+	public NavigationViewBuilder WithHoverBackgroundColor(Color color)
+	{
+		_control.HoverBackgroundColor = color;
+		return this;
+	}
+
+	/// <summary>Sets the text color of an entry under the mouse. Without it the text stays readable by itself.</summary>
+	public NavigationViewBuilder WithHoverForegroundColor(Color color)
+	{
+		_control.HoverForegroundColor = color;
+		return this;
+	}
+
+	/// <summary>Sets both colors of an entry under the mouse.</summary>
+	public NavigationViewBuilder WithHoverColors(Color foregroundColor, Color backgroundColor)
+	{
+		_control.HoverForegroundColor = foregroundColor;
+		_control.HoverBackgroundColor = backgroundColor;
+		return this;
+	}
 }

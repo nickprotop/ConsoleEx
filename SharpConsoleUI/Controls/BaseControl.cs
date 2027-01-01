@@ -126,6 +126,11 @@ namespace SharpConsoleUI.Controls
 		private protected virtual void OnFocusLeft() { }
 
 		/// <summary>
+		/// Called when the mouse goes from what this control draws itself to a control inside it, which is no leave.
+		/// </summary>
+		internal virtual void OnPointerOverChild() { }
+
+		/// <summary>
 		/// Sets a property value with change detection, notification, and automatic invalidation.
 		/// </summary>
 		/// <typeparam name="T">The property type.</typeparam>

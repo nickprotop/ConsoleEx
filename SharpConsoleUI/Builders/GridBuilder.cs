@@ -34,6 +34,8 @@ public sealed class GridBuilder : IControlBuilder<GridControl>
 
 	private readonly List<int> _columnGridlineAfter = new();
 	private readonly List<int> _rowGridlineAfter = new();
+	private bool _splitterHoverEnabled = true;
+	private Color? _splitterHoverForeground;
 	private bool _showColumnGridlines;
 	private bool _showRowGridlines;
 	private BorderStyle? _gridlineStyle;
@@ -317,6 +319,8 @@ public sealed class GridBuilder : IControlBuilder<GridControl>
 	{
 		var control = new GridControl
 		{
+			SplitterHoverEnabled = _splitterHoverEnabled,
+			SplitterHoverForeground = _splitterHoverForeground,
 			RowGap = _rowGap,
 			ColumnGap = _columnGap,
 			Padding = _padding,
@@ -368,5 +372,19 @@ public sealed class GridBuilder : IControlBuilder<GridControl>
 	{
 		ArgumentNullException.ThrowIfNull(builder);
 		return builder.Build();
+	}
+
+	/// <summary>Sets whether a splitter lights up under the mouse. It does by default.</summary>
+	public GridBuilder WithSplitterHoverHighlighting(bool enabled = true)
+	{
+		_splitterHoverEnabled = enabled;
+		return this;
+	}
+
+	/// <summary>Sets the color of the line of a splitter under the mouse. Without it the theme decides.</summary>
+	public GridBuilder WithSplitterHoverForeground(Color color)
+	{
+		_splitterHoverForeground = color;
+		return this;
 	}
 }

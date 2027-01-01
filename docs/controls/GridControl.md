@@ -281,7 +281,9 @@ The highlight is **foreground-only**: the handle's **background is the same in e
 | Property | Type | Description |
 |----------|------|-------------|
 | `SplitterColor` | `Color?` | Idle handle glyph color; `null` resolves to the grid's `ColorRole` border color (shaded dimmer) |
-| `SplitterFocusedForeground` | `Color?` | Glyph color when focused/hovered; `null` resolves to the bright role border / theme accent |
+| `SplitterFocusedForeground` | `Color?` | Glyph color when focused; `null` resolves to the bright role border / theme accent |
+| `SplitterHoverEnabled` | `bool` | Whether a splitter lights up under the mouse (default `true`). Builder: `WithSplitterHoverHighlighting` |
+| `SplitterHoverForeground` | `Color?` | Glyph color under the mouse; `null` takes the theme's `SplitterHoverForegroundColor`, else the color of a focused splitter. Builder: `WithSplitterHoverForeground` |
 | `SplitterDraggingForeground` | `Color?` | Glyph color while dragging; `null` resolves the same as focused |
 | `SplitterFocusedBackground` | `Color?` | Optional fixed handle background; `null` keeps it transparent. **Does not change between states** — it pins the constant background |
 | `SplitterDraggingBackground` | `Color?` | Alias for pinning the same constant background (kept for API symmetry) |

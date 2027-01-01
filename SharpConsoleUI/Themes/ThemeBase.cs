@@ -246,6 +246,39 @@ namespace SharpConsoleUI.Themes
 		public virtual Color? SliderHoverThumbColor { get; set; }
 
 		/// <inheritdoc/>
+		public virtual Color? TabHeaderHoverBackgroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? TabHeaderHoverForegroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? StatusBarHoverBackgroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? StatusBarHoverForegroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? CollapsibleHeaderHoverBackgroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? CollapsibleHeaderHoverForegroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? NavigationHoverBackgroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? NavigationHoverForegroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? SplitterHoverBackgroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? SplitterHoverForegroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? ScrollbarHoverThumbColor { get; set; }
+
+		/// <inheritdoc/>
 		public virtual Color? ListBackgroundColor { get; set; }
 
 		/// <inheritdoc/>

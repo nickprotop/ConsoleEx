@@ -27,6 +27,8 @@ namespace SharpConsoleUI.Controls
 			if (!_isEnabled || !_collapsible || !HasFocus)
 				return false;
 
+			_hover.Clear(); // the keyboard took over, until the mouse moves
+
 			if (key.Key == ConsoleKey.Enter || key.Key == ConsoleKey.Spacebar)
 			{
 				Toggle();

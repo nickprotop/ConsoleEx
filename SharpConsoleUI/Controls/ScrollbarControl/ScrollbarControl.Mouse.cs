@@ -22,6 +22,8 @@ namespace SharpConsoleUI.Controls
 		{
 			if (args.Handled || !_isEnabled) return false;
 
+			UpdateHover(args);
+
 			int trackLength = TrackLength(ActualWidth, ActualHeight);
 			if (trackLength <= 0 || IsHidden) return false;
 

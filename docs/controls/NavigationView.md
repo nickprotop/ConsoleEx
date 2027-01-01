@@ -104,6 +104,9 @@ NavigationView supports **headers**, **sub-items**, and **separators** in additi
 |----------|------|---------|-------------|
 | `BackgroundColor` | `Color` | inherited | Background color (cascades from parent) |
 | `ForegroundColor` | `Color` | `White` | Foreground color |
+| `HoverEnabled` | `bool` | `true` | Whether an entry lights up under the mouse, with or without the focus. The selected entry does not change. Builder: `WithHoverHighlighting` |
+| `HoverBackgroundColor` | `Color?` | `null` | Background under the mouse. Null takes the theme's `NavigationHoverBackgroundColor`, else a tint just strong enough to be seen. Builder: `WithHoverBackgroundColor`, `WithHoverColors` |
+| `HoverForegroundColor` | `Color?` | `null` | Text color under the mouse. Null keeps the text readable. Builder: `WithHoverForegroundColor`, `WithHoverColors` |
 | `ContentPanel` | `ScrollablePanelControl` | - | Direct access to the content panel (read-only) |
 
 ## Events

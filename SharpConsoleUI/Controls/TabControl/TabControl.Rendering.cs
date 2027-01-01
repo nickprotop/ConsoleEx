@@ -191,6 +191,8 @@ namespace SharpConsoleUI.Controls
 					tileBg = focused ? inactFocBg : inactUnfocBg;
 				}
 
+				if (!isActive && _isEnabled && _hover.IsLit((snapshot[i], false))) (tileFg, tileBg) = HoverFace(tileFg, tileBg);
+
 				if (isActive)
 					activeTabStartX = x;
 
@@ -203,7 +205,8 @@ namespace SharpConsoleUI.Controls
 				// Draw close button (×) for closable tabs
 				if (snapshot[i].IsClosable && x < headerRight)
 				{
-					buffer.SetNarrowCell(x, headerY, '×', tileFg, tileBg);
+					var (closeFg, closeBg) = _isEnabled && _hover.IsLit((snapshot[i], true)) ? HoverFace(tileFg, tileBg) : (tileFg, tileBg);
+					buffer.SetNarrowCell(x, headerY, '×', closeFg, closeBg);
 					x++;
 				}
 

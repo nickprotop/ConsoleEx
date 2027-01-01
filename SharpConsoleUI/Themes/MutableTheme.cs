@@ -203,6 +203,17 @@ namespace SharpConsoleUI.Themes
 			TimePickerHoverBackgroundColor = source.TimePickerHoverBackgroundColor;
 			TimePickerHoverForegroundColor = source.TimePickerHoverForegroundColor;
 			SliderHoverThumbColor = source.SliderHoverThumbColor;
+			TabHeaderHoverBackgroundColor = source.TabHeaderHoverBackgroundColor;
+			TabHeaderHoverForegroundColor = source.TabHeaderHoverForegroundColor;
+			StatusBarHoverBackgroundColor = source.StatusBarHoverBackgroundColor;
+			StatusBarHoverForegroundColor = source.StatusBarHoverForegroundColor;
+			CollapsibleHeaderHoverBackgroundColor = source.CollapsibleHeaderHoverBackgroundColor;
+			CollapsibleHeaderHoverForegroundColor = source.CollapsibleHeaderHoverForegroundColor;
+			NavigationHoverBackgroundColor = source.NavigationHoverBackgroundColor;
+			NavigationHoverForegroundColor = source.NavigationHoverForegroundColor;
+			SplitterHoverBackgroundColor = source.SplitterHoverBackgroundColor;
+			SplitterHoverForegroundColor = source.SplitterHoverForegroundColor;
+			ScrollbarHoverThumbColor = source.ScrollbarHoverThumbColor;
 			ListBackgroundColor = source.ListBackgroundColor;
 			ListForegroundColor = source.ListForegroundColor;
 			ListFocusedForegroundColor = source.ListFocusedForegroundColor;

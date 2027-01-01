@@ -70,6 +70,8 @@ namespace SharpConsoleUI.Controls
 			if (!_isEnabled)
 				return false;
 
+			UpdateHover(args);
+
 			// Pure hover notifications (enter/leave, and a plain move with no button) are not
 			// click-targeting events — route them straight to the panel's own event raiser instead of
 			// ForwardClickToBody (which hit-tests a child to focus/forward a click, and would steal focus

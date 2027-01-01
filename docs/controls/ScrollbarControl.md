@@ -95,6 +95,8 @@ Create a builder with `Controls.Scrollbar()` or `new ScrollbarBuilder()`. A buil
 | `IsEnabled` | `bool` | `true` | Whether the bar responds to mouse input; a disabled bar dims to its unfocused colors |
 | `ScrollbarColor` | `Color?` | `null` | Track color; `null` uses the shared engine's focus-aware theme color |
 | `ScrollbarThumbColor` | `Color?` | `null` | Thumb color; `null` uses the shared engine's focus-aware theme color |
+| `HoverEnabled` | `bool` | `true` | Whether the thumb and the arrows light up while the mouse is on the bar. Builder: `WithHoverHighlighting` |
+| `HoverThumbColor` | `Color?` | `null` | Their color then. Null takes the theme's `ScrollbarHoverThumbColor`, else one a step away from their own. Builder: `WithHoverThumbColor` |
 | `CanReceiveFocus` | `bool` | `false` | Always `false` — the bar is not a Tab stop |
 
 ## Events

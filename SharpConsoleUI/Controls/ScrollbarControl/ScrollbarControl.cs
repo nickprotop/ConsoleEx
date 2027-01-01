@@ -269,9 +269,10 @@ namespace SharpConsoleUI.Controls
 			{
 				if (!SetAppearance(ref _isEnabled, value)) return;
 
-				// A disabled bar hears no release, so a drag in progress ends here.
+				// A disabled bar hears no release and no leave, so a drag in progress ends here and nothing stays lit.
 				_gesture.Reset();
 				_thumbDragging = false;
+				_hoverPart?.Clear();
 			}
 		}
 

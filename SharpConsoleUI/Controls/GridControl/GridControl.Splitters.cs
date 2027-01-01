@@ -173,6 +173,7 @@ namespace SharpConsoleUI.Controls
 		/// the focused IInteractiveControl) and indirectly by <see cref="TryHandleSplitterKey"/> (grid ProcessKey path).</summary>
 		internal bool HandleSplitterKey(GridSplitter s, System.ConsoleKeyInfo key)
 		{
+			_hoverPart?.Clear(); // the keyboard took over, until the mouse moves
 			int step = key.Modifiers.HasFlag(System.ConsoleModifiers.Shift)
 				? ControlDefaults.GridSplitterKeyboardLargeStep
 				: ControlDefaults.GridSplitterKeyboardStep;
@@ -304,6 +305,10 @@ namespace SharpConsoleUI.Controls
 			// they are treated as one constant fill since the background never changes between states;
 			// otherwise Transparent).
 			Color bg = _splitterFocusedBackground ?? _splitterDraggingBackground ?? Color.Transparent;
+
+			if (s is { IsHovered: true, IsDragging: false, HasFocus: false }
+				&& (_splitterHoverForeground ?? (ColorRole == ColorRole.Default ? theme?.SplitterHoverForegroundColor : null)) is { } hoverFg)
+				return (hoverFg, bg);
 
 			if (s.IsDragging || s.HasFocus || s.IsHovered)
 			{
@@ -558,6 +563,8 @@ namespace SharpConsoleUI.Controls
 		/// </summary>
 		internal bool TryHandleSplitterMouse(MouseEventArgs args)
 		{
+			UpdateSplitterHover(args);
+
 			// Ignore synthetic enter/leave so they don't start or perturb a drag.
 			if (args.HasAnyFlag(MouseFlags.MouseEnter, MouseFlags.MouseLeave))
 				return false;

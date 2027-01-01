@@ -196,6 +196,9 @@ namespace SharpConsoleUI.Windows
 			var currentChain = BuildHoverChain(current);
 			NotifyHoverChange(previousChain, currentChain, MouseFlags.MouseLeave, args);
 			NotifyHoverChange(currentChain, previousChain, MouseFlags.MouseEnter, args);
+
+			// From a part of a container to one of its children: the mouse did not leave the container.
+			if (_lastMouseOverControl is BaseControl container && currentChain.Contains(container)) container.OnPointerOverChild();
 			_lastMouseOverControl = current;
 		}
 

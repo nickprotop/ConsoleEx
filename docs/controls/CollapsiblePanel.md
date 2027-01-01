@@ -48,6 +48,9 @@ CollapsiblePanel is ideal for progressive disclosure — hiding secondary conten
 | `DisabledForegroundColor` | `Color?` | `null` | Color of all text while disabled. Null takes the theme's `CollapsibleHeaderDisabledForegroundColor`, else fades what is drawn |
 | `DisabledBackgroundColor` | `Color?` | `null` | Background while disabled. Null takes the theme's `CollapsibleHeaderDisabledBackgroundColor`, else fades what is drawn |
 | `IsEnabled` | `bool` | `true` | Enable/disable the panel |
+| `HoverEnabled` | `bool` | `true` | Whether the header lights up under the mouse, with or without the focus. Only when the panel can collapse. Builder: `WithHoverHighlighting` |
+| `HoverBackgroundColor` | `Color?` | `null` | Background under the mouse. Null takes the theme's `CollapsibleHeaderHoverBackgroundColor`, else a tint just strong enough to be seen. Builder: `WithHoverBackgroundColor`, `WithHoverColors` |
+| `HoverForegroundColor` | `Color?` | `null` | Text color under the mouse. Null keeps the text readable. Builder: `WithHoverForegroundColor`, `WithHoverColors` |
 | `HasFocus` | `bool` | `false` | Whether the header has keyboard focus |
 | `Children` | `IReadOnlyList<IWindowControl>` | empty | Body child controls (read-only) |
 

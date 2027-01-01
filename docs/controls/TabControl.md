@@ -43,6 +43,9 @@ unscrolled state as soon as an early tab is selected again.
 | `DisabledForegroundColor` | `Color?` | `null` | Color of all text while disabled. Null takes the theme's `TabHeaderDisabledForegroundColor`, else fades what is drawn |
 | `DisabledBackgroundColor` | `Color?` | `null` | Background while disabled. Null takes the theme's `TabHeaderDisabledBackgroundColor`, else fades what is drawn |
 | `IsEnabled` | `bool` | `true` | Enable/disable tab control |
+| `HoverEnabled` | `bool` | `true` | Whether a tab, or its close button, lights up under the mouse, with or without the focus. The active tab does not: a click on it does nothing. Builder: `WithHoverHighlighting` |
+| `HoverBackgroundColor` | `Color?` | `null` | Background under the mouse. Null takes the theme's `TabHeaderHoverBackgroundColor`, else a tint just strong enough to be seen. Builder: `WithHoverBackgroundColor`, `WithHoverColors` |
+| `HoverForegroundColor` | `Color?` | `null` | Text color under the mouse. Null keeps the text readable. Builder: `WithHoverForegroundColor`, `WithHoverColors` |
 | `ShowTabScrollIndicators` | `bool` | `true` | Draw `‹` / `›` at an edge the header row has more tabs beyond |
 | `SeparatorColor` | `Color?` | `null` | Colour of the strip's own marks: the `│` between tabs, the `─` header fill, and the scroll indicators. `null` keeps grey |
 

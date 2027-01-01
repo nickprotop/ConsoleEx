@@ -78,6 +78,9 @@ smaller value is silently raised to it.
 | `AboveControl` | `IWindowControl?` | resolved | The control the splitter resizes above itself (read-only) |
 | `BelowControl` | `IWindowControl?` | resolved | The control below (read-only) |
 | `IsEnabled` | `bool` | `true` | Whether the splitter responds to input |
+| `HoverEnabled` | `bool` | `true` | Whether the splitter lights up under the mouse, with or without the focus. Builder: `WithHoverHighlighting` |
+| `HoverBackgroundColor` | `Color?` | `null` | Background under the mouse. Null takes the theme's `SplitterHoverBackgroundColor`, else a tint just strong enough to be seen. Builder: `WithHoverBackgroundColor`, `WithHoverColors` |
+| `HoverForegroundColor` | `Color?` | `null` | Text color under the mouse. Null keeps the text readable. Builder: `WithHoverForegroundColor`, `WithHoverColors` |
 | `HasFocus` | `bool` | `false` | Whether the splitter currently has keyboard focus |
 | `ForegroundColor` | `Color` | theme | Bar color when idle |
 | `BackgroundColor` | `Color?` | `null` | Background when idle; inherits when null |

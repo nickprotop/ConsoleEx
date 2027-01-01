@@ -57,7 +57,7 @@ namespace SharpConsoleUI.Controls
 			int x = bounds.X + Margin.Left;
 			int y = bounds.Y + Margin.Top;
 
-			var palette = ResolvePalette(bgColor);
+			var palette = Lit(ResolvePalette(bgColor));
 			var axis = _orientation == ScrollbarOrientation.Vertical ? ScrollbarAxis.Vertical : ScrollbarAxis.Horizontal;
 
 			ScrollbarRenderer.Draw(buffer, axis, x, y, TrackMetrics(trackLength), palette, clip: clipRect);

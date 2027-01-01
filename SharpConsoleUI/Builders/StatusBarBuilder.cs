@@ -20,6 +20,9 @@ namespace SharpConsoleUI.Builders;
 public sealed class StatusBarBuilder : IControlBuilder<StatusBarControl>
 {
 	private readonly List<(StatusBarItem Item, char Zone)> _items = new();
+	private bool _hoverEnabled = true;
+	private Color? _hoverBackgroundColor;
+	private Color? _hoverForegroundColor;
 	private Color? _backgroundColor;
 	private Color? _foregroundColor;
 	private Color? _shortcutForegroundColor;
@@ -275,6 +278,9 @@ public sealed class StatusBarBuilder : IControlBuilder<StatusBarControl>
 		if (_itemSpacing.HasValue) bar.ItemSpacing = _itemSpacing.Value;
 		if (_separatorChar != null) bar.SeparatorChar = _separatorChar;
 		if (_shortcutLabelSeparator != null) bar.ShortcutLabelSeparator = _shortcutLabelSeparator;
+		bar.HoverEnabled = _hoverEnabled;
+		bar.HoverBackgroundColor = _hoverBackgroundColor;
+		bar.HoverForegroundColor = _hoverForegroundColor;
 		bar.ShowAboveLine = _showAboveLine;
 		if (_aboveLineColor.HasValue) bar.AboveLineColor = _aboveLineColor;
 
@@ -305,4 +311,33 @@ public sealed class StatusBarBuilder : IControlBuilder<StatusBarControl>
 #pragma warning restore CS1591
 
 	#endregion
+
+	/// <summary>Sets whether an item that can be clicked lights up under the mouse. It does by default.</summary>
+	public StatusBarBuilder WithHoverHighlighting(bool enabled = true)
+	{
+		_hoverEnabled = enabled;
+		return this;
+	}
+
+	/// <summary>Sets the background of an item that can be clicked under the mouse. Without it the theme decides.</summary>
+	public StatusBarBuilder WithHoverBackgroundColor(Color color)
+	{
+		_hoverBackgroundColor = color;
+		return this;
+	}
+
+	/// <summary>Sets the text color of an item that can be clicked under the mouse. Without it the text stays readable by itself.</summary>
+	public StatusBarBuilder WithHoverForegroundColor(Color color)
+	{
+		_hoverForegroundColor = color;
+		return this;
+	}
+
+	/// <summary>Sets both colors of an item that can be clicked under the mouse.</summary>
+	public StatusBarBuilder WithHoverColors(Color foregroundColor, Color backgroundColor)
+	{
+		_hoverForegroundColor = foregroundColor;
+		_hoverBackgroundColor = backgroundColor;
+		return this;
+	}
 }
