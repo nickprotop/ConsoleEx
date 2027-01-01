@@ -405,6 +405,9 @@ public partial class TableControl
 	}
 
 	/// <inheritdoc/>
+	internal override LayoutRect? DisabledArea(LayoutRect bounds) => bounds;
+
+	/// <inheritdoc/>
 	public override void PaintDOM(CharacterBuffer buffer, LayoutRect bounds, LayoutRect clipRect, Color defaultFg, Color defaultBg)
 	{
 		// Wrapped rows get taller in a narrower table, so its width matters as its height does.

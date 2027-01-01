@@ -616,6 +616,11 @@ namespace SharpConsoleUI.Controls
 		}
 
 		/// <inheritdoc/>
+		/// <remarks>The header. What is in the body is enabled or not by itself.</remarks>
+		internal override LayoutRect? DisabledArea(LayoutRect bounds) => ColorRole != ColorRole.Default ? null
+			: new LayoutRect(bounds.X, bounds.Y, bounds.Width, Math.Min(bounds.Height, Margin.Top + HeaderHeight));
+
+		/// <inheritdoc/>
 		/// <remarks>
 		/// Paints the borderless header (indicator + title + optional separator). The bordered
 		/// style and the body children are painted by the layout partial added in a later task.
@@ -630,7 +635,7 @@ namespace SharpConsoleUI.Controls
 
 			// When the header is the active Tab stop, recolor it with the themed focus colors
 			// so the user can see which panel header is focused. Body children are unaffected.
-			if (HasFocus)
+			if (HasFocus && _isEnabled)
 			{
 				fg = ColorResolver.ResolveCollapsibleHeaderFocusedForeground(_focusedForegroundValue, Container);
 				bg = ColorResolver.ResolveCollapsibleHeaderFocusedBackground(_focusedBackgroundValue, Container);

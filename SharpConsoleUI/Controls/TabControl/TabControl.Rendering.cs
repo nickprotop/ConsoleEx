@@ -30,6 +30,11 @@ namespace SharpConsoleUI.Controls
 		}
 
 		/// <inheritdoc/>
+		/// <remarks>The header. What is on the page is enabled or not by itself.</remarks>
+		internal override LayoutRect? DisabledArea(LayoutRect bounds) =>
+			new LayoutRect(bounds.X, bounds.Y, bounds.Width, Math.Min(bounds.Height, Margin.Top + TabHeaderHeight));
+
+		/// <inheritdoc/>
 		public override void PaintDOM(CharacterBuffer buffer, LayoutRect bounds,
 			LayoutRect clipRect, Color defaultFg, Color defaultBg)
 		{
@@ -109,7 +114,8 @@ namespace SharpConsoleUI.Controls
 			var ruleColor = ColorResolver.ResolveTabContentBorder(null, Container);
 			var markColor = _separatorColor ?? Color.Grey;
 
-			Color accentSeed = HasFocus ? activeFocBg : activeUnfocFg;
+			bool focused = HasFocus && _isEnabled;
+			Color accentSeed = focused ? activeFocBg : activeUnfocFg;
 			var accentColorResolved =
 				PaletteColors.EnsureContrastRatio(accentSeed, bgColor, PaletteColors.GraphicContrast);
 
@@ -143,13 +149,13 @@ namespace SharpConsoleUI.Controls
 				Color tileFg, tileBg;
 				if (isActive)
 				{
-					tileFg = HasFocus ? activeFocFg : activeUnfocFg;
-					tileBg = HasFocus ? activeFocBg : activeUnfocBg;
+					tileFg = focused ? activeFocFg : activeUnfocFg;
+					tileBg = focused ? activeFocBg : activeUnfocBg;
 				}
 				else
 				{
-					tileFg = HasFocus ? inactFocFg : inactUnfocFg;
-					tileBg = HasFocus ? inactFocBg : inactUnfocBg;
+					tileFg = focused ? inactFocFg : inactUnfocFg;
+					tileBg = focused ? inactFocBg : inactUnfocBg;
 				}
 
 				if (isActive)
@@ -180,7 +186,7 @@ namespace SharpConsoleUI.Controls
 			}
 
 			const string navHint = " ← → ";
-			bool showHint = HasFocus && snapshot.Count > 1;
+			bool showHint = focused && snapshot.Count > 1;
 			int navHintDisplayWidth = UnicodeWidth.GetStringWidth(navHint);
 			int hintStartX = headerRight - navHintDisplayWidth;
 			bool drawHint = showHint && hintStartX >= x - 1;
@@ -218,7 +224,7 @@ namespace SharpConsoleUI.Controls
 				int separatorY = headerY + 1;
 				if (_headerStyle == TabHeaderStyle.Separator)
 				{
-					var sepColor = HasFocus ? accentColorResolved : ruleColor;
+					var sepColor = focused ? accentColorResolved : ruleColor;
 					for (int x2 = headerLeft; x2 < headerRight; x2++)
 						buffer.SetNarrowCell(x2, separatorY, '─', sepColor, bgColor);
 				}
@@ -226,7 +232,7 @@ namespace SharpConsoleUI.Controls
 				{
 					// When the tab strip has keyboard focus the entire separator row is
 					// drawn in the accent colour so it stands out as a highlighted band.
-					var sepColor = HasFocus ? accentColorResolved : ruleColor;
+					var sepColor = focused ? accentColorResolved : ruleColor;
 					var accentColor = accentColorResolved;
 
 					for (int x2 = headerLeft; x2 < headerRight; x2++)

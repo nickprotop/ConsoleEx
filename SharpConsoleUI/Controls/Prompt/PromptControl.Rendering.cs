@@ -99,7 +99,7 @@ namespace SharpConsoleUI.Controls
 		public Point? GetLogicalCursorPosition()
 		{
 			// Only show cursor when control has focus
-			if (!HasFocus)
+			if (!HasFocus || !_isEnabled)
 			{
 				return null;
 			}
@@ -289,6 +289,9 @@ namespace SharpConsoleUI.Controls
 		}
 
 		/// <inheritdoc/>
+		internal override LayoutRect? DisabledArea(LayoutRect bounds) => ColorRole == ColorRole.Default ? bounds : null; // a role has its own
+
+		/// <inheritdoc/>
 		public override void PaintDOM(CharacterBuffer buffer, LayoutRect bounds, LayoutRect clipRect, Color defaultFg, Color defaultBg)
 		{
 			SetActualBounds(bounds);
@@ -309,7 +312,7 @@ namespace SharpConsoleUI.Controls
 			// Calculate colors (role link applied between explicit override and theme default;
 			// identical to legacy when ColorRole==Default since the role helpers return null).
 			ColorRoleState roleState = CurrentRoleState;
-			Color inputBackgroundColor = HasFocus
+			Color inputBackgroundColor = HasFocus && _isEnabled
 				? ColorResolver.Coalesce(InputFocusedBackgroundColor)
 					?? ColorResolver.ColorRoleBackground(ColorRole, Container, Outline, roleState, mode: ColorRoleMode)
 					?? ColorResolver.Coalesce(Container?.GetConsoleWindowSystem?.Theme?.PromptInputFocusedBackgroundColor)
@@ -318,7 +321,7 @@ namespace SharpConsoleUI.Controls
 					?? ColorResolver.ColorRoleBackground(ColorRole, Container, Outline, roleState, mode: ColorRoleMode)
 					?? ColorResolver.Coalesce(Container?.GetConsoleWindowSystem?.Theme?.PromptInputBackgroundColor)
 					?? Color.Transparent;
-			Color inputForegroundColor = HasFocus
+			Color inputForegroundColor = HasFocus && _isEnabled
 				? InputFocusedForegroundColor
 					?? ColorResolver.ColorRoleTextOnBackground(ColorRole, Container, Outline, roleState, mode: ColorRoleMode)
 					?? Container?.GetConsoleWindowSystem?.Theme?.PromptInputFocusedForegroundColor ?? Color.Black

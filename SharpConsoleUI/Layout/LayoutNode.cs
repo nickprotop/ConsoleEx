@@ -757,6 +757,7 @@ namespace SharpConsoleUI.Layout
 				try
 				{
 					paintable.PaintDOM(buffer, AbsoluteBounds, clipRect, defaultFg, defaultBg);
+					Helpers.DisabledLook.Apply(Control, buffer, AbsoluteBounds, clipRect);
 				}
 				finally
 				{

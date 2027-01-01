@@ -6,6 +6,7 @@
 // License: MIT
 // -----------------------------------------------------------------------
 
+using SharpConsoleUI.Configuration;
 using SharpConsoleUI.Helpers;
 using SharpConsoleUI.Layout;
 using SharpConsoleUI.Themes;
@@ -71,7 +72,7 @@ namespace SharpConsoleUI.Controls
 		private double _maxValue = 100.0;
 		private bool _showLabel = true;
 		private bool _showValue = true;
-		private Color _unfilledColor = Color.Grey35;
+		private Color? _unfilledColor;
 		private double _value;
 		private string _valueFormat = "F1";
 		private readonly object _thresholdsLock = new();
@@ -113,7 +114,7 @@ namespace SharpConsoleUI.Controls
 		{
 			get => _filledColor
 				?? ColorResolver.ColorRoleBackground(ColorRole, Container, Outline, mode: ColorRoleMode)
-				?? Color.Cyan1;
+				?? Container?.GetConsoleWindowSystem?.Theme?.ProgressBarFilledColor ?? Color.Cyan1;
 			set => SetAppearance(ref _filledColor, value);
 		}
 
@@ -184,13 +185,18 @@ namespace SharpConsoleUI.Controls
 			set => SetProperty(ref _showValue, value);
 		}
 
+		/// <summary>The theme's track, strong enough for the light shade it is drawn with.</summary>
+		private Color TrackColor => PaletteColors.EnsureContrastRatio(
+			Container?.GetConsoleWindowSystem?.Theme?.SliderTrackColor ?? Color.Grey35,
+			ColorResolver.SurfaceBehind(this), ControlDefaults.BarGraphTrackContrast);
+
 		/// <summary>
 		/// Gets or sets the color for the unfilled portion of the bar.
 		/// </summary>
 		public Color UnfilledColor
 		{
-			get => _unfilledColor;
-			set => SetAppearance(ref _unfilledColor, value);
+			get => _unfilledColor ?? TrackColor;
+			set => SetAppearance(ref _unfilledColor, (Color?)value);
 		}
 
 		/// <summary>
@@ -403,13 +409,13 @@ namespace SharpConsoleUI.Controls
 				{
 					if (currentX >= clipRect.X && currentX < clipRect.Right && currentX < bounds.Right)
 					{
-						buffer.SetNarrowCell(currentX, paintY, ' ', Color.Grey70, bgColor);
+						buffer.SetNarrowCell(currentX, paintY, ' ', fgColor, bgColor);
 					}
 					currentX++;
 				}
 
 				// Write suffix ": "
-				buffer.WriteStringClipped(currentX, paintY, suffix, Color.Grey70, bgColor, clipRect);
+				buffer.WriteStringClipped(currentX, paintY, suffix, fgColor, bgColor, clipRect);
 				currentX += UnicodeWidth.GetStringWidth(suffix);
 			}
 
@@ -427,6 +433,7 @@ namespace SharpConsoleUI.Controls
 			double percent = Math.Clamp(DisplayValue / _maxValue, 0.0, 1.0);  // DisplayValue eases while animating
 			int filledChars = (int)Math.Round(percent * effectiveBarWidth);
 			int unfilledChars = effectiveBarWidth - filledChars;
+			Color unfilledColor = UnfilledColor;
 
 			// Snapshot thresholds for thread safety
 			List<ColorThreshold>? thresholdsSnapshot;
@@ -466,7 +473,7 @@ namespace SharpConsoleUI.Controls
 			{
 				if (currentX >= clipRect.X && currentX < clipRect.Right && currentX < bounds.Right)
 				{
-					buffer.SetNarrowCell(currentX, paintY, EMPTY_CHAR, _unfilledColor, bgColor);
+					buffer.SetNarrowCell(currentX, paintY, EMPTY_CHAR, unfilledColor, bgColor);
 				}
 				currentX++;
 			}

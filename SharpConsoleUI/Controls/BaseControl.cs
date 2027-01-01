@@ -455,6 +455,13 @@ namespace SharpConsoleUI.Controls
 		/// </summary>
 		protected virtual void OnDisposing() { }
 
+		/// <summary>
+		/// The part of the control to fade while it is disabled, or null when it has nothing to fade: it draws its
+		/// own disabled colors, or it only holds other controls.
+		/// </summary>
+		/// <param name="bounds">The place the control was given.</param>
+		internal virtual LayoutRect? DisabledArea(LayoutRect bounds) => null;
+
 		/// <summary>Checks portal focus first, then window FocusManager.IsFocused.</summary>
 		protected bool ComputeHasFocus()
 		{

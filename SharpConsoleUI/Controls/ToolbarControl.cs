@@ -588,6 +588,9 @@ namespace SharpConsoleUI.Controls
 		}
 
 		/// <inheritdoc/>
+		internal override LayoutRect? DisabledArea(LayoutRect bounds) => ColorRole == ColorRole.Default ? bounds : null; // a role has its own
+
+		/// <inheritdoc/>
 		public override void PaintDOM(CharacterBuffer buffer, LayoutRect bounds, LayoutRect clipRect, Color defaultFg, Color defaultBg)
 		{
 			SetActualBounds(bounds);
@@ -692,6 +695,7 @@ namespace SharpConsoleUI.Controls
 					if (itemClip.Width > 0 && itemClip.Height > 0)
 					{
 						paintable.PaintDOM(buffer, itemBounds, itemClip, fgColor, bgColor);
+						DisabledLook.Apply(entry.Item, buffer, itemBounds, itemClip);
 					}
 				}
 			}

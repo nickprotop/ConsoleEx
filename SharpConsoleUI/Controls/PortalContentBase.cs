@@ -497,6 +497,7 @@ namespace SharpConsoleUI.Controls
 				paintable.MeasureDOM(constraints);
 				paintable.PaintDOM(buffer, contentRect, contentClip,
 					BorderColor ?? defaultFg, BorderBackgroundColor ?? defaultBg);
+				DisabledLook.Apply(Content, buffer, contentRect, contentClip);
 			}
 			else
 			{

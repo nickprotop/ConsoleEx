@@ -121,7 +121,7 @@ namespace SharpConsoleUI.Controls
 
 					// Determine segment colors
 					Color segBg, segFg;
-					if (HasFocus && i == _focusedSegment)
+					if (HasFocus && _isEnabled && i == _focusedSegment)
 					{
 						segBg = ColorResolver.ResolveDatePickerSegmentBackground(_segmentBackgroundColorValue, Container);
 						segFg = ColorResolver.ResolveDatePickerSegmentForeground(_segmentForegroundColorValue, Container);

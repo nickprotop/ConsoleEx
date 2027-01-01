@@ -557,9 +557,15 @@ internal static class TableRowPainter
 	/// Draws the filter status bar row with colored segments.
 	/// </summary>
 	internal static void DrawFilterStatusBar(CharacterBuffer buffer, int x, int y, int width, LayoutRect clipRect,
-		in TableFilterStatus status, Color fgColor, Color bgColor, BoxChars box, Color borderColor, bool hasBorder)
+		in TableFilterStatus status, Color fgColor, Color bgColor, BoxChars box, Color borderColor, bool hasBorder, Color surface)
 	{
 		if (y < clipRect.Y || y >= clipRect.Bottom) return;
+
+		// The accents keep their hue and move only as far as the background needs
+		surface = Color.Blend(bgColor, surface);
+		Color quiet = PaletteColors.Dimmed(fgColor, surface);
+		Color icon = PaletteColors.EnsureContrastRatio(Color.Cyan1, surface);
+		Color key = PaletteColors.EnsureContrastRatio(Color.Yellow, surface);
 
 		// Build segments: (text, foreground color)
 		var segments = new List<(string Text, Color Fg)>();
@@ -567,14 +573,14 @@ internal static class TableRowPainter
 		switch (status.Mode)
 		{
 			case FilterMode.Typing:
-				segments.Add((" ⌕ ", Color.Cyan1));                          // ⌕ filter icon
-				segments.Add((status.Buffer, Color.White));
-				segments.Add(("▁", Color.White));                             // cursor block
+				segments.Add((" ⌕ ", icon));                          // ⌕ filter icon
+				segments.Add((status.Buffer, fgColor));
+				segments.Add(("▁", fgColor));                             // cursor block
 				segments.Add(("  ", fgColor));
-				segments.Add(("Enter", Color.Yellow));
-				segments.Add((" confirm  ", Color.Grey));
-				segments.Add(("Esc", Color.Yellow));
-				segments.Add((" cancel", Color.Grey));
+				segments.Add(("Enter", key));
+				segments.Add((" confirm  ", quiet));
+				segments.Add(("Esc", key));
+				segments.Add((" cancel", quiet));
 				break;
 
 			case FilterMode.Confirmed:
@@ -583,30 +589,30 @@ internal static class TableRowPainter
 				// "No matches" while the matching rows were on screen right above this footer.
 				// RowCount already resolves all three cases: display map, data source, own rows.
 				int filteredCount = status.RowCount;
-				segments.Add((" ⌕ ", Color.Cyan1));
-				segments.Add((status.FilterText, Color.White));
+				segments.Add((" ⌕ ", icon));
+				segments.Add((status.FilterText, fgColor));
 				segments.Add(("  ", fgColor));
 				if (filteredCount == 0)
 				{
-					segments.Add(("No matches", Color.Red));
+					segments.Add(("No matches", PaletteColors.EnsureContrastRatio(Color.Red, surface)));
 				}
 				else
 				{
-					segments.Add(($"{filteredCount}", Color.Green));
-					segments.Add(($"/{status.TotalRows} rows", Color.Grey));
+					segments.Add(($"{filteredCount}", PaletteColors.EnsureContrastRatio(Color.Green, surface)));
+					segments.Add(($"/{status.TotalRows} rows", quiet));
 				}
 				segments.Add(("  ", fgColor));
-				segments.Add(("Esc", Color.Yellow));
-				segments.Add((" clear", Color.Grey));
+				segments.Add(("Esc", key));
+				segments.Add((" clear", quiet));
 				break;
 
 			default:
 				int selRow = status.SelectedRowIndex >= 0 ? status.SelectedRowIndex + 1 : 0;
 				int rowCount = status.RowCount;
-				segments.Add(($" Row {selRow}/{rowCount}", Color.Grey50));
+				segments.Add(($" Row {selRow}/{rowCount}", quiet));
 				segments.Add(("  ", fgColor));
-				segments.Add(("/", Color.Yellow));
-				segments.Add((" filter", Color.Grey50));
+				segments.Add(("/", key));
+				segments.Add((" filter", quiet));
 				break;
 		}
 

@@ -1356,7 +1356,7 @@ public partial class TableControl
 			SelectedRowIndex: _selectedRowIndex);
 
 		TableRowPainter.DrawFilterStatusBar(buffer, x, y, width, clipRect, status,
-			fgColor, bgColor, box, borderColor, hasBorder);
+			fgColor, bgColor, box, borderColor, hasBorder, ColorResolver.SurfaceBehind(this));
 	}
 
 	#endregion

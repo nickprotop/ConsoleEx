@@ -63,6 +63,9 @@ public partial class MenuControl
 	}
 
 	/// <inheritdoc/>
+	internal override LayoutRect? DisabledArea(LayoutRect bounds) => bounds;
+
+	/// <inheritdoc/>
 	public override void PaintDOM(CharacterBuffer buffer, LayoutRect bounds, LayoutRect clipRect, Color defaultFg, Color defaultBg)
 	{
 		SetActualBounds(bounds);
@@ -176,7 +179,7 @@ public partial class MenuControl
 			if (item.IsSeparator)
 			{
 				// Draw separator line
-				buffer.FillRect(new LayoutRect(x, y, width, 1), '─', Color.Grey, ResolvedDropdownBackground);
+				buffer.FillRect(new LayoutRect(x, y, width, 1), '─', Faded(ResolvedDropdownForeground, ResolvedDropdownBackground), ResolvedDropdownBackground);
 			}
 			else
 			{
@@ -212,8 +215,8 @@ public partial class MenuControl
 		{
 			(bg, fg) = state switch
 			{
-				MenuItemState.Disabled => (ResolvedMenuBarBackground, Color.Grey),
-				MenuItemState.Pressed => (Color.DarkBlue, Color.White),
+				MenuItemState.Disabled => (ResolvedMenuBarBackground, Faded(ResolvedMenuBarForeground, ResolvedMenuBarBackground)),
+				MenuItemState.Pressed => Pressed(ResolvedMenuBarHighlightBackground, ResolvedMenuBarHighlightForeground),
 				MenuItemState.Highlighted => (ResolvedMenuBarHighlightBackground, ResolvedMenuBarHighlightForeground),
 				MenuItemState.Open => (ResolvedMenuBarHighlightBackground, ResolvedMenuBarHighlightForeground),
 				_ => (ResolvedMenuBarBackground, ResolvedMenuBarForeground)
@@ -223,8 +226,8 @@ public partial class MenuControl
 		{
 			(bg, fg) = state switch
 			{
-				MenuItemState.Disabled => (ResolvedDropdownBackground, Color.Grey),
-				MenuItemState.Pressed => (Color.DarkBlue, Color.White),
+				MenuItemState.Disabled => (ResolvedDropdownBackground, Faded(ResolvedDropdownForeground, ResolvedDropdownBackground)),
+				MenuItemState.Pressed => Pressed(ResolvedDropdownHighlightBackground, ResolvedDropdownHighlightForeground),
 				MenuItemState.Highlighted => (ResolvedDropdownHighlightBackground, ResolvedDropdownHighlightForeground),
 				MenuItemState.Open => (ResolvedDropdownHighlightBackground, ResolvedDropdownHighlightForeground),
 				_ => (ResolvedDropdownBackground, ResolvedDropdownForeground)
@@ -274,7 +277,7 @@ public partial class MenuControl
 			if (!string.IsNullOrEmpty(shortcut))
 			{
 				int shortcutX = x + width - shortcutWidth - indicatorWidth - Configuration.ControlDefaults.MenuSubmenuIndicatorWidth;
-				var shortcutCells = Parsing.MarkupParser.Parse(shortcut, Color.Grey, bg);
+				var shortcutCells = Parsing.MarkupParser.Parse(shortcut, Faded(fg, bg), bg);
 				buffer.WriteCellsClipped(shortcutX, y, shortcutCells, new LayoutRect(x, y, width, 1));
 			}
 
@@ -285,6 +288,14 @@ public partial class MenuControl
 			}
 		}
 	}
+
+	/// <summary>A color that recedes on its background and can still be read there.</summary>
+	private Color Faded(Color foreground, Color background) =>
+		PaletteColors.Dimmed(foreground, Color.Blend(background, ColorResolver.SurfaceBehind(this)));
+
+	/// <summary>The highlight turned around, as a button does when it is pressed.</summary>
+	private static (Color Background, Color Foreground) Pressed(Color background, Color foreground) =>
+		(foreground, background.A == 0 ? PaletteColors.ContrastOn(foreground) : background);
 
 	private void DrawBox(CharacterBuffer buffer, Rectangle bounds)
 	{

@@ -79,7 +79,7 @@ Create a builder with `Controls.BarGraph()` (or `new BarGraphBuilder()`).
 
 ```csharp
 .WithFilledColor(Color color)               // Filled portion
-.WithUnfilledColor(Color color)             // Track behind the bar (default Grey35)
+.WithUnfilledColor(Color color)             // Track behind the bar (default: the theme's track)
 .WithColors(Color filled, Color unfilled)
 .WithBackgroundColor(Color color)
 .WithForegroundColor(Color color)
@@ -117,7 +117,7 @@ highest threshold its value has reached.
 | `ValueFormat` | `string` | `"F1"` | .NET numeric format string for the value |
 | `BarWidth` | `int` | `20` | Width of the bar track in cells |
 | `FilledColor` | `Color` | theme | Color of the filled portion |
-| `UnfilledColor` | `Color` | `Grey35` | Color of the empty track |
+| `UnfilledColor` | `Color` | the theme's track | Color of the empty track |
 | `BackgroundColor` | `Color?` | `null` | Control background; inherits from container when null |
 | `ForegroundColor` | `Color?` | `null` | Text color; inherits from container when null |
 | `ColorRole` | `ColorRole` | `Default` | Semantic color role (see [Themes](../THEMES.md)) |

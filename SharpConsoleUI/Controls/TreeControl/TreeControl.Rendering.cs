@@ -183,6 +183,9 @@ namespace SharpConsoleUI.Controls
 		private int _lastPaintedVisibleItems;
 
 		/// <inheritdoc/>
+		internal override LayoutRect? DisabledArea(LayoutRect bounds) => bounds;
+
+		/// <inheritdoc/>
 		public override void PaintDOM(CharacterBuffer buffer, LayoutRect bounds, LayoutRect clipRect, Color defaultFg, Color defaultBg)
 		{
 			bool keepSelection = bounds.Height < ActualHeight &&
@@ -279,12 +282,12 @@ namespace SharpConsoleUI.Controls
 				Color? roleText = ColorResolver.ColorRoleForeground(ColorRole, Container, Outline, mode: ColorRoleMode);
 				Color roleSurface = Container?.GetConsoleWindowSystem?.Theme?.WindowBackgroundColor ?? Color.Black;
 
-				if (i == selectedIndex && HasFocus)
+				if (i == selectedIndex && HasFocus && _isEnabled)
 				{
 					textColor = HighlightForegroundColor;
 					nodeBgColor = selectionBg;
 				}
-				else if (i == _hoveredIndex && HasFocus)
+				else if (i == _hoveredIndex && HasFocus && _isEnabled)
 				{
 					// Hover = a mid-intensity role fill (or the legacy selection highlight with no role).
 					if (roleFill != null)
@@ -298,7 +301,7 @@ namespace SharpConsoleUI.Controls
 						nodeBgColor = selectionBg;
 					}
 				}
-				else if (i == selectedIndex && !HasFocus)
+				else if (i == selectedIndex)
 				{
 					// Unfocused selection = a dimmed role fill (or the legacy unfocused highlight).
 					if (roleFill != null)

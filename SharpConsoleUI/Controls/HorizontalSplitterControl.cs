@@ -500,6 +500,9 @@ namespace SharpConsoleUI.Controls
 		}
 
 		/// <inheritdoc/>
+		internal override LayoutRect? DisabledArea(LayoutRect bounds) => bounds;
+
+		/// <inheritdoc/>
 		public override void PaintDOM(CharacterBuffer buffer, LayoutRect bounds, LayoutRect clipRect, Color defaultFg, Color defaultBg)
 		{
 			// Re-check neighbor visibility in case it changed since last resolve
@@ -517,7 +520,7 @@ namespace SharpConsoleUI.Controls
 				bgColor = DraggingBackgroundColor;
 				fgColor = DraggingForegroundColor;
 			}
-			else if (ComputeHasFocus())
+			else if (ComputeHasFocus() && _isEnabled)
 			{
 				bgColor = FocusedBackgroundColor;
 				fgColor = FocusedForegroundColor;

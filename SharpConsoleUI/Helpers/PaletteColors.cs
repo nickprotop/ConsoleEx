@@ -84,6 +84,32 @@ namespace SharpConsoleUI.Helpers
 			=> (controlBackground is { } bg && bg.A == 255 && !bg.IsDefault) ? bg : windowBackground;
 
 		/// <summary>
+		/// The color for disabled text: it has to recede and still be read, since a user has to see what a
+		/// control says to know what is not available.
+		/// </summary>
+		/// <remarks>
+		/// A flat alpha cannot promise that, because what lands on screen is the blend and how legible it is
+		/// depends on the surface. On Daylight every disabled label composited to 2.87:1, and a tab header - dim
+		/// text damped a second time - reached 1.90:1. So: blend exactly as the compositor will, check THAT, and
+		/// walk the alpha back up until the painted result clears the floor.
+		/// </remarks>
+		/// <param name="color">The color of the text when it is enabled.</param>
+		/// <param name="surface">What the text is on.</param>
+		internal static Color Dimmed(Color color, Color surface)
+		{
+			for (int alpha = Configuration.ControlDefaults.DisabledStateAlpha; alpha <= 255; alpha += 10)
+			{
+				Color painted = surface.Mix(color, alpha / 255.0);
+				if (ContrastRatio(painted, surface) >= GraphicContrast)
+					return color.WithAlpha((byte)alpha);
+			}
+
+			// Fully opaque still fails: the color itself is too close to the surface, so move
+			// the color rather than its opacity.
+			return EnsureContrastRatio(color, surface);
+		}
+
+		/// <summary>
 		/// A readable foreground for <paramref name="surface"/>, chosen by measured WCAG contrast
 		/// rather than by a light/dark guess, and kept palette-tinted where that costs nothing.
 		/// </summary>

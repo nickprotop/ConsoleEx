@@ -19,6 +19,17 @@ namespace SharpConsoleUI.Helpers
 	/// </summary>
 	public static class ColorResolver
 	{
+		/// <summary>The color that shows through a control where it draws no background, without transparency.</summary>
+		internal static Color SurfaceBehind(IWindowControl control)
+		{
+			Color window = Color.Blend(control.GetParentWindow()?.BackgroundColor ?? Color.Black, Color.Black);
+
+			// A panel without a color of its own says it is transparent, and what is behind it counts.
+			for (var container = control.Container; container != null; container = (container as IWindowControl)?.Container)
+				if (container.BackgroundColor is { A: > 0, IsDefault: false } color) return Color.Blend(color, window);
+			return window;
+		}
+
 		/// <summary>
 		/// Returns null if the value is null or Color.Default (IsDefault=true); otherwise returns the value.
 		/// Both null and Color.Default mean "no explicit setting" in the resolution chain.

@@ -507,7 +507,7 @@ namespace SharpConsoleUI.Controls
 		public Point? GetLogicalCursorPosition()
 		{
 			// Only show cursor when in editing mode
-			if (!_isEditing)
+			if (!_isEditing || !_isEnabled)
 				return null;
 
 			// Guard against uninitialized _effectiveWidth

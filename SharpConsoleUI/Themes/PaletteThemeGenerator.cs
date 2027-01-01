@@ -84,25 +84,7 @@ namespace SharpConsoleUI.Themes
 			// discussion #44). Dim(c) reduces a color's opacity to DisabledStateAlpha.
 			Color Dim(Color c) => c.WithAlpha(ControlDefaults.DisabledStateAlpha);
 
-			// Disabled TEXT, which has to recede and still be read: a user has to see what a control
-			// says to know what is unavailable to them. A flat alpha cannot promise that, because
-			// what lands on screen is the blend and how legible it is depends entirely on the
-			// surface. On Daylight every disabled label composited to 2.87:1, and a tab header - dim
-			// text damped a second time - reached 1.90:1. So: blend exactly as the compositor will,
-			// check THAT, and walk the alpha back up until the painted result clears the floor.
-			Color DimText(Color c, Color surface)
-			{
-				for (int alpha = ControlDefaults.DisabledStateAlpha; alpha <= 255; alpha += 10)
-				{
-					Color painted = surface.Mix(c, alpha / 255.0);
-					if (PaletteColors.ContrastRatio(painted, surface) >= PaletteColors.GraphicContrast)
-						return c.WithAlpha((byte)alpha);
-				}
-
-				// Fully opaque still fails: the colour itself is too close to the surface, so move
-				// the colour rather than its opacity.
-				return PaletteColors.EnsureContrastRatio(c, surface);
-			}
+			static Color DimText(Color c, Color surface) => PaletteColors.Dimmed(c, surface);
 
 			var t = new MutableTheme { Mode = mode };
 

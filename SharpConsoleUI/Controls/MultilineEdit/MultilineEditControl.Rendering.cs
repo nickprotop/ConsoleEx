@@ -82,6 +82,9 @@ namespace SharpConsoleUI.Controls
 		}
 
 		/// <inheritdoc/>
+		internal override LayoutRect? DisabledArea(LayoutRect bounds) => ColorRole == ColorRole.Default ? bounds : null; // a role has its own
+
+		/// <inheritdoc/>
 		public override void PaintDOM(CharacterBuffer buffer, LayoutRect bounds, LayoutRect clipRect, Color defaultFg, Color defaultBg)
 		{
 			SetActualBounds(bounds);
@@ -101,7 +104,8 @@ namespace SharpConsoleUI.Controls
 			// ColorRole link applied between explicit override and theme default; identical to legacy when ColorRole==Default.
 			ColorRoleState roleState = CurrentRoleState;
 			Color bgColor;
-			if (HasFocus)
+			bool focused = HasFocus && _isEnabled;
+			if (focused)
 				bgColor = _focusedBackgroundColorValue
 					?? ColorResolver.ColorRoleBackground(ColorRole, Container, Outline, roleState, mode: ColorRoleMode)
 					?? ColorResolver.ResolveMultilineEditFocusedBackground(null, Container);
@@ -109,7 +113,7 @@ namespace SharpConsoleUI.Controls
 				bgColor = _backgroundColorValue
 					?? ColorResolver.ColorRoleBackground(ColorRole, Container, Outline, roleState, mode: ColorRoleMode)
 					?? ColorResolver.ResolveMultilineEditBackground(null, Container);
-			Color fgColor = HasFocus ? FocusedForegroundColor : ForegroundColor;
+			Color fgColor = focused ? FocusedForegroundColor : ForegroundColor;
 			Color selBgColor = SelectionBackgroundColor;
 			Color selFgColor = SelectionForegroundColor;
 			var effectiveBg = Color.Transparent;
@@ -749,7 +753,7 @@ namespace SharpConsoleUI.Controls
 			}
 
 			// Render editing mode hint overlay at bottom-right of viewport
-			if (_showEditingHints && HasFocus)
+			if (_showEditingHints && focused)
 			{
 				string hintText = _isEditing
 					? ControlDefaults.EditingModeHint
