@@ -41,6 +41,7 @@ public static class LauncherWindow
 				.AddItem("Buttons", subtitle: "Borders, colors, hover and press, work after a click", content: MakeInfoPanel("Buttons"))
 				.AddItem("Mouse Pointer", subtitle: "A hand, a text cursor or arrows, per control", content: MakeInfoPanel("Mouse Pointer"))
 				.AddItem("Under the Mouse", subtitle: "What a click would act on lights up", content: MakeInfoPanel("Under the Mouse"))
+				.AddItem("Tooltips", subtitle: "What a control does, while the mouse rests on it", content: MakeInfoPanel("Tooltips"))
 				.AddItem("Interactive Demo", subtitle: "Real-time key press handling", content: MakeInfoPanel("Interactive Demo"))
 				.AddItem("Dropdown", subtitle: "Cascading dropdowns", content: MakeInfoPanel("Dropdown"))
 				.AddItem("List View", subtitle: "NuGet-style package browser", content: MakeInfoPanel("List View"))
@@ -290,6 +291,7 @@ public static class LauncherWindow
 			"Buttons" => ButtonsDemoWindow.Create(ws),
 			"Mouse Pointer" => MousePointerDemoWindow.Create(ws),
 			"Under the Mouse" => HoverDemoWindow.Create(ws),
+			"Tooltips" => TooltipDemoWindow.Create(ws),
 			"Interactive Demo" => InteractiveWindow.Create(ws),
 			"Dropdown" => DropdownWindow.Create(ws),
 			"List View" => ListViewWindow.Create(ws),
@@ -599,6 +601,18 @@ public static class LauncherWindow
 				"",
 				"[dim]Needs a terminal with OSC 22, such as kitty,[/]",
 				"[dim]foot, Ghostty or Konsole.[/]",
+			},
+			"Tooltips" => new List<string>
+			{
+				"[bold]Tooltips[/]",
+				"",
+				"Rest the mouse on a control to read what it does.",
+				"",
+				"[dim]Shows:[/]",
+				"  - Any control, a disabled one too",
+				"  - The side it takes, and another without room",
+				"  - Color roles and colors of your own",
+				"  - Switches for the whole application",
 			},
 			"Under the Mouse" => new List<string>
 			{

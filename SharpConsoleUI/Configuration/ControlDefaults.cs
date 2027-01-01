@@ -1695,6 +1695,36 @@ namespace SharpConsoleUI.Configuration
 		/// <summary>The contrast between what the mouse is over and the same without the mouse.</summary>
 		public const double HoverContrast = 1.25;
 
+		/// <summary>The bar at the left of a notification and of a tooltip.</summary>
+		public const char AccentBarGlyph = '▌';
+
+		/// <summary>How long the mouse rests before a tooltip shows, in milliseconds.</summary>
+		public const int TooltipDelayMs = 500;
+
+		/// <summary>The same when another tooltip was just there, so that a toolbar can be read along.</summary>
+		public const int TooltipNextDelayMs = 100;
+
+		/// <summary>How long after a tooltip went the next one counts as following it, in milliseconds.</summary>
+		public const int TooltipFollowsMs = 400;
+
+		/// <summary>How much early a timer may be, in milliseconds.</summary>
+		public const int TooltipTimerSlackMs = 20;
+
+		/// <summary>The most columns of a tooltip, its edges included.</summary>
+		public const int TooltipMaxWidth = 50;
+
+		/// <summary>The fewest columns a tooltip can be held to.</summary>
+		public const int TooltipMinWidth = 10;
+
+		/// <summary>A control of more rows than this has its tooltip at the row of the mouse, not at its own edge.</summary>
+		public const int TooltipTallControl = 3;
+
+		/// <summary>The contrast between a tooltip and a dark window, when nobody chose its background.</summary>
+		public const double TooltipContrast = 1.5;
+
+		/// <summary>The same on a light window, where a gray box looks heavier.</summary>
+		public const double TooltipContrastOnLight = 1.28;
+
 		/// <summary>The least contrast between a selection of a generated theme and the window.</summary>
 		public const double SelectionContrast = 1.6;
 

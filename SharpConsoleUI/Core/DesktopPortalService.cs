@@ -278,6 +278,7 @@ namespace SharpConsoleUI.Core
 			for (int i = snapshot.Length - 1; i >= 0; i--)
 			{
 				var portal = snapshot[i];
+				if (!portal.IsHitTestVisible) continue;
 				// Check against control bounds, not full portal bounds
 				foreach (var bounds in portal.ControlBounds)
 				{

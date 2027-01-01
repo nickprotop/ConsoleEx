@@ -996,6 +996,9 @@ namespace SharpConsoleUI.Controls
 			}
 		}
 
+		internal override (IWindowControl Child, LayoutRect Bounds)? OwnChildAt(Point position) =>
+			GetItemAtPosition(position) is (Item: { } item, var bounds) ? (item, bounds) : null;
+
 		private (IWindowControl? Item, LayoutRect Bounds) GetItemAtPosition(Point position)
 		{
 			var (cx, cy, cw) = GetEffectiveContentArea();

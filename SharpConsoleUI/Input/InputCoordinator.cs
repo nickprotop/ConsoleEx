@@ -200,6 +200,7 @@ namespace SharpConsoleUI.Input
 			// answered half the question - a control that never received a
 			// key and one that mishandled it look identical from outside.
 			RecordKey(keyInfo);
+			_context.Tooltips.OnKey();
 
 			// A CAPTURING desktop portal takes the keyboard while open: its content gets the key first
 			// (nav / type-ahead / Enter), a key it does NOT consume falls through to global shortcuts
@@ -600,9 +601,13 @@ namespace SharpConsoleUI.Input
 				var preview = new Events.MouseEventArgs(flags, point, point, point);
 				_context.RaisePreviewMouseEvent(preview);
 				if (preview.Handled)
+				{
+					_context.Tooltips.Stop();
 					return;
+				}
 				flags = preview.Flags;
 			}
+			_context.Tooltips.OnMouse(flags, point);
 
 			// A held button repeats its press, and says it again with every movement. Neither is a new press
 			// for a panel, and neither goes on to the windows when the first one was the panel's.

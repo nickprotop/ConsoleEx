@@ -112,6 +112,9 @@ public class PaletteThemeGeneratorTests
 		nameof(ITheme.SplitterHoverBackgroundColor),
 		nameof(ITheme.SplitterHoverForegroundColor),
 		nameof(ITheme.ScrollbarHoverThumbColor),
+		nameof(ITheme.TooltipBackgroundColor),
+		nameof(ITheme.TooltipForegroundColor),
+		nameof(ITheme.TooltipAccentColor),
 		// What a disabled control draws is faded, unless a theme names a color.
 		nameof(ITheme.TabHeaderDisabledBackgroundColor),
 		nameof(ITheme.TabHeaderDisabledForegroundColor),

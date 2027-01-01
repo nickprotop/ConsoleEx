@@ -23,7 +23,7 @@ namespace SharpConsoleUI.Controls
 	/// and default implementations of <see cref="IWindowControl"/> and <see cref="IDOMPaintable"/>.
 	/// Implements <see cref="INotifyPropertyChanged"/> for MVVM data binding support.
 	/// </summary>
-	public abstract class BaseControl : IWindowControl, IDOMPaintable, INotifyPropertyChanged
+	public abstract partial class BaseControl : IWindowControl, IDOMPaintable, INotifyPropertyChanged
 	{
 		// Laid-out bounds. Written on the UI thread (SetActualBounds) but read from background threads
 		// by controls that drive work off-thread (e.g. VideoControl's decode loop reads ActualWidth/
@@ -129,6 +129,12 @@ namespace SharpConsoleUI.Controls
 		/// Called when the mouse goes from what this control draws itself to a control inside it, which is no leave.
 		/// </summary>
 		internal virtual void OnPointerOverChild() { }
+
+		/// <summary>
+		/// The child at a place in this control, and where it is, when the control lays out and draws its children by
+		/// itself. Null for every other control: the window knows their children.
+		/// </summary>
+		internal virtual (IWindowControl Child, LayoutRect Bounds)? OwnChildAt(Point position) => null;
 
 		/// <summary>
 		/// Sets a property value with change detection, notification, and automatic invalidation.

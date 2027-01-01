@@ -214,6 +214,9 @@ namespace SharpConsoleUI.Themes
 			SplitterHoverBackgroundColor = source.SplitterHoverBackgroundColor;
 			SplitterHoverForegroundColor = source.SplitterHoverForegroundColor;
 			ScrollbarHoverThumbColor = source.ScrollbarHoverThumbColor;
+			TooltipBackgroundColor = source.TooltipBackgroundColor;
+			TooltipForegroundColor = source.TooltipForegroundColor;
+			TooltipAccentColor = source.TooltipAccentColor;
 			ListBackgroundColor = source.ListBackgroundColor;
 			ListForegroundColor = source.ListForegroundColor;
 			ListFocusedForegroundColor = source.ListFocusedForegroundColor;

@@ -178,7 +178,12 @@ public record ConsoleWindowSystemOptions(
 	// HoverEnabled of a control says; clicks, menus, charts and the events of the mouse stay as they are.
 	// Can be changed while running: system.Options = system.Options with { HoverHighlighting = false }.
 	// Appended last so existing positional arguments keep their meaning.
-	bool HoverHighlighting = true
+	bool HoverHighlighting = true,
+
+	// The delay, the width and the look of tooltips. Null uses defaults (new TooltipOptions()).
+	// Can be changed while running, like HoverHighlighting.
+	// Appended last so existing positional arguments keep their meaning.
+	TooltipOptions? Tooltips = null
 )
 {
 	private const string PerfMetricsEnvVar = "SHARPCONSOLEUI_PERF_METRICS";

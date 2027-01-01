@@ -210,6 +210,15 @@ public interface ITheme
 	/// <summary>Gets the color of the thumb of a scrollbar control under the mouse. Null, the default, is a step away from its own color.</summary>
 	Color? ScrollbarHoverThumbColor => null;
 
+	/// <summary>Gets the background of tooltips. Null, the default, is one that stands out from the window.</summary>
+	Color? TooltipBackgroundColor => null;
+
+	/// <summary>Gets the text color of tooltips. Null, the default, is one that can be read on their background.</summary>
+	Color? TooltipForegroundColor => null;
+
+	/// <summary>Gets the color of the bar at the left of tooltips without a color role. Null, the default, is the primary color.</summary>
+	Color? TooltipAccentColor => null;
+
 	/// <summary>
 	/// Gets the background color for the desktop area behind all windows.
 	/// </summary>

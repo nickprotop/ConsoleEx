@@ -112,6 +112,7 @@ public sealed class ChatTranscriptBuilder : IControlBuilder<ChatTranscriptContro
 		foreach (var (role, style) in _roleStyles)
 			control.SetRoleStyle(role, style);
 
+		BindingHelper.ApplyDeferredBindings(this, control);
 		return control;
 	}
 

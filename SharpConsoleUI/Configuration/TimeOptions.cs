@@ -59,6 +59,11 @@ public sealed record TimeOptions
 	/// </summary>
 	public TimeProvider? Animation { get; init; }
 
+	/// <summary>
+	/// How long the mouse has to rest before a tooltip shows. The clock has to offer timers.
+	/// </summary>
+	public TimeProvider? Tooltips { get; init; }
+
 	/// <summary>Resolves one clock against this configuration.</summary>
 	/// <param name="named">The named clock, or null when none was given.</param>
 	internal TimeProvider Resolve(TimeProvider? named) =>

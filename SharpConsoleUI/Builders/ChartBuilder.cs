@@ -483,6 +483,7 @@ namespace SharpConsoleUI.Builders
 				if (values != null) series.SetValues(values);
 			}
 
+			BindingHelper.ApplyDeferredBindings(this, _control);
 			return _control;
 		}
 	}

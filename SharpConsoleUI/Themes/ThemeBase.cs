@@ -279,6 +279,15 @@ namespace SharpConsoleUI.Themes
 		public virtual Color? ScrollbarHoverThumbColor { get; set; }
 
 		/// <inheritdoc/>
+		public virtual Color? TooltipBackgroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? TooltipForegroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? TooltipAccentColor { get; set; }
+
+		/// <inheritdoc/>
 		public virtual Color? ListBackgroundColor { get; set; }
 
 		/// <inheritdoc/>

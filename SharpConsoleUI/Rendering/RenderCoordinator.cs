@@ -358,6 +358,7 @@ namespace SharpConsoleUI.Rendering
 					: 0;
 
 				RenderWindows();
+				_windowSystemContext.Tooltips.OnFrame();
 
 				// Render desktop portals on top of windows (before status bars)
 				RenderDesktopPortals();

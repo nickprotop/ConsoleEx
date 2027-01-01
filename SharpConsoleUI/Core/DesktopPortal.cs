@@ -31,6 +31,10 @@ namespace SharpConsoleUI.Core
 	/// the keys; a passive overlay such as a toast must not swallow them, or the user types into nothing.
 	/// Set explicitly to override.
 	/// </param>
+	/// <param name="IsHitTestVisible">
+	/// Whether the mouse can point at the portal. <c>false</c> sends movement, clicks and the wheel to what is under
+	/// it, as if it were not there. A tooltip needs that.
+	/// </param>
 	public record DesktopPortalOptions(
 		IWindowControl Content,
 		Rectangle Bounds,
@@ -41,7 +45,8 @@ namespace SharpConsoleUI.Core
 		IWindowControl? Owner = null,
 		Size? BufferSize = null,
 		Point? BufferOrigin = null,
-		bool? CapturesInput = null
+		bool? CapturesInput = null,
+		bool IsHitTestVisible = true
 	);
 
 	/// <summary>
@@ -97,6 +102,9 @@ namespace SharpConsoleUI.Core
 		/// </summary>
 		public bool CapturesInput { get; }
 
+		/// <summary>Whether the mouse can point at the portal. When not, everything goes to what is under it.</summary>
+		public bool IsHitTestVisible { get; }
+
 		/// <summary>Stacking order among portals (higher = on top).</summary>
 		public int ZOrder { get; }
 
@@ -135,6 +143,7 @@ namespace SharpConsoleUI.Core
 			DismissOnClickOutside = options.DismissOnClickOutside;
 			ConsumeClickOnDismiss = options.ConsumeClickOnDismiss;
 			CapturesInput = options.CapturesInput ?? (options.Content is IInteractiveControl or PortalContentBase { KeyMode: not PortalKeyMode.None });
+			IsHitTestVisible = options.IsHitTestVisible;
 			DimBackground = options.DimBackground;
 			OnDismiss = options.OnDismiss;
 			Owner = options.Owner;

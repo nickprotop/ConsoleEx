@@ -25,6 +25,9 @@ namespace SharpConsoleUI.Helpers
 		/// <summary>The character appended to a row whose text was cut short.</summary>
 		internal const char Ellipsis = '…';
 
+		/// <summary>The color of text whose markup names none.</summary>
+		internal static readonly Color Plain = Color.White;
+
 		/// <summary>
 		/// Wraps <paramref name="markup"/> to <paramref name="width"/> display columns, returning at most
 		/// <paramref name="maxLines"/> rows of cells.
@@ -38,7 +41,7 @@ namespace SharpConsoleUI.Helpers
 			width = Math.Max(1, width);
 			maxLines = Math.Max(1, maxLines);
 
-			var rows = MarkupParser.ParseLines(markup, width, Color.White, Color.Black, out _, out _);
+			var rows = MarkupParser.ParseLines(markup, width, Plain, Color.Black, out _, out _);
 
 			if (rows.Count <= maxLines)
 				return rows;

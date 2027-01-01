@@ -79,6 +79,7 @@ rather than assignment.
 | `ExitKey` | `ConsoleKey?` | `ConsoleKey.Q` | Ctrl+key that exits. `null` disables it |
 | `AltDigitSelectsWindow` | `bool` | `true` | Alt+1..9 activates a top-level window by taskbar index. `false` leaves the chord to your app |
 | `HoverHighlighting` | `bool` | `true` | Whether what is under the mouse lights up. `false` switches it off for the whole application. See [Under the mouse](CONTROLS.md#under-the-mouse) |
+| `Tooltips` | `TooltipOptions?` | `null` | Delay, width and look of tooltips. `null` uses `new TooltipOptions()`. See [Tooltips](#tooltips) |
 | `Watchdog` | `WatchdogOptions?` | `null` | Main-loop watchdog settings. `null` uses `new WatchdogOptions()` |
 | `InstallSynchronizationContext` | `bool` | `false` | Install a UI `SynchronizationContext` for the duration of `Run()`. See the caveat below |
 | `PipedInput` | `PipedInputOptions?` | `null` | Piped-stdin capture settings. `null` uses `new PipedInputOptions()` |
@@ -94,6 +95,23 @@ rather than assignment.
 | `EnableQualityAnalysis` | `bool` | `false` | Enable render quality analysis |
 | `EnablePerformanceProfiling` | `bool` | `false` | Enable detailed performance profiling |
 | `DiagnosticsSocket` | `string?` | `null` | Open a diagnostics socket at this path, without a consent prompt. `null` means none unless `SHARPCONSOLEUI_DIAGNOSTICS_SOCKET` asks for one. See [Diagnostics Socket](#diagnostics-socket) |
+
+### Tooltips
+
+How the [tooltips](CONTROLS.md#tooltips) of the whole application behave:
+
+| Option | Default | What it does |
+|--------|---------|--------------|
+| `Enabled` | `true` | Whether tooltips show at all |
+| `Delay` | `500` | How long the mouse rests before one shows, in milliseconds. The next one comes sooner |
+| `MaxWidth` | `50` | The most columns one takes. Longer text wraps |
+| `ShowAccentBar` | `true` | Whether a colored bar runs down the left edge |
+
+They can be changed while the application runs:
+
+```csharp
+system.Options = system.Options with { Tooltips = new TooltipOptions(Delay: 800) };
+```
 
 ### InstallSynchronizationContext
 
@@ -284,6 +302,7 @@ var system = new ConsoleWindowSystem(driver,
 | `All` | every part that does not name its own |
 | `Mouse` | the multi-click window |
 | `ScheduleRepaint` | controls that repaint on a cadence: a panel clock, an FPS readout, an indeterminate progress bar |
+| `Tooltips` | how long the mouse rests before a tooltip shows; this clock has to offer timers |
 | `Animation` | the per-frame animation delta - every tween, and animated desktop backgrounds |
 
 Each resolves **named, then `All`, then `TimeProvider.System`**. Configuring nothing

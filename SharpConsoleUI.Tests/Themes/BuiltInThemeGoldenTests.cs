@@ -218,6 +218,9 @@ public class BuiltInThemeGoldenTests
 		{ "ModernGray.SplitterHoverBackgroundColor", "" },
 		{ "ModernGray.SplitterHoverForegroundColor", "" },
 		{ "ModernGray.ScrollbarHoverThumbColor", "" },
+		{ "ModernGray.TooltipBackgroundColor", "" },
+		{ "ModernGray.TooltipForegroundColor", "" },
+		{ "ModernGray.TooltipAccentColor", "" },
 	};
 
 	[Theory]

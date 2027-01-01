@@ -123,5 +123,9 @@ public sealed class VideoControlBuilder : IControlBuilder<VideoControl>
 	}
 
 	/// <summary>Builds the VideoControl.</summary>
-	public VideoControl Build() => _control;
+	public VideoControl Build()
+	{
+		BindingHelper.ApplyDeferredBindings(this, _control);
+		return _control;
+	}
 }

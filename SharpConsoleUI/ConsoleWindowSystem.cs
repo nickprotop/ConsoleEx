@@ -779,6 +779,7 @@ namespace SharpConsoleUI
 
 			// Initialize toast service (needs 'this' reference)
 			_toastService = new Core.ToastService(this, _logService);
+			Tooltips = new Core.TooltipService(this, (_options.Time ?? new TimeOptions()).Resolve(_options.Time?.Tooltips));
 
 			// Initialize plugin state service
 			_pluginStateService = new PluginStateService(this, _logService);
@@ -942,6 +943,7 @@ namespace SharpConsoleUI
 			set
 			{
 				bool relight = _options.HoverHighlighting != value.HoverHighlighting;
+				if (_options.Tooltips != value.Tooltips) Tooltips.Stop();
 				_options = value;
 				if (relight) Render.InvalidateAllWindows(); // what is lit now goes out, or the other way round
 			}
@@ -1045,6 +1047,9 @@ namespace SharpConsoleUI
 
 		/// <summary>Gets the toast notification service.</summary>
 		public Core.ToastService ToastService => _toastService;
+
+		/// <summary>Shows the tooltips of the controls.</summary>
+		internal Core.TooltipService Tooltips { get; }
 
 		/// <summary>
 		/// Gets the text that was piped into the application via stdin, or null if stdin is a TTY.
@@ -2562,7 +2567,8 @@ namespace SharpConsoleUI
 		/// </remarks>
 		private bool TryUpdateCursorFromActivePortal()
 		{
-			var portal = _desktopPortalService.TopPortal;
+			// A tooltip may be above what the user types in.
+			var portal = _desktopPortalService.Portals.LastOrDefault(open => open.IsHitTestVisible);
 			if (portal?.Content is not Controls.PortalContentBase portalContent)
 				return false;
 

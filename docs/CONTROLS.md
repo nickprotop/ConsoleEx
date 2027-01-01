@@ -16,6 +16,7 @@ All controls support:
 - `Visible` - Show/hide control
 - `Container` - Reference to parent container
 - `Tag` - Store custom data
+- `Tooltip` - Text that shows while the mouse rests on it, see [Tooltips](#tooltips)
 - Layout properties (Width, Margin, Alignment, StickyPosition)
 - `Role` / `Outline` - Available on controls implementing `IRoleableControl`. Apply a semantic [Control Role](THEMES.md#control-roles) (Primary, Success, Danger, …) so the control's colors come from the theme's palette instead of being set by hand. `Role.Default` (the default) leaves color resolution unchanged. Most controls implement `IRoleableControl`; a few non-themed ones (Canvas, Image, Video, Html, …) do not and have no `Role`/`Outline`.
 
@@ -47,6 +48,43 @@ system.Options = system.Options with { HoverHighlighting = false };
 The scrollbars inside lists, trees, tables, panels, editors and HTML pages light too. Where the control has a switch for
 its rows, the switch is for its scrollbar as well. In panels, editors and HTML pages only the switch of the application
 turns it off. Menus and charts are not part of this: there the mouse opens a submenu or shows a value. For the colors of a theme see [Under the mouse](THEMES.md#under-the-mouse).
+
+### Tooltips
+
+Every control built on `BaseControl` has a `Tooltip`. Set it, and it shows when the mouse rests on the control:
+
+```csharp
+var save = Controls.Button("Save")
+    .WithTooltip("Writes the file to disk  [bold]Ctrl+S[/]")
+    .Build();
+```
+
+It goes when the mouse moves away, on a key, a click or the wheel, and when the control moves or is gone. Clicks go
+through it to what is under it. A disabled control shows it too, so it can say why it is disabled. A control without one
+shows that of the nearest container that has one. The terminal control has none.
+
+| Property | Builder | Default | What it does |
+|----------|---------|---------|--------------|
+| `Tooltip` | `WithTooltip` | `null` | The text, with markup. Long text wraps, `\n` starts a new line |
+| `TooltipPlacement` | `WithTooltipPlacement` | `Auto` | `Below`, `Above`, `Right`, `Left` or `Mouse` |
+| `TooltipColorRole` | `WithTooltipColorRole` | `Default` | A [color role](THEMES.md#control-roles) of its own, not that of the control |
+| `TooltipAccentBar` | `WithTooltipAccentBar` | `null` | Whether a colored bar runs down the left edge. Null does as the application says |
+| `TooltipForegroundColor`, `TooltipBackgroundColor` | `WithTooltipColors` | `null` | The text and what is behind it |
+| `TooltipAccentColor` | `WithTooltipAccentColor` | `null` | The bar |
+
+With the bar the role colors the bar, without it the whole tooltip. The first that is set wins: the color of the control,
+the role, the color of the [theme](THEMES.md#tooltips), one derived from the window.
+
+The placement is the side it takes when there is room. Without room it takes another one, and it never covers its
+control. `Auto` is below. In a control of more than three rows, such as a list, it is next to the row of the mouse.
+
+The properties can be [bound](BINDING.md) like any other. A tooltip on the screen changes with them:
+
+```csharp
+save.Bind(document, d => d.SaveHelp, b => b.Tooltip);
+```
+
+For the whole application there are the [tooltip options](CONFIGURATION.md#tooltips).
 
 ### Creating Your Own Control
 

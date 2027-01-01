@@ -208,6 +208,7 @@ public sealed class SurfaceViewBuilder : IControlBuilder<SurfaceViewControl>
 
 		if (_cellClickedHandler != null) control.CellClicked += _cellClickedHandler;
 
+		BindingHelper.ApplyDeferredBindings(this, control);
 		return control;
 	}
 }

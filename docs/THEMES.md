@@ -390,6 +390,12 @@ The names start with `Button`, `List`, `Tree`, `Table`, `Checkbox` (radio button
 sliders and `ScrollbarHoverThumbColor` for every scrollbar. The first that is set wins: the color of the control, its
 color role, the color of the theme, the tint.
 
+### Tooltips
+
+`TooltipBackgroundColor`, `TooltipForegroundColor` and `TooltipAccentColor` color the [tooltips](CONTROLS.md#tooltips) of
+all controls. All are null in the built-in themes: the background then stands out a little from the window, the text can
+be read on it, and the bar at the left has the primary color. A color role on the tooltip replaces the color of the bar.
+
 ### Theme Properties
 
 | Property | Description |

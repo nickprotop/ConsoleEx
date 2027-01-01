@@ -89,7 +89,7 @@ namespace SharpConsoleUI.Controls
 			for (int y = y0 + 1; y < y1; y++) { buffer.SetNarrowCell(x0, y, box.Vertical, accent, back); buffer.SetNarrowCell(x1, y, box.Vertical, accent, back); }
 
 			for (int y = y0 + 1; y < y1; y++)
-				buffer.SetNarrowCell(x0 + 1, y, '▌', accent, back);
+				buffer.SetNarrowCell(x0 + 1, y, Configuration.ControlDefaults.AccentBarGlyph, accent, back);
 
 			string line = string.IsNullOrEmpty(_severity.Icon) ? _message : $"{_severity.Icon}  {_message}";
 			int contentX = x0 + 3;

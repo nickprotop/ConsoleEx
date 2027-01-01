@@ -41,13 +41,14 @@ namespace SharpConsoleUI.Helpers
 		/// <param name="text">The color of the text without the mouse.</param>
 		/// <param name="surface">The background without the mouse, not transparent.</param>
 		/// <param name="keepText">Whether the text has a color of its own, which then only moves as far as it must.</param>
+		/// <param name="contrast">How far a background nobody chose is from the surface.</param>
 		internal static (Color Foreground, Color Background) ResolveHover(
 			(Color? Foreground, Color? Background) own, Color? roleFill, (Color? Foreground, Color? Background) theme,
-			Color text, Color surface, bool keepText = false)
+			Color text, Color surface, bool keepText = false, double contrast = Configuration.ControlDefaults.HoverContrast)
 		{
 			var chosen = ResolveChosen(own, roleFill == null ? ColorRole.Default : ColorRole.Primary, theme);
 			bool isTheme = Coalesce(own.Background) == null && roleFill == null && chosen.Background != null;
-			Color background = Coalesce(own.Background) ?? roleFill ?? chosen.Background ?? PaletteColors.HoverOn(surface, text);
+			Color background = Coalesce(own.Background) ?? roleFill ?? chosen.Background ?? PaletteColors.HoverOn(surface, text, contrast);
 
 			// The text color of a theme is meant for its background, not for another.
 			Color? foreground = Coalesce(own.Foreground) ?? (isTheme && !keepText ? chosen.Foreground : null);

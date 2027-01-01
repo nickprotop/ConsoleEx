@@ -186,6 +186,7 @@ public sealed class LogViewerBuilder : IControlBuilder<LogViewerControl>
 		if (_filterLevel.HasValue) control.FilterLevel = _filterLevel.Value;
 		if (_filterCategory is not null) control.FilterCategory = _filterCategory;
 
+		BindingHelper.ApplyDeferredBindings(this, control);
 		return control;
 	}
 

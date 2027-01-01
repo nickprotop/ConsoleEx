@@ -614,7 +614,7 @@ namespace SharpConsoleUI.Windows
 		/// <summary>
 		/// Calculates the position relative to a specific control using the new layout system
 		/// </summary>
-		private Point GetControlRelativePosition(IWindowControl control, Point windowPosition)
+		internal Point GetControlRelativePosition(IWindowControl control, Point windowPosition)
 		{
 			// Use DOM bounds if available (for sticky and container controls)
 			var node = _window._renderer?.GetLayoutNode(control);
