@@ -63,6 +63,9 @@ namespace SharpConsoleUI.Controls
 		}
 
 		/// <inheritdoc/>
+		internal override LayoutRect? DisabledArea(LayoutRect bounds) => Inside(bounds);
+
+		/// <inheritdoc/>
 		public override void PaintDOM(CharacterBuffer buffer, LayoutRect bounds, LayoutRect clipRect, Color defaultFg, Color defaultBg)
 		{
 			SetActualBounds(bounds);
@@ -312,7 +315,7 @@ namespace SharpConsoleUI.Controls
 
 		private Color ResolveThumbColor(ActiveThumb thumb)
 		{
-			if (!_isEnabled) return Color.Grey;
+			if (!_isEnabled) return ThumbColor ?? Color.White; // fades with the rest
 			if (_isDragging && _activeThumb == thumb) return Color.Yellow;
 			if (HasFocus && _activeThumb == thumb) return FocusedThumbColor ?? Color.Yellow;
 			return ThumbColor ?? Color.White;

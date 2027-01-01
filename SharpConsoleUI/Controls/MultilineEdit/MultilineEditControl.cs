@@ -793,12 +793,21 @@ namespace SharpConsoleUI.Controls
 			}
 		}
 
+		/// <summary>A text color that recedes on a background of the editor and can still be read.</summary>
+		private Color DimOn(Color text, Color? background)
+		{
+			Color under = Color.Blend(background ?? Color.Transparent, WindowBackground);
+			return Color.Blend(PaletteColors.Dimmed(text, under), under);
+		}
+
 		/// <summary>
-		/// Gets or sets the foreground color for line numbers in the gutter.
+		/// Gets or sets the foreground color for line numbers in the gutter. Until it is set, a dim form of the
+		/// text color that can be read on the background of the editor.
 		/// </summary>
 		public Color LineNumberColor
 		{
-			get => _lineNumberColorValue ?? Color.Grey;
+			get => _lineNumberColorValue ?? _builtInLineNumberRenderer?.LineNumberColor ?? Color.Grey;
+
 			set
 			{
 				if (!SetAppearance(ref _lineNumberColorValue, (Color?)value)) return;

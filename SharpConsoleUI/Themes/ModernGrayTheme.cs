@@ -541,9 +541,9 @@ namespace SharpConsoleUI.Themes
 		/// <inheritdoc/>
 		public override Color? TreeBackgroundColor { get; set; } = null;
 		/// <inheritdoc/>
-		public override Color? TreeSelectionBackgroundColor { get; set; } = Color.Grey23;
+		public override Color? TreeSelectionBackgroundColor { get; set; } = Color.Grey35;
 		/// <inheritdoc/>
-		public override Color? TreeUnfocusedSelectionBackgroundColor { get; set; } = Color.Grey19;
+		public override Color? TreeUnfocusedSelectionBackgroundColor { get; set; } = Color.Grey23;
 		/// <inheritdoc/>
 		public override Color? LineGraphBackgroundColor { get; set; } = null;
 		/// <inheritdoc/>

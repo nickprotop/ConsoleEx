@@ -55,7 +55,8 @@ namespace SharpConsoleUI.Themes
 			Color recessed = Recess(background, 0.25);          // desktop / sunken surfaces
 			Color dimText = foreground.Mix(background, 0.35);   // inactive / disabled / dim labels
 			Color faintText = foreground.Mix(background, 0.55); // very dim labels / separators
-			Color border = foreground.Mix(background, 0.5);     // generic borders / separators
+																// Generic borders and separators. Halfway is enough for black on white, not for a softer text color.
+			Color border = PaletteColors.EnsureContrastRatio(foreground.Mix(background, 0.5), background);
 
 			// Grooves an accent is painted INTO: scrollbar and slider tracks, the progress bar's
 			// unfilled remainder, a checkbox's well. Named rather than repeated inline because the
@@ -74,7 +75,9 @@ namespace SharpConsoleUI.Themes
 			Color accentOnRaised = PaletteColors.EnsureContrastRatio(primary, raised);
 
 			// Accent-derived selection surfaces.
-			Color selectionBg = primary.Mix(background, 0.6);
+			// An accent close to the background would make a selection nobody can see.
+			Color selectionBg = PaletteColors.EnsureContrastRatio(
+				primary.Mix(background, 0.6), background, ControlDefaults.SelectionContrast);
 			Color selectionFg = PaletteColors.ReadableOn(selectionBg);
 			Color primaryFocused = primary.Tint(0.2);
 
@@ -101,7 +104,7 @@ namespace SharpConsoleUI.Themes
 			t.WindowBackgroundColor = background;
 			t.WindowForegroundColor = foreground;
 			t.InactiveBorderForegroundColor = border;
-			t.InactiveTitleForegroundColor = dimText;
+			t.InactiveTitleForegroundColor = PaletteColors.EnsureContrastRatio(dimText, background, PaletteColors.TextContrast);
 
 			t.TopBarBackgroundColor = raised;
 			t.TopBarForegroundColor = foreground;

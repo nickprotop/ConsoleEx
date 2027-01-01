@@ -1683,6 +1683,9 @@ namespace SharpConsoleUI.Configuration
 		/// <summary>The contrast an accent needs for the matching letters, which are bold and underlined too.</summary>
 		public const double PaletteAccentContrast = 3.0;
 
+		/// <summary>The least contrast between a selection of a generated theme and the window.</summary>
+		public const double SelectionContrast = 1.6;
+
 		/// <summary>The least contrast between the empty part of a bar graph and what is behind it.</summary>
 		public const double BarGraphTrackContrast = 1.8;
 	}

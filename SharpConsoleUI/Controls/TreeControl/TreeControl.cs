@@ -221,6 +221,18 @@ namespace SharpConsoleUI.Controls
 			set => SetAppearance(ref _highlightBackgroundColorValue, (Color?)value);
 		}
 
+		/// <summary>White, or what can be read on the selection when white cannot.</summary>
+		private Color TextOnSelection
+		{
+			get
+			{
+				Color selection = Color.Blend(
+					ColorResolver.ResolveTreeSelectionBackground(_highlightBackgroundColorValue, Container), ColorResolver.SurfaceBehind(this));
+				return PaletteColors.ContrastRatio(Color.White, selection) >= PaletteColors.TextContrast
+					? Color.White : PaletteColors.TextOnFill(selection);
+			}
+		}
+
 		/// <summary>
 		/// Gets or sets the foreground color for highlighted items
 		/// </summary>
@@ -228,7 +240,7 @@ namespace SharpConsoleUI.Controls
 		{
 			get => _highlightForegroundColorValue
 				?? ColorResolver.ColorRoleTextOnBackground(ColorRole, Container, Outline, mode: ColorRoleMode)
-				?? Color.White;
+				?? TextOnSelection;
 			set => SetAppearance(ref _highlightForegroundColorValue, (Color?)value);
 		}
 

@@ -45,7 +45,7 @@ namespace SharpConsoleUI.Tests.Themes;
 public class SurfaceTextControlBackgroundTests
 {
 	public static TheoryData<string> CatalogThemes() =>
-		new() { "Ocean", "Amber", "Forest", "Crimson", "Slate", "Daylight" };
+		new() { "Ocean", "Amber", "Forest", "Crimson", "Slate", "Daylight", "Violet", "Sepia", "Mint", "Contrast" };
 
 	/// <summary>
 	/// The resting state must not paint a fill. Focused and disabled states are allowed one: those

@@ -16,7 +16,7 @@ SharpConsoleUI includes a powerful theme system that allows runtime theme switch
 
 `ModernGray` is the default theme. On top of it, the library registers a catalog of
 palette-generated **seed themes** out of the box — **Ocean**, **Amber**, **Forest**, **Crimson**,
-**Slate** (dark) and **Daylight** (light) — so every app gets a ready-made selection without any
+**Slate**, **Violet**, **Contrast** (dark), **Daylight**, **Sepia** and **Mint** (light) — so every app gets a ready-made selection without any
 setup. See [Built-in seed themes](#built-in-seed-themes) for details.
 
 ### ModernGray Theme (Default)
@@ -201,7 +201,8 @@ measure 8:1 against the window and vanish into its own track.
 
 The library registers a handful of palette-generated themes out of the box, so every app gets a
 ready-made selection in the theme selector without any setup: **Ocean**, **Amber**, **Forest**,
-**Crimson**, **Slate** (dark) and **Daylight** (light). `ModernGray` remains the default. These are
+**Crimson**, **Slate**, **Violet** (dark), **Daylight**, **Sepia**, **Mint** (light) and **Contrast**, white and yellow
+on black for those who need it easiest to read. `ModernGray` remains the default. These are
 just normal registered themes — switch to them by name like any other.
 
 ## Control Roles

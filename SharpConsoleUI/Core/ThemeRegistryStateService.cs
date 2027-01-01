@@ -53,6 +53,14 @@ namespace SharpConsoleUI.Core
 				() => Themes.Theme.FromPalette(new Themes.Palette { Primary = Color.FromHex("#94A3B8"), Background = Color.FromHex("#0F172A") }));
 			RegisterTheme("Daylight", "Blue accent on a light surface",
 				() => Themes.Theme.FromPalette(new Themes.Palette { Primary = Color.FromHex("#2563EB"), Background = Color.FromHex("#DFE3E9") }));
+			RegisterTheme("Violet", "Violet and pink accents, dark",
+				() => Themes.Theme.FromPalette(new Themes.Palette { Primary = Color.FromHex("#B58CFF"), Background = Color.FromHex("#171224"), Secondary = Color.FromHex("#F472B6") }));
+			RegisterTheme("Sepia", "Rust accent on paper, light and warm",
+				() => Themes.Theme.FromPalette(new Themes.Palette { Primary = Color.FromHex("#9A3412"), Background = Color.FromHex("#F4ECD8"), Foreground = Color.FromHex("#433422"), Success = Color.FromHex("#4D7C0F"), Warning = Color.FromHex("#CA8A04"), Danger = Color.FromHex("#B91C1C") }));
+			RegisterTheme("Mint", "Teal accent on pale green, light and cool",
+				() => Themes.Theme.FromPalette(new Themes.Palette { Primary = Color.FromHex("#0F766E"), Background = Color.FromHex("#E6F2EC"), Foreground = Color.FromHex("#12302A"), Secondary = Color.FromHex("#4D7C0F") }));
+			RegisterTheme("Contrast", "Yellow accent, white text on black, easiest to read",
+				() => Themes.Theme.FromPalette(new Themes.Palette { Primary = Color.FromHex("#FFD60A"), Background = Color.FromHex("#000000"), Foreground = Color.FromHex("#FFFFFF"), Secondary = Color.FromHex("#00E5FF"), Success = Color.FromHex("#00E676"), Danger = Color.FromHex("#FF5252") }));
 		}
 
 		/// <summary>

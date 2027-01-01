@@ -488,7 +488,7 @@ The theme selector dialog displays all registered themes and allows the user to 
 **Available Built-in Themes:**
 - **ModernGray** - Modern dark theme with gray color scheme (default)
 - **Daylight** - Light theme with a blue accent
-- Plus palette-generated seed themes: Ocean, Amber, Forest, Crimson, Slate
+- Plus palette-generated seed themes: Ocean, Amber, Forest, Crimson, Slate, Violet, Sepia, Mint, Contrast
 
 **Navigation:**
 - Arrow keys to select theme

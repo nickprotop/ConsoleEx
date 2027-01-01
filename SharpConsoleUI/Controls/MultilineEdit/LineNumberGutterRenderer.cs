@@ -18,6 +18,9 @@ namespace SharpConsoleUI.Controls
 	{
 		private Color? _lineNumberColor;
 
+		/// <summary>What the editor works out for the numbers when nobody chose a color.</summary>
+		internal Color DerivedColor { get; set; } = Color.Grey;
+
 		/// <inheritdoc/>
 		/// <remarks>Never raised: the line-number width/colour is driven by the host editor's own
 		/// <c>ShowLineNumbers</c>/<c>LineNumberColor</c> setters, which invalidate directly.</remarks>
@@ -25,12 +28,12 @@ namespace SharpConsoleUI.Controls
 
 		/// <summary>
 		/// Gets or sets the foreground color for line numbers.
-		/// When null, defaults to <see cref="Color.Grey"/>.
+		/// Until it is set, a dim form of the text color that can be read on the background of the editor.
 		/// The current-line number always uses the context's foreground color for emphasis.
 		/// </summary>
 		public Color LineNumberColor
 		{
-			get => _lineNumberColor ?? Color.Grey;
+			get => _lineNumberColor ?? DerivedColor;
 			set => _lineNumberColor = value;
 		}
 

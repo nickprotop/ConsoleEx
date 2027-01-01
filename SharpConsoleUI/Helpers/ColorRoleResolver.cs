@@ -67,7 +67,7 @@ namespace SharpConsoleUI.Helpers
 				: new ColorRoleSet(
 					roleTextOnSurface,
 					baseColor,
-					PaletteColors.ContrastOn(baseColor),
+					PaletteColors.TextOnFill(baseColor),
 					roleTextOnSurface);
 
 			if (state == ColorRoleState.Disabled)
@@ -151,7 +151,7 @@ namespace SharpConsoleUI.Helpers
 				: new ColorRoleSet(
 					roleTextOnSurface,
 					baseColor,
-					PaletteColors.ContrastOn(baseColor),
+					PaletteColors.TextOnFill(baseColor),
 					roleTextOnSurface);
 
 			steps.Add(new ColorStep(

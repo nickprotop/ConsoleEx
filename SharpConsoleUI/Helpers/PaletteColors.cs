@@ -48,6 +48,18 @@ namespace SharpConsoleUI.Helpers
 			=> ContrastOn(background).Mix(background, 0.12);
 
 		/// <summary>
+		/// The text color for a colored fill: that of <see cref="ContrastOn"/> while it can be read there, then the
+		/// plain white or black of the same side, and only then the other side.
+		/// </summary>
+		internal static Color TextOnFill(Color fill)
+		{
+			Color usual = ContrastOn(fill);
+			if (ContrastRatio(usual, fill) >= TextContrast) return usual;
+			Color extreme = fill.IsDark() ? Color.White : Color.Black;
+			return ContrastRatio(extreme, fill) >= TextContrast ? extreme : ReadableOnMeasured(fill);
+		}
+
+		/// <summary>
 		/// Returns <paramref name="color"/> unchanged if it already has at least <paramref name="minGap"/>
 		/// luminance separation from <paramref name="background"/>; otherwise nudges it away from the
 		/// background (lighter on a dark bg, darker on a light bg) until it reaches the gap, preserving its

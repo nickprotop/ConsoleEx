@@ -48,10 +48,11 @@ public class ColorRoleTreeTests
 	}
 
 	[Fact]
-	public void Builder_NoRole_KeepsLegacyHighlightColors()
+	public void Builder_NoRole_LeavesTheSelectionToTheTheme_UnlessToldOtherwise()
 	{
-		var tree = new TreeControlBuilder().Build();
-		Assert.Equal(Color.Blue, tree.HighlightBackgroundColor);
-		Assert.Equal(Color.White, tree.HighlightForegroundColor);
+		Assert.Null(new TreeControlBuilder().Build().HighlightBackgroundColor);
+
+		var chosen = new TreeControlBuilder().WithHighlightColors(Color.Black, Color.Aqua).Build();
+		Assert.Equal((Color.Black, Color.Aqua), (chosen.HighlightForegroundColor, chosen.HighlightBackgroundColor));
 	}
 }

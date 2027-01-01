@@ -347,7 +347,8 @@ namespace SharpConsoleUI.Controls
 					{
 						var theme = Container?.GetConsoleWindowSystem?.Theme;
 						textColor = theme?.ListUnfocusedHighlightForegroundColor ?? Color.Grey;
-						nodeBgColor = theme?.ListUnfocusedHighlightBackgroundColor ?? Color.Grey23;
+						nodeBgColor = ColorResolver.Coalesce(theme?.TreeUnfocusedSelectionBackgroundColor)
+							?? theme?.ListUnfocusedHighlightBackgroundColor ?? Color.Grey23;
 					}
 				}
 				else

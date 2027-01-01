@@ -53,7 +53,7 @@ public class PaletteWcagContrastTests
 
 	/// <summary>Every palette-generated theme in the seed catalog.</summary>
 	public static TheoryData<string> CatalogThemes() =>
-		new() { "Ocean", "Amber", "Forest", "Crimson", "Slate", "Daylight" };
+		new() { "Ocean", "Amber", "Forest", "Crimson", "Slate", "Daylight", "Violet", "Sepia", "Mint", "Contrast" };
 
 	/// <summary>
 	/// Text pairs: a foreground that carries glyphs, and the surface it composites onto. A null

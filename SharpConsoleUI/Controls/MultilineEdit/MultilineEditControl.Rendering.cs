@@ -150,6 +150,8 @@ namespace SharpConsoleUI.Controls
 					?? ColorResolver.ColorRoleBackground(ColorRole, Container, Outline, roleState, mode: ColorRoleMode)
 					?? ColorResolver.ResolveMultilineEditBackground(null, Container);
 			Color fgColor = focused ? FocusedForegroundColor : ForegroundColor;
+			if (_builtInLineNumberRenderer != null && _lineNumberColorValue == null)
+				_builtInLineNumberRenderer.DerivedColor = DimOn(fgColor, bgColor);
 			Color selBgColor = SelectionBackgroundColor;
 			Color selFgColor = SelectionForegroundColor;
 			var effectiveBg = Color.Transparent;

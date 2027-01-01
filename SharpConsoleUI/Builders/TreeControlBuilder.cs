@@ -32,8 +32,8 @@ public sealed class TreeControlBuilder : IControlBuilder<TreeControl>
 	private int? _maxVisibleItems;
 	private Color? _backgroundColor;
 	private Color? _foregroundColor;
-	private Color _highlightBackgroundColor = Color.Blue;
-	private Color _highlightForegroundColor = Color.White;
+	private Color _highlightBackgroundColor;
+	private Color _highlightForegroundColor;
 	private bool _explicitHighlightColors = false;
 	private Themes.ColorRole _role = Themes.ColorRole.Default;
 	private Themes.ThemeMode? _colorRoleMode;
@@ -524,9 +524,8 @@ public sealed class TreeControlBuilder : IControlBuilder<TreeControl>
 			Outline = _outline
 		};
 
-		// Preserve the legacy default (Blue/White) when no role is set; when a role is set
-		// and the user didn't explicitly choose highlight colours, let the role drive them.
-		if (_explicitHighlightColors || _role == Themes.ColorRole.Default)
+		// Without a choice of the application the role or the theme decides.
+		if (_explicitHighlightColors)
 		{
 			tree.HighlightBackgroundColor = _highlightBackgroundColor;
 			tree.HighlightForegroundColor = _highlightForegroundColor;

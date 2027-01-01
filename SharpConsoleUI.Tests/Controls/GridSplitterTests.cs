@@ -311,7 +311,7 @@ public class GridSplitterTests
 	[InlineData(false)]
 	public void Splitter_ForegroundOnlyHighlight_SameBackground_OnEveryBuiltInTheme(bool roled)
 	{
-		foreach (var info in new[] { "ModernGray", "Ocean", "Amber", "Forest", "Crimson", "Slate", "Daylight" })
+		foreach (var info in new[] { "ModernGray", "Ocean", "Amber", "Forest", "Crimson", "Slate", "Daylight", "Violet", "Sepia", "Mint", "Contrast" })
 		{
 			var (system, window, grid) = BuildGrid(
 				new[] { GridLength.Cells(20), GridLength.Cells(20) }, new[] { GridLength.Star(1) },
