@@ -253,7 +253,7 @@ namespace SharpConsoleUI.Controls
 		{
 			if (!IsEnabled || !WantsMouseEvents)
 				return false;
-			Helpers.MouseCrossing.Raise(this, args, MouseEnter, MouseLeave);
+			Helpers.MouseCrossing.Raise(this, args, MouseEnter, MouseLeave, MouseMove);
 
 			// Splitter drag/capture must run BEFORE cell routing: a press on a handle captures this grid
 			// (the dispatcher routes the whole drag here), and an active drag consumes every frame so it

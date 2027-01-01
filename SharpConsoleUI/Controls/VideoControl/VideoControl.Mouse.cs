@@ -49,6 +49,7 @@ namespace SharpConsoleUI.Controls
 		{
 			if (!IsEnabled || !WantsMouseEvents)
 				return false;
+			Helpers.MouseCrossing.Raise(this, args, null, null, MouseMove);
 
 			if (args.HasFlag(MouseFlags.MouseEnter))
 			{

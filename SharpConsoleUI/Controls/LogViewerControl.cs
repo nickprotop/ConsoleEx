@@ -134,6 +134,8 @@ public class LogViewerControl : BaseControl, IInteractiveControl, IFocusableCont
 		_grid.Place(_detailPanel, row: DetailPaneRow, col: 0);
 
 		_table.SelectedRowChanged += (_, _) => UpdateDetail();
+		_table.MouseMove += (_, e) => MouseMove?.Invoke(this, e.WithPosition(new System.Drawing.Point(
+			e.Position.X + _table.ActualX - ActualX, e.Position.Y + _table.ActualY - ActualY)));
 
 		// Reactively re-apply tail-follow whenever rows change. Every action type (single Add, batch,
 		// eviction/filter Reset) takes the same apply-only path; follow intent is owned by the input
@@ -573,9 +575,10 @@ public class LogViewerControl : BaseControl, IInteractiveControl, IFocusableCont
 			return true;
 		}
 
-		if (args.HasAnyFlag(MouseFlags.MouseEnter, MouseFlags.MouseLeave))
+		if (args.HasAnyFlag(MouseFlags.MouseEnter, MouseFlags.MouseLeave)
+			|| (args.HasFlag(MouseFlags.ReportMousePosition) && !args.HasAnyFlag(MouseFlags.Button1Pressed, MouseFlags.Button1Dragged)))
 		{
-			Helpers.MouseCrossing.Raise(this, args, MouseEnter, MouseLeave);
+			Helpers.MouseCrossing.Raise(this, args, MouseEnter, MouseLeave, MouseMove);
 			return false; // the table hears it by itself
 		}
 

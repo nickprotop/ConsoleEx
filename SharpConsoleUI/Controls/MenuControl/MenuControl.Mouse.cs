@@ -77,7 +77,7 @@ public partial class MenuControl
 	{
 		if (!_enabled)
 			return false;
-
+		Helpers.MouseCrossing.Raise(this, args, null, null, MouseMove);
 
 		// Handle right-click
 		if (args.HasFlag(MouseFlags.Button3Clicked))

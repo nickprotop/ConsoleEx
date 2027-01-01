@@ -580,6 +580,40 @@ public class TooltipTests
 	}
 
 	[Fact]
+	public void TheDaysOfAnOpenCalendar_AlsoThoseThatCannotBeChosen()
+	{
+		var picker = Build.DatePicker("Date:").WithSelectedDate(new DateTime(2027, 1, 14)).WithTooltip("When it starts").Build();
+		picker.MaxDate = new DateTime(2027, 1, 20);
+		picker.TooltipRequested += (_, e) => { if (e.Part is DateTime day) e.Text = day > picker.MaxDate ? $"{day:dd/MM} is too late" : $"{day:dd/MM} is free"; };
+		Show([picker]);
+		RestOn("Date:");
+		Assert.True(Sees("When it starts"));
+		_window.FocusManager.SetFocus(picker, FocusReason.Programmatic);
+		Key(ConsoleKey.Enter);
+		Assert.True(picker.IsCalendarOpen);
+		Render();
+		RestOn("12");
+		Assert.True(Sees("12/01 is free"));
+		Assert.Equal(Find(" 12 ").Y, Shown.Y);
+		Assert.True(Sees(" 16 "));
+		Mouse(Find("25"));
+		Wait(ControlDefaults.TooltipDelayMs);
+		Assert.True(Sees("25/01 is too late"));
+	}
+
+	[Fact]
+	public void AtTheRightEdge_TheDayHasItAtTheLeftOfTheCalendar()
+	{
+		var picker = Build.DatePicker("D:").WithSelectedDate(new DateTime(2027, 1, 14)).OnTooltipRequested((_, e) => { if (e.Part is DateTime) e.Text = "Free"; }).Build();
+		Show([picker], at: new Rectangle(Width - 36, 0, 36, Height));
+		_window.FocusManager.SetFocus(picker, FocusReason.Programmatic);
+		Key(ConsoleKey.Enter);
+		RestOn("12");
+		Assert.Equal(Find(" 12 ").Y, Shown.Y);
+		Assert.True(Shown.X < Width - 36);
+	}
+
+	[Fact]
 	public void AnEmptyAnswer_LeavesItToTheContainer_AndThePlacementCanBeChosen()
 	{
 		var panel = Build.ScrollablePanel().WithTooltip("The panel").Build();

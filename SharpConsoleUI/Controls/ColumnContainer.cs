@@ -1099,7 +1099,7 @@ namespace SharpConsoleUI.Controls
 		{
 			if (!Visible || !IsEnabled)
 				return false;
-			Helpers.MouseCrossing.Raise(this, args, MouseEnter, MouseLeave);
+			Helpers.MouseCrossing.Raise(this, args, MouseEnter, MouseLeave, MouseMove);
 
 			bool childHandled = false;
 

@@ -64,7 +64,7 @@ namespace SharpConsoleUI.Controls
 			lock (_itemsLock)
 			{
 				int index = innermost is MarkupControl row ? _itemControls.IndexOf(row) : -1;
-				return index >= 0 && index < _items.Count ? new TooltipPart(_items[index], default, Row: _itemControls[index]) : null;
+				return index >= 0 && index < _items.Count ? new TooltipPart(_items[index], default, BesideAll: true, Row: _itemControls[index]) : null;
 			}
 		}
 

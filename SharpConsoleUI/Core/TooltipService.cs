@@ -163,7 +163,7 @@ namespace SharpConsoleUI.Core
 			var screen = new Rectangle(_system.DesktopUpperLeft, new Size(_system.DesktopDimensions.Width, _system.DesktopDimensions.Height));
 			int widest = Math.Max(ControlDefaults.TooltipMinWidth, Options.MaxWidth);
 			if (TooltipPositioner.Place(target.About, _mouse, screen, placement, room => content.Measure(Math.Min(room, widest)),
-				beside: target.Part is { AfterText: true } or { Row: not null }) is not { } bounds) return;
+				afterText: target.Part is { AfterText: true }, besideAll: target.Part is { BesideAll: true }) is not { } bounds) return;
 
 			content.Place(bounds);
 			DesktopPortal? portal = null;
@@ -201,6 +201,16 @@ namespace SharpConsoleUI.Core
 
 			var inWindow = GeometryHelpers.TranslateToRelative(window, point, _system.DesktopUpperLeft.Y);
 			if (dispatcher.GetControlAtPosition(inWindow) is not { } innermost) return targets;
+
+			if (innermost is PortalContentBase popup)
+			{
+				// What is behind a popup is not what the mouse is on, and the text of the control is about the control.
+				var corner = Origin(popup);
+				if (popup.TooltipAt(new Point(point.X - corner.X, point.Y - corner.Y)) is not var (owner, part) || !owner.AsksForTooltip) return targets;
+				var about = new Rectangle(corner.X + part.Bounds.X, corner.Y + part.Bounds.Y, part.Bounds.Width, part.Bounds.Height);
+				targets.Add(new Target(owner, part, about));
+				return targets;
+			}
 
 			if (innermost is BaseControl host && host.OwnChildAt(dispatcher.GetControlRelativePosition(host, inWindow)) is (BaseControl child, var place))
 			{

@@ -123,6 +123,7 @@ DatePickerControl control = Controls.DatePicker("Date:")
 | `SelectedDateChanged` | `EventHandler<DateTime?>` | Fires when the selected date changes. |
 | `GotFocus` | `EventHandler` | Fires when the control receives focus. |
 | `LostFocus` | `EventHandler` | Fires when the control loses focus (also closes the calendar). |
+| `TooltipRequested` | `EventHandler<TooltipRequestedEventArgs>` | Asks for the tooltip of the `DateTime` of a day under the mouse in the open calendar. See [Tooltips](../CONTROLS.md#tooltips) |
 
 ## Keyboard Shortcuts
 

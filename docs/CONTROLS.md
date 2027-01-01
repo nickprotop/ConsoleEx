@@ -98,6 +98,7 @@ var files = Controls.List()
 | Tab control | `TabPage` | Below the tab |
 | Navigation view | `NavigationItem` | Beside the pane |
 | Status bar | `StatusBarItem` | Below or above the item |
+| Date picker, calendar open | `DateTime`, also of a day out of the range | Beside the calendar |
 
 `Part` is null on other controls and between the parts. `Text` starts as the `Tooltip` of the control, so a handler sets
 only what differs. Null or empty shows none, or that of the container. `Placement` can be set too. It is asked once for a

@@ -20,7 +20,7 @@ using Build = SharpConsoleUI.Builders.Controls;
 
 namespace SharpConsoleUI.Tests.Controls;
 
-/// <summary>Every control that has the events says once that the mouse came and once that it left.</summary>
+/// <summary>Every control that has the events says once that the mouse came and once that it left, and when it moves.</summary>
 public class MouseEnterLeaveTests
 {
 	private const int Width = 50, Height = 14;
@@ -84,11 +84,14 @@ public class MouseEnterLeaveTests
 		if (control.ActualWidth == 0 || control.ActualHeight == 0) return; // shows nothing on its own
 		if (!((IMouseAwareControl)control).WantsMouseEvents) return; // a chart and a surface view leave the mouse to the window until asked
 		var said = Listen((IMouseAwareControl)control);
+		int moves = 0;
+		((IMouseAwareControl)control).MouseMove += (sender, _) => { Assert.Same(control, sender); moves++; };
 
 		for (int y = control.ActualY; y < control.ActualY + Math.Min(3, control.ActualHeight); y++)
 			for (int x = control.ActualX; x < control.ActualX + Math.Min(5, control.ActualWidth); x++)
 				Move(system, new Point(x, y));
 		Move(system, new Point(Width - 1, Height - 1));
 		Assert.Equal(["enter", "leave"], said);
+		Assert.True(moves > 0, "no move");
 	}
 }

@@ -21,16 +21,19 @@ namespace SharpConsoleUI.Helpers
 		/// <param name="screen">Where a tooltip may be.</param>
 		/// <param name="wanted">The side it takes if there is room.</param>
 		/// <param name="measure">The size of the tooltip when it may take so many columns.</param>
-		/// <param name="beside">Whether it goes beside the part when nobody asked for a side.</param>
+		/// <param name="afterText">When nobody asked for a side: to the right of the part. To the left is what comes before it.</param>
+		/// <param name="besideAll">When nobody asked for a side: to the right of the part or to the left.</param>
 		/// <returns>The place, or null when there is none. It is lower than the tooltip when the text has to be cut.</returns>
-		public static Rectangle? Place(Rectangle part, Point mouse, Rectangle screen, TooltipPlacement wanted, Func<int, CellSize> measure, bool beside = false)
+		public static Rectangle? Place(Rectangle part, Point mouse, Rectangle screen, TooltipPlacement wanted, Func<int, CellSize> measure,
+			bool afterText = false, bool besideAll = false)
 		{
 			if (wanted == TooltipPlacement.Mouse) part = new Rectangle(mouse, new CellSize(1, 1));
 			else if (part.Height > ControlDefaults.TooltipTallControl) part = new Rectangle(part.X, mouse.Y, part.Width, 1);
 
 			CellSize full = measure(screen.Width);
 			if (full.Width <= 0 || full.Height <= 0) return null;
-			foreach (var side in wanted == TooltipPlacement.Auto && beside ? Beside : Order(wanted))
+			var order = wanted != TooltipPlacement.Auto ? Order(wanted) : besideAll ? Order(TooltipPlacement.Right) : afterText ? AfterText : Order(wanted);
+			foreach (var side in order)
 			{
 				bool fits = side is TooltipPlacement.Left or TooltipPlacement.Right
 					? full.Width <= Room(side, part, screen) && full.Height <= screen.Height
@@ -43,7 +46,7 @@ namespace SharpConsoleUI.Helpers
 			return rows < 1 ? null : At(larger, part, mouse, screen, full with { Height = rows });
 		}
 
-		private static readonly TooltipPlacement[] Beside = [TooltipPlacement.Right, TooltipPlacement.Below, TooltipPlacement.Above];
+		private static readonly TooltipPlacement[] AfterText = [TooltipPlacement.Right, TooltipPlacement.Below, TooltipPlacement.Above];
 
 		private static TooltipPlacement[] Order(TooltipPlacement wanted) => wanted switch
 		{

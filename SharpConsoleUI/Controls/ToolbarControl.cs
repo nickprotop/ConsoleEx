@@ -481,7 +481,7 @@ namespace SharpConsoleUI.Controls
 		{
 			if (!IsEnabled || !WantsMouseEvents)
 				return false;
-			Helpers.MouseCrossing.Raise(this, args, MouseEnter, MouseLeave);
+			Helpers.MouseCrossing.Raise(this, args, MouseEnter, MouseLeave, MouseMove);
 
 			// Handle right-click
 			if (args.HasFlag(MouseFlags.Button3Clicked))

@@ -22,7 +22,7 @@ namespace SharpConsoleUI.Events
 
 		/// <summary>
 		/// Gets the part of the control under the mouse: a <see cref="ListItem"/>, a <see cref="TreeNode"/>, a
-		/// <see cref="TabPage"/>, a <see cref="StatusBarItem"/>, a <see cref="NavigationItem"/>, or for a table a
+		/// <see cref="TabPage"/>, a <see cref="StatusBarItem"/>, a <see cref="NavigationItem"/>, the <see cref="DateTime"/> of a day in an open calendar, or for a table a
 		/// <see cref="TableHitTestResult"/> with the row and the column. Null for a control without parts, and between them.
 		/// </summary>
 		public object? Part { get; }

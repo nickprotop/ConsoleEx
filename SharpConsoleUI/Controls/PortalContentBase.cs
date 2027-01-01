@@ -314,6 +314,12 @@ namespace SharpConsoleUI.Controls
 
 		internal virtual IWindowControl? PointerOwner => null;
 
+		/// <summary>
+		/// The part of a popup that can have a tooltip of its own at a place in the popup, and the control that opened
+		/// the popup and is asked for the text. Null for a popup without such parts.
+		/// </summary>
+		internal virtual (BaseControl Owner, Helpers.TooltipPart Part)? TooltipAt(System.Drawing.Point position) => null;
+
 		private IWindowControl? _content;
 
 		/// <summary>

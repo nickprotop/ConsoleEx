@@ -16,9 +16,10 @@ namespace SharpConsoleUI.Helpers
 	/// <param name="Part">What names it for the application.</param>
 	/// <param name="Bounds">Where it is in the control.</param>
 	/// <param name="AfterText">Whether the tooltip goes after the text of the part, on the same row, when there is room.</param>
+	/// <param name="BesideAll">Whether the part is as wide as all there is, so that its tooltip may go on either side of it.</param>
 	/// <param name="Text">The tooltip the part has by itself.</param>
 	/// <param name="Row">The control that draws the part. Its place counts, and not <paramref name="Bounds"/>.</param>
-	internal readonly record struct TooltipPart(object Part, LayoutRect Bounds, bool AfterText = false, string? Text = null, BaseControl? Row = null);
+	internal readonly record struct TooltipPart(object Part, LayoutRect Bounds, bool AfterText = false, bool BesideAll = false, string? Text = null, BaseControl? Row = null);
 
 	/// <summary>Where a control drew the text of its rows, noted while it draws them.</summary>
 	internal sealed class RowTexts

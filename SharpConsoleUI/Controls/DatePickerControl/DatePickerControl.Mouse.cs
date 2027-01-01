@@ -186,13 +186,24 @@ namespace SharpConsoleUI.Controls
 
 		#region Calendar Portal Mouse
 
-		/// <summary>The day at a cell of the calendar, or -1.</summary>
-		private int DayAt(int x, int y)
+		/// <summary>The day at a cell of the calendar that can be chosen, or -1.</summary>
+		private int DayAt(int x, int y) => DateAt(x, y) is { } date && IsDateInRange(date) ? date.Day : -1;
+
+		/// <summary>
+		/// The day at a place in the popup, border included. Its tooltip goes beside the calendar, where it covers no day.
+		/// </summary>
+		internal Helpers.TooltipPart? CalendarTooltipAt(System.Drawing.Point position, int width) =>
+			DateAt(position.X - 1, position.Y - 1) is { } date
+				? new Helpers.TooltipPart(date, new Layout.LayoutRect(0, position.Y, width - 1, 1), BesideAll: true)
+				: null;
+
+		/// <summary>The date at a cell of the calendar, which may be out of the range, or null.</summary>
+		private DateTime? DateAt(int x, int y)
 		{
 			int row = y - CalendarHeaderRows, column = x / ControlDefaults.CalendarDayColumnWidth;
-			if (row < 0 || row >= ControlDefaults.CalendarGridRows || column < 0 || column >= ControlDefaults.CalendarGridColumns) return -1;
+			if (row < 0 || row >= ControlDefaults.CalendarGridRows || column < 0 || column >= ControlDefaults.CalendarGridColumns || x < 0) return null;
 			int day = row * ControlDefaults.CalendarGridColumns + column - _cachedStartColumn + 1;
-			return day >= 1 && day <= _cachedDaysInMonth && IsDateInRange(new DateTime(_displayMonth.Year, _displayMonth.Month, day)) ? day : -1;
+			return day >= 1 && day <= _cachedDaysInMonth ? new DateTime(_displayMonth.Year, _displayMonth.Month, day) : null;
 		}
 
 		private const int CalendarHeaderRows = 2; // the month and the names of the days

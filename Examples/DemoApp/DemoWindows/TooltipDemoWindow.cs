@@ -23,7 +23,7 @@ namespace DemoApp.DemoWindows;
 internal static class TooltipDemoWindow
 {
 	private const int WindowWidth = 84;
-	private const int WindowHeight = 30;
+	private const int WindowHeight = 31;
 	private const int NoteWidth = 34;
 	private const int ListRows = 5;
 
@@ -75,6 +75,11 @@ internal static class TooltipDemoWindow
 			}).Build();
 		page.AddControl(Controls.Grid().Columns(GridLength.Star(1), GridLength.Star(1)).Rows(GridLength.Auto())
 			.Place(chapters, 0, 0).Place(cities, 0, 1).WithAlignment(HorizontalAlignment.Stretch).WithMargin(2, 0, 2, 0).Build());
+
+		page.AddControl(Row(Controls.DatePicker("Open it and rest on a day:").WithSelectedDate(DateTime.Today).OnTooltipRequested((_, e) =>
+		{
+			if (e.Part is DateTime day) e.Text = day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? $"{day:dd MMMM}: closed" : $"{day:dd MMMM}: open 9 to 17";
+		}).Build()));
 
 		page.AddControl(Title("For the whole application", "Options.Tooltips"));
 		page.AddControl(Row(

@@ -27,6 +27,9 @@ namespace SharpConsoleUI.Controls
 			return _owner.GetCalendarPortalBounds();
 		}
 
+		internal override (BaseControl Owner, Helpers.TooltipPart Part)? TooltipAt(Point position) =>
+			_owner.CalendarTooltipAt(position, GetPortalBounds().Width) is { } part ? (_owner, part) : null;
+
 		public override bool ProcessMouseEvent(MouseEventArgs args)
 		{
 			return _owner.ProcessCalendarMouseEvent(args);
