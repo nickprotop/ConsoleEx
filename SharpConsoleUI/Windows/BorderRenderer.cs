@@ -182,9 +182,10 @@ namespace SharpConsoleUI.Windows
 
 		// Some themes have a danger color meant for fills, too dark for a thin symbol on the window.
 		private Color CompactCloseColor =>
-			PaletteColors.EnsureContrastRatio(
-				_window.GetConsoleWindowSystem?.Theme.DangerColor ?? _window.ActiveTitleForegroundColor,
-				_window.BackgroundColor);
+			OnWindow(_window.GetConsoleWindowSystem?.Theme.DangerColor ?? _window.ActiveTitleForegroundColor);
+
+		/// <summary>The color, moved only as far as the background of the window needs for it to be seen.</summary>
+		private Color OnWindow(Color color) => PaletteColors.EnsureContrastRatio(color, _window.BackgroundColor);
 
 		private bool PreserveTerminalTransparency =>
 			_window.GetConsoleWindowSystem?.Options.TerminalTransparencyMode
@@ -208,7 +209,7 @@ namespace SharpConsoleUI.Windows
 			if (PreserveTerminalTransparency)
 				return (Color.Transparent, Color.Transparent);
 
-			return UseCompactButtons ? (titleFg, CompactCloseColor) : (Color.Yellow, Color.Red);
+			return UseCompactButtons ? (titleFg, CompactCloseColor) : (OnWindow(Color.Yellow), OnWindow(Color.Red));
 		}
 
 		/// <summary>
