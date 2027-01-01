@@ -213,6 +213,12 @@ namespace SharpConsoleUI.Themes
 		public virtual Color? ListHoverForegroundColor { get; set; }
 
 		/// <inheritdoc/>
+		public virtual Color? TreeHoverBackgroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? TreeHoverForegroundColor { get; set; }
+
+		/// <inheritdoc/>
 		public virtual Color? ListBackgroundColor { get; set; }
 
 		/// <inheritdoc/>

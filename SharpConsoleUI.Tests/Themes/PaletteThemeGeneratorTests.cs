@@ -88,6 +88,9 @@ public class PaletteThemeGeneratorTests
 		// Button hover uses the current face, including focus and any per-button overrides.
 		nameof(ITheme.ButtonHoverBackgroundColor),
 		nameof(ITheme.ButtonHoverForegroundColor),
+		// A tree takes the hover colors of a list.
+		nameof(ITheme.TreeHoverBackgroundColor),
+		nameof(ITheme.TreeHoverForegroundColor),
 		// What a disabled control draws is faded, unless a theme names a color.
 		nameof(ITheme.TabHeaderDisabledBackgroundColor),
 		nameof(ITheme.TabHeaderDisabledForegroundColor),

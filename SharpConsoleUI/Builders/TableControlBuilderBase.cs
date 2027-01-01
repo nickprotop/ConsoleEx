@@ -41,6 +41,9 @@ public abstract class TableControlBuilderBase<TSelf>
 {
 	private readonly List<TableColumn> _columns = new();
 	private readonly List<PendingRow> _rows = new();
+	private Color? _hoverBackgroundColor;
+	private Color? _hoverForegroundColor;
+	private bool? _hoverHighlighting;
 	private Color? _disabledForegroundColor;
 	private Color? _disabledBackgroundColor;
 	private BorderStyle _borderStyle = BorderStyle.Single;
@@ -921,6 +924,10 @@ public abstract class TableControlBuilderBase<TSelf>
 		table.DisabledForegroundColor = _disabledForegroundColor;
 		table.DisabledBackgroundColor = _disabledBackgroundColor;
 
+		table.HoverBackgroundColor = _hoverBackgroundColor;
+		table.HoverForegroundColor = _hoverForegroundColor;
+		if (_hoverHighlighting is { } hover) table.HoverEnabled = hover;
+
 		return table;
 	}
 
@@ -948,6 +955,52 @@ public abstract class TableControlBuilderBase<TSelf>
 	public TSelf WithDisabledBackgroundColor(Color color)
 	{
 		_disabledBackgroundColor = color;
+		return Self;
+	}
+
+	/// <summary>
+	/// Sets the background of the row under the mouse. Without it the theme decides.
+	/// </summary>
+	/// <param name="color">The background color.</param>
+	/// <returns>The builder for chaining</returns>
+	public TSelf WithHoverBackgroundColor(Color color)
+	{
+		_hoverBackgroundColor = color;
+		return Self;
+	}
+
+	/// <summary>
+	/// Sets the text color of the row under the mouse. Without it the text stays readable by itself.
+	/// </summary>
+	/// <param name="color">The text color.</param>
+	/// <returns>The builder for chaining</returns>
+	public TSelf WithHoverForegroundColor(Color color)
+	{
+		_hoverForegroundColor = color;
+		return Self;
+	}
+
+	/// <summary>
+	/// Sets both colors of the row under the mouse.
+	/// </summary>
+	/// <param name="foregroundColor">The text color.</param>
+	/// <param name="backgroundColor">The background color.</param>
+	/// <returns>The builder for chaining</returns>
+	public TSelf WithHoverColors(Color foregroundColor, Color backgroundColor)
+	{
+		_hoverForegroundColor = foregroundColor;
+		_hoverBackgroundColor = backgroundColor;
+		return Self;
+	}
+
+	/// <summary>
+	/// Sets whether the row under the mouse lights up. It does by default.
+	/// </summary>
+	/// <param name="enabled">False to leave it as it is.</param>
+	/// <returns>The builder for chaining</returns>
+	public TSelf WithHoverHighlighting(bool enabled = true)
+	{
+		_hoverHighlighting = enabled;
 		return Self;
 	}
 }

@@ -113,7 +113,8 @@ namespace SharpConsoleUI.Controls
 		private int _scrollbarDragStartOffset;
 
 		// Mouse interaction state
-		private int _hoveredIndex = -1;
+		private HoverPart<TreeNode>? _hoverPart;
+		private HoverPart<TreeNode> _hover => _hoverPart ??= new HoverPart<TreeNode>(this);
 		private bool _hoverEnabled = true;
 		private int? _maxVisibleItems;
 		private bool _selectOnRightClick = false;
@@ -301,13 +302,36 @@ namespace SharpConsoleUI.Controls
 			set => SetOption(ref _selectOnRightClick, value);
 		}
 
+		private Color? _hoverBackgroundColor;
+		private Color? _hoverForegroundColor;
+
+		/// <summary>
+		/// Gets or sets the background of the node under the mouse. Null, the default, takes the color role, else the
+		/// theme, else a tint that is just strong enough to be seen.
+		/// </summary>
+		public Color? HoverBackgroundColor
+		{
+			get => _hoverBackgroundColor;
+			set => SetAppearance(ref _hoverBackgroundColor, value);
+		}
+
+		/// <summary>
+		/// Gets or sets the text color of the node under the mouse. Null, the default, keeps its text readable on
+		/// <see cref="HoverBackgroundColor"/>.
+		/// </summary>
+		public Color? HoverForegroundColor
+		{
+			get => _hoverForegroundColor;
+			set => SetAppearance(ref _hoverForegroundColor, value);
+		}
+
 		/// <summary>
 		/// Gets or sets whether mouse hover highlighting is enabled. Default: true.
 		/// </summary>
 		public bool HoverEnabled
 		{
 			get => _hoverEnabled;
-			set { if (SetAppearance(ref _hoverEnabled, value)) _hoveredIndex = -1; }
+			set { if (SetAppearance(ref _hoverEnabled, value)) _hover.Clear(); }
 		}
 
 		/// <summary>

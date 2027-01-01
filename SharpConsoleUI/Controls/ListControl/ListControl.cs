@@ -123,7 +123,8 @@ namespace SharpConsoleUI.Controls
 		private int _selectedIndex = -1;
 
 		// Mouse interaction state
-		private int _hoveredIndex = -1;                        // Mouse hover tracking
+		private HoverPart<int>? _hoverPart;
+		private HoverPart<int> _hover => _hoverPart ??= new HoverPart<int>(this, () => ItemHovered?.Invoke(this, HoveredIndex));
 
 		// Interaction configuration
 		private bool _selectOnRightClick = false;
@@ -191,7 +192,7 @@ namespace SharpConsoleUI.Controls
 				}
 			}
 			// The old rows' scroll position and hover mean nothing in the new list.
-			_hoveredIndex = -1;
+			_hover.Clear();
 			SetScrollOffset(_scrollOffset);
 			EnsureSelectedItemVisible();
 			Invalidate(Invalidation.Relayout);

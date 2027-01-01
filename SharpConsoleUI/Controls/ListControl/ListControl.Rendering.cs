@@ -398,9 +398,9 @@ namespace SharpConsoleUI.Controls
 						}
 
 						// Determine colors for this item
-						// Priority: Disabled > Hovered > Highlighted > Selected > Normal
+						// Priority: Disabled > Selected > Hovered > Normal
 						Color itemBg, itemFg;
-						bool isHovered = (itemIndex == _hoveredIndex);
+						bool isHovered = _hoverHighlightsItems && _hover.IsLit(itemIndex, _scrollOffset);
 
 						// When a ColorRole is set the whole item surface is themed by it (so the list reads as
 						// its role even with nothing selected): the role fill drives selection/hover at
@@ -414,21 +414,6 @@ namespace SharpConsoleUI.Controls
 						{
 							itemBg = Container?.GetConsoleWindowSystem?.Theme?.ListDisabledBackgroundColor ?? Color.Grey;
 							itemFg = Container?.GetConsoleWindowSystem?.Theme?.ListDisabledForegroundColor ?? Color.DarkSlateGray1;
-						}
-						else if (isHovered && _hoverHighlightsItems && LooksFocused)
-						{
-							if (roleFill != null)
-							{
-								// Hover = a mid-intensity role fill (between the normal surface and a full selection).
-								itemBg = roleFill.Value.Mix(roleSurface, 0.55);
-								itemFg = PaletteColors.ReadableOn(itemBg);
-							}
-							else
-							{
-								var theme = Container?.GetConsoleWindowSystem?.Theme;
-								itemBg = theme?.ListHoverBackgroundColor ?? HighlightBackgroundColor;
-								itemFg = theme?.ListHoverForegroundColor ?? HighlightForegroundColor;
-							}
 						}
 						else if (_isSelectable && itemIndex == selectedIndex && LooksFocused)
 						{
@@ -450,6 +435,15 @@ namespace SharpConsoleUI.Controls
 								itemBg = Container?.GetConsoleWindowSystem?.Theme?.ListUnfocusedHighlightBackgroundColor ?? HighlightBackgroundColor;
 								itemFg = Container?.GetConsoleWindowSystem?.Theme?.ListUnfocusedHighlightForegroundColor ?? Color.Grey;
 							}
+						}
+						else if (isHovered)
+						{
+							// Under the mouse, with or without the keyboard: a click picks it either way.
+							var theme = Container?.GetConsoleWindowSystem?.Theme;
+							(itemFg, itemBg) = ColorResolver.ResolveHover(
+								(_hoverForegroundColor, _hoverBackgroundColor), roleFill?.Mix(roleSurface, ControlDefaults.HoverRoleMix),
+								(theme?.ListHoverForegroundColor, theme?.ListHoverBackgroundColor),
+								roleText ?? foregroundColor, Color.Blend(backgroundColor, ColorResolver.SurfaceBehind(this)));
 						}
 						else
 						{

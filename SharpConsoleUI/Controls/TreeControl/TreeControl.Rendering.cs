@@ -6,6 +6,7 @@
 // License: MIT
 // -----------------------------------------------------------------------
 
+using SharpConsoleUI.Configuration;
 using SharpConsoleUI.Extensions;
 using SharpConsoleUI.Helpers;
 using SharpConsoleUI.Layout;
@@ -321,20 +322,6 @@ namespace SharpConsoleUI.Controls
 					textColor = HighlightForegroundColor;
 					nodeBgColor = selectionBg;
 				}
-				else if (i == _hoveredIndex && HasFocus && _isEnabled)
-				{
-					// Hover = a mid-intensity role fill (or the legacy selection highlight with no role).
-					if (roleFill != null)
-					{
-						nodeBgColor = roleFill.Value.Mix(roleSurface, 0.55);
-						textColor = PaletteColors.ReadableOn(nodeBgColor);
-					}
-					else
-					{
-						textColor = HighlightForegroundColor;
-						nodeBgColor = selectionBg;
-					}
-				}
 				else if (i == selectedIndex)
 				{
 					// Unfocused selection = a dimmed role fill (or the legacy unfocused highlight).
@@ -350,6 +337,15 @@ namespace SharpConsoleUI.Controls
 						nodeBgColor = ColorResolver.Coalesce(theme?.TreeUnfocusedSelectionBackgroundColor)
 							?? theme?.ListUnfocusedHighlightBackgroundColor ?? Color.Grey23;
 					}
+				}
+				else if (_hover.IsLit(node, _scrollOffset))
+				{
+					// Under the mouse, with or without the keyboard: a click picks it either way.
+					var theme = Container?.GetConsoleWindowSystem?.Theme;
+					(textColor, nodeBgColor) = ColorResolver.ResolveHover(
+						(_hoverForegroundColor, _hoverBackgroundColor), roleFill?.Mix(roleSurface, ControlDefaults.HoverRoleMix),
+						(theme?.TreeHoverForegroundColor ?? theme?.ListHoverForegroundColor, theme?.TreeHoverBackgroundColor ?? theme?.ListHoverBackgroundColor),
+						node.TextColor ?? roleText ?? fgColor, Color.Blend(bgColor, ColorResolver.SurfaceBehind(this)), keepText: node.TextColor != null);
 				}
 				else
 				{

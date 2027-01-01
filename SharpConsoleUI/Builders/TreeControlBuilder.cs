@@ -23,6 +23,9 @@ namespace SharpConsoleUI.Builders;
 public sealed class TreeControlBuilder : IControlBuilder<TreeControl>
 {
 	private readonly List<TreeNode> _rootNodes = new();
+	private Color? _hoverBackgroundColor;
+	private Color? _hoverForegroundColor;
+	private bool? _hoverHighlighting;
 	private Color? _disabledForegroundColor;
 	private Color? _disabledBackgroundColor;
 	private TreeGuide _guide = TreeGuide.Line;
@@ -595,6 +598,10 @@ public sealed class TreeControlBuilder : IControlBuilder<TreeControl>
 		tree.DisabledForegroundColor = _disabledForegroundColor;
 		tree.DisabledBackgroundColor = _disabledBackgroundColor;
 
+		tree.HoverBackgroundColor = _hoverBackgroundColor;
+		tree.HoverForegroundColor = _hoverForegroundColor;
+		if (_hoverHighlighting is { } hover) tree.HoverEnabled = hover;
+
 		return tree;
 	}
 
@@ -624,6 +631,52 @@ public sealed class TreeControlBuilder : IControlBuilder<TreeControl>
 	public TreeControlBuilder WithDisabledBackgroundColor(Color color)
 	{
 		_disabledBackgroundColor = color;
+		return this;
+	}
+
+	/// <summary>
+	/// Sets the background of the node under the mouse. Without it the theme decides.
+	/// </summary>
+	/// <param name="color">The background color.</param>
+	/// <returns>The builder for chaining</returns>
+	public TreeControlBuilder WithHoverBackgroundColor(Color color)
+	{
+		_hoverBackgroundColor = color;
+		return this;
+	}
+
+	/// <summary>
+	/// Sets the text color of the node under the mouse. Without it the text stays readable by itself.
+	/// </summary>
+	/// <param name="color">The text color.</param>
+	/// <returns>The builder for chaining</returns>
+	public TreeControlBuilder WithHoverForegroundColor(Color color)
+	{
+		_hoverForegroundColor = color;
+		return this;
+	}
+
+	/// <summary>
+	/// Sets both colors of the node under the mouse.
+	/// </summary>
+	/// <param name="foregroundColor">The text color.</param>
+	/// <param name="backgroundColor">The background color.</param>
+	/// <returns>The builder for chaining</returns>
+	public TreeControlBuilder WithHoverColors(Color foregroundColor, Color backgroundColor)
+	{
+		_hoverForegroundColor = foregroundColor;
+		_hoverBackgroundColor = backgroundColor;
+		return this;
+	}
+
+	/// <summary>
+	/// Sets whether the node under the mouse lights up. It does by default.
+	/// </summary>
+	/// <param name="enabled">False to leave it as it is.</param>
+	/// <returns>The builder for chaining</returns>
+	public TreeControlBuilder WithHoverHighlighting(bool enabled = true)
+	{
+		_hoverHighlighting = enabled;
 		return this;
 	}
 }

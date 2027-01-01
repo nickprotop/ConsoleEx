@@ -25,6 +25,9 @@ ListControl displays a scrollable list of items with selection support. Users ca
 | `IsEnabled` | `bool` | `true` | Enable/disable list |
 | `BackgroundColor` | `Color?` | `null` | Background color (uses theme if null) |
 | `ForegroundColor` | `Color?` | `null` | Text color (uses theme if null) |
+| `HoverHighlightsItems` | `bool` | `true` | Whether the item under the mouse lights up, with or without the focus |
+| `HoverBackgroundColor` | `Color?` | `null` | Background of the item under the mouse. Null takes the color role, else the theme's `ListHoverBackgroundColor`, else a tint just strong enough to be seen |
+| `HoverForegroundColor` | `Color?` | `null` | Text color of the item under the mouse. Null keeps the text readable |
 | `HasFocus` | `bool` | `false` | Whether list has keyboard focus |
 
 ## Events

@@ -1683,6 +1683,12 @@ namespace SharpConsoleUI.Configuration
 		/// <summary>The contrast an accent needs for the matching letters, which are bold and underlined too.</summary>
 		public const double PaletteAccentContrast = 3.0;
 
+		/// <summary>How much of the window is in the color of a role under the mouse.</summary>
+		public const double HoverRoleMix = 0.55;
+
+		/// <summary>The contrast between what the mouse is over and the same without the mouse.</summary>
+		public const double HoverContrast = 1.25;
+
 		/// <summary>The least contrast between a selection of a generated theme and the window.</summary>
 		public const double SelectionContrast = 1.6;
 

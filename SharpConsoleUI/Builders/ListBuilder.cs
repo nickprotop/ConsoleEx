@@ -23,6 +23,8 @@ public sealed class ListBuilder : IControlBuilder<ListControl>
 {
 	private readonly List<ListItem> _items = new();
 	// Empty by default: an unspecified title shows NO title row (was the literal "List").
+	private Color? _hoverBackgroundColor;
+	private Color? _hoverForegroundColor;
 	private string _title = string.Empty;
 	private int? _maxVisibleItems;
 	private bool _isSelectable = true;
@@ -771,6 +773,9 @@ public sealed class ListBuilder : IControlBuilder<ListControl>
 		}
 
 		BindingHelper.ApplyDeferredBindings(this, list);
+		list.HoverBackgroundColor = _hoverBackgroundColor;
+		list.HoverForegroundColor = _hoverForegroundColor;
+
 		return list;
 	}
 
@@ -778,4 +783,39 @@ public sealed class ListBuilder : IControlBuilder<ListControl>
 	/// Implicit conversion to ListControl
 	/// </summary>
 	public static implicit operator ListControl(ListBuilder builder) => builder.Build();
+
+	/// <summary>
+	/// Sets the background of the item under the mouse. Without it the theme decides.
+	/// </summary>
+	/// <param name="color">The background color.</param>
+	/// <returns>The builder for chaining</returns>
+	public ListBuilder WithHoverBackgroundColor(Color color)
+	{
+		_hoverBackgroundColor = color;
+		return this;
+	}
+
+	/// <summary>
+	/// Sets the text color of the item under the mouse. Without it the text stays readable by itself.
+	/// </summary>
+	/// <param name="color">The text color.</param>
+	/// <returns>The builder for chaining</returns>
+	public ListBuilder WithHoverForegroundColor(Color color)
+	{
+		_hoverForegroundColor = color;
+		return this;
+	}
+
+	/// <summary>
+	/// Sets both colors of the item under the mouse.
+	/// </summary>
+	/// <param name="foregroundColor">The text color.</param>
+	/// <param name="backgroundColor">The background color.</param>
+	/// <returns>The builder for chaining</returns>
+	public ListBuilder WithHoverColors(Color foregroundColor, Color backgroundColor)
+	{
+		_hoverForegroundColor = foregroundColor;
+		_hoverBackgroundColor = backgroundColor;
+		return this;
+	}
 }

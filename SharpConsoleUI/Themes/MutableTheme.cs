@@ -192,6 +192,8 @@ namespace SharpConsoleUI.Themes
 			// List / toolbar / menu-bar / separator (nullable)
 			ListHoverBackgroundColor = source.ListHoverBackgroundColor;
 			ListHoverForegroundColor = source.ListHoverForegroundColor;
+			TreeHoverBackgroundColor = source.TreeHoverBackgroundColor;
+			TreeHoverForegroundColor = source.TreeHoverForegroundColor;
 			ListBackgroundColor = source.ListBackgroundColor;
 			ListForegroundColor = source.ListForegroundColor;
 			ListFocusedForegroundColor = source.ListFocusedForegroundColor;

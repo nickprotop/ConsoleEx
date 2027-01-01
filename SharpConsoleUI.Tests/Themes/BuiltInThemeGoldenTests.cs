@@ -73,9 +73,9 @@ public class BuiltInThemeGoldenTests
 		{ "ModernGray.InactiveTitleForegroundColor", "Color(178, 178, 178)" },
 		{ "ModernGray.LineGraphBackgroundColor", "" },
 		{ "ModernGray.ListBackgroundColor", "Color(38, 38, 38)" },
-		{ "ModernGray.ListHoverBackgroundColor", "Color(68, 68, 68)" },
+		{ "ModernGray.ListHoverBackgroundColor", "Color(48, 48, 48)" },
 		{ "ModernGray.ListHoverForegroundColor", "Color(238, 238, 238)" },
-		{ "ModernGray.ListUnfocusedHighlightBackgroundColor", "Color(88, 88, 88)" },
+		{ "ModernGray.ListUnfocusedHighlightBackgroundColor", "Color(58, 58, 58)" },
 		{ "ModernGray.ListUnfocusedHighlightForegroundColor", "Color(255, 255, 255)" },
 		{ "ModernGray.MenuBarBackgroundColor", "" },
 		{ "ModernGray.MenuBarForegroundColor", "" },
@@ -138,7 +138,7 @@ public class BuiltInThemeGoldenTests
 		{ "ModernGray.TableForegroundColor", "Color(238, 238, 238)" },
 		{ "ModernGray.TableHeaderBackgroundColor", "Color(48, 48, 48)" },
 		{ "ModernGray.TableHeaderForegroundColor", "Color(0, 255, 255)" },
-		{ "ModernGray.TableHoverBackgroundColor", "Color(68, 68, 68)" },
+		{ "ModernGray.TableHoverBackgroundColor", "Color(48, 48, 48)" },
 		{ "ModernGray.TableHoverForegroundColor", "Color(238, 238, 238)" },
 		{ "ModernGray.TableScrollbarThumbColor", "Color(0, 255, 255)" },
 		{ "ModernGray.TableScrollbarTrackColor", "Color(58, 58, 58)" },
@@ -171,7 +171,7 @@ public class BuiltInThemeGoldenTests
 		{ "ModernGray.ListForegroundColor", "Color(238, 238, 238)" },
 		{ "ModernGray.ListFocusedForegroundColor", "Color(0, 255, 255)" },
 		{ "ModernGray.ListSelectedForegroundColor", "Color(255, 255, 255)" },
-		{ "ModernGray.ListSelectedBackgroundColor", "Color(58, 58, 58)" },
+		{ "ModernGray.ListSelectedBackgroundColor", "Color(88, 88, 88)" },
 		{ "ModernGray.ListDisabledForegroundColor", "Color(128, 128, 128)" },
 		{ "ModernGray.ListDisabledBackgroundColor", "Color(38, 38, 38)" },
 		{ "ModernGray.CheckboxForegroundColor", "Color(238, 238, 238)" },
@@ -196,6 +196,8 @@ public class BuiltInThemeGoldenTests
 		{ "ModernGray.ToolbarDisabledForegroundColor", "" },
 		{ "ModernGray.CollapsibleHeaderDisabledBackgroundColor", "" },
 		{ "ModernGray.CollapsibleHeaderDisabledForegroundColor", "" },
+		{ "ModernGray.TreeHoverBackgroundColor", "" },
+		{ "ModernGray.TreeHoverForegroundColor", "" },
 	};
 
 	[Theory]

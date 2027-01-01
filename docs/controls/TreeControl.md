@@ -128,7 +128,9 @@ Create a builder with `Controls.Tree()`.
 | `HighlightBackgroundColor` | `Color?` | `null` | Background for the highlighted/selected item |
 | `HighlightForegroundColor` | `Color` | `White` | Foreground for the highlighted/selected item |
 | `ScrollbarVisibility` | `ScrollbarVisibility` | `Auto` | Scrollbar display mode (`Auto`, `Always`, `Never`) |
-| `HoverEnabled` | `bool` | `true` | Enable mouse hover highlighting |
+| `HoverEnabled` | `bool` | `true` | Whether the node under the mouse lights up, with or without the focus |
+| `HoverBackgroundColor` | `Color?` | `null` | Background of the node under the mouse. Null takes the color role, else the theme's `TreeHoverBackgroundColor`, else `ListHoverBackgroundColor`, else a tint just strong enough to be seen |
+| `HoverForegroundColor` | `Color?` | `null` | Text color of the node under the mouse. Null keeps the text readable |
 | `MouseWheelScrollSpeed` | `int` | `ControlDefaults.DefaultScrollWheelLines` (1) | Rows scrolled per wheel notch; values below 1 clamp to 1 |
 | `SelectOnRightClick` | `bool` | `false` | Select the node under the cursor before `MouseRightClick` fires |
 | `LastRightClickedNode` | `TreeNode?` | `null` | Node under the cursor at the most recent right-click |

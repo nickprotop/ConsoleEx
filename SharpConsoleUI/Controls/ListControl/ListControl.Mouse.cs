@@ -24,12 +24,35 @@ namespace SharpConsoleUI.Controls
 		/// <inheritdoc/>
 		public bool CanFocusWithMouse => IsEnabled;
 
+		private Color? _hoverBackgroundColor;
+		private Color? _hoverForegroundColor;
+
+		/// <summary>
+		/// Gets or sets the background of the item under the mouse. Null, the default, takes the color role, else the
+		/// theme, else a tint that is just strong enough to be seen.
+		/// </summary>
+		public Color? HoverBackgroundColor
+		{
+			get => _hoverBackgroundColor;
+			set => SetAppearance(ref _hoverBackgroundColor, value);
+		}
+
+		/// <summary>
+		/// Gets or sets the text color of the item under the mouse. Null, the default, keeps its text readable on
+		/// <see cref="HoverBackgroundColor"/>.
+		/// </summary>
+		public Color? HoverForegroundColor
+		{
+			get => _hoverForegroundColor;
+			set => SetAppearance(ref _hoverForegroundColor, value);
+		}
+
 		/// <summary>
 		/// Gets the index of the currently hovered item (mouse cursor). -1 if no item is hovered.
 		/// </summary>
 		public int HoveredIndex
 		{
-			get => _hoveredIndex;
+			get => _hover.Get(-1);
 		}
 
 		/// <summary>
@@ -127,12 +150,7 @@ namespace SharpConsoleUI.Controls
 			// Handle mouse leave - clear hover state
 			if (args.HasFlag(MouseFlags.MouseLeave))
 			{
-				if (_hoveredIndex != -1)
-				{
-					_hoveredIndex = -1;
-					ItemHovered?.Invoke(this, -1);
-					Invalidate(Invalidation.Relayout);
-				}
+				_hover.Clear();
 				MouseLeave?.Invoke(this, args);
 				return true;
 			}
@@ -209,12 +227,8 @@ namespace SharpConsoleUI.Controls
 			}
 
 			// Update hover state (visual feedback only, doesn't change highlight/selection)
-			if (_hoverHighlightsItems && hoveredIndex != _hoveredIndex)
-			{
-				_hoveredIndex = hoveredIndex;
-				ItemHovered?.Invoke(this, hoveredIndex);
-				Invalidate(Invalidation.Relayout);
-			}
+			if (_hoverHighlightsItems && hoveredIndex >= 0) _hover.MoveTo(hoveredIndex, _scrollOffset);
+			else _hover.Clear();
 
 			// Handle mouse wheel scrolling (no impact on selection/highlight)
 			if (args.HasFlag(MouseFlags.WheeledUp))

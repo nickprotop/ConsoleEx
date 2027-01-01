@@ -915,20 +915,12 @@ public partial class TableControl : BaseControl, IFocusRows, IInteractiveControl
 		return theme?.TableUnfocusedSelectionForegroundColor ?? Color.Silver;
 	}
 
-	internal Color ResolveHoverBackgroundColor()
-	{
-		// Hover = a mid-intensity role fill when a role is set.
-		var theme = Container?.GetConsoleWindowSystem?.Theme;
-		return RoleFillMixed(0.55) ?? theme?.TableHoverBackgroundColor ?? Color.Grey27;
-	}
-
-	internal Color ResolveHoverForegroundColor()
+	internal (Color Foreground, Color Background) ResolveHoverColors(Color text, Color background)
 	{
 		var theme = Container?.GetConsoleWindowSystem?.Theme;
-		var roleBg = RoleFillMixed(0.55);
-		if (roleBg != null)
-			return PaletteColors.ReadableOn(roleBg.Value);
-		return theme?.TableHoverForegroundColor ?? Color.White;
+		return ColorResolver.ResolveHover((_hoverForegroundColor, _hoverBackgroundColor), RoleFillMixed(ControlDefaults.HoverRoleMix),
+			(theme?.TableHoverForegroundColor, theme?.TableHoverBackgroundColor),
+			text, Color.Blend(background, ColorResolver.SurfaceBehind(this)));
 	}
 
 	/// <summary>

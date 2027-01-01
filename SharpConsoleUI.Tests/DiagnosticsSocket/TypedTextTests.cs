@@ -44,8 +44,16 @@ public sealed class TypedTextTests : IDisposable
 		var answer = Ask(new JsonObject { ["cmd"] = "key", ["spec"] = $"\"{text}\"" });
 
 		Assert.True(answer["error"] is null, answer.ToJsonString());
-		for (int i = 0; i < 100 && prompt.Input != text; i++) await Task.Delay(20);
-		Assert.Equal(text, prompt.Input);
+		for (int i = 0; i < 100 && await Written() != text; i++) await Task.Delay(20);
+		Assert.Equal(text, await Written());
+
+		// Asked where it is typed: on this thread it could be read halfway through a letter.
+		Task<string> Written()
+		{
+			var answered = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+			system.EnqueueOnUIThread(() => answered.SetResult(prompt.Input));
+			return answered.Task;
+		}
 	}
 
 	[Fact]

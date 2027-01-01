@@ -110,7 +110,7 @@ namespace SharpConsoleUI.Themes
 		/// <summary>
 		/// Gets or sets the background color for list items when highlighted but the control is unfocused.
 		/// </summary>
-		public override Color? ListUnfocusedHighlightBackgroundColor { get; set; } = Color.Grey35;
+		public override Color? ListUnfocusedHighlightBackgroundColor { get; set; } = Color.Grey23;
 
 		/// <summary>
 		/// Gets or sets the foreground color for list items when highlighted but the control is unfocused.
@@ -120,7 +120,7 @@ namespace SharpConsoleUI.Themes
 		/// <summary>
 		/// Gets or sets the background color for list items when hovered by the mouse.
 		/// </summary>
-		public override Color? ListHoverBackgroundColor { get; set; } = Color.Grey27;
+		public override Color? ListHoverBackgroundColor { get; set; } = Color.Grey19;
 
 		/// <summary>
 		/// Gets or sets the foreground color for list items when hovered by the mouse.
@@ -389,7 +389,7 @@ namespace SharpConsoleUI.Themes
 		/// <summary>
 		/// Gets or sets the background color for hovered rows in the table.
 		/// </summary>
-		public override Color? TableHoverBackgroundColor { get; set; } = Color.Grey27;
+		public override Color? TableHoverBackgroundColor { get; set; } = Color.Grey19;
 
 		/// <summary>
 		/// Gets or sets the foreground color for hovered rows in the table.
@@ -569,7 +569,7 @@ namespace SharpConsoleUI.Themes
 		/// <inheritdoc/>
 		public override Color? ListSelectedForegroundColor { get; set; } = Color.White;
 		/// <inheritdoc/>
-		public override Color? ListSelectedBackgroundColor { get; set; } = Color.Grey23;
+		public override Color? ListSelectedBackgroundColor { get; set; } = Color.Grey35;
 		/// <inheritdoc/>
 		public override Color? ListDisabledForegroundColor { get; set; } = Color.Grey50;
 		/// <inheritdoc/>

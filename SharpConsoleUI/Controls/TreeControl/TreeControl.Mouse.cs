@@ -166,11 +166,7 @@ namespace SharpConsoleUI.Controls
 			// Handle mouse leave - clear hover state
 			if (args.HasFlag(MouseFlags.MouseLeave))
 			{
-				if (_hoveredIndex != -1)
-				{
-					_hoveredIndex = -1;
-					Invalidate(Invalidation.Repaint);
-				}
+				_hover.Clear();
 				MouseLeave?.Invoke(this, args);
 				return true;
 			}
@@ -269,19 +265,8 @@ namespace SharpConsoleUI.Controls
 				bool mouseOnScrollbar = IsClickOnScrollbar(args.Position.X, sbContentWidth);
 
 				// Update hover state (only when mouse is over content, not scrollbar)
-				if (_hoverEnabled)
-				{
-					if (!mouseOnScrollbar && nodeIndex != _hoveredIndex)
-					{
-						_hoveredIndex = nodeIndex;
-						Invalidate(Invalidation.Repaint);
-					}
-					else if (mouseOnScrollbar && _hoveredIndex != -1)
-					{
-						_hoveredIndex = -1;
-						Invalidate(Invalidation.Repaint);
-					}
-				}
+				if (_hoverEnabled && !mouseOnScrollbar && nodeIndex >= 0) _hover.MoveTo(_flattenedNodes[nodeIndex], _scrollOffset);
+				else _hover.Clear();
 
 				// Handle mouse wheel scrolling
 				if (args.HasFlag(MouseFlags.WheeledUp))

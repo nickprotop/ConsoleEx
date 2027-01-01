@@ -89,7 +89,7 @@ namespace SharpConsoleUI.Controls
 			switch (key.Key)
 			{
 				case ConsoleKey.DownArrow:
-					if (_hoveredIndex != -1) { _hoveredIndex = -1; ItemHovered?.Invoke(this, -1); }
+					_hover.Clear();
 					if (_selectedIndex < _items.Count - 1)
 					{
 						SelectedIndex = _selectedIndex + 1;
@@ -98,7 +98,7 @@ namespace SharpConsoleUI.Controls
 					return false;
 
 				case ConsoleKey.UpArrow:
-					if (_hoveredIndex != -1) { _hoveredIndex = -1; ItemHovered?.Invoke(this, -1); }
+					_hover.Clear();
 					if (_selectedIndex > 0)
 					{
 						SelectedIndex = _selectedIndex - 1;
@@ -133,7 +133,7 @@ namespace SharpConsoleUI.Controls
 					return false;
 
 				case ConsoleKey.Home:
-					if (_hoveredIndex != -1) { _hoveredIndex = -1; ItemHovered?.Invoke(this, -1); }
+					_hover.Clear();
 					if (_items.Count > 0)
 					{
 						SelectedIndex = 0;
@@ -142,7 +142,7 @@ namespace SharpConsoleUI.Controls
 					return false;
 
 				case ConsoleKey.End:
-					if (_hoveredIndex != -1) { _hoveredIndex = -1; ItemHovered?.Invoke(this, -1); }
+					_hover.Clear();
 					if (_items.Count > 0)
 					{
 						SelectedIndex = _items.Count - 1;
@@ -151,7 +151,7 @@ namespace SharpConsoleUI.Controls
 					return false;
 
 				case ConsoleKey.PageUp:
-					if (_hoveredIndex != -1) { _hoveredIndex = -1; ItemHovered?.Invoke(this, -1); }
+					_hover.Clear();
 					if (_selectedIndex > 0)
 					{
 						SelectedIndex = Math.Max(0, _selectedIndex - GetEffectiveVisibleItems());
@@ -160,7 +160,7 @@ namespace SharpConsoleUI.Controls
 					return false;
 
 				case ConsoleKey.PageDown:
-					if (_hoveredIndex != -1) { _hoveredIndex = -1; ItemHovered?.Invoke(this, -1); }
+					_hover.Clear();
 					if (_selectedIndex < _items.Count - 1)
 					{
 						SelectedIndex = Math.Min(_items.Count - 1, _selectedIndex + GetEffectiveVisibleItems());

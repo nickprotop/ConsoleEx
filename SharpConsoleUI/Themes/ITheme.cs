@@ -144,6 +144,12 @@ public interface ITheme
 	/// </summary>
 	Color? ListHoverForegroundColor { get; }
 
+	/// <summary>Gets the background of a tree node under the mouse. Null, the default, takes that of a list.</summary>
+	Color? TreeHoverBackgroundColor => null;
+
+	/// <summary>Gets the text color of a tree node under the mouse. Null, the default, takes that of a list.</summary>
+	Color? TreeHoverForegroundColor => null;
+
 	/// <summary>
 	/// Gets the background color for the desktop area behind all windows.
 	/// </summary>

@@ -96,6 +96,22 @@ namespace SharpConsoleUI.Helpers
 			=> (controlBackground is { } bg && bg.A == 255 && !bg.IsDefault) ? bg : windowBackground;
 
 		/// <summary>
+		/// The background of what the mouse is over: as far from the surface toward the text as it takes to be seen,
+		/// and no further, so a selection stays the stronger one. A fixed step would be strong on one theme and
+		/// invisible on another.
+		/// </summary>
+		/// <param name="surface">The background without the mouse, not transparent.</param>
+		/// <param name="text">The color of the text on it.</param>
+		internal static Color HoverOn(Color surface, Color text)
+		{
+			const double step = 0.02;
+			Color tint = surface;
+			for (double amount = step; amount < 1 && ContrastRatio(tint, surface) < Configuration.ControlDefaults.HoverContrast; amount += step)
+				tint = surface.Mix(text, amount);
+			return tint;
+		}
+
+		/// <summary>
 		/// The color for disabled text: it has to recede and still be read, since a user has to see what a
 		/// control says to know what is not available.
 		/// </summary>

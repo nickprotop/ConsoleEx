@@ -544,8 +544,7 @@ public partial class TableControl
 		Color selFg = ResolveSelectionForegroundColor();
 		Color unfocusedSelBg = ResolveUnfocusedSelectionBackgroundColor();
 		Color unfocusedSelFg = ResolveUnfocusedSelectionForegroundColor();
-		Color hoverBg = ResolveHoverBackgroundColor();
-		Color hoverFg = ResolveHoverForegroundColor();
+		var (hoverFg, hoverBg) = ResolveHoverColors(fgColor, bgColor);
 
 		void FillSideMargins(int y)
 		{

@@ -31,6 +31,29 @@ namespace SharpConsoleUI.Helpers
 			return (Coalesce(own.Foreground) ?? Coalesce(theme.Foreground), Coalesce(own.Background) ?? Coalesce(theme.Background));
 		}
 
+		/// <summary>
+		/// The colors of what the mouse is over: those of the control, else of its role, else of the theme, else a
+		/// background just strong enough to be seen.
+		/// </summary>
+		/// <param name="own">The colors set on the control.</param>
+		/// <param name="roleFill">The fill of the color role, or null without a role.</param>
+		/// <param name="theme">The colors of the theme.</param>
+		/// <param name="text">The color of the text without the mouse.</param>
+		/// <param name="surface">The background without the mouse, not transparent.</param>
+		/// <param name="keepText">Whether the text has a color of its own, which then only moves as far as it must.</param>
+		internal static (Color Foreground, Color Background) ResolveHover(
+			(Color? Foreground, Color? Background) own, Color? roleFill, (Color? Foreground, Color? Background) theme,
+			Color text, Color surface, bool keepText = false)
+		{
+			var chosen = ResolveChosen(own, roleFill == null ? ColorRole.Default : ColorRole.Primary, theme);
+			bool isTheme = Coalesce(own.Background) == null && roleFill == null && chosen.Background != null;
+			Color background = Coalesce(own.Background) ?? roleFill ?? chosen.Background ?? PaletteColors.HoverOn(surface, text);
+
+			// The text color of a theme is meant for its background, not for another.
+			Color? foreground = Coalesce(own.Foreground) ?? (isTheme && !keepText ? chosen.Foreground : null);
+			return (foreground ?? PaletteColors.EnsureContrastRatio(text, Color.Blend(background, surface), PaletteColors.TextContrast), background);
+		}
+
 		/// <summary>The color that shows through a control where it draws no background, without transparency.</summary>
 		internal static Color SurfaceBehind(IWindowControl control)
 		{

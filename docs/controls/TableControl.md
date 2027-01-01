@@ -39,6 +39,9 @@ By default, `ReadOnly = true` preserves backward-compatible static table renderi
 | `HorizontalScrollbarVisibility` | `ScrollbarVisibility` | `Auto` | When to show horizontal scrollbar |
 | `BackgroundColor` | `Color?` | `Color.Default` | Background color (null to inherit gradient) |
 | `ForegroundColor` | `Color?` | `Color.Default` | Text color |
+| `HoverEnabled` | `bool` | `true` | Whether the row under the mouse lights up, with or without the focus |
+| `HoverBackgroundColor` | `Color?` | `null` | Background of the row under the mouse. Null takes the color role, else the theme's `TableHoverBackgroundColor`, else a tint just strong enough to be seen |
+| `HoverForegroundColor` | `Color?` | `null` | Text color of the row under the mouse. Null keeps the text readable |
 | `DisabledForegroundColor` | `Color?` | `null` | Color of all text while disabled. Null takes the theme's `TableDisabledForegroundColor`, else fades what is drawn |
 | `DisabledBackgroundColor` | `Color?` | `null` | Background while disabled. Null takes the theme's `TableDisabledBackgroundColor`, else fades what is drawn |
 | `HeaderBackgroundColor` | `Color?` | `Color.Default` | Header row background |

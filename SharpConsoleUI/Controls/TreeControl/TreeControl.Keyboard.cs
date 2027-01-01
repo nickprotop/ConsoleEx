@@ -24,6 +24,8 @@ namespace SharpConsoleUI.Controls
 			if (!IsEnabled || !HasFocus)
 				return false;
 
+			_hover.Clear(); // the keyboard took over, until the mouse moves
+
 			// Reset deferred events
 			_deferredSelectionChanged = null;
 			_deferredExpandCollapse = null;
