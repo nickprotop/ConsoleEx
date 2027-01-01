@@ -43,10 +43,9 @@ public partial class TableControl
 		get => _inlineEditingEnabled;
 		set
 		{
-			_inlineEditingEnabled = value;
-			if (!value) CancelEdit();
-			OnPropertyChanged();
-			if (value) _cellNavigationEnabled = true;
+			if (!SetOption(ref _inlineEditingEnabled, value)) return;
+			if (value) CellNavigationEnabled = true;
+			else CancelEdit();
 		}
 	}
 

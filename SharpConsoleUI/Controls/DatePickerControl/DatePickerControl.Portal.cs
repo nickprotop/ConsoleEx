@@ -50,6 +50,7 @@ namespace SharpConsoleUI.Controls
 				window.PopupOwners.Add(this);
 			}
 
+			OnPropertyChanged(nameof(IsCalendarOpen));
 			Invalidate(Invalidation.Relayout);
 		}
 
@@ -67,6 +68,7 @@ namespace SharpConsoleUI.Controls
 			_isCalendarOpen = false;
 			_mouseHoveredDay = -1;
 
+			OnPropertyChanged(nameof(IsCalendarOpen));
 			Invalidate(Invalidation.Relayout);
 		}
 

@@ -198,14 +198,24 @@ public class LogViewerControl : BaseControl, IInteractiveControl, IFocusableCont
 	public LogLevel FilterLevel
 	{
 		get => _dataSource.ViewFilterLevel;
-		set { _dataSource.ViewFilterLevel = value; OnPropertyChanged(); }
+		set
+		{
+			if (_dataSource.ViewFilterLevel == value) return;
+			_dataSource.ViewFilterLevel = value;
+			OnPropertyChanged();
+		}
 	}
 
 	/// <summary>Gets or sets the category the view filter restricts to; null shows all.</summary>
 	public string? FilterCategory
 	{
 		get => _dataSource.ViewFilterCategory;
-		set { _dataSource.ViewFilterCategory = value; OnPropertyChanged(); }
+		set
+		{
+			if (_dataSource.ViewFilterCategory == value) return;
+			_dataSource.ViewFilterCategory = value;
+			OnPropertyChanged();
+		}
 	}
 
 	/// <summary>Gets or sets whether a separator line is drawn between rows.</summary>
@@ -227,7 +237,12 @@ public class LogViewerControl : BaseControl, IInteractiveControl, IFocusableCont
 	public bool ColumnResizeEnabled
 	{
 		get => _table.ColumnResizeEnabled;
-		set { _table.ColumnResizeEnabled = value; OnPropertyChanged(); }
+		set
+		{
+			bool changed = _table.ColumnResizeEnabled != value;
+			_table.ColumnResizeEnabled = value;
+			if (changed) OnPropertyChanged();
+		}
 	}
 
 	/// <summary>Gets or sets whether clicking a column header sorts by it.</summary>
@@ -240,7 +255,12 @@ public class LogViewerControl : BaseControl, IInteractiveControl, IFocusableCont
 	public bool SortingEnabled
 	{
 		get => _table.SortingEnabled;
-		set { _table.SortingEnabled = value; OnPropertyChanged(); }
+		set
+		{
+			bool changed = _table.SortingEnabled != value;
+			_table.SortingEnabled = value;
+			if (changed) OnPropertyChanged();
+		}
 	}
 
 	/// <summary>Gets or sets whether the table's filter grammar is available.</summary>
@@ -253,7 +273,12 @@ public class LogViewerControl : BaseControl, IInteractiveControl, IFocusableCont
 	public bool FilteringEnabled
 	{
 		get => _table.FilteringEnabled;
-		set { _table.FilteringEnabled = value; OnPropertyChanged(); }
+		set
+		{
+			bool changed = _table.FilteringEnabled != value;
+			_table.FilteringEnabled = value;
+			if (changed) OnPropertyChanged();
+		}
 	}
 
 	/// <summary>
@@ -630,14 +655,14 @@ public class LogViewerControl : BaseControl, IInteractiveControl, IFocusableCont
 	public Color BackgroundColor
 	{
 		get => _backgroundColor;
-		set { _backgroundColor = value; Invalidate(Invalidation.Repaint); }
+		set => SetAppearance(ref _backgroundColor, value);
 	}
 
 	/// <inheritdoc/>
 	public Color ForegroundColor
 	{
 		get => _foregroundColor;
-		set { _foregroundColor = value; Invalidate(Invalidation.Repaint); }
+		set => SetAppearance(ref _foregroundColor, value);
 	}
 
 	/// <inheritdoc/>

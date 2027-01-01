@@ -182,6 +182,23 @@ namespace SharpConsoleUI.Controls
 			return true;
 		}
 
+		/// <summary>
+		/// Sets a property that changes how the control behaves and nothing of what it shows. Like
+		/// <see cref="SetProperty{T}(ref T, T, string?)"/>, but the window has nothing to do.
+		/// </summary>
+		/// <param name="field">Reference to the backing field.</param>
+		/// <param name="value">The new value.</param>
+		/// <param name="propertyName">The property name (auto-filled by compiler).</param>
+		/// <returns>True if the value changed.</returns>
+		private protected bool SetOption<T>(ref T field, T value,
+			[CallerMemberName] string? propertyName = null)
+		{
+			if (EqualityComparer<T>.Default.Equals(field, value)) return false;
+			field = value;
+			OnPropertyChanged(propertyName);
+			return true;
+		}
+
 		/// <inheritdoc/>
 		public abstract int? ContentWidth { get; }
 

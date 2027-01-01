@@ -54,6 +54,7 @@ namespace SharpConsoleUI.Controls
 				window.PopupOwners.Add(this);
 			}
 
+			OnPropertyChanged(nameof(IsDropdownOpen));
 			Invalidate(Invalidation.Relayout);
 		}
 
@@ -74,6 +75,7 @@ namespace SharpConsoleUI.Controls
 			_isDropdownOpen = false;
 			_mouseHoveredIndex = -1;
 
+			OnPropertyChanged(nameof(IsDropdownOpen));
 			Invalidate(Invalidation.Relayout);
 		}
 

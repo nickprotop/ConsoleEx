@@ -156,15 +156,7 @@ namespace SharpConsoleUI.Controls
 		public double MinValue
 		{
 			get => _minValue;
-			set
-			{
-				if (value >= _maxValue) return;
-				_minValue = value;
-				OnPropertyChanged();
-				if (_value < _minValue)
-					Value = _minValue;
-				Invalidate(Invalidation.Relayout);
-			}
+			set { if (value < _maxValue && SetProperty(ref _minValue, value) && _value < _minValue) Value = _minValue; }
 		}
 
 		/// <summary>
@@ -173,15 +165,7 @@ namespace SharpConsoleUI.Controls
 		public double MaxValue
 		{
 			get => _maxValue;
-			set
-			{
-				if (value <= _minValue) return;
-				_maxValue = value;
-				OnPropertyChanged();
-				if (_value > _maxValue)
-					Value = _maxValue;
-				Invalidate(Invalidation.Relayout);
-			}
+			set { if (value > _minValue && SetProperty(ref _maxValue, value) && _value > _maxValue) Value = _maxValue; }
 		}
 
 		/// <summary>

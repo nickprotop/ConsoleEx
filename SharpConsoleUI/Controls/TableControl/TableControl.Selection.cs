@@ -168,11 +168,9 @@ public partial class TableControl
 		get => _cellNavigationEnabled;
 		set
 		{
-			_cellNavigationEnabled = value;
-			if (!value) CancelEdit();
-			OnPropertyChanged();
-			if (!value) _selectedColumnIndex = -1;
-			Invalidate(Invalidation.Relayout);
+			if (!SetProperty(ref _cellNavigationEnabled, value) || value) return;
+			CancelEdit();
+			_selectedColumnIndex = -1;
 		}
 	}
 
@@ -182,7 +180,7 @@ public partial class TableControl
 	public bool HoverEnabled
 	{
 		get => _hoverEnabled;
-		set { _hoverEnabled = value; OnPropertyChanged(); Invalidate(Invalidation.Repaint); }
+		set => SetAppearance(ref _hoverEnabled, value);
 	}
 
 	/// <summary>
@@ -193,14 +191,9 @@ public partial class TableControl
 		get => _multiSelectEnabled;
 		set
 		{
-			_multiSelectEnabled = value;
-			OnPropertyChanged();
-			if (!value)
-			{
-				_selectedRowIndices.Clear();
-				_checkboxMode = false;
-			}
-			Invalidate(Invalidation.Relayout);
+			if (!SetProperty(ref _multiSelectEnabled, value) || value) return;
+			_selectedRowIndices.Clear();
+			CheckboxMode = false;
 		}
 	}
 
@@ -230,13 +223,7 @@ public partial class TableControl
 	public bool CheckboxMode
 	{
 		get => _checkboxMode;
-		set
-		{
-			_checkboxMode = value;
-			OnPropertyChanged();
-			if (value) _multiSelectEnabled = true;
-			Invalidate(Invalidation.Relayout);
-		}
+		set { if (SetProperty(ref _checkboxMode, value) && value) MultiSelectEnabled = true; }
 	}
 
 	/// <summary>
@@ -246,7 +233,7 @@ public partial class TableControl
 	public bool AutoHighlightOnFocus
 	{
 		get => _autoHighlightOnFocus;
-		set { _autoHighlightOnFocus = value; OnPropertyChanged(); }
+		set => SetOption(ref _autoHighlightOnFocus, value);
 	}
 
 	#endregion

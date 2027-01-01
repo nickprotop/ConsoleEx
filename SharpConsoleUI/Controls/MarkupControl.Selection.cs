@@ -99,7 +99,7 @@ namespace SharpConsoleUI.Controls
 		public bool CopyEnabled
 		{
 			get => _copyEnabled;
-			set { _copyEnabled = value; OnPropertyChanged(); }
+			set => SetOption(ref _copyEnabled, value);
 		}
 
 		private MarkupCopyMode _copyMode = MarkupCopyMode.Rendered;
@@ -112,21 +112,21 @@ namespace SharpConsoleUI.Controls
 		public MarkupCopyMode CopyMode
 		{
 			get => _copyMode;
-			set { _copyMode = value; OnPropertyChanged(); }
+			set => SetOption(ref _copyMode, value);
 		}
 
 		/// <summary>Gets or sets the key that triggers a copy. Default: <see cref="ConsoleKey.C"/>.</summary>
 		public ConsoleKey CopyKey
 		{
 			get => _copyKey;
-			set { _copyKey = value; OnPropertyChanged(); }
+			set => SetOption(ref _copyKey, value);
 		}
 
 		/// <summary>Gets or sets the modifier keys required for the copy shortcut. Default: <see cref="ConsoleModifiers.Control"/>.</summary>
 		public ConsoleModifiers CopyModifiers
 		{
 			get => _copyModifiers;
-			set { _copyModifiers = value; OnPropertyChanged(); }
+			set => SetOption(ref _copyModifiers, value);
 		}
 
 		/// <summary>

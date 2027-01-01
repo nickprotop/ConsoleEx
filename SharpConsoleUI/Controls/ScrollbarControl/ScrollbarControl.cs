@@ -214,7 +214,7 @@ namespace SharpConsoleUI.Controls
 		public int MouseWheelScrollSpeed
 		{
 			get => _mouseWheelScrollSpeed;
-			set { _mouseWheelScrollSpeed = Math.Max(1, value); OnPropertyChanged(); }
+			set => SetOption(ref _mouseWheelScrollSpeed, Math.Max(1, value));
 		}
 
 		/// <summary>

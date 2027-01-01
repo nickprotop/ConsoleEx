@@ -366,12 +366,7 @@ namespace SharpConsoleUI.Controls
 		public Color? BackgroundColor
 		{
 			get => _backgroundColorValue;
-			set
-			{
-				_backgroundColorValue = value;
-				OnPropertyChanged();
-				Invalidate(Invalidation.Repaint);
-			}
+			set => SetAppearance(ref _backgroundColorValue, value);
 		}
 
 		/// <summary>
@@ -380,12 +375,7 @@ namespace SharpConsoleUI.Controls
 		public Color BorderColor
 		{
 			get => _borderColor;
-			set
-			{
-				_borderColor = value;
-				OnPropertyChanged();
-				Invalidate(Invalidation.Repaint);
-			}
+			set => SetAppearance(ref _borderColor, value);
 		}
 
 		// Container is inherited from BaseControl — no override needed.
@@ -405,12 +395,7 @@ namespace SharpConsoleUI.Controls
 		public Color? FocusedBackgroundColor
 		{
 			get => _focusedBackgroundColorValue;
-			set
-			{
-				_focusedBackgroundColorValue = value;
-				OnPropertyChanged();
-				Invalidate(Invalidation.Repaint);
-			}
+			set => SetAppearance(ref _focusedBackgroundColorValue, value);
 		}
 
 		/// <summary>
@@ -421,12 +406,7 @@ namespace SharpConsoleUI.Controls
 			get => _focusedForegroundColorValue
 				?? ColorResolver.ColorRoleTextOnBackground(ColorRole, Container, Outline, ColorRoleState.Focused, mode: ColorRoleMode)
 				?? Container?.GetConsoleWindowSystem?.Theme?.PromptInputFocusedForegroundColor ?? Color.White;
-			set
-			{
-				_focusedForegroundColorValue = value;
-				OnPropertyChanged();
-				Invalidate(Invalidation.Repaint);
-			}
+			set => SetAppearance(ref _focusedForegroundColorValue, (Color?)value);
 		}
 
 		/// <summary>
@@ -437,12 +417,7 @@ namespace SharpConsoleUI.Controls
 			get => _foregroundColorValue
 				?? ColorResolver.ColorRoleTextOnBackground(ColorRole, Container, Outline, CurrentRoleState, mode: ColorRoleMode)
 				?? Container?.GetConsoleWindowSystem?.Theme?.PromptInputForegroundColor ?? Color.White;
-			set
-			{
-				_foregroundColorValue = value;
-				OnPropertyChanged();
-				Invalidate(Invalidation.Repaint);
-			}
+			set => SetAppearance(ref _foregroundColorValue, (Color?)value);
 		}
 
 		/// <inheritdoc/>
@@ -463,19 +438,20 @@ namespace SharpConsoleUI.Controls
 		public ScrollbarVisibility HorizontalScrollbarVisibility
 		{
 			get => _horizontalScrollbarVisibility;
-			set
-			{
-				_horizontalScrollbarVisibility = value;
-				OnPropertyChanged();
-				Invalidate(Invalidation.Relayout);
-			}
+			set => SetProperty(ref _horizontalScrollbarVisibility, value);
 		}
 
 		/// <summary>
 		/// When true, pressing Escape will not exit editing mode.
 		/// Useful for IDE-style editors where Escape is used for other purposes (e.g. dismissing popups).
 		/// </summary>
-		public bool EscapeExitsEditMode { get; set; } = true;
+		public bool EscapeExitsEditMode
+		{
+			get => _escapeExitsEditMode;
+			set => SetOption(ref _escapeExitsEditMode, value);
+		}
+
+		private bool _escapeExitsEditMode = true;
 
 		/// <summary>
 		/// Gets or sets whether the control is currently in text editing mode.
@@ -514,12 +490,7 @@ namespace SharpConsoleUI.Controls
 		public bool ReadOnly
 		{
 			get => _readOnly;
-			set
-			{
-				_readOnly = value;
-				OnPropertyChanged();
-				Invalidate(Invalidation.Repaint);
-			}
+			set => SetAppearance(ref _readOnly, value);
 		}
 
 		/// <summary>
@@ -530,7 +501,7 @@ namespace SharpConsoleUI.Controls
 		public int MouseWheelScrollSpeed
 		{
 			get => _mouseWheelScrollSpeed;
-			set { _mouseWheelScrollSpeed = Math.Max(1, value); OnPropertyChanged(); }
+			set => SetOption(ref _mouseWheelScrollSpeed, Math.Max(1, value));
 		}
 
 		/// <summary>
@@ -539,12 +510,7 @@ namespace SharpConsoleUI.Controls
 		public Color ScrollbarColor
 		{
 			get => _scrollbarColorValue ?? Container?.GetConsoleWindowSystem?.Theme?.ScrollbarTrackColor ?? Color.Grey23;
-			set
-			{
-				_scrollbarColorValue = value;
-				OnPropertyChanged();
-				Invalidate(Invalidation.Repaint);
-			}
+			set => SetAppearance(ref _scrollbarColorValue, (Color?)value);
 		}
 
 		/// <summary>
@@ -553,12 +519,7 @@ namespace SharpConsoleUI.Controls
 		public Color ScrollbarThumbColor
 		{
 			get => _scrollbarThumbColorValue ?? Container?.GetConsoleWindowSystem?.Theme?.ScrollbarThumbColor ?? Color.Cyan1;
-			set
-			{
-				_scrollbarThumbColorValue = value;
-				OnPropertyChanged();
-				Invalidate(Invalidation.Repaint);
-			}
+			set => SetAppearance(ref _scrollbarThumbColorValue, (Color?)value);
 		}
 
 		/// <summary>
@@ -567,12 +528,7 @@ namespace SharpConsoleUI.Controls
 		public Color SelectionBackgroundColor
 		{
 			get => _selectionBackgroundColorValue ?? Container?.GetConsoleWindowSystem?.Theme?.ButtonFocusedBackgroundColor ?? Color.Blue;
-			set
-			{
-				_selectionBackgroundColorValue = value;
-				OnPropertyChanged();
-				Invalidate(Invalidation.Repaint);
-			}
+			set => SetAppearance(ref _selectionBackgroundColorValue, (Color?)value);
 		}
 
 		/// <summary>
@@ -581,12 +537,7 @@ namespace SharpConsoleUI.Controls
 		public Color SelectionForegroundColor
 		{
 			get => _selectionForegroundColorValue ?? Container?.GetConsoleWindowSystem?.Theme?.ButtonFocusedForegroundColor ?? Color.White;
-			set
-			{
-				_selectionForegroundColorValue = value;
-				OnPropertyChanged();
-				Invalidate(Invalidation.Repaint);
-			}
+			set => SetAppearance(ref _selectionForegroundColorValue, (Color?)value);
 		}
 
 
@@ -596,12 +547,7 @@ namespace SharpConsoleUI.Controls
 		public ScrollbarVisibility VerticalScrollbarVisibility
 		{
 			get => _verticalScrollbarVisibility;
-			set
-			{
-				_verticalScrollbarVisibility = value;
-				OnPropertyChanged();
-				Invalidate(Invalidation.Relayout);
-			}
+			set => SetProperty(ref _verticalScrollbarVisibility, value);
 		}
 
 		/// <summary>
@@ -651,13 +597,7 @@ namespace SharpConsoleUI.Controls
 		public WrapMode WrapMode
 		{
 			get => _wrapMode;
-			set
-			{
-				_wrapMode = value;
-				OnPropertyChanged();
-				InvalidateWrappedLinesCache();
-				Invalidate(Invalidation.Relayout);
-			}
+			set { if (SetProperty(ref _wrapMode, value)) InvalidateWrappedLinesCache(); }
 		}
 
 		/// <summary>
@@ -675,7 +615,7 @@ namespace SharpConsoleUI.Controls
 		public int UndoLimit
 		{
 			get => _undoLimit;
-			set { _undoLimit = Math.Max(1, value); OnPropertyChanged(); }
+			set => SetOption(ref _undoLimit, Math.Max(1, value));
 		}
 
 		/// <summary>
@@ -719,12 +659,7 @@ namespace SharpConsoleUI.Controls
 		public string? PlaceholderText
 		{
 			get => _placeholderText;
-			set
-			{
-				_placeholderText = value;
-				OnPropertyChanged();
-				Invalidate(Invalidation.Repaint);
-			}
+			set => SetAppearance(ref _placeholderText, value);
 		}
 
 		/// <summary>
@@ -734,7 +669,7 @@ namespace SharpConsoleUI.Controls
 		public int? MaxLength
 		{
 			get => _maxLength;
-			set { _maxLength = value.HasValue ? Math.Max(0, value.Value) : null; OnPropertyChanged(); }
+			set => SetOption(ref _maxLength, value.HasValue ? Math.Max(0, value.Value) : null);
 		}
 
 		/// <summary>
@@ -762,7 +697,7 @@ namespace SharpConsoleUI.Controls
 		public bool AutoIndent
 		{
 			get => _autoIndent;
-			set { _autoIndent = value; OnPropertyChanged(); }
+			set => SetOption(ref _autoIndent, value);
 		}
 
 		/// <summary>
@@ -788,12 +723,7 @@ namespace SharpConsoleUI.Controls
 		{
 			get => _currentLineHighlightColorValue ?? CurrentLineOn(Color.Blend(
 				_focusedBackgroundColorValue ?? ColorResolver.ResolveMultilineEditFocusedBackground(null, Container), WindowBackground));
-			set
-			{
-				_currentLineHighlightColorValue = value;
-				OnPropertyChanged();
-				Invalidate(Invalidation.Repaint);
-			}
+			set => SetAppearance(ref _currentLineHighlightColorValue, (Color?)value);
 		}
 
 		/// <summary>A line of light on the background of the editor, or a soft shade where it is nearly white already.</summary>
@@ -871,11 +801,8 @@ namespace SharpConsoleUI.Controls
 			get => _lineNumberColorValue ?? Color.Grey;
 			set
 			{
-				_lineNumberColorValue = value;
-				OnPropertyChanged();
-				if (_builtInLineNumberRenderer != null)
-					_builtInLineNumberRenderer.LineNumberColor = value;
-				Invalidate(Invalidation.Repaint);
+				if (!SetAppearance(ref _lineNumberColorValue, (Color?)value)) return;
+				if (_builtInLineNumberRenderer != null) _builtInLineNumberRenderer.LineNumberColor = value;
 			}
 		}
 

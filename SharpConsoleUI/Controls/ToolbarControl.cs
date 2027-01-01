@@ -354,7 +354,13 @@ namespace SharpConsoleUI.Controls
 		/// Gets or sets whether removing this container from its window or parent also disposes everything
 		/// inside it, nested containers included. By default its children stay in it, alive.
 		/// </summary>
-		public bool DisposeChildrenOnRemove { get; set; }
+		public bool DisposeChildrenOnRemove
+		{
+			get => _disposeChildrenOnRemove;
+			set => SetOption(ref _disposeChildrenOnRemove, value);
+		}
+
+		private bool _disposeChildrenOnRemove;
 
 		/// <inheritdoc/>
 		protected override void OnDisposing()

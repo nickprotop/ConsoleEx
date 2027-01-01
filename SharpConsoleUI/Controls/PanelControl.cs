@@ -124,7 +124,11 @@ namespace SharpConsoleUI.Controls
 			// Push the RAW nullable through the internal hook so null truly clears the base's explicit
 			// color (resolves from container/theme), instead of pinning it to a concrete value. The
 			// public non-nullable base setter cannot express "no explicit color".
-			set { _bgColor = value; base.SetBackgroundColorNullable(value); }
+			set
+			{
+				base.SetBackgroundColorNullable(value);
+				SetAppearance(ref _bgColor, value);
+			}
 		}
 
 		/// <summary>
@@ -136,12 +140,12 @@ namespace SharpConsoleUI.Controls
 			get => _fgColor;
 			set
 			{
-				_fgColor = value;
 				// Push the RAW nullable through the internal hook. A null reset must clear the base's
 				// explicit color so CollapsiblePanel.PaintDOM (which reads _foregroundColorValue directly)
 				// resolves from the theme — NOT retain the prior explicit color.
 				base.SetForegroundColorNullable(value);
 				if (_contentChild != null) _contentChild.ForegroundColor = value;
+				SetAppearance(ref _fgColor, value);
 			}
 		}
 
@@ -159,6 +163,7 @@ namespace SharpConsoleUI.Controls
 			get => _contentText;
 			set
 			{
+				string? before = _contentText;
 				ClearControls();        // replace ALL content (also disposes prior children)
 				_contentChild = null;
 				_contentText = null;
@@ -172,6 +177,7 @@ namespace SharpConsoleUI.Controls
 					};
 					AddControl(_contentChild);
 				}
+				if (_contentText != before) OnPropertyChanged();
 			}
 		}
 
@@ -191,7 +197,7 @@ namespace SharpConsoleUI.Controls
 		public bool WordWrap
 		{
 			get => _wordWrap;
-			set { _wordWrap = value; if (_contentChild != null) _contentChild.Wrap = value; }
+			set { if (SetProperty(ref _wordWrap, value) && _contentChild != null) _contentChild.Wrap = value; }
 		}
 
 		#endregion
@@ -209,7 +215,7 @@ namespace SharpConsoleUI.Controls
 		public BorderStyle BorderStyle
 		{
 			get => _borderStyle;
-			set { _borderStyle = value; SyncBorder(); }
+			set { if (SetProperty(ref _borderStyle, value)) SyncBorder(); }
 		}
 
 		/// <summary>
@@ -219,7 +225,13 @@ namespace SharpConsoleUI.Controls
 		public string? Header
 		{
 			get => base.Title;
-			set { base.Title = value; base.ShowHeader = !string.IsNullOrEmpty(value); }
+			set
+			{
+				bool changed = base.Title != value;
+				base.Title = value;
+				base.ShowHeader = !string.IsNullOrEmpty(value);
+				if (changed) OnPropertyChanged();
+			}
 		}
 
 		/// <summary>
@@ -230,7 +242,14 @@ namespace SharpConsoleUI.Controls
 		public new TextJustification HeaderAlignment
 		{
 			get => _headerAlignment;
-			set { _headerAlignment = value; base.HeaderAlignment = MapHeaderAlignment(value); }
+			set
+			{
+				if (_headerAlignment == value) return;
+				_headerAlignment = value;
+				var mapped = MapHeaderAlignment(value);
+				if (base.HeaderAlignment == mapped) OnPropertyChanged();
+				else base.HeaderAlignment = mapped; // says so under the same name
+			}
 		}
 
 		private static CollapsibleHeaderStyle MapBorderStyle(BorderStyle style) => style switch

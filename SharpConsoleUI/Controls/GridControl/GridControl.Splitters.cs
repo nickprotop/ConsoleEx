@@ -267,19 +267,19 @@ namespace SharpConsoleUI.Controls
 		private Color? _splitterDraggingForeground;
 
 		/// <summary>Idle splitter glyph colour. Null falls back to the role border colour, then the grid foreground.</summary>
-		public Color? SplitterColor { get => _splitterColor; set { _splitterColor = value; Invalidate(Invalidation.Repaint); } }
+		public Color? SplitterColor { get => _splitterColor; set => SetAppearance(ref _splitterColor, value); }
 
 		/// <summary>Background highlight when a splitter is focused or hovered. Null uses the theme button-focused background.</summary>
-		public Color? SplitterFocusedBackground { get => _splitterFocusedBackground; set { _splitterFocusedBackground = value; Invalidate(Invalidation.Repaint); } }
+		public Color? SplitterFocusedBackground { get => _splitterFocusedBackground; set => SetAppearance(ref _splitterFocusedBackground, value); }
 
 		/// <summary>Glyph colour when a splitter is focused or hovered. Null uses the theme button-focused foreground.</summary>
-		public Color? SplitterFocusedForeground { get => _splitterFocusedForeground; set { _splitterFocusedForeground = value; Invalidate(Invalidation.Repaint); } }
+		public Color? SplitterFocusedForeground { get => _splitterFocusedForeground; set => SetAppearance(ref _splitterFocusedForeground, value); }
 
 		/// <summary>Background highlight while a splitter is being dragged. Null uses the theme button-focused background.</summary>
-		public Color? SplitterDraggingBackground { get => _splitterDraggingBackground; set { _splitterDraggingBackground = value; Invalidate(Invalidation.Repaint); } }
+		public Color? SplitterDraggingBackground { get => _splitterDraggingBackground; set => SetAppearance(ref _splitterDraggingBackground, value); }
 
 		/// <summary>Glyph colour while a splitter is being dragged. Null uses the theme button-focused foreground.</summary>
-		public Color? SplitterDraggingForeground { get => _splitterDraggingForeground; set { _splitterDraggingForeground = value; Invalidate(Invalidation.Repaint); } }
+		public Color? SplitterDraggingForeground { get => _splitterDraggingForeground; set => SetAppearance(ref _splitterDraggingForeground, value); }
 
 		// Splitter colours are fully THEME-DRIVEN and follow the grid's ColorRole — nothing is hardcoded.
 		// The highlight is FOREGROUND-ONLY: the BACKGROUND is the SAME in every state (idle / focused / hover /

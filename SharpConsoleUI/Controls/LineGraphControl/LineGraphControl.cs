@@ -219,14 +219,11 @@ namespace SharpConsoleUI.Controls
 			get => _maxDataPoints;
 			set
 			{
+				if (!SetProperty(ref _maxDataPoints, Math.Max(1, value))) return;
 				lock (_dataLock)
 				{
-					_maxDataPoints = Math.Max(1, value);
-					foreach (var series in _series)
-						TrimSeriesData(series);
+					foreach (var series in _series) TrimSeriesData(series);
 				}
-				OnPropertyChanged();
-				Invalidate(Invalidation.Relayout);
 			}
 		}
 
@@ -487,15 +484,13 @@ namespace SharpConsoleUI.Controls
 				?? Color.Cyan1;
 			set
 			{
-				_lineColor = value;
+				SetAppearance(ref _lineColor, (Color?)value);
 				lock (_dataLock)
 				{
 					var series = _series.Find(s => s.Name == DEFAULT_SERIES_NAME);
 					if (series != null)
 						series.LineColor = value;
 				}
-				OnPropertyChanged();
-				Invalidate(Invalidation.Repaint);
 			}
 		}
 

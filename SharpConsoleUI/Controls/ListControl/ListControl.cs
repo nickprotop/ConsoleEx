@@ -635,7 +635,7 @@ namespace SharpConsoleUI.Controls
 		public bool TruncationFade
 		{
 			get => _truncationFade;
-			set { _truncationFade = value; OnPropertyChanged(); Invalidate(Invalidation.Relayout); }
+			set => SetProperty(ref _truncationFade, value);
 		}
 
 		/// <summary>

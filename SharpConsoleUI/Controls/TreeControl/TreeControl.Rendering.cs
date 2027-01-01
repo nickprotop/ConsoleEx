@@ -37,14 +37,7 @@ namespace SharpConsoleUI.Controls
 		public string ExpandedIndicator
 		{
 			get => _expandedIndicator;
-			set
-			{
-				value ??= string.Empty;
-				if (_expandedIndicator == value) return;
-				_expandedIndicator = value;
-				_expandedIndicatorMarkup = Parsing.MarkupParser.Escape(value);
-				Invalidate(Invalidation.Relayout);
-			}
+			set { if (SetProperty(ref _expandedIndicator, value ?? string.Empty)) _expandedIndicatorMarkup = Parsing.MarkupParser.Escape(_expandedIndicator); }
 		}
 
 		/// <summary>
@@ -55,14 +48,7 @@ namespace SharpConsoleUI.Controls
 		public string CollapsedIndicator
 		{
 			get => _collapsedIndicator;
-			set
-			{
-				value ??= string.Empty;
-				if (_collapsedIndicator == value) return;
-				_collapsedIndicator = value;
-				_collapsedIndicatorMarkup = Parsing.MarkupParser.Escape(value);
-				Invalidate(Invalidation.Relayout);
-			}
+			set { if (SetProperty(ref _collapsedIndicator, value ?? string.Empty)) _collapsedIndicatorMarkup = Parsing.MarkupParser.Escape(_collapsedIndicator); }
 		}
 
 		/// <summary>

@@ -23,10 +23,8 @@ public partial class TableControl
 		get => _sortingEnabled;
 		set
 		{
-			_sortingEnabled = value;
-			OnPropertyChanged();
-			if (!value) ClearSort();
-			Invalidate(Invalidation.Relayout);
+			bool changed = SetProperty(ref _sortingEnabled, value);
+			if (!value && (changed || _sortColumnIndex >= 0)) ClearSort();
 		}
 	}
 

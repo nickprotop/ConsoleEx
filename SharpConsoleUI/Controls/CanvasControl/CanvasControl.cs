@@ -128,7 +128,7 @@ namespace SharpConsoleUI.Controls
 		public bool AutoClear
 		{
 			get => _autoClear;
-			set { _autoClear = value; OnPropertyChanged(); }
+			set => SetOption(ref _autoClear, value);
 		}
 
 		/// <summary>

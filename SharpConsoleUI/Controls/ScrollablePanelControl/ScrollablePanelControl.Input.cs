@@ -337,7 +337,13 @@ namespace SharpConsoleUI.Controls
 		/// Use this when the panel must be focusable as a scroll/container target even
 		/// when its children are non-interactive (e.g., the NavigationView nav pane).
 		/// </summary>
-		public bool ForceReceiveFocus { get; set; }
+		public bool ForceReceiveFocus
+		{
+			get => _forceReceiveFocus;
+			set => SetOption(ref _forceReceiveFocus, value);
+		}
+
+		private bool _forceReceiveFocus;
 
 		/// <summary>
 		/// ScrollablePanel is focusable when it has anything to interact with:

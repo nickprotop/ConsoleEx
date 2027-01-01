@@ -74,10 +74,8 @@ public partial class TableControl
 		get => _filteringEnabled;
 		set
 		{
-			_filteringEnabled = value;
-			OnPropertyChanged();
-			if (!value) ClearFilter();
-			Invalidate(Invalidation.Relayout);
+			SetProperty(ref _filteringEnabled, value);
+			if (!value) ClearFilter(); // also one the application applied
 		}
 	}
 
@@ -87,7 +85,7 @@ public partial class TableControl
 	public bool FuzzyFilterEnabled
 	{
 		get => _fuzzyFilterEnabled;
-		set { _fuzzyFilterEnabled = value; OnPropertyChanged(); }
+		set => SetOption(ref _fuzzyFilterEnabled, value);
 	}
 
 	/// <summary>

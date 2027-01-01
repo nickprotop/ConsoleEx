@@ -264,7 +264,7 @@ namespace SharpConsoleUI.Controls
 		public bool IsEnabled
 		{
 			get => _isEnabled;
-			set { if (_isEnabled == value) return; _isEnabled = value; Invalidate(Invalidation.Repaint); }
+			set => SetAppearance(ref _isEnabled, value);
 		}
 
 		private bool _readOnly;
@@ -386,7 +386,13 @@ namespace SharpConsoleUI.Controls
 		/// <summary>
 		/// Gets or sets whether the control loses focus when Enter is pressed.
 		/// </summary>
-		public bool UnfocusOnEnter { get; set; } = true;
+		public bool UnfocusOnEnter
+		{
+			get => _unfocusOnEnter;
+			set => SetOption(ref _unfocusOnEnter, value);
+		}
+
+		private bool _unfocusOnEnter = true;
 
 		/// <summary>
 		/// Gets or sets whether command history is enabled (Up/Down arrow recall).
@@ -394,7 +400,7 @@ namespace SharpConsoleUI.Controls
 		public bool HistoryEnabled
 		{
 			get => _historyEnabled;
-			set => _historyEnabled = value;
+			set => SetOption(ref _historyEnabled, value);
 		}
 
 		private int _maxHistoryEntries = 500;
@@ -406,11 +412,7 @@ namespace SharpConsoleUI.Controls
 		public int MaxHistoryEntries
 		{
 			get => _maxHistoryEntries;
-			set
-			{
-				_maxHistoryEntries = Math.Max(1, value);
-				TrimHistory();
-			}
+			set { if (SetOption(ref _maxHistoryEntries, Math.Max(1, value))) TrimHistory(); }
 		}
 
 		/// <summary>

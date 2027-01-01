@@ -109,12 +109,7 @@ public partial class TableControl
 	public int HorizontalScrollOffset
 	{
 		get => _horizontalScrollOffset;
-		set
-		{
-			_horizontalScrollOffset = Math.Max(0, value);
-			OnPropertyChanged();
-			Invalidate(Invalidation.Relayout);
-		}
+		set => SetProperty(ref _horizontalScrollOffset, Math.Max(0, value));
 	}
 
 	/// <summary>
@@ -123,7 +118,7 @@ public partial class TableControl
 	public ScrollbarVisibility VerticalScrollbarVisibility
 	{
 		get => _verticalScrollbarVisibility;
-		set { _verticalScrollbarVisibility = value; OnPropertyChanged(); Invalidate(Invalidation.Relayout); }
+		set => SetProperty(ref _verticalScrollbarVisibility, value);
 	}
 
 	/// <summary>
@@ -132,7 +127,7 @@ public partial class TableControl
 	public ScrollbarVisibility HorizontalScrollbarVisibility
 	{
 		get => _horizontalScrollbarVisibility;
-		set { _horizontalScrollbarVisibility = value; OnPropertyChanged(); Invalidate(Invalidation.Relayout); }
+		set => SetProperty(ref _horizontalScrollbarVisibility, value);
 	}
 
 	/// <summary>
@@ -152,7 +147,7 @@ public partial class TableControl
 	public int MouseWheelScrollSpeed
 	{
 		get => _mouseWheelScrollSpeed;
-		set { _mouseWheelScrollSpeed = Math.Max(1, value); OnPropertyChanged(); }
+		set => SetOption(ref _mouseWheelScrollSpeed, Math.Max(1, value));
 	}
 
 	#endregion

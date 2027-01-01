@@ -144,11 +144,7 @@ namespace SharpConsoleUI.Controls
 		public Color? BackgroundColor
 		{
 			get => _backgroundColorValue;
-			set
-			{
-				_backgroundColorValue = value;
-				Invalidate(Invalidation.Repaint);
-			}
+			set => SetAppearance(ref _backgroundColorValue, value);
 		}
 
 		/// <summary>
@@ -159,11 +155,7 @@ namespace SharpConsoleUI.Controls
 			get => _foregroundColorValue
 				?? ColorResolver.ColorRoleForeground(ColorRole, Container, Outline, mode: ColorRoleMode)
 				?? ColorResolver.ResolveForeground(null, Container);
-			set
-			{
-				_foregroundColorValue = value;
-				Invalidate(Invalidation.Repaint);
-			}
+			set => SetAppearance(ref _foregroundColorValue, (Color?)value);
 		}
 
 		/// <summary>
@@ -174,11 +166,7 @@ namespace SharpConsoleUI.Controls
 			get => _draggingBackgroundColorValue
 				?? Container?.GetConsoleWindowSystem?.Theme?.ButtonFocusedBackgroundColor
 				?? Color.Yellow;
-			set
-			{
-				_draggingBackgroundColorValue = value;
-				Invalidate(Invalidation.Repaint);
-			}
+			set => SetAppearance(ref _draggingBackgroundColorValue, (Color?)value);
 		}
 
 		/// <summary>
@@ -189,11 +177,7 @@ namespace SharpConsoleUI.Controls
 			get => _draggingForegroundColorValue
 				?? Container?.GetConsoleWindowSystem?.Theme?.ButtonFocusedForegroundColor
 				?? Color.Black;
-			set
-			{
-				_draggingForegroundColorValue = value;
-				Invalidate(Invalidation.Repaint);
-			}
+			set => SetAppearance(ref _draggingForegroundColorValue, (Color?)value);
 		}
 
 		/// <summary>
@@ -204,11 +188,7 @@ namespace SharpConsoleUI.Controls
 			get => _focusedBackgroundColorValue
 				?? Container?.GetConsoleWindowSystem?.Theme?.ButtonFocusedBackgroundColor
 				?? Color.Blue;
-			set
-			{
-				_focusedBackgroundColorValue = value;
-				Invalidate(Invalidation.Repaint);
-			}
+			set => SetAppearance(ref _focusedBackgroundColorValue, (Color?)value);
 		}
 
 		/// <summary>
@@ -219,11 +199,7 @@ namespace SharpConsoleUI.Controls
 			get => _focusedForegroundColorValue
 				?? Container?.GetConsoleWindowSystem?.Theme?.ButtonFocusedForegroundColor
 				?? Color.White;
-			set
-			{
-				_focusedForegroundColorValue = value;
-				Invalidate(Invalidation.Repaint);
-			}
+			set => SetAppearance(ref _focusedForegroundColorValue, (Color?)value);
 		}
 
 		/// <inheritdoc/>
@@ -250,7 +226,7 @@ namespace SharpConsoleUI.Controls
 		public int MinHeightAbove
 		{
 			get => _minHeightAbove;
-			set => _minHeightAbove = Math.Max(ControlDefaults.HorizontalSplitterMinControlHeight, value);
+			set => SetOption(ref _minHeightAbove, Math.Max(ControlDefaults.HorizontalSplitterMinControlHeight, value));
 		}
 
 		/// <summary>
@@ -259,7 +235,7 @@ namespace SharpConsoleUI.Controls
 		public int MinHeightBelow
 		{
 			get => _minHeightBelow;
-			set => _minHeightBelow = Math.Max(ControlDefaults.HorizontalSplitterMinControlHeight, value);
+			set => SetOption(ref _minHeightBelow, Math.Max(ControlDefaults.HorizontalSplitterMinControlHeight, value));
 		}
 
 		/// <summary>

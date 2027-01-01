@@ -273,13 +273,8 @@ namespace SharpConsoleUI.Controls
 			get => _maxDataPoints;
 			set
 			{
-				lock (_dataLock)
-				{
-					_maxDataPoints = Math.Max(1, value);
-					TrimDataPoints();
-				}
-				OnPropertyChanged();
-				Invalidate(Invalidation.Relayout);
+				if (!SetProperty(ref _maxDataPoints, Math.Max(1, value))) return;
+				lock (_dataLock) TrimDataPoints();
 			}
 		}
 

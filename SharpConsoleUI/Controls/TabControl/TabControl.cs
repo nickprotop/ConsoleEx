@@ -525,9 +525,7 @@ namespace SharpConsoleUI.Controls
 			{
 				if (value.HasValue && value.Value < 2)
 					throw new ArgumentException("TabControl minimum height is 2 (1 header + 1 content line)");
-				_height = value;
-				OnPropertyChanged();
-				Invalidate(Invalidation.Relayout);
+				SetProperty(ref _height, value);
 			}
 		}
 
@@ -554,7 +552,13 @@ namespace SharpConsoleUI.Controls
 		/// Gets or sets whether removing this container from its window or parent also disposes everything
 		/// inside it, nested containers included. By default its children stay in it, alive.
 		/// </summary>
-		public bool DisposeChildrenOnRemove { get; set; }
+		public bool DisposeChildrenOnRemove
+		{
+			get => _disposeChildrenOnRemove;
+			set => SetOption(ref _disposeChildrenOnRemove, value);
+		}
+
+		private bool _disposeChildrenOnRemove;
 
 		/// <inheritdoc/>
 		protected override void OnDisposing()

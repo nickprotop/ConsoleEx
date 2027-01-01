@@ -286,7 +286,7 @@ namespace SharpConsoleUI.Controls
 		public bool SelectOnRightClick
 		{
 			get => _selectOnRightClick;
-			set { _selectOnRightClick = value; OnPropertyChanged(); }
+			set => SetOption(ref _selectOnRightClick, value);
 		}
 
 		/// <summary>
@@ -295,7 +295,7 @@ namespace SharpConsoleUI.Controls
 		public bool HoverEnabled
 		{
 			get => _hoverEnabled;
-			set { _hoverEnabled = value; if (!value) _hoveredIndex = -1; OnPropertyChanged(); Invalidate(Invalidation.Repaint); }
+			set { if (SetAppearance(ref _hoverEnabled, value)) _hoveredIndex = -1; }
 		}
 
 		/// <summary>
@@ -319,7 +319,7 @@ namespace SharpConsoleUI.Controls
 		public int MouseWheelScrollSpeed
 		{
 			get => _mouseWheelScrollSpeed;
-			set { _mouseWheelScrollSpeed = Math.Max(1, value); OnPropertyChanged(); }
+			set => SetOption(ref _mouseWheelScrollSpeed, Math.Max(1, value));
 		}
 
 		/// <summary>

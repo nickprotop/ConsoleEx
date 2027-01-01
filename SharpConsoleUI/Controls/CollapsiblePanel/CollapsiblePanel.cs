@@ -380,14 +380,14 @@ namespace SharpConsoleUI.Controls
 		public Color BackgroundColor
 		{
 			get => ColorResolver.ResolveBackground(_backgroundColorValue, Container);
-			set { _backgroundColorValue = value; Invalidate(Invalidation.Repaint); }
+			set => SetAppearance(ref _backgroundColorValue, (Color?)value);
 		}
 
 		/// <inheritdoc/>
 		public Color ForegroundColor
 		{
 			get => ColorResolver.ResolveForeground(_foregroundColorValue, Container);
-			set { _foregroundColorValue = value; Invalidate(Invalidation.Repaint); }
+			set => SetAppearance(ref _foregroundColorValue, (Color?)value);
 		}
 
 		/// <summary>
@@ -399,6 +399,7 @@ namespace SharpConsoleUI.Controls
 		/// </summary>
 		internal void SetBackgroundColorNullable(Color? value)
 		{
+			if (_backgroundColorValue == value) return;
 			_backgroundColorValue = value;
 			Invalidate(Invalidation.Repaint);
 		}
@@ -410,6 +411,7 @@ namespace SharpConsoleUI.Controls
 		/// </summary>
 		internal void SetForegroundColorNullable(Color? value)
 		{
+			if (_foregroundColorValue == value) return;
 			_foregroundColorValue = value;
 			Invalidate(Invalidation.Repaint);
 		}
@@ -543,7 +545,13 @@ namespace SharpConsoleUI.Controls
 		/// Gets or sets whether removing this container from its window or parent also disposes everything
 		/// inside it, nested containers included. By default its children stay in it, alive.
 		/// </summary>
-		public bool DisposeChildrenOnRemove { get; set; }
+		public bool DisposeChildrenOnRemove
+		{
+			get => _disposeChildrenOnRemove;
+			set => SetOption(ref _disposeChildrenOnRemove, value);
+		}
+
+		private bool _disposeChildrenOnRemove;
 
 		/// <inheritdoc/>
 		protected override void OnDisposing()

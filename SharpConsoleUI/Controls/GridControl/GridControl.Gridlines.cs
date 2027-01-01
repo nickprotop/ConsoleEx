@@ -29,17 +29,17 @@ namespace SharpConsoleUI.Controls
 
 		/// <summary>Draws a vertical rule between every adjacent column. Combine with per-boundary
 		/// <see cref="AddGridlineAfterColumn"/> (the two union). Enabling this bumps the column gap to at least 1.</summary>
-		public bool ShowColumnGridlines { get => _showColumnGridlines; set { _showColumnGridlines = value; Invalidate(Invalidation.Relayout); } }
+		public bool ShowColumnGridlines { get => _showColumnGridlines; set => SetProperty(ref _showColumnGridlines, value); }
 
 		/// <summary>Draws a horizontal rule between every adjacent row. Bumps the row gap to at least 1.</summary>
-		public bool ShowRowGridlines { get => _showRowGridlines; set { _showRowGridlines = value; Invalidate(Invalidation.Relayout); } }
+		public bool ShowRowGridlines { get => _showRowGridlines; set => SetProperty(ref _showRowGridlines, value); }
 
 		/// <summary>The box-drawing style for gridlines. Default <see cref="BorderStyle.Single"/> (│ ─ ┼).</summary>
-		public BorderStyle GridlineStyle { get => _gridlineStyle; set { _gridlineStyle = value; Invalidate(Invalidation.Repaint); } }
+		public BorderStyle GridlineStyle { get => _gridlineStyle; set => SetAppearance(ref _gridlineStyle, value); }
 
 		/// <summary>Explicit gridline glyph colour. Null resolves to the grid's role border colour, shaded
 		/// dimmer (so a rule is lighter than a full border); set this for full border-weight colour.</summary>
-		public Color? GridlineColor { get => _gridlineColor; set { _gridlineColor = value; Invalidate(Invalidation.Repaint); } }
+		public Color? GridlineColor { get => _gridlineColor; set => SetAppearance(ref _gridlineColor, value); }
 
 		/// <summary>Adds a vertical rule at the boundary after column <paramref name="index"/> (between it and
 		/// index+1). Idempotent. Out-of-range indices are stored but never painted.</summary>

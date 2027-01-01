@@ -18,7 +18,7 @@ namespace SharpConsoleUI.Controls
 		public bool AutoHighlightOnFocus
 		{
 			get => _autoHighlightOnFocus;
-			set { _autoHighlightOnFocus = value; OnPropertyChanged(); }
+			set => SetOption(ref _autoHighlightOnFocus, value);
 		}
 
 		/// <summary>

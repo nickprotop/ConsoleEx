@@ -50,7 +50,7 @@ namespace SharpConsoleUI.Controls
 		public int MouseWheelScrollSpeed
 		{
 			get => _mouseWheelScrollSpeed;
-			set { _mouseWheelScrollSpeed = Math.Max(1, value); OnPropertyChanged(); }
+			set => SetOption(ref _mouseWheelScrollSpeed, Math.Max(1, value));
 		}
 
 		/// <summary>
@@ -61,7 +61,7 @@ namespace SharpConsoleUI.Controls
 		public bool SelectOnRightClick
 		{
 			get => _selectOnRightClick;
-			set { _selectOnRightClick = value; OnPropertyChanged(); }
+			set => SetOption(ref _selectOnRightClick, value);
 		}
 
 		/// <summary>
@@ -71,7 +71,7 @@ namespace SharpConsoleUI.Controls
 		public bool DoubleClickActivates
 		{
 			get => _doubleClickActivates;
-			set { _doubleClickActivates = value; OnPropertyChanged(); }
+			set => SetOption(ref _doubleClickActivates, value);
 		}
 
 		/// <summary>
@@ -94,7 +94,7 @@ namespace SharpConsoleUI.Controls
 		public bool ActivateOnSingleClick
 		{
 			get => _activateOnSingleClick;
-			set { _activateOnSingleClick = value; OnPropertyChanged(); }
+			set => SetOption(ref _activateOnSingleClick, value);
 		}
 
 		/// <summary>
@@ -111,7 +111,7 @@ namespace SharpConsoleUI.Controls
 		public int DoubleClickThresholdMs
 		{
 			get => _doubleClickThresholdMs;
-			set { _doubleClickThresholdMs = Math.Max(100, value); OnPropertyChanged(); }
+			set => SetOption(ref _doubleClickThresholdMs, Math.Max(100, value));
 		}
 
 		/// <inheritdoc/>

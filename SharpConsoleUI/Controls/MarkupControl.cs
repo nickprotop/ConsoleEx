@@ -176,7 +176,7 @@ namespace SharpConsoleUI.Controls
 		public bool DoubleClickEnabled
 		{
 			get => _doubleClickEnabled;
-			set { _doubleClickEnabled = value; OnPropertyChanged(); }
+			set => SetOption(ref _doubleClickEnabled, value);
 		}
 
 		/// <summary>
@@ -193,7 +193,7 @@ namespace SharpConsoleUI.Controls
 		public int DoubleClickThresholdMs
 		{
 			get => _doubleClickThresholdMs;
-			set { _doubleClickThresholdMs = Math.Max(100, value); OnPropertyChanged(); }
+			set => SetOption(ref _doubleClickThresholdMs, Math.Max(100, value));
 		}
 
 		/// <summary>

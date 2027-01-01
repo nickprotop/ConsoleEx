@@ -210,14 +210,7 @@ namespace SharpConsoleUI.Controls
 		public double MinValue
 		{
 			get => _minValue;
-			set
-			{
-				if (value >= _maxValue) return;
-				_minValue = value;
-				OnPropertyChanged();
-				if (_lowValue < _minValue) LowValue = _minValue;
-				Invalidate(Invalidation.Relayout);
-			}
+			set { if (value < _maxValue && SetProperty(ref _minValue, value) && _lowValue < _minValue) LowValue = _minValue; }
 		}
 
 		/// <summary>
@@ -226,14 +219,7 @@ namespace SharpConsoleUI.Controls
 		public double MaxValue
 		{
 			get => _maxValue;
-			set
-			{
-				if (value <= _minValue) return;
-				_maxValue = value;
-				OnPropertyChanged();
-				if (_highValue > _maxValue) HighValue = _maxValue;
-				Invalidate(Invalidation.Relayout);
-			}
+			set { if (value > _minValue && SetProperty(ref _maxValue, value) && _highValue > _maxValue) HighValue = _maxValue; }
 		}
 
 		/// <summary>
@@ -262,14 +248,8 @@ namespace SharpConsoleUI.Controls
 			get => _minRange;
 			set
 			{
-				_minRange = Math.Max(0, value);
-				OnPropertyChanged();
-				// Enforce constraint
-				if (_highValue - _lowValue < EffectiveMinRange)
-				{
-					HighValue = _lowValue + EffectiveMinRange;
-				}
-				Invalidate(Invalidation.Relayout);
+				if (!SetProperty(ref _minRange, Math.Max(0, value))) return;
+				if (_highValue - _lowValue < EffectiveMinRange) HighValue = _lowValue + EffectiveMinRange;
 			}
 		}
 

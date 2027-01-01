@@ -249,7 +249,13 @@ namespace SharpConsoleUI.Controls
 		/// relies on focus-driven auto-scroll to keep it visible). Mouse-wheel scrolling and the
 		/// scrollbar are unaffected. Defaults to <c>true</c>.
 		/// </summary>
-		public bool ArrowKeyScrolling { get; set; } = true;
+		public bool ArrowKeyScrolling
+		{
+			get => _arrowKeyScrolling;
+			set => SetOption(ref _arrowKeyScrolling, value);
+		}
+
+		private bool _arrowKeyScrolling = true;
 
 		/// <summary>
 		/// Gets or sets the position of the scrollbar.
@@ -302,7 +308,7 @@ namespace SharpConsoleUI.Controls
 		public bool EnableMouseWheel
 		{
 			get => _enableMouseWheel;
-			set { _enableMouseWheel = value; OnPropertyChanged(); }
+			set => SetOption(ref _enableMouseWheel, value);
 		}
 
 		/// <summary>
@@ -313,7 +319,7 @@ namespace SharpConsoleUI.Controls
 		public int MouseWheelScrollSpeed
 		{
 			get => _mouseWheelScrollSpeed;
-			set { _mouseWheelScrollSpeed = Math.Max(1, value); OnPropertyChanged(); }
+			set => SetOption(ref _mouseWheelScrollSpeed, Math.Max(1, value));
 		}
 
 		/// <summary>
@@ -843,7 +849,13 @@ namespace SharpConsoleUI.Controls
 		/// Gets or sets whether removing this container from its window or parent also disposes everything
 		/// inside it, nested containers included. By default its children stay in it, alive.
 		/// </summary>
-		public bool DisposeChildrenOnRemove { get; set; }
+		public bool DisposeChildrenOnRemove
+		{
+			get => _disposeChildrenOnRemove;
+			set => SetOption(ref _disposeChildrenOnRemove, value);
+		}
+
+		private bool _disposeChildrenOnRemove;
 
 		/// <inheritdoc/>
 		protected override void OnDisposing()

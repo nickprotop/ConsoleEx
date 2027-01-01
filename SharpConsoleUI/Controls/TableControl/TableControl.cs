@@ -140,7 +140,7 @@ public partial class TableControl : BaseControl, IFocusRows, IInteractiveControl
 	public bool ClearSelectionOnEmptyClick
 	{
 		get => _clearSelectionOnEmptyClick;
-		set => _clearSelectionOnEmptyClick = value;
+		set => SetOption(ref _clearSelectionOnEmptyClick, value);
 	}
 
 	// Hover
@@ -472,7 +472,7 @@ public partial class TableControl : BaseControl, IFocusRows, IInteractiveControl
 	public bool TruncationFade
 	{
 		get => _truncationFade;
-		set { _truncationFade = value; OnPropertyChanged(); Invalidate(Invalidation.Repaint); }
+		set => SetAppearance(ref _truncationFade, value);
 	}
 
 	/// <summary>

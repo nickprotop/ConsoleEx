@@ -140,12 +140,9 @@ namespace SharpConsoleUI.Controls
 			get => _animationInterval;
 			set
 			{
-				_animationInterval = Math.Max(10, value);
-				OnPropertyChanged();
-
 				// A schedule carries its interval, so changing it means asking for a
 				// new one rather than mutating a live timer.
-				if (_animationSchedule != null) StartAnimation();
+				if (SetOption(ref _animationInterval, Math.Max(10, value)) && _animationSchedule != null) StartAnimation();
 			}
 		}
 

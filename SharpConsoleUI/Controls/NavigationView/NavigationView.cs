@@ -336,13 +336,7 @@ namespace SharpConsoleUI.Controls
 		public string? PaneHeader
 		{
 			get => _paneHeaderText;
-			set
-			{
-				_paneHeaderText = value;
-				UpdatePaneHeaderForMode(_currentDisplayMode);
-				OnPropertyChanged();
-				Invalidate(Invalidation.Relayout);
-			}
+			set { if (SetProperty(ref _paneHeaderText, value)) UpdatePaneHeaderForMode(_currentDisplayMode); }
 		}
 
 		/// <summary>
@@ -429,7 +423,7 @@ namespace SharpConsoleUI.Controls
 		public Padding ContentPadding
 		{
 			get => _contentPadding;
-			set { _contentPadding = value; SyncInternalControls(); OnPropertyChanged(); Invalidate(Invalidation.Relayout); }
+			set { if (SetProperty(ref _contentPadding, value)) SyncInternalControls(); }
 		}
 
 		/// <summary>
@@ -589,7 +583,7 @@ namespace SharpConsoleUI.Controls
 		public Color BackgroundColor
 		{
 			get => _backgroundColorValue ?? Color.Transparent;
-			set { _backgroundColorValue = value; Invalidate(Invalidation.Repaint); }
+			set => SetAppearance(ref _backgroundColorValue, (Color?)value);
 		}
 
 		/// <inheritdoc/>
@@ -598,7 +592,7 @@ namespace SharpConsoleUI.Controls
 			// Unset → resolve from the theme's window foreground so a theme switch (e.g. to a light
 			// theme) recolors the nav text instead of leaving it stale-white. An explicit set pins it.
 			get => ColorResolver.ResolveForeground(_foregroundColor, Container);
-			set { _foregroundColor = value; OnPropertyChanged(); Invalidate(Invalidation.Repaint); }
+			set => SetAppearance(ref _foregroundColor, (Color?)value);
 		}
 
 		/// <inheritdoc/>
@@ -671,7 +665,13 @@ namespace SharpConsoleUI.Controls
 		/// Gets or sets whether removing this container from its window or parent also disposes everything
 		/// inside it, nested containers included. By default its children stay in it, alive.
 		/// </summary>
-		public bool DisposeChildrenOnRemove { get; set; }
+		public bool DisposeChildrenOnRemove
+		{
+			get => _disposeChildrenOnRemove;
+			set => SetOption(ref _disposeChildrenOnRemove, value);
+		}
+
+		private bool _disposeChildrenOnRemove;
 
 		/// <inheritdoc/>
 		protected override void OnDisposing()

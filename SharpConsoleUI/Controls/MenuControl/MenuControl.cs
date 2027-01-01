@@ -100,12 +100,7 @@ public partial class MenuControl : BaseControl, IInteractiveControl, IFocusableC
 	public MenuOrientation Orientation
 	{
 		get => _orientation;
-		set
-		{
-			_orientation = value;
-			OnPropertyChanged();
-			Invalidate(Invalidation.Relayout);
-		}
+		set => SetProperty(ref _orientation, value);
 	}
 
 	/// <summary>
@@ -114,7 +109,7 @@ public partial class MenuControl : BaseControl, IInteractiveControl, IFocusableC
 	public bool IsSticky
 	{
 		get => _isSticky;
-		set { _isSticky = value; OnPropertyChanged(); }
+		set => SetOption(ref _isSticky, value);
 	}
 
 	/// <summary>
@@ -143,7 +138,7 @@ public partial class MenuControl : BaseControl, IInteractiveControl, IFocusableC
 	public Color? MenuBarBackgroundColor
 	{
 		get => _menuBarBackgroundColor;
-		set { _menuBarBackgroundColor = value; OnPropertyChanged(); Invalidate(Invalidation.Repaint); }
+		set => SetAppearance(ref _menuBarBackgroundColor, value);
 	}
 
 	/// <summary>
@@ -152,7 +147,7 @@ public partial class MenuControl : BaseControl, IInteractiveControl, IFocusableC
 	public Color? MenuBarForegroundColor
 	{
 		get => _menuBarForegroundColor;
-		set { _menuBarForegroundColor = value; OnPropertyChanged(); Invalidate(Invalidation.Repaint); }
+		set => SetAppearance(ref _menuBarForegroundColor, value);
 	}
 
 	/// <summary>
@@ -161,7 +156,7 @@ public partial class MenuControl : BaseControl, IInteractiveControl, IFocusableC
 	public Color? MenuBarHighlightBackgroundColor
 	{
 		get => _menuBarHighlightBackgroundColor;
-		set { _menuBarHighlightBackgroundColor = value; OnPropertyChanged(); Invalidate(Invalidation.Repaint); }
+		set => SetAppearance(ref _menuBarHighlightBackgroundColor, value);
 	}
 
 	/// <summary>
@@ -170,7 +165,7 @@ public partial class MenuControl : BaseControl, IInteractiveControl, IFocusableC
 	public Color? MenuBarHighlightForegroundColor
 	{
 		get => _menuBarHighlightForegroundColor;
-		set { _menuBarHighlightForegroundColor = value; OnPropertyChanged(); Invalidate(Invalidation.Repaint); }
+		set => SetAppearance(ref _menuBarHighlightForegroundColor, value);
 	}
 
 	/// <summary>
@@ -179,7 +174,7 @@ public partial class MenuControl : BaseControl, IInteractiveControl, IFocusableC
 	public Color? DropdownBackgroundColor
 	{
 		get => _dropdownBackgroundColor;
-		set { _dropdownBackgroundColor = value; OnPropertyChanged(); Invalidate(Invalidation.Repaint); }
+		set => SetAppearance(ref _dropdownBackgroundColor, value);
 	}
 
 	/// <summary>
@@ -188,7 +183,7 @@ public partial class MenuControl : BaseControl, IInteractiveControl, IFocusableC
 	public Color? DropdownForegroundColor
 	{
 		get => _dropdownForegroundColor;
-		set { _dropdownForegroundColor = value; OnPropertyChanged(); Invalidate(Invalidation.Repaint); }
+		set => SetAppearance(ref _dropdownForegroundColor, value);
 	}
 
 	/// <summary>
@@ -197,7 +192,7 @@ public partial class MenuControl : BaseControl, IInteractiveControl, IFocusableC
 	public Color? DropdownHighlightBackgroundColor
 	{
 		get => _dropdownHighlightBackgroundColor;
-		set { _dropdownHighlightBackgroundColor = value; OnPropertyChanged(); Invalidate(Invalidation.Repaint); }
+		set => SetAppearance(ref _dropdownHighlightBackgroundColor, value);
 	}
 
 	/// <summary>
@@ -206,7 +201,7 @@ public partial class MenuControl : BaseControl, IInteractiveControl, IFocusableC
 	public Color? DropdownHighlightForegroundColor
 	{
 		get => _dropdownHighlightForegroundColor;
-		set { _dropdownHighlightForegroundColor = value; OnPropertyChanged(); Invalidate(Invalidation.Repaint); }
+		set => SetAppearance(ref _dropdownHighlightForegroundColor, value);
 	}
 
 	// Resolved colors with theme fallback
@@ -238,7 +233,7 @@ public partial class MenuControl : BaseControl, IInteractiveControl, IFocusableC
 	public Color BackgroundColor
 	{
 		get => ResolvedDropdownBackground;
-		set { _dropdownBackgroundColor = value; OnPropertyChanged(); Invalidate(Invalidation.Repaint); }
+		set => SetAppearance(ref _dropdownBackgroundColor, (Color?)value);
 	}
 
 	/// <summary>
@@ -248,7 +243,7 @@ public partial class MenuControl : BaseControl, IInteractiveControl, IFocusableC
 	public Color ForegroundColor
 	{
 		get => ResolvedDropdownForeground;
-		set { _dropdownForegroundColor = value; OnPropertyChanged(); Invalidate(Invalidation.Repaint); }
+		set => SetAppearance(ref _dropdownForegroundColor, (Color?)value);
 	}
 
 	/// <summary>
@@ -258,7 +253,7 @@ public partial class MenuControl : BaseControl, IInteractiveControl, IFocusableC
 	public Color HighlightColor
 	{
 		get => ResolvedDropdownHighlightBackground;
-		set { _dropdownHighlightBackgroundColor = value; OnPropertyChanged(); Invalidate(Invalidation.Repaint); }
+		set => SetAppearance(ref _dropdownHighlightBackgroundColor, (Color?)value);
 	}
 
 	/// <summary>
@@ -268,7 +263,7 @@ public partial class MenuControl : BaseControl, IInteractiveControl, IFocusableC
 	public Color HighlightForeground
 	{
 		get => ResolvedDropdownHighlightForeground;
-		set { _dropdownHighlightForegroundColor = value; OnPropertyChanged(); Invalidate(Invalidation.Repaint); }
+		set => SetAppearance(ref _dropdownHighlightForegroundColor, (Color?)value);
 	}
 
 	#endregion
