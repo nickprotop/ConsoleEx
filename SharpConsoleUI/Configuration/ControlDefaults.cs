@@ -1686,8 +1686,11 @@ namespace SharpConsoleUI.Configuration
 		/// <summary>How much of the window is in the color of a role under the mouse.</summary>
 		public const double HoverRoleMix = 0.55;
 
-		/// <summary>The same for a single cell, such as the thumb of a slider, which takes more to be seen.</summary>
+		/// <summary>The same for a single cell, such as the thumb of a scrollbar, which takes more to be seen.</summary>
 		public const double HoverCellContrast = 2.0;
+
+		/// <summary>How far red, green and blue of a slider thumb under the mouse are from those without it, together.</summary>
+		public const int HoverThumbDistance = 120;
 
 		/// <summary>The contrast between what the mouse is over and the same without the mouse.</summary>
 		public const double HoverContrast = 1.25;

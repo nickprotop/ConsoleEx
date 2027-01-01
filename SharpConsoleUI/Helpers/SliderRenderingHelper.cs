@@ -7,8 +7,10 @@
 // -----------------------------------------------------------------------
 
 using SharpConsoleUI.Configuration;
+using SharpConsoleUI.Controls;
 using SharpConsoleUI.Drivers;
 using SharpConsoleUI.Layout;
+using SharpConsoleUI.Themes;
 
 namespace SharpConsoleUI.Helpers
 {
@@ -18,6 +20,26 @@ namespace SharpConsoleUI.Helpers
 	/// </summary>
 	public static class SliderRenderingHelper
 	{
+		/// <summary>
+		/// The color of a thumb under the mouse: that of the theme, else white or black, whichever stands out from
+		/// the window, else that of the filled track. One that looks like the thumb already does is passed over.
+		/// </summary>
+		/// <param name="slider">The slider.</param>
+		/// <param name="role">Its color role. With one the theme has no say.</param>
+		/// <param name="thumb">The color of the thumb without the mouse.</param>
+		/// <param name="filled">The color of the filled track.</param>
+		internal static Color HoverThumb(IWindowControl slider, ColorRole role, Color thumb, Color filled)
+		{
+			var theme = role == ColorRole.Default ? slider.Container?.GetConsoleWindowSystem?.Theme?.SliderHoverThumbColor : null;
+			if (theme is { } color && Differs(color, thumb)) return color;
+			Color plain = PaletteColors.ContrastOn(ColorResolver.SurfaceBehind(slider));
+			return Differs(plain, thumb) ? plain : filled;
+		}
+
+		/// <summary>Counts the hue too, unlike a contrast: white and yellow are equally bright and still far apart.</summary>
+		private static bool Differs(Color a, Color b) =>
+			Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B) >= ControlDefaults.HoverThumbDistance;
+
 		/// <summary>
 		/// Sets both ends of a slider's range. Each end refuses to cross the other, so the one
 		/// that has to move out of the way goes first.

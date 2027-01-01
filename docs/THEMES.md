@@ -372,7 +372,8 @@ checkboxes and the date and time pickers have disabled colors of their own.
 ### Under the Mouse
 
 What is under the mouse gets a tint that is just strong enough to be seen on the theme's own background. A theme need
-not do anything for that. To choose the colors instead:
+not do anything for that. The thumb of a slider changes its own color, to white or black, whichever stands out. To choose
+the colors instead:
 
 ```csharp
 var theme = Theme.From(new ModernGrayTheme())

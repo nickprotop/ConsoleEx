@@ -527,6 +527,8 @@ namespace SharpConsoleUI.Themes
 		public override Color? SliderThumbColor { get; set; } = Color.Grey93;
 		/// <inheritdoc/>
 		public override Color? SliderFocusedThumbColor { get; set; } = Color.Yellow;
+		/// <inheritdoc/>
+		public override Color? SliderHoverThumbColor { get; set; } = Color.Cyan1;
 
 		/// <inheritdoc/>
 		public override Color? CheckboxBackgroundColor { get; set; } = null;

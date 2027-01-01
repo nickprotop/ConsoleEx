@@ -24,7 +24,7 @@ A dual-thumb range slider that allows users to select a range of values by dragg
 | `ShowMinMaxLabels` | `bool` | `false` | Show min/max labels at track ends |
 | `ValueLabelFormat` | `string` | `"F0"` | Format string for value labels |
 | `HoverEnabled` | `bool` | `true` | Whether a thumb lights up while the mouse is on the track: the one a click would move |
-| `HoverThumbColor` | `Color?` | `null` | Color of the thumb then. Null takes the theme's `SliderHoverThumbColor`, else keeps its color and tints what is behind it |
+| `HoverThumbColor` | `Color?` | `null` | Color of the thumb then. Null takes the theme's `SliderHoverThumbColor`, else white on a dark background and black on a light one |
 
 ## Events
 

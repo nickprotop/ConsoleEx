@@ -135,7 +135,7 @@ namespace SharpConsoleUI.Controls
 			// Resolve colors
 			Color trackColor = TrackColor ?? Color.Grey35;
 			Color filledColor = FilledTrackColor ?? Color.Cyan1;
-			var (thumbColor, thumbBg) = ThumbFace(0, ResolveThumbColor(), bgColor);
+			Color thumbColor = ThumbFace(0, ResolveThumbColor());
 
 			// Paint left end-cap
 			if (trackStart >= clipRect.X && trackStart < clipRect.Right && trackStart < bounds.Right)
@@ -157,7 +157,7 @@ namespace SharpConsoleUI.Controls
 			int thumbX = trackContentStart + thumbPos;
 			if (thumbX >= clipRect.X && thumbX < clipRect.Right && thumbX < bounds.Right)
 			{
-				buffer.SetNarrowCell(thumbX, y, ControlDefaults.SliderThumbChar, thumbColor, thumbBg);
+				buffer.SetNarrowCell(thumbX, y, ControlDefaults.SliderThumbChar, thumbColor, bgColor);
 			}
 
 			// Paint unfilled portion
@@ -225,7 +225,7 @@ namespace SharpConsoleUI.Controls
 			// Resolve colors
 			Color trackColor = TrackColor ?? Color.Grey35;
 			Color filledColor = FilledTrackColor ?? Color.Cyan1;
-			var (thumbColor, thumbBg) = ThumbFace(0, ResolveThumbColor(), bgColor);
+			Color thumbColor = ThumbFace(0, ResolveThumbColor());
 
 			// Paint top end-cap
 			if (trackStart >= clipRect.Y && trackStart < clipRect.Bottom && trackStart < bounds.Bottom)
@@ -252,7 +252,7 @@ namespace SharpConsoleUI.Controls
 					{
 						// Thumb
 						if (startX >= clipRect.X && startX < clipRect.Right && startX < bounds.Right)
-							buffer.SetNarrowCell(startX, paintY, ControlDefaults.SliderThumbChar, thumbColor, thumbBg);
+							buffer.SetNarrowCell(startX, paintY, ControlDefaults.SliderThumbChar, thumbColor, bgColor);
 					}
 					else if (i > thumbRow)
 					{

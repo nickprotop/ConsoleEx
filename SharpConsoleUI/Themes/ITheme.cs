@@ -174,7 +174,7 @@ public interface ITheme
 	/// <summary>Gets the text color of the part of a time picker under the mouse. Null, the default, keeps the text readable.</summary>
 	Color? TimePickerHoverForegroundColor => null;
 
-	/// <summary>Gets the color of the thumb of a slider that a click would move. Null, the default, tints what is behind it.</summary>
+	/// <summary>Gets the color of the thumb of a slider that a click would move. Null, the default, takes white or black, whichever stands out.</summary>
 	Color? SliderHoverThumbColor => null;
 
 	/// <summary>Gets the background of a tab, or its close button, under the mouse. Null, the default, is a tint just strong enough to be seen.</summary>

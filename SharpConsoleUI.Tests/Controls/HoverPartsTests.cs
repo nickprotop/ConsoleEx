@@ -103,10 +103,20 @@ public class HoverPartsTests
 		{
 			var cell = At(i);
 			if (cell == before[i] || cell.Character.Value == ' ') continue;
+			if (control is "slider" or "range")
+			{
+				// Only the thumb changes, not the cell behind it, and by more than a shade.
+				Assert.Equal(before[i].Background, cell.Background);
+				int apart = Math.Abs(cell.Foreground.R - before[i].Foreground.R) + Math.Abs(cell.Foreground.G - before[i].Foreground.G)
+					+ Math.Abs(cell.Foreground.B - before[i].Foreground.B);
+				Assert.True(apart >= ControlDefaults.HoverThumbDistance, $"{before[i].Foreground} to {cell.Foreground}");
+				Color behind = Color.Blend(cell.Background, _window.BackgroundColor);
+				Assert.True(PaletteColors.ContrastRatio(cell.Foreground, behind) >= PaletteColors.GraphicContrast);
+				continue;
+			}
 			Color under = Color.Blend(cell.Background, _window.BackgroundColor), was = Color.Blend(before[i].Background, _window.BackgroundColor);
 			Assert.True(PaletteColors.ContrastRatio(under, was) >= ControlDefaults.HoverContrast - 0.05, $"{PaletteColors.ContrastRatio(under, was):F2}");
-			double least = control is "slider" or "range" ? 1.5 : PaletteColors.GraphicContrast;
-			Assert.True(PaletteColors.ContrastRatio(Color.Blend(cell.Foreground, under), under) >= least - 0.05,
+			Assert.True(PaletteColors.ContrastRatio(Color.Blend(cell.Foreground, under), under) >= PaletteColors.GraphicContrast - 0.05,
 				$"'{cell.Character}' {PaletteColors.ContrastRatio(Color.Blend(cell.Foreground, under), under):F2}");
 		}
 

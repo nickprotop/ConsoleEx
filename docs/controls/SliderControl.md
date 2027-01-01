@@ -27,7 +27,7 @@ A single-value slider control that allows users to select a value from a range b
 | `BackgroundColor` | `Color?` | Inherited | Background color |
 | `IsEnabled` | `bool` | `true` | Whether the slider accepts input |
 | `HoverEnabled` | `bool` | `true` | Whether the thumb lights up while the mouse is on the track, where a click would move it |
-| `HoverThumbColor` | `Color?` | `null` | Color of the thumb then. Null takes the theme's `SliderHoverThumbColor`, else keeps its color and tints what is behind it |
+| `HoverThumbColor` | `Color?` | `null` | Color of the thumb then. Null takes the theme's `SliderHoverThumbColor`, else white on a dark background and black on a light one |
 
 ## Events
 

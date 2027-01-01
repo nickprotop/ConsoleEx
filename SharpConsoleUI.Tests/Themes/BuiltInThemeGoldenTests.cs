@@ -206,7 +206,7 @@ public class BuiltInThemeGoldenTests
 		{ "ModernGray.DatePickerHoverForegroundColor", "" },
 		{ "ModernGray.TimePickerHoverBackgroundColor", "" },
 		{ "ModernGray.TimePickerHoverForegroundColor", "" },
-		{ "ModernGray.SliderHoverThumbColor", "" },
+		{ "ModernGray.SliderHoverThumbColor", "Color(0, 255, 255)" },
 		{ "ModernGray.TabHeaderHoverBackgroundColor", "" },
 		{ "ModernGray.TabHeaderHoverForegroundColor", "" },
 		{ "ModernGray.StatusBarHoverBackgroundColor", "" },

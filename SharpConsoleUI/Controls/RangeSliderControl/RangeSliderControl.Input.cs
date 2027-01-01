@@ -135,7 +135,7 @@ namespace SharpConsoleUI.Controls
 
 		/// <summary>
 		/// Gets or sets the color of the thumb while the mouse is on the track. Null, the default, takes the color of the
-		/// theme, else keeps its color and tints what is behind it.
+		/// theme, else white on a dark background and black on a light one.
 		/// </summary>
 		public Color? HoverThumbColor
 		{
@@ -152,13 +152,10 @@ namespace SharpConsoleUI.Controls
 		}
 
 		/// <summary>The thumb, as it is or as it is under the mouse.</summary>
-		private (Color Foreground, Color Background) ThumbFace(int part, Color thumb, Color background)
-		{
-			if (!_isEnabled || _isDragging || !_hover.IsLit(part)) return (thumb, background);
-			var chosen = _hoverThumbColor ?? (ColorRole == Themes.ColorRole.Default ? Container?.GetConsoleWindowSystem?.Theme?.SliderHoverThumbColor : null);
-			if (chosen is { } color) return (color, background);
-			return (thumb, PaletteColors.HoverOn(Color.Blend(background, ColorResolver.SurfaceBehind(this)), thumb, ControlDefaults.HoverCellContrast));
-		}
+		private Color ThumbFace(int part, Color thumb) =>
+			_isEnabled && !_isDragging && _hover.IsLit(part)
+				? _hoverThumbColor ?? SliderRenderingHelper.HoverThumb(this, ColorRole, thumb, FilledTrackColor ?? Color.Cyan1)
+				: thumb;
 
 		/// <summary>The cell of the track under the mouse, or -1.</summary>
 		private int TrackCellAt(System.Drawing.Point position)
