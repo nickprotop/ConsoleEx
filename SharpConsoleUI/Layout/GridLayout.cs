@@ -414,6 +414,11 @@ public sealed class GridLayout : ILayoutContainer, IRegionClippingLayout
 			// An Auto column still needs the real height, to be wide enough for a scrollbar.
 			bool asReflow = _contentWidths != null && !CoversAuto(colDefs, placement.Col, placement.ColSpan);
 			child.Measure(LayoutConstraints.Loose(measureW, asReflow ? int.MaxValue : availH));
+
+			// A control that only divides height (a grid of Star rows) has none to report when it is left open,
+			// and the row would then be as low as its neighbors. It takes what there is.
+			if (asReflow && starsHaveHeight && child.DesiredSize.Height == 0)
+				child.Measure(LayoutConstraints.Loose(measureW, availH));
 		}
 
 		return (AutoContentSizes(node, colDefs, isColumn: true, starsHaveWidth), AutoContentSizes(node, rowDefs, isColumn: false, starsHaveHeight));

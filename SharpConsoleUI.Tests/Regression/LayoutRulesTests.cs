@@ -122,6 +122,39 @@ public class LayoutRulesTests
 
 	#region Columns of a horizontal grid
 
+	private static GridControl StarGrid(params IWindowControl[] cells)
+	{
+		var grid = Ctl.Grid().WithAlignment(HorizontalAlignment.Stretch).WithVerticalAlignment(VerticalAlignment.Fill)
+			.Rows(GridLength.Star(1)).Columns(cells.Select(_ => GridLength.Star(1)).ToArray());
+		for (int i = 0; i < cells.Length; i++) grid.Place(cells[i], 0, i, 1, 1);
+		return grid.Build();
+	}
+
+	/// <summary>A text whose word is in the middle, below the first row, where a cell cut to one row loses it.</summary>
+	private static MarkupControl WordInTheMiddle(string word) =>
+		new(Enumerable.Range(0, 16).Select(row => row == 8 ? word : " ").ToList()) { HorizontalAlignment = HorizontalAlignment.Stretch };
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void GridOfStarRowsBesideASidebar_TakesTheWholeHeight(bool nested)
+	{
+		var content = nested
+			? StarGrid(StarGrid(WordInTheMiddle("left")), StarGrid(WordInTheMiddle("right")))
+			: StarGrid(WordInTheMiddle("left"), WordInTheMiddle("right"));
+		var shown = new Shown(Ctl.HorizontalGrid()
+			.WithAlignment(HorizontalAlignment.Stretch).WithVerticalAlignment(VerticalAlignment.Fill)
+			.Column(c => c.Width(10).Add(Text("sidebar")))
+			.Column(c => c.Flex(1).Add(content)).Build(), 62, 20);
+
+		Assert.Contains("left", shown.Screen());
+		Assert.Contains("right", shown.Screen());
+
+		shown.Resize(50, 19);
+		Assert.Contains("left", shown.Screen());
+		Assert.Equal(shown.Screen(), shown.AfterFullLayout());
+	}
+
 	[Fact]
 	public void TwoLongTexts_WrapBesideEachOther()
 	{
