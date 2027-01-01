@@ -7,6 +7,7 @@
 // -----------------------------------------------------------------------
 
 using SharpConsoleUI.Helpers;
+using SharpConsoleUI.Helpers.Scrollbar;
 using SharpConsoleUI.Html;
 using SharpConsoleUI.Layout;
 
@@ -267,7 +268,7 @@ namespace SharpConsoleUI.Controls
 			if (needsScrollbar)
 			{
 				int scrollbarX = contentAreaX + contentWidth - 1;
-				var palette = ResolveScrollbarPalette();
+				var palette = _barHover.Light(ScrollbarAxis.Vertical, ResolveScrollbarPalette());
 
 				ScrollbarHelper.DrawVerticalScrollbar(
 					buffer, scrollbarX, contentAreaY, viewportHeight,
@@ -400,7 +401,7 @@ namespace SharpConsoleUI.Controls
 
 				// Check if this segment belongs to the focused link (by LinkId — covers all segments)
 				bool isFocused = focusedLinkId >= 0 && link.LinkId == focusedLinkId;
-				bool isHovered = lineIndex == _hoveredLinkLineIndex && j == _hoveredLinkIndex;
+				bool isHovered = lineIndex == _hoveredLinkLineIndex && j == _hoveredLinkIndex && HoverSwitch.IsOn(this);
 
 				if (!isFocused && !isHovered) continue;
 

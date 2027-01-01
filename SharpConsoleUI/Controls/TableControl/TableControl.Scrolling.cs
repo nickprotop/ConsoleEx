@@ -563,7 +563,7 @@ public partial class TableControl
 	{
 		if (height <= 0) return;
 
-		var palette = ResolveScrollbarPalette(bgColor);
+		var palette = _barHover.Light(ScrollbarAxis.Vertical, ResolveScrollbarPalette(bgColor));
 		ScrollbarRenderer.Draw(buffer, ScrollbarAxis.Vertical, x, startY,
 			VerticalScrollbarMetrics(height), palette);
 	}
@@ -575,7 +575,7 @@ public partial class TableControl
 	{
 		if (width <= 0) return;
 
-		var palette = ResolveScrollbarPalette(bgColor);
+		var palette = _barHover.Light(ScrollbarAxis.Horizontal, ResolveScrollbarPalette(bgColor));
 		ScrollbarRenderer.Draw(buffer, ScrollbarAxis.Horizontal, startX, y,
 			HorizontalScrollbarMetrics(width, totalColumnsWidth), palette);
 	}

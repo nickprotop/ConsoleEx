@@ -289,7 +289,7 @@ namespace SharpConsoleUI.Controls
 
 					bool isToday = dayDate == today;
 					bool isSelected = dayNumber == _highlightedDay;
-					bool isHovered = dayNumber == _mouseHoveredDay;
+					bool isHovered = dayNumber == _mouseHoveredDay && HoverSwitch.IsOn(this);
 					bool inRange = IsDateInRange(dayDate);
 
 					if (!inRange)

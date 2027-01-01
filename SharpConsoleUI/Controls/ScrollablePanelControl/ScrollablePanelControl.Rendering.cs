@@ -308,7 +308,7 @@ namespace SharpConsoleUI.Controls
 			int scrollbarX = bounds.X + scrollbarRelX;
 			int scrollbarAbsTop = bounds.Y + scrollbarTop;
 
-			var palette = ResolveScrollbarPalette(bgColor);
+			var palette = _barHover.Light(ScrollbarAxis.Vertical, ResolveScrollbarPalette(bgColor));
 
 			// In overlay mode the scrollbar shares the border column: the existing border line IS the
 			// track, so paint ONLY the thumb cells (overriding the border where the thumb sits) and skip
@@ -333,7 +333,7 @@ namespace SharpConsoleUI.Controls
 			int scrollbarX = bounds.X + scrollbarRelX;
 			int scrollbarY = bounds.Y + scrollbarRelY;
 
-			var palette = ResolveScrollbarPalette(bgColor);
+			var palette = _barHover.Light(ScrollbarAxis.Horizontal, ResolveScrollbarPalette(bgColor));
 
 			// In overlay mode the scrollbar shares the bottom border row: the border line IS the track,
 			// so paint ONLY the thumb cells and skip the track fill + end arrows (which would erase the

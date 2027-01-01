@@ -59,10 +59,17 @@ public partial class TableControl
 		return TableGestureRegion.Cells;
 	}
 
+	private ScrollbarHover? _barHoverPart;
+	private ScrollbarHover _barHover => _barHoverPart ??= new ScrollbarHover(this);
+
 	/// <inheritdoc/>
 	public bool ProcessMouseEvent(MouseEventArgs args)
 	{
 		if (!_isEnabled) return false;
+
+		ScrollbarAxis? bar = IsClickOnVerticalScrollbar(args) ? ScrollbarAxis.Vertical
+			: IsClickOnHorizontalScrollbar(args) ? ScrollbarAxis.Horizontal : null;
+		_barHover.Update(args, _hoverEnabled ? bar : null);
 
 		// Mouse enter/leave/move events
 		if (args.HasFlag(MouseFlags.MouseEnter))
@@ -87,7 +94,7 @@ public partial class TableControl
 		{
 			if (_hoverEnabled)
 			{
-				int rowIdx = GetRowIndexAtY(args.Position.Y);
+				int rowIdx = bar == null ? GetRowIndexAtY(args.Position.Y) : -1;
 				if (rowIdx != _hoveredRowIndex)
 				{
 					_hoveredRowIndex = rowIdx;

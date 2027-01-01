@@ -12,6 +12,7 @@ using SharpConsoleUI.Drivers;
 using SharpConsoleUI.Events;
 using SharpConsoleUI.Extensions;
 using SharpConsoleUI.Helpers;
+using SharpConsoleUI.Helpers.Scrollbar;
 namespace SharpConsoleUI.Controls
 {
 	public partial class ListControl
@@ -137,6 +138,9 @@ namespace SharpConsoleUI.Controls
 			set => SetOption(ref _doubleClickThresholdMs, Math.Max(100, value));
 		}
 
+		private ScrollbarHover? _barHoverPart;
+		private ScrollbarHover _barHover => _barHoverPart ??= new ScrollbarHover(this);
+
 		/// <inheritdoc/>
 		public bool ProcessMouseEvent(MouseEventArgs args)
 		{
@@ -146,6 +150,8 @@ namespace SharpConsoleUI.Controls
 			// Don't process if already handled
 			if (args.Handled)
 				return false;
+
+			_barHover.Update(args, _hoverHighlightsItems && IsClickOnScrollbar(args) ? ScrollbarAxis.Vertical : null);
 
 			// Handle mouse leave - clear hover state
 			if (args.HasFlag(MouseFlags.MouseLeave))

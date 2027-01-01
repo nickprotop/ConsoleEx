@@ -86,7 +86,7 @@ namespace SharpConsoleUI.Controls
 		/// <summary>How a row that is not selected starts: its color, and under the mouse what is behind it too.</summary>
 		private string RowColors(NavigationItem item, Color foreground)
 		{
-			if (!IsEnabled || !ReferenceEquals(item, _hoverItem) || item is { ItemType: NavigationItemType.Item, IsEnabled: false })
+			if (!IsEnabled || !ReferenceEquals(item, _hoverItem) || !HoverSwitch.IsOn(this) || item is { ItemType: NavigationItemType.Item, IsEnabled: false })
 				return Rgb(foreground);
 
 			Color surface = RowSurface();

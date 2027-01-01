@@ -222,7 +222,7 @@ namespace SharpConsoleUI.Controls
 						itemBg = HighlightBackgroundColor;
 						itemFg = HighlightForegroundColor;
 					}
-					else if (itemIndex != selectedIdx && itemIndex == _mouseHoveredIndex && _hoverEnabled)
+					else if (itemIndex != selectedIdx && itemIndex == _mouseHoveredIndex && _hoverEnabled && HoverSwitch.IsOn(this))
 						(itemFg, itemBg) = HoverFace(itemFg, itemBg);
 
 					if (!items[itemIndex].IsEnabled)

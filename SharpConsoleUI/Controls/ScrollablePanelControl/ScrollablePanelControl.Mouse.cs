@@ -135,10 +135,25 @@ namespace SharpConsoleUI.Controls
 			return _lastClickTarget;
 		}
 
+		private ScrollbarHover? _barHoverPart;
+		private ScrollbarHover _barHover => _barHoverPart ??= new ScrollbarHover(this);
+
+		/// <inheritdoc/>
+		internal override void OnPointerOverChild() => _barHoverPart?.Clear();
+
+		private ScrollbarAxis? ScrollbarAt(MouseEventArgs args) => HitTestRegion(args) switch
+		{
+			SpcGestureRegion.VScrollbar => ScrollbarAxis.Vertical,
+			SpcGestureRegion.HScrollbar => ScrollbarAxis.Horizontal,
+			_ => null
+		};
+
 		/// <inheritdoc />
 		public bool ProcessMouseEvent(MouseEventArgs args)
 		{
 			if (args.Handled) return false;
+
+			_barHover.Update(args, ScrollbarAt(args));
 
 			// Handle mouse wheel scrolling
 			{

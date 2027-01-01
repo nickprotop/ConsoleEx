@@ -939,7 +939,12 @@ namespace SharpConsoleUI
 		public ConsoleWindowSystemOptions Options
 		{
 			get => _options;
-			set => _options = value;
+			set
+			{
+				bool relight = _options.HoverHighlighting != value.HoverHighlighting;
+				_options = value;
+				if (relight) Render.InvalidateAllWindows(); // what is lit now goes out, or the other way round
+			}
 		}
 
 		/// <summary>

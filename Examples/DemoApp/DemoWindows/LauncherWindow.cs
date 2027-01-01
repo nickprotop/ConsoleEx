@@ -40,6 +40,7 @@ public static class LauncherWindow
 					content: MakeInfoPanel("Prompt Control"))
 				.AddItem("Buttons", subtitle: "Borders, colors, hover and press, work after a click", content: MakeInfoPanel("Buttons"))
 				.AddItem("Mouse Pointer", subtitle: "A hand, a text cursor or arrows, per control", content: MakeInfoPanel("Mouse Pointer"))
+				.AddItem("Under the Mouse", subtitle: "What a click would act on lights up", content: MakeInfoPanel("Under the Mouse"))
 				.AddItem("Interactive Demo", subtitle: "Real-time key press handling", content: MakeInfoPanel("Interactive Demo"))
 				.AddItem("Dropdown", subtitle: "Cascading dropdowns", content: MakeInfoPanel("Dropdown"))
 				.AddItem("List View", subtitle: "NuGet-style package browser", content: MakeInfoPanel("List View"))
@@ -288,6 +289,7 @@ public static class LauncherWindow
 			"Prompt Control" => PromptDemoWindow.Create(ws),
 			"Buttons" => ButtonsDemoWindow.Create(ws),
 			"Mouse Pointer" => MousePointerDemoWindow.Create(ws),
+			"Under the Mouse" => HoverDemoWindow.Create(ws),
 			"Interactive Demo" => InteractiveWindow.Create(ws),
 			"Dropdown" => DropdownWindow.Create(ws),
 			"List View" => ListViewWindow.Create(ws),
@@ -597,6 +599,19 @@ public static class LauncherWindow
 				"",
 				"[dim]Needs a terminal with OSC 22, such as kitty,[/]",
 				"[dim]foot, Ghostty or Konsole.[/]",
+			},
+			"Under the Mouse" => new List<string>
+			{
+				"[bold]Under the Mouse[/]",
+				"",
+				"What a click would act on lights up, with or",
+				"without the focus.",
+				"",
+				"[dim]Shows:[/]",
+				"  - Choices, parts of a date, sliders",
+				"  - Rows, tabs, panels, splitters, scrollbars",
+				"  - Colors of your own",
+				"  - One switch for the whole application",
 			},
 			"Interactive Demo" => new List<string>
 			{

@@ -11,6 +11,7 @@ using SharpConsoleUI.Drivers;
 using SharpConsoleUI.Events;
 using SharpConsoleUI.Extensions;
 using SharpConsoleUI.Helpers;
+using SharpConsoleUI.Helpers.Scrollbar;
 
 namespace SharpConsoleUI.Controls
 {
@@ -62,11 +63,20 @@ namespace SharpConsoleUI.Controls
 			return MleGestureRegion.Text;
 		}
 
+		private ScrollbarHover? _barHoverPart;
+		private ScrollbarHover _barHover => _barHoverPart ??= new ScrollbarHover(this);
+
+		private ScrollbarAxis? ScrollbarAt(MouseEventArgs args) =>
+			IsOnVerticalScrollbar(args.Position.X) ? ScrollbarAxis.Vertical
+			: IsOnHorizontalScrollbar(args.Position.Y) ? ScrollbarAxis.Horizontal : null;
+
 		/// <inheritdoc/>
 		public bool ProcessMouseEvent(MouseEventArgs args)
 		{
 			if (!IsEnabled || !WantsMouseEvents)
 				return false;
+
+			_barHover.Update(args, ScrollbarAt(args));
 
 			// --- Mouse wheel (not a gesture; scroll regardless of capture state) ---
 

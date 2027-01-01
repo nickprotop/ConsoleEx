@@ -19,6 +19,35 @@ All controls support:
 - Layout properties (Width, Margin, Alignment, StickyPosition)
 - `Role` / `Outline` - Available on controls implementing `IRoleableControl`. Apply a semantic [Control Role](THEMES.md#control-roles) (Primary, Success, Danger, …) so the control's colors come from the theme's palette instead of being set by hand. `Role.Default` (the default) leaves color resolution unchanged. Most controls implement `IRoleableControl`; a few non-themed ones (Canvas, Image, Video, Html, …) do not and have no `Role`/`Outline`.
 
+### Under the Mouse
+
+What a click would act on lights up under the mouse: a button, a row, a tab, the part of a date, the thumb of a slider
+or a scrollbar. It needs no focus, and it goes out when the mouse leaves, when the rows scroll and when the control is
+disabled. What is selected stays the stronger one. A disabled control does not light, and neither does a window behind a
+dialog.
+
+Nothing has to be set for it. To change it for one control:
+
+```csharp
+var choice = Controls.Checkbox("Send a report")
+    .WithHoverColors(Color.White, Color.DarkGreen)   // or WithHoverHighlighting(false)
+    .Build();
+```
+
+`HoverEnabled`, `HoverBackgroundColor` and `HoverForegroundColor` do the same on the control. Four differ: a list has
+`HoverHighlightsItems` for the switch, sliders and the scrollbar control have `HoverThumbColor`, and a grid has
+`SplitterHoverEnabled` and `SplitterHoverForeground`.
+
+For the whole application there is one switch, at the start or while it runs:
+
+```csharp
+system.Options = system.Options with { HoverHighlighting = false };
+```
+
+The scrollbars inside lists, trees, tables, panels, editors and HTML pages light too. Where the control has a switch for
+its rows, the switch is for its scrollbar as well. In panels, editors and HTML pages only the switch of the application
+turns it off. Menus and charts are not part of this: there the mouse opens a submenu or shows a value. For the colors of a theme see [Under the mouse](THEMES.md#under-the-mouse).
+
 ### Creating Your Own Control
 
 Need something the built-in controls don't cover? There are two ways to build one, and a step-by-step tutorial for each. **Reach for composition first** — it's simpler and covers most cases.

@@ -9,6 +9,7 @@
 using SharpConsoleUI.Configuration;
 using SharpConsoleUI.Extensions;
 using SharpConsoleUI.Helpers;
+using SharpConsoleUI.Helpers.Scrollbar;
 using SharpConsoleUI.Layout;
 
 namespace SharpConsoleUI.Controls
@@ -550,7 +551,7 @@ namespace SharpConsoleUI.Controls
 
 				if (scrollbarHeight > 0)
 				{
-					Color thumbColor = ResolveScrollbarThumbColor();
+					Color thumbColor = _barHover.Light(ScrollbarAxis.Vertical, ResolveScrollbarPalette()).Thumb;
 					Color trackColor = ResolveScrollbarTrackColor();
 					ScrollbarHelper.DrawVerticalScrollbar(
 						buffer, scrollbarX, scrollbarStartY, scrollbarHeight,

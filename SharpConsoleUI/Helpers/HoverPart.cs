@@ -11,6 +11,13 @@ using SharpConsoleUI.Controls;
 
 namespace SharpConsoleUI.Helpers
 {
+	/// <summary>The switch for the whole application.</summary>
+	internal static class HoverSwitch
+	{
+		/// <summary>Whether what is under the mouse lights up in the application of a control.</summary>
+		public static bool IsOn(IWindowControl control) => control.Container?.GetConsoleWindowSystem?.Options.HoverHighlighting != false;
+	}
+
 	/// <summary>
 	/// Remembers which part of a control the mouse is over: a row, a tab, a thumb. Puts it out by itself when the
 	/// control can no longer hear that the mouse left, because it was disabled, hidden or removed.
@@ -64,7 +71,7 @@ namespace SharpConsoleUI.Helpers
 		/// <param name="part">The part.</param>
 		/// <param name="scroll">How far the control is scrolled now.</param>
 		public bool IsLit(T part, int scroll = 0) =>
-			_isOver && _scroll == scroll && EqualityComparer<T>.Default.Equals(_part!, part);
+			_isOver && _scroll == scroll && HoverSwitch.IsOn(_owner) && EqualityComparer<T>.Default.Equals(_part!, part);
 
 		private void OnOwnerChanged(object? sender, PropertyChangedEventArgs args)
 		{

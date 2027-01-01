@@ -6,18 +6,15 @@
 // License: MIT
 // -----------------------------------------------------------------------
 
-using SharpConsoleUI.Configuration;
-using SharpConsoleUI.Drivers;
 using SharpConsoleUI.Events;
-using SharpConsoleUI.Helpers;
 using SharpConsoleUI.Helpers.Scrollbar;
 
 namespace SharpConsoleUI.Controls
 {
 	public partial class ScrollbarControl
 	{
-		private HoverPart<int>? _hoverPart;
-		private HoverPart<int> _hover => _hoverPart ??= new HoverPart<int>(this);
+		private ScrollbarHover? _barHover;
+		private ScrollbarHover _hover => _barHover ??= new ScrollbarHover(this);
 		private bool _hoverEnabled = true;
 		private Color? _hoverThumbColor;
 
@@ -41,27 +38,15 @@ namespace SharpConsoleUI.Controls
 			set => SetAppearance(ref _hoverThumbColor, value);
 		}
 
+		private ScrollbarAxis Axis => _orientation == ScrollbarOrientation.Vertical ? ScrollbarAxis.Vertical : ScrollbarAxis.Horizontal;
+
 		private void UpdateHover(MouseEventArgs args)
 		{
-			int trackLength = TrackLength(ActualWidth, ActualHeight);
-			bool isOver = !args.HasFlag(MouseFlags.MouseLeave) && !IsHidden && RegionAt(args, trackLength) != ScrollbarGestureRegion.None;
-			if (_hoverEnabled && isOver) _hover.MoveTo(0);
-			else _hover.Clear();
+			bool isOver = !IsHidden && RegionAt(args, TrackLength(ActualWidth, ActualHeight)) != ScrollbarGestureRegion.None;
+			_hover.Update(args, _hoverEnabled && isOver ? Axis : null);
 		}
 
-		/// <summary>Further from what is behind the bar, or nearer when the thumb is as far as it goes.</summary>
-		private Color Stronger(Color thumb)
-		{
-			Color away = PaletteColors.HoverOn(thumb, PaletteColors.ContrastOn(ColorResolver.SurfaceBehind(this)), ControlDefaults.HoverCellContrast);
-			return PaletteColors.ContrastRatio(away, thumb) >= ControlDefaults.HoverContrast
-				? away : PaletteColors.HoverOn(thumb, PaletteColors.ContrastOn(thumb), ControlDefaults.HoverCellContrast);
-		}
-
-		private ScrollbarPalette Lit(ScrollbarPalette palette)
-		{
-			if (!_isEnabled || _maximum <= _viewportLength || !_hover.IsLit(0)) return palette;
-			var chosen = _hoverThumbColor ?? Container?.GetConsoleWindowSystem?.Theme?.ScrollbarHoverThumbColor;
-			return palette with { Thumb = chosen ?? Stronger(palette.Thumb) };
-		}
+		private ScrollbarPalette Lit(ScrollbarPalette palette) =>
+			!_isEnabled || _maximum <= _viewportLength ? palette : _hover.Light(Axis, palette, _hoverThumbColor);
 	}
 }

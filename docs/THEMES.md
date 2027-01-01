@@ -369,6 +369,26 @@ A chosen text color is used for everything written in the control, so colors ins
 gone while it is disabled. On a chosen background the selected row still stands out a little. Buttons, lists, dropdowns,
 checkboxes and the date and time pickers have disabled colors of their own.
 
+### Under the Mouse
+
+What is under the mouse gets a tint that is just strong enough to be seen on the theme's own background. A theme need
+not do anything for that. To choose the colors instead:
+
+```csharp
+var theme = Theme.From(new ModernGrayTheme())
+    .With(t =>
+    {
+        t.TabHeaderHoverBackgroundColor = Color.Grey30;
+        t.TabHeaderHoverForegroundColor = Color.White;
+    })
+    .Build();
+```
+
+The names start with `Button`, `List`, `Tree`, `Table`, `Checkbox` (radio buttons too), `Dropdown`, `DatePicker`,
+`TimePicker`, `TabHeader`, `StatusBar`, `CollapsibleHeader`, `Navigation` and `Splitter`. `SliderHoverThumbColor` is for
+sliders and `ScrollbarHoverThumbColor` for every scrollbar. The first that is set wins: the color of the control, its
+color role, the color of the theme, the tint.
+
 ### Theme Properties
 
 | Property | Description |

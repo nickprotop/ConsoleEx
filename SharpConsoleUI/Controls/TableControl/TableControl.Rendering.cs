@@ -817,7 +817,7 @@ public partial class TableControl
 			bool isCursorRow = displayR == _selectedRowIndex;
 			bool isMultiSelected = _multiSelectEnabled && _selectedRowIndices.Contains(displayR);
 			bool isRowSel = isCursorRow || isMultiSelected;
-			bool isHovered = _hoveredRowIndex == displayR;
+			bool isHovered = _hoveredRowIndex == displayR && _hoverEnabled && HoverSwitch.IsOn(this);
 
 			Color effectiveRowBg = rowBg;
 			Color effectiveRowFg = rowFg;

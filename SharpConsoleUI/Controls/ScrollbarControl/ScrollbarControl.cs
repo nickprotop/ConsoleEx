@@ -272,7 +272,7 @@ namespace SharpConsoleUI.Controls
 				// A disabled bar hears no release and no leave, so a drag in progress ends here and nothing stays lit.
 				_gesture.Reset();
 				_thumbDragging = false;
-				_hoverPart?.Clear();
+				_barHover?.Clear();
 			}
 		}
 

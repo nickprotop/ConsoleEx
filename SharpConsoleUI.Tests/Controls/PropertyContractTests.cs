@@ -83,7 +83,7 @@ public class PropertyContractTests
 		system.Render.UpdateDisplay();
 	}
 
-	private static BaseControl? Create(Type type)
+	internal static BaseControl? Create(Type type)
 	{
 		if (type == typeof(LogViewerControl)) return new LogViewerControl(new LogService());
 		if (type == typeof(RadioControl<int>)) return new RadioControl<int>(new RadioGroup<int>(), 1, "One");

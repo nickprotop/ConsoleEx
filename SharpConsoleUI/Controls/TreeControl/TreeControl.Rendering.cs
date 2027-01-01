@@ -9,6 +9,7 @@
 using SharpConsoleUI.Configuration;
 using SharpConsoleUI.Extensions;
 using SharpConsoleUI.Helpers;
+using SharpConsoleUI.Helpers.Scrollbar;
 using SharpConsoleUI.Layout;
 
 namespace SharpConsoleUI.Controls
@@ -434,7 +435,7 @@ namespace SharpConsoleUI.Controls
 			// Draw scrollbar if needed
 			if (showScrollbar)
 			{
-				var palette = ResolveScrollbarPalette();
+				var palette = _barHover.Light(ScrollbarAxis.Vertical, ResolveScrollbarPalette());
 				int scrollbarX = startX + contentWidth - 1;
 				ScrollbarHelper.DrawVerticalScrollbar(buffer, scrollbarX, startY, contentHeight,
 					snapshot.Count, effectiveMaxVisibleItems, scrollOffset, palette.Thumb, palette.Track, bgColor);

@@ -172,7 +172,13 @@ public record ConsoleWindowSystemOptions(
 	// clock, so adding one later is a property on TimeOptions and not another
 	// positional argument here.
 	// Appended last so existing positional arguments keep their meaning.
-	TimeOptions? Time = null
+	TimeOptions? Time = null,
+
+	// Whether what is under the mouse lights up. False switches it off for the whole application, whatever the
+	// HoverEnabled of a control says; clicks, menus, charts and the events of the mouse stay as they are.
+	// Can be changed while running: system.Options = system.Options with { HoverHighlighting = false }.
+	// Appended last so existing positional arguments keep their meaning.
+	bool HoverHighlighting = true
 )
 {
 	private const string PerfMetricsEnvVar = "SHARPCONSOLEUI_PERF_METRICS";

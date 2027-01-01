@@ -11,6 +11,7 @@ using SharpConsoleUI.Configuration;
 using SharpConsoleUI.Drivers;
 using SharpConsoleUI.Extensions;
 using SharpConsoleUI.Helpers;
+using SharpConsoleUI.Helpers.Scrollbar;
 using SharpConsoleUI.Layout;
 using SharpConsoleUI.Themes;
 
@@ -275,6 +276,9 @@ namespace SharpConsoleUI.Controls
 			Color activeTrackColor = _scrollbarColorValue
 				?? (sbTheme != null ? ((HasFocus ? sbTheme.ScrollbarTrackColor : sbTheme.ScrollbarTrackUnfocusedColor) ?? sbTheme.WindowBackgroundColor)
 									 : (HasFocus ? Color.Grey : Color.Grey23));
+			var barPalette = new ScrollbarPalette(activeThumbColor, activeTrackColor, scrollbarBg);
+			Color verticalThumbColor = _barHover.Light(ScrollbarAxis.Vertical, barPalette).Thumb;
+			Color horizontalThumbColor = _barHover.Light(ScrollbarAxis.Horizontal, barPalette).Thumb;
 
 			int contentStartX = startX + gutterWidth;
 
@@ -610,17 +614,17 @@ namespace SharpConsoleUI.Controls
 							if (i == 0)
 							{
 								scrollChar = '▲';
-								scrollFg = activeThumbColor;
+								scrollFg = verticalThumbColor;
 							}
 							else if (i == effectiveViewport - 1)
 							{
 								scrollChar = '▼';
-								scrollFg = activeThumbColor;
+								scrollFg = verticalThumbColor;
 							}
 							else if (i >= vThumbPos && i < vThumbPos + vThumbHeight)
 							{
 								scrollChar = '█';
-								scrollFg = activeThumbColor;
+								scrollFg = verticalThumbColor;
 							}
 							else
 							{
@@ -687,17 +691,17 @@ namespace SharpConsoleUI.Controls
 							if (i == 0)
 							{
 								scrollChar = '▲';
-								scrollFg = activeThumbColor;
+								scrollFg = verticalThumbColor;
 							}
 							else if (i == effectiveViewport - 1)
 							{
 								scrollChar = '▼';
-								scrollFg = activeThumbColor;
+								scrollFg = verticalThumbColor;
 							}
 							else if (i >= vThumbPos && i < vThumbPos + vThumbHeight)
 							{
 								scrollChar = '█';
-								scrollFg = activeThumbColor;
+								scrollFg = verticalThumbColor;
 							}
 							else
 							{
@@ -752,17 +756,17 @@ namespace SharpConsoleUI.Controls
 							if (x == 0)
 							{
 								scrollChar = '◄';
-								scrollFg = activeThumbColor;
+								scrollFg = horizontalThumbColor;
 							}
 							else if (x == effectiveWidth - 1)
 							{
 								scrollChar = '►';
-								scrollFg = activeThumbColor;
+								scrollFg = horizontalThumbColor;
 							}
 							else if (x >= thumbPos && x < thumbPos + thumbWidth)
 							{
 								scrollChar = '▬';
-								scrollFg = activeThumbColor;
+								scrollFg = horizontalThumbColor;
 							}
 							else
 							{

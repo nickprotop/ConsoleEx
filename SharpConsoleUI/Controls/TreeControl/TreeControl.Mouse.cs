@@ -12,6 +12,7 @@ using SharpConsoleUI.Drivers;
 using SharpConsoleUI.Events;
 using SharpConsoleUI.Extensions;
 using SharpConsoleUI.Helpers;
+using SharpConsoleUI.Helpers.Scrollbar;
 namespace SharpConsoleUI.Controls
 {
 	public partial class TreeControl
@@ -154,6 +155,9 @@ namespace SharpConsoleUI.Controls
 			Invalidate(Invalidation.Relayout);
 		}
 
+		private ScrollbarHover? _barHoverPart;
+		private ScrollbarHover _barHover => _barHoverPart ??= new ScrollbarHover(this);
+
 		/// <inheritdoc/>
 		public bool ProcessMouseEvent(MouseEventArgs args)
 		{
@@ -162,6 +166,8 @@ namespace SharpConsoleUI.Controls
 
 			if (args.Handled)
 				return false;
+
+			_barHover.Update(args, _hoverEnabled && HitTestRegion(args) == TreeGestureRegion.Scrollbar ? ScrollbarAxis.Vertical : null);
 
 			// Handle mouse leave - clear hover state
 			if (args.HasFlag(MouseFlags.MouseLeave))

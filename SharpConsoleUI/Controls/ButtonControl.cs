@@ -493,7 +493,7 @@ namespace SharpConsoleUI.Controls
 		private bool IsPressed =>
 			_keyboardPressed || _pointerState == PointerState.Pressed || _clickFeedback is { IsComplete: false };
 
-		private bool IsHovered => HoverEnabled && _pointerState == PointerState.Hovered;
+		private bool IsHovered => HoverEnabled && _pointerState == PointerState.Hovered && HoverSwitch.IsOn(this);
 
 		private (Color Foreground, Color Background) ResolveFaceColors(ColorRoleState state)
 		{

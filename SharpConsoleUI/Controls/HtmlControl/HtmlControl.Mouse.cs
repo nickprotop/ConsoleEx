@@ -11,6 +11,7 @@ using SharpConsoleUI.Drivers;
 using SharpConsoleUI.Events;
 using SharpConsoleUI.Extensions;
 using SharpConsoleUI.Helpers;
+using SharpConsoleUI.Helpers.Scrollbar;
 using SharpConsoleUI.Html;
 
 namespace SharpConsoleUI.Controls
@@ -53,6 +54,9 @@ namespace SharpConsoleUI.Controls
 		/// <inheritdoc/>
 		public bool CanFocusWithMouse => IsEnabled;
 
+		private ScrollbarHover? _barHoverPart;
+		private ScrollbarHover _barHover => _barHoverPart ??= new ScrollbarHover(this);
+
 		/// <inheritdoc/>
 		public bool ProcessMouseEvent(MouseEventArgs args)
 		{
@@ -63,6 +67,7 @@ namespace SharpConsoleUI.Controls
 			if (args.HasFlag(MouseFlags.MouseLeave))
 			{
 				ClearHoverState();
+				_barHover.Clear();
 				MouseLeave?.Invoke(this, args);
 				return true;
 			}
@@ -76,6 +81,7 @@ namespace SharpConsoleUI.Controls
 			// Check if click is on scrollbar
 			int relX = args.Position.X - Margin.Left;
 			bool mouseOnScrollbar = needsScrollbar && relX >= contentWidth - 1;
+			_barHover.Update(args, mouseOnScrollbar ? ScrollbarAxis.Vertical : null);
 
 			// Scrollbar gesture capture: once a press lands on the scrollbar, subsequent resent
 			// press/drag events route to it without re-hit-testing, even if the pointer wanders off
