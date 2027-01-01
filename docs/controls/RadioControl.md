@@ -189,6 +189,9 @@ RadioControl<T> radio = builder.Build();
 | `UnselectedCharacter` | `string` | `"○"` | Indicator shown when unselected. Empty or null falls back to `"○"`. |
 | `Wrap` | `bool` | `true` | Whether the label wraps to the available width with a hanging indent on continuation lines. |
 | `IsEnabled` | `bool` | `true` | Whether the control accepts input. A disabled radio that is currently selected still renders as selected (greyed, not cleared). |
+| `HoverEnabled` | `bool` | `true` | Whether the radio button lights up under the mouse, with or without the focus |
+| `HoverBackgroundColor` | `Color?` | `null` | Background under the mouse. Null takes the theme's `CheckboxHoverBackgroundColor`, else a tint just strong enough to be seen |
+| `HoverForegroundColor` | `Color?` | `null` | Text color under the mouse. Null keeps the text readable |
 | `CheckmarkColor` | `Color` | theme `CheckboxCheckmarkColor` / `Color.Cyan1` | Color of the selected indicator glyph. |
 | `BackgroundColor` | `Color?` | `null` | Background color in the normal state. Inherits from container/theme when `null`. |
 | `ForegroundColor` | `Color` | theme / `Color.White` | Label color in the normal state. |

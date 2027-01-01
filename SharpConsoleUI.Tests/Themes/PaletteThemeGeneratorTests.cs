@@ -91,6 +91,16 @@ public class PaletteThemeGeneratorTests
 		// A tree takes the hover colors of a list.
 		nameof(ITheme.TreeHoverBackgroundColor),
 		nameof(ITheme.TreeHoverForegroundColor),
+		// These tint whatever they have now, which may be the color of the focus.
+		nameof(ITheme.CheckboxHoverBackgroundColor),
+		nameof(ITheme.CheckboxHoverForegroundColor),
+		nameof(ITheme.DropdownHoverBackgroundColor),
+		nameof(ITheme.DropdownHoverForegroundColor),
+		nameof(ITheme.DatePickerHoverBackgroundColor),
+		nameof(ITheme.DatePickerHoverForegroundColor),
+		nameof(ITheme.TimePickerHoverBackgroundColor),
+		nameof(ITheme.TimePickerHoverForegroundColor),
+		nameof(ITheme.SliderHoverThumbColor),
 		// What a disabled control draws is faded, unless a theme names a color.
 		nameof(ITheme.TabHeaderDisabledBackgroundColor),
 		nameof(ITheme.TabHeaderDisabledForegroundColor),

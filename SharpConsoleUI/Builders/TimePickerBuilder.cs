@@ -21,6 +21,9 @@ namespace SharpConsoleUI.Builders;
 /// </summary>
 public sealed class TimePickerBuilder : IControlBuilder<TimePickerControl>
 {
+	private bool _hoverEnabled = true;
+	private Color? _hoverBackgroundColor;
+	private Color? _hoverForegroundColor;
 	private string _prompt = Configuration.ControlDefaults.TimePickerDefaultPrompt;
 	private TimeSpan? _selectedTime;
 	private TimeSpan? _minTime;
@@ -428,6 +431,10 @@ public sealed class TimePickerBuilder : IControlBuilder<TimePickerControl>
 		}
 
 		BindingHelper.ApplyDeferredBindings(this, control);
+		control.HoverEnabled = _hoverEnabled;
+		control.HoverBackgroundColor = _hoverBackgroundColor;
+		control.HoverForegroundColor = _hoverForegroundColor;
+
 		return control;
 	}
 
@@ -436,4 +443,33 @@ public sealed class TimePickerBuilder : IControlBuilder<TimePickerControl>
 	/// </summary>
 	/// <param name="builder">The builder to convert.</param>
 	public static implicit operator TimePickerControl(TimePickerBuilder builder) => builder.Build();
+
+	/// <summary>Sets whether a part of the time lights up under the mouse. It does by default.</summary>
+	public TimePickerBuilder WithHoverHighlighting(bool enabled = true)
+	{
+		_hoverEnabled = enabled;
+		return this;
+	}
+
+	/// <summary>Sets the background of a part of the time under the mouse. Without it the theme decides.</summary>
+	public TimePickerBuilder WithHoverBackgroundColor(Color color)
+	{
+		_hoverBackgroundColor = color;
+		return this;
+	}
+
+	/// <summary>Sets the text color of a part of the time under the mouse. Without it the text stays readable by itself.</summary>
+	public TimePickerBuilder WithHoverForegroundColor(Color color)
+	{
+		_hoverForegroundColor = color;
+		return this;
+	}
+
+	/// <summary>Sets both colors of a part of the time under the mouse.</summary>
+	public TimePickerBuilder WithHoverColors(Color foregroundColor, Color backgroundColor)
+	{
+		_hoverForegroundColor = foregroundColor;
+		_hoverBackgroundColor = backgroundColor;
+		return this;
+	}
 }

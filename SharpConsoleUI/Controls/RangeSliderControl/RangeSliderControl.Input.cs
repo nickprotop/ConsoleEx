@@ -26,6 +26,8 @@ namespace SharpConsoleUI.Controls
 			if (!_isEnabled || !HasFocus)
 				return false;
 
+			_hover.Clear(); // the keyboard took over, until the mouse moves
+
 			bool isVertical = _orientation == SliderOrientation.Vertical;
 
 			// Tab switches active thumb: Low→High is handled internally,
@@ -115,10 +117,87 @@ namespace SharpConsoleUI.Controls
 			return handled;
 		}
 
+		private const int NoPart = -1;
+
+		private HoverPart<int>? _hoverPart;
+		private HoverPart<int> _hover => _hoverPart ??= new HoverPart<int>(this);
+		private bool _hoverEnabled = true;
+		private Color? _hoverThumbColor;
+
+		/// <summary>
+		/// Gets or sets whether the thumb lights up while the mouse is on the track, where a click would move it.
+		/// </summary>
+		public bool HoverEnabled
+		{
+			get => _hoverEnabled;
+			set { if (SetAppearance(ref _hoverEnabled, value)) _hover.Clear(); }
+		}
+
+		/// <summary>
+		/// Gets or sets the color of the thumb while the mouse is on the track. Null, the default, takes the color of the
+		/// theme, else keeps its color and tints what is behind it.
+		/// </summary>
+		public Color? HoverThumbColor
+		{
+			get => _hoverThumbColor;
+			set => SetAppearance(ref _hoverThumbColor, value);
+		}
+
+		/// <summary>Lights the thumb a click would move, or puts it out.</summary>
+		private void UpdateHover(MouseEventArgs args)
+		{
+			int part = args.HasFlag(MouseFlags.MouseLeave) ? NoPart : PartAt(args.Position);
+			if (_hoverEnabled && part != NoPart) _hover.MoveTo(part);
+			else _hover.Clear();
+		}
+
+		/// <summary>The thumb, as it is or as it is under the mouse.</summary>
+		private (Color Foreground, Color Background) ThumbFace(int part, Color thumb, Color background)
+		{
+			if (!_isEnabled || _isDragging || !_hover.IsLit(part)) return (thumb, background);
+			var chosen = _hoverThumbColor ?? (ColorRole == Themes.ColorRole.Default ? Container?.GetConsoleWindowSystem?.Theme?.SliderHoverThumbColor : null);
+			if (chosen is { } color) return (color, background);
+			return (thumb, PaletteColors.HoverOn(Color.Blend(background, ColorResolver.SurfaceBehind(this)), thumb, ControlDefaults.HoverCellContrast));
+		}
+
+		/// <summary>The cell of the track under the mouse, or -1.</summary>
+		private int TrackCellAt(System.Drawing.Point position)
+		{
+			bool isVertical = _orientation == SliderOrientation.Vertical;
+			if (!isVertical && position.Y != Margin.Top) return -1;
+			int cell = (isVertical ? position.Y : position.X) - GetTrackStart();
+			return cell >= 0 && cell < GetTrackLength() ? cell : -1;
+		}
+
+		private int PartAt(System.Drawing.Point position)
+		{
+			int cell = TrackCellAt(position);
+			return cell < 0 ? NoPart : (int)ThumbFor(cell, GetTrackLength(), out _);
+		}
+
+		/// <summary>The thumb a press on the track takes hold of, and whether it has to jump there.</summary>
+		private ActiveThumb ThumbFor(int cell, int trackLength, out bool jumps)
+		{
+			int low = SliderRenderingHelper.ValueToPosition(_lowValue, _minValue, _maxValue, trackLength);
+			int high = SliderRenderingHelper.ValueToPosition(_highValue, _minValue, _maxValue, trackLength);
+			if (_orientation == SliderOrientation.Vertical)
+			{
+				low = trackLength - 1 - low;
+				high = trackLength - 1 - high;
+			}
+
+			int toLow = Math.Abs(cell - low), toHigh = Math.Abs(cell - high);
+			jumps = Math.Min(toLow, toHigh) > ControlDefaults.SliderThumbHitRadius;
+			if (jumps) return toLow < toHigh ? ActiveThumb.Low : ActiveThumb.High;
+			return toHigh <= ControlDefaults.SliderThumbHitRadius ? ActiveThumb.High : ActiveThumb.Low; // the high one is on top
+		}
+
 		/// <inheritdoc/>
 		public bool ProcessMouseEvent(MouseEventArgs args)
 		{
 			if (!_isEnabled) return false;
+
+			UpdateHover(args);
 
 			if (args.HasAnyFlag(MouseFlags.MouseEnter, MouseFlags.MouseLeave))
 				return false;
@@ -156,49 +235,14 @@ namespace SharpConsoleUI.Controls
 
 				if (trackLength > 0 && trackPos >= 0 && trackPos < trackLength)
 				{
-					int lowThumbPos = SliderRenderingHelper.ValueToPosition(_lowValue, _minValue, _maxValue, trackLength);
-					int highThumbPos = SliderRenderingHelper.ValueToPosition(_highValue, _minValue, _maxValue, trackLength);
-
-					if (isVertical)
+					_activeThumb = ThumbFor(trackPos, trackLength, out bool jumps);
+					if (jumps)
 					{
-						lowThumbPos = trackLength - 1 - lowThumbPos;
-						highThumbPos = trackLength - 1 - highThumbPos;
-					}
-
-					int distToLow = Math.Abs(trackPos - lowThumbPos);
-					int distToHigh = Math.Abs(trackPos - highThumbPos);
-
-					// If thumbs overlap, prefer high thumb
-					if (distToLow <= ControlDefaults.SliderThumbHitRadius && distToHigh <= ControlDefaults.SliderThumbHitRadius)
-					{
-						_activeThumb = ActiveThumb.High;
-					}
-					else if (distToLow <= ControlDefaults.SliderThumbHitRadius)
-					{
-						_activeThumb = ActiveThumb.Low;
-					}
-					else if (distToHigh <= ControlDefaults.SliderThumbHitRadius)
-					{
-						_activeThumb = ActiveThumb.High;
-					}
-					else
-					{
-						// Click outside both thumbs - jump nearest
-						double newValue = isVertical
-							? SliderRenderingHelper.PositionToValue(trackLength - 1 - trackPos, _minValue, _maxValue, trackLength)
-							: SliderRenderingHelper.PositionToValue(trackPos, _minValue, _maxValue, trackLength);
+						double newValue = SliderRenderingHelper.PositionToValue(
+							isVertical ? trackLength - 1 - trackPos : trackPos, _minValue, _maxValue, trackLength);
 						double snapped = SliderRenderingHelper.SnapToStep(newValue, _minValue, _maxValue, _step);
-
-						if (distToLow < distToHigh)
-						{
-							_activeThumb = ActiveThumb.Low;
-							LowValue = snapped;
-						}
-						else
-						{
-							_activeThumb = ActiveThumb.High;
-							HighValue = snapped;
-						}
+						if (_activeThumb == ActiveThumb.Low) LowValue = snapped;
+						else HighValue = snapped;
 					}
 
 					_isMouseDragging = true;

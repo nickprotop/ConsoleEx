@@ -134,6 +134,9 @@ In a [form](FormControl.md), a mixed checkbox has the value `"mixed"`.
 | `IsThreeState` | `bool` | `false` | Whether the user can choose `Mixed` too |
 | `MixedCharacter` | `string` | `"-"` | Character shown inside the box when mixed (empty/null falls back to default) |
 | `IsEnabled` | `bool` | `true` | Whether the checkbox can be interacted with |
+| `HoverEnabled` | `bool` | `true` | Whether the checkbox lights up under the mouse, with or without the focus |
+| `HoverBackgroundColor` | `Color?` | `null` | Background under the mouse. Null takes the theme's `CheckboxHoverBackgroundColor`, else a tint just strong enough to be seen |
+| `HoverForegroundColor` | `Color?` | `null` | Text color under the mouse. Null keeps the text readable |
 | `Width` | `int?` | `null` | Fixed width (auto-sized to content if null) |
 | `BackgroundColor` | `Color?` | `null` | Background color in the normal state (uses theme if null) |
 | `ForegroundColor` | `Color` | theme `ButtonForegroundColor` / `Color.White` | Text color in the normal state |

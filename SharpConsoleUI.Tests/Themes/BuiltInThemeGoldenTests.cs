@@ -198,6 +198,15 @@ public class BuiltInThemeGoldenTests
 		{ "ModernGray.CollapsibleHeaderDisabledForegroundColor", "" },
 		{ "ModernGray.TreeHoverBackgroundColor", "" },
 		{ "ModernGray.TreeHoverForegroundColor", "" },
+		{ "ModernGray.CheckboxHoverBackgroundColor", "" },
+		{ "ModernGray.CheckboxHoverForegroundColor", "" },
+		{ "ModernGray.DropdownHoverBackgroundColor", "" },
+		{ "ModernGray.DropdownHoverForegroundColor", "" },
+		{ "ModernGray.DatePickerHoverBackgroundColor", "" },
+		{ "ModernGray.DatePickerHoverForegroundColor", "" },
+		{ "ModernGray.TimePickerHoverBackgroundColor", "" },
+		{ "ModernGray.TimePickerHoverForegroundColor", "" },
+		{ "ModernGray.SliderHoverThumbColor", "" },
 	};
 
 	[Theory]

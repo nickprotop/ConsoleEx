@@ -298,6 +298,61 @@ namespace SharpConsoleUI.Controls
 			return false;
 		}
 
+		private HoverPart<int>? _hoverPart;
+		private HoverPart<int> _hover => _hoverPart ??= new HoverPart<int>(this);
+		private bool _hoverEnabled = true;
+		private Color? _hoverBackgroundColor;
+		private Color? _hoverForegroundColor;
+
+		/// <summary>Gets or sets whether the radio button lights up under the mouse, with or without the focus.</summary>
+		public bool HoverEnabled
+		{
+			get => _hoverEnabled;
+			set { if (SetAppearance(ref _hoverEnabled, value)) _hover.Clear(); }
+		}
+
+		/// <summary>
+		/// Gets or sets the background of the radio button under the mouse. Null, the default, takes the color of the theme, else a
+		/// tint that is just strong enough to be seen.
+		/// </summary>
+		public Color? HoverBackgroundColor
+		{
+			get => _hoverBackgroundColor;
+			set => SetAppearance(ref _hoverBackgroundColor, value);
+		}
+
+		/// <summary>
+		/// Gets or sets the text color of the radio button under the mouse. Null, the default, keeps the text readable on
+		/// <see cref="HoverBackgroundColor"/>.
+		/// </summary>
+		public Color? HoverForegroundColor
+		{
+			get => _hoverForegroundColor;
+			set => SetAppearance(ref _hoverForegroundColor, value);
+		}
+
+		/// <summary>The colors under the mouse, on top of those there are now.</summary>
+		private (Color Foreground, Color Background) HoverFace(Color foreground, Color background)
+		{
+			var theme = Container?.GetConsoleWindowSystem?.Theme;
+			return ColorResolver.HoverFace(this, (_hoverForegroundColor, _hoverBackgroundColor), ColorRole,
+				(theme?.CheckboxHoverForegroundColor, theme?.CheckboxHoverBackgroundColor), (foreground, background));
+		}
+		private const int NoPart = -1;
+
+		/// <summary>A click works anywhere inside the margin.</summary>
+		private int PartAt(System.Drawing.Point position) =>
+			position.X >= Margin.Left && position.X < _lastLayoutBounds.Width - Margin.Right
+			&& position.Y >= Margin.Top && position.Y < Math.Max(1, _lastLayoutBounds.Height) - Margin.Bottom ? 0 : NoPart;
+
+		/// <summary>Lights what the mouse is over, or puts it out.</summary>
+		private void UpdateHover(MouseEventArgs args)
+		{
+			int part = args.HasFlag(MouseFlags.MouseLeave) ? NoPart : PartAt(args.Position);
+			if (_hoverEnabled && part != NoPart) _hover.MoveTo(part);
+			else _hover.Clear();
+		}
+
 		/// <summary>
 		/// Processes mouse events for the radio.
 		/// Handles clicks to select this option and capture focus.
@@ -307,6 +362,8 @@ namespace SharpConsoleUI.Controls
 			// Guard: Only process events when enabled (WantsMouseEvents is derived from _isEnabled)
 			if (!_isEnabled)
 				return false;
+
+			UpdateHover(args);
 
 			// Handle mouse leave
 			if (args.HasFlag(MouseFlags.MouseLeave))
@@ -579,6 +636,7 @@ namespace SharpConsoleUI.Controls
 			ColorRoleState roleState = CurrentRoleState;
 			Color backgroundColor = ResolveBackground(roleState);
 			Color foregroundColor = ResolveForeground(roleState);
+			if (_isEnabled && _hover.IsLit(0)) (foregroundColor, backgroundColor) = HoverFace(foregroundColor, backgroundColor);
 
 			int targetWidth = bounds.Width - Margin.Left - Margin.Right;
 			if (targetWidth <= 0) return;

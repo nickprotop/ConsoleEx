@@ -105,6 +105,9 @@ DatePickerControl control = Controls.DatePicker("Date:")
 | `FirstDayOfWeekOverride` | `DayOfWeek?` | Overrides the culture's first day of the week for the calendar grid. |
 | `Prompt` | `string` | Label text displayed before the date segments. |
 | `IsEnabled` | `bool` | Whether the control accepts input. |
+| `HoverEnabled` | `bool` | Whether the part of the date, or the day in the calendar, lights up under the mouse, with or without the focus |
+| `HoverBackgroundColor` | `Color?` | Background under the mouse. Null takes the theme's `DatePickerHoverBackgroundColor`, else a tint just strong enough to be seen |
+| `HoverForegroundColor` | `Color?` | Text color under the mouse. Null keeps the text readable |
 | `IsCalendarOpen` | `bool` | Read-only. Whether the calendar popup is currently visible. |
 | `BackgroundColor` | `Color` | Background color (unfocused). |
 | `ForegroundColor` | `Color` | Foreground color (unfocused). |

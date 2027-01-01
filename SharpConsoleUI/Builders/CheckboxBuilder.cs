@@ -20,6 +20,9 @@ namespace SharpConsoleUI.Builders;
 /// </summary>
 public sealed class CheckboxBuilder : IControlBuilder<CheckboxControl>
 {
+	private bool _hoverEnabled = true;
+	private Color? _hoverBackgroundColor;
+	private Color? _hoverForegroundColor;
 	private string _label = "Checkbox";
 	private CheckState _checkState = CheckState.Unchecked;
 	private bool _isThreeState;
@@ -421,6 +424,10 @@ public sealed class CheckboxBuilder : IControlBuilder<CheckboxControl>
 		}
 
 		BindingHelper.ApplyDeferredBindings(this, checkbox);
+		checkbox.HoverEnabled = _hoverEnabled;
+		checkbox.HoverBackgroundColor = _hoverBackgroundColor;
+		checkbox.HoverForegroundColor = _hoverForegroundColor;
+
 		return checkbox;
 	}
 
@@ -428,4 +435,33 @@ public sealed class CheckboxBuilder : IControlBuilder<CheckboxControl>
 	/// Implicit conversion to CheckboxControl
 	/// </summary>
 	public static implicit operator CheckboxControl(CheckboxBuilder builder) => builder.Build();
+
+	/// <summary>Sets whether the checkbox lights up under the mouse. It does by default.</summary>
+	public CheckboxBuilder WithHoverHighlighting(bool enabled = true)
+	{
+		_hoverEnabled = enabled;
+		return this;
+	}
+
+	/// <summary>Sets the background of the checkbox under the mouse. Without it the theme decides.</summary>
+	public CheckboxBuilder WithHoverBackgroundColor(Color color)
+	{
+		_hoverBackgroundColor = color;
+		return this;
+	}
+
+	/// <summary>Sets the text color of the checkbox under the mouse. Without it the text stays readable by itself.</summary>
+	public CheckboxBuilder WithHoverForegroundColor(Color color)
+	{
+		_hoverForegroundColor = color;
+		return this;
+	}
+
+	/// <summary>Sets both colors of the checkbox under the mouse.</summary>
+	public CheckboxBuilder WithHoverColors(Color foregroundColor, Color backgroundColor)
+	{
+		_hoverForegroundColor = foregroundColor;
+		_hoverBackgroundColor = backgroundColor;
+		return this;
+	}
 }

@@ -185,9 +185,6 @@ namespace SharpConsoleUI.Controls
 			int highlightedIdx = CurrentHighlightedIndex;
 			int dropdownScroll = CurrentDropdownScrollOffset;
 
-			// Use mouse hover index if active, otherwise keyboard highlight
-			int effectiveHighlight = _mouseHoveredIndex >= 0 ? _mouseHoveredIndex : highlightedIdx;
-
 			int dropdownWidth = _dropdownBounds.Width;
 			int startX = _dropdownBounds.X;
 			int paintY = _dropdownBounds.Y;
@@ -219,12 +216,14 @@ namespace SharpConsoleUI.Controls
 					Color itemBg = (itemIndex == selectedIdx) ? HighlightBackgroundColor : backgroundColor;
 					Color itemFg = (itemIndex == selectedIdx) ? HighlightForegroundColor : foregroundColor;
 
-					// Override with hover highlight
-					if (itemIndex == effectiveHighlight)
+					// What Enter picks stays the strongest; the item under the mouse only lights.
+					if (itemIndex == highlightedIdx)
 					{
 						itemBg = HighlightBackgroundColor;
 						itemFg = HighlightForegroundColor;
 					}
+					else if (itemIndex != selectedIdx && itemIndex == _mouseHoveredIndex && _hoverEnabled)
+						(itemFg, itemBg) = HoverFace(itemFg, itemBg);
 
 					if (!items[itemIndex].IsEnabled)
 						itemFg = Container?.GetConsoleWindowSystem?.Theme?.DropdownDisabledForegroundColor ?? Color.Grey;

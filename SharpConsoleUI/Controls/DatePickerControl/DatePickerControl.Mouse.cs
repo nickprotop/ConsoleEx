@@ -10,6 +10,7 @@ using SharpConsoleUI.Configuration;
 using SharpConsoleUI.Drivers;
 using SharpConsoleUI.Events;
 using SharpConsoleUI.Extensions;
+using SharpConsoleUI.Helpers;
 
 namespace SharpConsoleUI.Controls
 {
@@ -17,11 +18,81 @@ namespace SharpConsoleUI.Controls
 	{
 		#region IMouseAwareControl - Inline Header
 
+		private HoverPart<int>? _hoverPart;
+		private HoverPart<int> _hover => _hoverPart ??= new HoverPart<int>(this);
+		private bool _hoverEnabled = true;
+		private Color? _hoverBackgroundColor;
+		private Color? _hoverForegroundColor;
+
+		/// <summary>Gets or sets whether the part of the date, or the day in the calendar, lights up under the mouse, with or without the focus.</summary>
+		public bool HoverEnabled
+		{
+			get => _hoverEnabled;
+			set { if (SetAppearance(ref _hoverEnabled, value)) _hover.Clear(); }
+		}
+
+		/// <summary>
+		/// Gets or sets the background of the part of the date, or the day in the calendar, under the mouse. Null, the default, takes the color of the theme, else a
+		/// tint that is just strong enough to be seen.
+		/// </summary>
+		public Color? HoverBackgroundColor
+		{
+			get => _hoverBackgroundColor;
+			set => SetAppearance(ref _hoverBackgroundColor, value);
+		}
+
+		/// <summary>
+		/// Gets or sets the text color of the part of the date, or the day in the calendar, under the mouse. Null, the default, keeps the text readable on
+		/// <see cref="HoverBackgroundColor"/>.
+		/// </summary>
+		public Color? HoverForegroundColor
+		{
+			get => _hoverForegroundColor;
+			set => SetAppearance(ref _hoverForegroundColor, value);
+		}
+
+		/// <summary>The colors under the mouse, on top of those there are now.</summary>
+		private (Color Foreground, Color Background) HoverFace(Color foreground, Color background)
+		{
+			var theme = Container?.GetConsoleWindowSystem?.Theme;
+			return ColorResolver.HoverFace(this, (_hoverForegroundColor, _hoverBackgroundColor), ColorRole,
+				(theme?.DatePickerHoverForegroundColor, theme?.DatePickerHoverBackgroundColor), (foreground, background));
+		}
+		private const int NoPart = -1;
+		private const int IndicatorPart = -2;
+
+		/// <summary>A part of the date, the button of the calendar, or neither.</summary>
+		private int PartAt(System.Drawing.Point position)
+		{
+			if (position.Y != Margin.Top) return NoPart;
+			int x = position.X - Margin.Left;
+			int start = Parsing.MarkupParser.StripLength(_prompt) + 1;
+			if (x < start) return NoPart;
+			for (int i = 0; i < _segments.Length; i++)
+			{
+				if (i > 0) start++; // the separator
+				if (x >= start && x < start + _segments[i].DisplayWidth) return i;
+				start += _segments[i].DisplayWidth;
+			}
+			int width = Parsing.MarkupParser.StripLength(ControlDefaults.DatePickerDropdownIndicator) + 2; // a space on each side
+			return x >= start && x < start + width ? IndicatorPart : NoPart;
+		}
+
+		/// <summary>Lights what the mouse is over, or puts it out.</summary>
+		private void UpdateHover(MouseEventArgs args)
+		{
+			int part = args.HasFlag(MouseFlags.MouseLeave) ? NoPart : PartAt(args.Position);
+			if (_hoverEnabled && part != NoPart) _hover.MoveTo(part);
+			else _hover.Clear();
+		}
+
 		/// <inheritdoc/>
 		public bool ProcessMouseEvent(MouseEventArgs args)
 		{
 			if (!_isEnabled)
 				return false;
+
+			UpdateHover(args);
 
 			if (args.HasFlag(MouseFlags.MouseLeave))
 			{
@@ -89,41 +160,18 @@ namespace SharpConsoleUI.Controls
 				if (!wasPressed)
 					return true;
 
-				int clickX = args.Position.X - Margin.Left;
-				int promptLen = Parsing.MarkupParser.StripLength(_prompt) + 1;
-
-				if (clickX >= promptLen)
+				int part = PartAt(args.Position);
+				if (part >= 0)
 				{
-					bool hitSegment = false;
-					int segX = promptLen;
-					for (int i = 0; i < _segments.Length; i++)
-					{
-						if (i > 0) segX++; // separator
-						int segEnd = segX + _segments[i].DisplayWidth;
-						if (clickX >= segX && clickX < segEnd)
-						{
-							_focusedSegment = i;
-							_pendingDigit = -1;
-							hitSegment = true;
-							break;
-						}
-						segX = segEnd;
-					}
-
-					// Only open calendar when clicking the ▼ indicator area (space + indicator + trailing space)
-					if (!hitSegment)
-					{
-						int indicatorAreaStart = segX; // space before ▼
-						int indicatorDisplayWidth = Parsing.MarkupParser.StripLength(Configuration.ControlDefaults.DatePickerDropdownIndicator);
-						int indicatorAreaEnd = indicatorAreaStart + 1 + indicatorDisplayWidth + 1; // space + indicator + trailing space
-						if (clickX >= indicatorAreaStart && clickX < indicatorAreaEnd)
-						{
-							if (_isCalendarOpen)
-								CloseCalendar();
-							else
-								OpenCalendar();
-						}
-					}
+					_focusedSegment = part;
+					_pendingDigit = -1;
+				}
+				else if (part == IndicatorPart)
+				{
+					if (_isCalendarOpen)
+						CloseCalendar();
+					else
+						OpenCalendar();
 				}
 
 				MouseClick?.Invoke(this, args);
@@ -137,6 +185,25 @@ namespace SharpConsoleUI.Controls
 		#endregion
 
 		#region Calendar Portal Mouse
+
+		/// <summary>The day at a cell of the calendar, or -1.</summary>
+		private int DayAt(int x, int y)
+		{
+			int row = y - CalendarHeaderRows, column = x / ControlDefaults.CalendarDayColumnWidth;
+			if (row < 0 || row >= ControlDefaults.CalendarGridRows || column < 0 || column >= ControlDefaults.CalendarGridColumns) return -1;
+			int day = row * ControlDefaults.CalendarGridColumns + column - _cachedStartColumn + 1;
+			return day >= 1 && day <= _cachedDaysInMonth && IsDateInRange(new DateTime(_displayMonth.Year, _displayMonth.Month, day)) ? day : -1;
+		}
+
+		private const int CalendarHeaderRows = 2; // the month and the names of the days
+
+		private void HoverDay(int day)
+		{
+			if (!_hoverEnabled) day = -1;
+			if (_mouseHoveredDay == day) return;
+			_mouseHoveredDay = day;
+			Invalidate(Invalidation.Repaint);
+		}
 
 		internal bool ProcessCalendarMouseEvent(MouseEventArgs args)
 		{
@@ -166,6 +233,8 @@ namespace SharpConsoleUI.Controls
 				Invalidate(Invalidation.Relayout);
 				return true;
 			}
+
+			if (args.HasFlag(MouseFlags.ReportMousePosition)) HoverDay(DayAt(contentX, contentY));
 
 			// Row 0: Header with ◄ ►
 			if (contentY == 0)
@@ -199,11 +268,6 @@ namespace SharpConsoleUI.Controls
 					{
 						if (args.HasAnyFlag(MouseFlags.ReportMousePosition))
 						{
-							if (_mouseHoveredDay != dayNumber)
-							{
-								_mouseHoveredDay = dayNumber;
-								Invalidate(Invalidation.Relayout);
-							}
 							return true;
 						}
 

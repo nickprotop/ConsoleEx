@@ -52,6 +52,7 @@ namespace SharpConsoleUI.Controls
 			ColorRoleState roleState = CurrentRoleState;
 			Color backgroundColor = ResolveBackground(roleState);
 			Color foregroundColor = ResolveForeground(roleState);
+			if (_isEnabled && _hover.IsLit(0)) (foregroundColor, backgroundColor) = HoverFace(foregroundColor, backgroundColor);
 
 			var effectiveBg = Color.Transparent;
 

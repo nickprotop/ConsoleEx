@@ -219,6 +219,33 @@ namespace SharpConsoleUI.Themes
 		public virtual Color? TreeHoverForegroundColor { get; set; }
 
 		/// <inheritdoc/>
+		public virtual Color? CheckboxHoverBackgroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? CheckboxHoverForegroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? DropdownHoverBackgroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? DropdownHoverForegroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? DatePickerHoverBackgroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? DatePickerHoverForegroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? TimePickerHoverBackgroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? TimePickerHoverForegroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? SliderHoverThumbColor { get; set; }
+
+		/// <inheritdoc/>
 		public virtual Color? ListBackgroundColor { get; set; }
 
 		/// <inheritdoc/>

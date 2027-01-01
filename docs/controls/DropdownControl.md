@@ -110,6 +110,9 @@ DropdownControl control = Controls.Dropdown("Pick one:")
 | `MaxVisibleItems` | `int` | `5` | Maximum items shown in the open list before scrolling (clamped to a minimum of 1). |
 | `IsDropdownOpen` | `bool` | `false` | Whether the list is currently expanded. Setting it opens/closes the portal. |
 | `IsEnabled` | `bool` | `true` | Whether the control accepts input. |
+| `HoverEnabled` | `bool` | `true` | Whether the dropdown, or the item in its open list, lights up under the mouse, with or without the focus |
+| `HoverBackgroundColor` | `Color?` | `null` | Background under the mouse. Null takes the theme's `DropdownHoverBackgroundColor`, else a tint just strong enough to be seen |
+| `HoverForegroundColor` | `Color?` | `null` | Text color under the mouse. Null keeps the text readable |
 | `AutoAdjustWidth` | `bool` | `true` | Whether the control auto-sizes its width to fit content. |
 | `ItemFormatter` | `ItemFormatterEvent?` | `null` | Delegate to customize how each item is rendered in the open list. |
 | `BackgroundColor` | `Color?` | `null` | Header background (unfocused); inherits from container/theme when `null`. |

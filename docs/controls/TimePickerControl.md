@@ -109,6 +109,9 @@ TimePickerControl control = Controls.TimePicker("Time:")
 | `ShowSeconds` | `bool` | Whether to display the seconds segment. Default: `false`. |
 | `Prompt` | `string` | Label text displayed before the time segments. |
 | `IsEnabled` | `bool` | Whether the control accepts input. |
+| `HoverEnabled` | `bool` | Whether the part of the time lights up under the mouse, with or without the focus |
+| `HoverBackgroundColor` | `Color?` | Background under the mouse. Null takes the theme's `TimePickerHoverBackgroundColor`, else a tint just strong enough to be seen |
+| `HoverForegroundColor` | `Color?` | Text color under the mouse. Null keeps the text readable |
 | `BackgroundColor` | `Color` | Background color (unfocused). |
 | `ForegroundColor` | `Color` | Foreground color (unfocused). |
 | `FocusedBackgroundColor` | `Color` | Background color when focused. |

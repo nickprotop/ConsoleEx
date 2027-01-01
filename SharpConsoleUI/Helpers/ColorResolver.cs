@@ -54,6 +54,18 @@ namespace SharpConsoleUI.Helpers
 			return (foreground ?? PaletteColors.EnsureContrastRatio(text, Color.Blend(background, surface), PaletteColors.TextContrast), background);
 		}
 
+		/// <summary>The colors of a control or a part of it under the mouse, on top of those it has now.</summary>
+		/// <param name="control">The control.</param>
+		/// <param name="own">The colors set on it.</param>
+		/// <param name="role">Its color role. With one the theme has no say, and the tint is made from the role.</param>
+		/// <param name="theme">The colors of the theme.</param>
+		/// <param name="now">The colors it has without the mouse.</param>
+		internal static (Color Foreground, Color Background) HoverFace(IWindowControl control,
+			(Color? Foreground, Color? Background) own, ColorRole role, (Color? Foreground, Color? Background) theme,
+			(Color Foreground, Color Background) now) =>
+			ResolveHover(own, null, role == ColorRole.Default ? theme : default, now.Foreground,
+				Color.Blend(now.Background, SurfaceBehind(control)));
+
 		/// <summary>The color that shows through a control where it draws no background, without transparency.</summary>
 		internal static Color SurfaceBehind(IWindowControl control)
 		{

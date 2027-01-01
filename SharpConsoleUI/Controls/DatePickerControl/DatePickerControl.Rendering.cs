@@ -130,6 +130,7 @@ namespace SharpConsoleUI.Controls
 					{
 						segBg = backgroundColor;
 						segFg = foregroundColor;
+						if (_isEnabled && _hover.IsLit(i)) (segFg, segBg) = HoverFace(segFg, segBg);
 					}
 
 					var segCells = Parsing.MarkupParser.Parse(segText, segFg, segBg);
@@ -138,16 +139,18 @@ namespace SharpConsoleUI.Controls
 				}
 
 				// Paint dropdown indicator with padding
+				var (arrowFg, arrowBg) = _isEnabled && _hover.IsLit(IndicatorPart)
+					? HoverFace(foregroundColor, backgroundColor) : (foregroundColor, backgroundColor);
 				// The ▼ may be a wide Unicode char (2 columns), so use Parse which handles continuation cells
-				buffer.SetNarrowCell(writeX, paintY, ' ', foregroundColor, backgroundColor);
+				buffer.SetNarrowCell(writeX, paintY, ' ', arrowFg, arrowBg);
 				writeX++;
 
-				var indicatorCells = Parsing.MarkupParser.Parse(ControlDefaults.DatePickerDropdownIndicator, foregroundColor, backgroundColor);
+				var indicatorCells = Parsing.MarkupParser.Parse(ControlDefaults.DatePickerDropdownIndicator, arrowFg, arrowBg);
 				buffer.WriteCellsClipped(writeX, paintY, indicatorCells, clipRect);
 				writeX += indicatorCells.Count;
 
 				// Trailing space after indicator ensures the wide char background is clean
-				buffer.SetNarrowCell(writeX, paintY, ' ', foregroundColor, backgroundColor);
+				buffer.SetNarrowCell(writeX, paintY, ' ', arrowFg, arrowBg);
 				writeX++;
 
 				// Cache actual content width for hit-testing
@@ -293,15 +296,16 @@ namespace SharpConsoleUI.Controls
 					{
 						dayFg = disabledFg;
 					}
-					else if (isSelected || isHovered)
+					else if (isSelected)
 					{
-						dayFg = bg;
+						dayFg = PaletteColors.TextOnFill(selectedColor); // the background may be see-through
 						dayBg = selectedColor;
 					}
 					else if (isToday)
 					{
 						dayFg = todayColor;
 					}
+					if (isHovered && inRange && !isSelected) (dayFg, dayBg) = HoverFace(dayFg, dayBg);
 				}
 				else
 				{

@@ -102,11 +102,12 @@ namespace SharpConsoleUI.Helpers
 		/// </summary>
 		/// <param name="surface">The background without the mouse, not transparent.</param>
 		/// <param name="text">The color of the text on it.</param>
-		internal static Color HoverOn(Color surface, Color text)
+		/// <param name="contrast">How far is far enough.</param>
+		internal static Color HoverOn(Color surface, Color text, double contrast = Configuration.ControlDefaults.HoverContrast)
 		{
 			const double step = 0.02;
 			Color tint = surface;
-			for (double amount = step; amount < 1 && ContrastRatio(tint, surface) < Configuration.ControlDefaults.HoverContrast; amount += step)
+			for (double amount = step; amount < 1 && ContrastRatio(tint, surface) < contrast; amount += step)
 				tint = surface.Mix(text, amount);
 			return tint;
 		}

@@ -150,6 +150,33 @@ public interface ITheme
 	/// <summary>Gets the text color of a tree node under the mouse. Null, the default, takes that of a list.</summary>
 	Color? TreeHoverForegroundColor => null;
 
+	/// <summary>Gets the background of a checkbox or radio button under the mouse. Null, the default, is a tint just strong enough to be seen.</summary>
+	Color? CheckboxHoverBackgroundColor => null;
+
+	/// <summary>Gets the text color of a checkbox or radio button under the mouse. Null, the default, keeps the text readable.</summary>
+	Color? CheckboxHoverForegroundColor => null;
+
+	/// <summary>Gets the background of a dropdown, and of an item in its list, under the mouse. Null, the default, is a tint just strong enough to be seen.</summary>
+	Color? DropdownHoverBackgroundColor => null;
+
+	/// <summary>Gets the text color of a dropdown, and of an item in its list, under the mouse. Null, the default, keeps the text readable.</summary>
+	Color? DropdownHoverForegroundColor => null;
+
+	/// <summary>Gets the background of the part of a date picker, and the day in its calendar, under the mouse. Null, the default, is a tint just strong enough to be seen.</summary>
+	Color? DatePickerHoverBackgroundColor => null;
+
+	/// <summary>Gets the text color of the part of a date picker, and the day in its calendar, under the mouse. Null, the default, keeps the text readable.</summary>
+	Color? DatePickerHoverForegroundColor => null;
+
+	/// <summary>Gets the background of the part of a time picker under the mouse. Null, the default, is a tint just strong enough to be seen.</summary>
+	Color? TimePickerHoverBackgroundColor => null;
+
+	/// <summary>Gets the text color of the part of a time picker under the mouse. Null, the default, keeps the text readable.</summary>
+	Color? TimePickerHoverForegroundColor => null;
+
+	/// <summary>Gets the color of the thumb of a slider that a click would move. Null, the default, tints what is behind it.</summary>
+	Color? SliderHoverThumbColor => null;
+
 	/// <summary>
 	/// Gets the background color for the desktop area behind all windows.
 	/// </summary>

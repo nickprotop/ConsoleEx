@@ -9,16 +9,72 @@
 using SharpConsoleUI.Drivers;
 using SharpConsoleUI.Events;
 using SharpConsoleUI.Extensions;
+using SharpConsoleUI.Helpers;
 
 namespace SharpConsoleUI.Controls
 {
 	public partial class TimePickerControl
 	{
+		private HoverPart<int>? _hoverPart;
+		private HoverPart<int> _hover => _hoverPart ??= new HoverPart<int>(this);
+		private bool _hoverEnabled = true;
+		private Color? _hoverBackgroundColor;
+		private Color? _hoverForegroundColor;
+
+		/// <summary>Gets or sets whether the part of the time lights up under the mouse, with or without the focus.</summary>
+		public bool HoverEnabled
+		{
+			get => _hoverEnabled;
+			set { if (SetAppearance(ref _hoverEnabled, value)) _hover.Clear(); }
+		}
+
+		/// <summary>
+		/// Gets or sets the background of the part of the time under the mouse. Null, the default, takes the color of the theme, else a
+		/// tint that is just strong enough to be seen.
+		/// </summary>
+		public Color? HoverBackgroundColor
+		{
+			get => _hoverBackgroundColor;
+			set => SetAppearance(ref _hoverBackgroundColor, value);
+		}
+
+		/// <summary>
+		/// Gets or sets the text color of the part of the time under the mouse. Null, the default, keeps the text readable on
+		/// <see cref="HoverBackgroundColor"/>.
+		/// </summary>
+		public Color? HoverForegroundColor
+		{
+			get => _hoverForegroundColor;
+			set => SetAppearance(ref _hoverForegroundColor, value);
+		}
+
+		/// <summary>The colors under the mouse, on top of those there are now.</summary>
+		private (Color Foreground, Color Background) HoverFace(Color foreground, Color background)
+		{
+			var theme = Container?.GetConsoleWindowSystem?.Theme;
+			return ColorResolver.HoverFace(this, (_hoverForegroundColor, _hoverBackgroundColor), ColorRole,
+				(theme?.TimePickerHoverForegroundColor, theme?.TimePickerHoverBackgroundColor), (foreground, background));
+		}
+		private const int NoPart = -1;
+
+		private int PartAt(System.Drawing.Point position) =>
+			position.Y == Margin.Top ? HitTestSegment(_lastLayoutBounds.X + position.X) : NoPart;
+
+		/// <summary>Lights what the mouse is over, or puts it out.</summary>
+		private void UpdateHover(MouseEventArgs args)
+		{
+			int part = args.HasFlag(MouseFlags.MouseLeave) ? NoPart : PartAt(args.Position);
+			if (_hoverEnabled && part != NoPart) _hover.MoveTo(part);
+			else _hover.Clear();
+		}
+
 		/// <inheritdoc/>
 		public bool ProcessMouseEvent(MouseEventArgs args)
 		{
 			if (!_isEnabled || !WantsMouseEvents)
 				return false;
+
+			UpdateHover(args);
 
 			if (args.HasFlag(MouseFlags.MouseLeave))
 			{

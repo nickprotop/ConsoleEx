@@ -21,6 +21,9 @@ namespace SharpConsoleUI.Builders;
 /// </summary>
 public sealed class DatePickerBuilder : IControlBuilder<DatePickerControl>
 {
+	private bool _hoverEnabled = true;
+	private Color? _hoverBackgroundColor;
+	private Color? _hoverForegroundColor;
 	private string _prompt = "Date:";
 	private DateTime? _selectedDate;
 	private DateTime? _minDate;
@@ -399,6 +402,10 @@ public sealed class DatePickerBuilder : IControlBuilder<DatePickerControl>
 		}
 
 		BindingHelper.ApplyDeferredBindings(this, control);
+		control.HoverEnabled = _hoverEnabled;
+		control.HoverBackgroundColor = _hoverBackgroundColor;
+		control.HoverForegroundColor = _hoverForegroundColor;
+
 		return control;
 	}
 
@@ -407,4 +414,33 @@ public sealed class DatePickerBuilder : IControlBuilder<DatePickerControl>
 	/// </summary>
 	/// <param name="builder">The builder to convert.</param>
 	public static implicit operator DatePickerControl(DatePickerBuilder builder) => builder.Build();
+
+	/// <summary>Sets whether a part of the date lights up under the mouse. It does by default.</summary>
+	public DatePickerBuilder WithHoverHighlighting(bool enabled = true)
+	{
+		_hoverEnabled = enabled;
+		return this;
+	}
+
+	/// <summary>Sets the background of a part of the date under the mouse. Without it the theme decides.</summary>
+	public DatePickerBuilder WithHoverBackgroundColor(Color color)
+	{
+		_hoverBackgroundColor = color;
+		return this;
+	}
+
+	/// <summary>Sets the text color of a part of the date under the mouse. Without it the text stays readable by itself.</summary>
+	public DatePickerBuilder WithHoverForegroundColor(Color color)
+	{
+		_hoverForegroundColor = color;
+		return this;
+	}
+
+	/// <summary>Sets both colors of a part of the date under the mouse.</summary>
+	public DatePickerBuilder WithHoverColors(Color foregroundColor, Color backgroundColor)
+	{
+		_hoverForegroundColor = foregroundColor;
+		_hoverBackgroundColor = backgroundColor;
+		return this;
+	}
 }

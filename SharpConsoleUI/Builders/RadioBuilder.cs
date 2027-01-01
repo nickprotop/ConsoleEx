@@ -20,6 +20,9 @@ namespace SharpConsoleUI.Builders;
 /// <typeparam name="T">The value type this radio represents.</typeparam>
 public sealed class RadioBuilder<T> : IControlBuilder<RadioControl<T>>
 {
+	private bool _hoverEnabled = true;
+	private Color? _hoverBackgroundColor;
+	private Color? _hoverForegroundColor;
 	private readonly RadioGroup<T> _group;
 	private readonly T _value;
 	private string _label;
@@ -202,9 +205,42 @@ public sealed class RadioBuilder<T> : IControlBuilder<RadioControl<T>>
 		}
 
 		BindingHelper.ApplyDeferredBindings(this, radio);
+		radio.HoverEnabled = _hoverEnabled;
+		radio.HoverBackgroundColor = _hoverBackgroundColor;
+		radio.HoverForegroundColor = _hoverForegroundColor;
+
 		return radio;
 	}
 
 	/// <summary>Implicit conversion to <see cref="RadioControl{T}"/>.</summary>
 	public static implicit operator RadioControl<T>(RadioBuilder<T> builder) => builder.Build();
+
+	/// <summary>Sets whether the radio button lights up under the mouse. It does by default.</summary>
+	public RadioBuilder<T> WithHoverHighlighting(bool enabled = true)
+	{
+		_hoverEnabled = enabled;
+		return this;
+	}
+
+	/// <summary>Sets the background of the radio button under the mouse. Without it the theme decides.</summary>
+	public RadioBuilder<T> WithHoverBackgroundColor(Color color)
+	{
+		_hoverBackgroundColor = color;
+		return this;
+	}
+
+	/// <summary>Sets the text color of the radio button under the mouse. Without it the text stays readable by itself.</summary>
+	public RadioBuilder<T> WithHoverForegroundColor(Color color)
+	{
+		_hoverForegroundColor = color;
+		return this;
+	}
+
+	/// <summary>Sets both colors of the radio button under the mouse.</summary>
+	public RadioBuilder<T> WithHoverColors(Color foregroundColor, Color backgroundColor)
+	{
+		_hoverForegroundColor = foregroundColor;
+		_hoverBackgroundColor = backgroundColor;
+		return this;
+	}
 }

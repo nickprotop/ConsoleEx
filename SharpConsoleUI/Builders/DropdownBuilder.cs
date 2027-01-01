@@ -21,6 +21,9 @@ namespace SharpConsoleUI.Builders;
 public sealed class DropdownBuilder : IControlBuilder<DropdownControl>
 {
 	private readonly List<DropdownItem> _items = new();
+	private bool _hoverEnabled = true;
+	private Color? _hoverBackgroundColor;
+	private Color? _hoverForegroundColor;
 	private string _prompt = "Select...";
 	private int _selectedIndex = -1;
 	private HorizontalAlignment _alignment = HorizontalAlignment.Left;
@@ -422,6 +425,10 @@ public sealed class DropdownBuilder : IControlBuilder<DropdownControl>
 		}
 
 		BindingHelper.ApplyDeferredBindings(this, dropdown);
+		dropdown.HoverEnabled = _hoverEnabled;
+		dropdown.HoverBackgroundColor = _hoverBackgroundColor;
+		dropdown.HoverForegroundColor = _hoverForegroundColor;
+
 		return dropdown;
 	}
 
@@ -429,4 +436,33 @@ public sealed class DropdownBuilder : IControlBuilder<DropdownControl>
 	/// Implicit conversion to DropdownControl
 	/// </summary>
 	public static implicit operator DropdownControl(DropdownBuilder builder) => builder.Build();
+
+	/// <summary>Sets whether the dropdown or an item in its list lights up under the mouse. It does by default.</summary>
+	public DropdownBuilder WithHoverHighlighting(bool enabled = true)
+	{
+		_hoverEnabled = enabled;
+		return this;
+	}
+
+	/// <summary>Sets the background of the dropdown or an item in its list under the mouse. Without it the theme decides.</summary>
+	public DropdownBuilder WithHoverBackgroundColor(Color color)
+	{
+		_hoverBackgroundColor = color;
+		return this;
+	}
+
+	/// <summary>Sets the text color of the dropdown or an item in its list under the mouse. Without it the text stays readable by itself.</summary>
+	public DropdownBuilder WithHoverForegroundColor(Color color)
+	{
+		_hoverForegroundColor = color;
+		return this;
+	}
+
+	/// <summary>Sets both colors of the dropdown or an item in its list under the mouse.</summary>
+	public DropdownBuilder WithHoverColors(Color foregroundColor, Color backgroundColor)
+	{
+		_hoverForegroundColor = foregroundColor;
+		_hoverBackgroundColor = backgroundColor;
+		return this;
+	}
 }

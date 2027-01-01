@@ -9,6 +9,7 @@
 using SharpConsoleUI.Drivers;
 using SharpConsoleUI.Events;
 using SharpConsoleUI.Extensions;
+using SharpConsoleUI.Helpers;
 
 namespace SharpConsoleUI.Controls
 {
@@ -43,6 +44,61 @@ namespace SharpConsoleUI.Controls
 
 		#region IMouseAwareControl Implementation
 
+		private HoverPart<int>? _hoverPart;
+		private HoverPart<int> _hover => _hoverPart ??= new HoverPart<int>(this);
+		private bool _hoverEnabled = true;
+		private Color? _hoverBackgroundColor;
+		private Color? _hoverForegroundColor;
+
+		/// <summary>Gets or sets whether the dropdown, or the item in its open list, lights up under the mouse, with or without the focus.</summary>
+		public bool HoverEnabled
+		{
+			get => _hoverEnabled;
+			set { if (SetAppearance(ref _hoverEnabled, value)) _hover.Clear(); }
+		}
+
+		/// <summary>
+		/// Gets or sets the background of the dropdown, or the item in its open list, under the mouse. Null, the default, takes the color of the theme, else a
+		/// tint that is just strong enough to be seen.
+		/// </summary>
+		public Color? HoverBackgroundColor
+		{
+			get => _hoverBackgroundColor;
+			set => SetAppearance(ref _hoverBackgroundColor, value);
+		}
+
+		/// <summary>
+		/// Gets or sets the text color of the dropdown, or the item in its open list, under the mouse. Null, the default, keeps the text readable on
+		/// <see cref="HoverBackgroundColor"/>.
+		/// </summary>
+		public Color? HoverForegroundColor
+		{
+			get => _hoverForegroundColor;
+			set => SetAppearance(ref _hoverForegroundColor, value);
+		}
+
+		/// <summary>The colors under the mouse, on top of those there are now.</summary>
+		private (Color Foreground, Color Background) HoverFace(Color foreground, Color background)
+		{
+			var theme = Container?.GetConsoleWindowSystem?.Theme;
+			return ColorResolver.HoverFace(this, (_hoverForegroundColor, _hoverBackgroundColor), ColorRole,
+				(theme?.DropdownHoverForegroundColor, theme?.DropdownHoverBackgroundColor), (foreground, background));
+		}
+		private const int NoPart = -1;
+
+		/// <summary>The closed field, which may be narrower than the place it was given.</summary>
+		private int PartAt(System.Drawing.Point position) =>
+			position.Y == Margin.Top && position.X >= Margin.Left + _lastAlignOffset
+			&& position.X < Margin.Left + _lastAlignOffset + _lastHeaderWidth ? 0 : NoPart;
+
+		/// <summary>Lights what the mouse is over, or puts it out.</summary>
+		private void UpdateHover(MouseEventArgs args)
+		{
+			int part = args.HasFlag(MouseFlags.MouseLeave) ? NoPart : PartAt(args.Position);
+			if (_hoverEnabled && part != NoPart) _hover.MoveTo(part);
+			else _hover.Clear();
+		}
+
 		/// <summary>
 		/// Processes mouse events for the dropdown header.
 		/// Note: When the dropdown list is open, it's rendered as a portal and
@@ -54,6 +110,8 @@ namespace SharpConsoleUI.Controls
 		{
 			if (!_isEnabled)
 				return false;
+
+			UpdateHover(args);
 
 			// Handle mouse leave
 			if (args.HasFlag(MouseFlags.MouseLeave))

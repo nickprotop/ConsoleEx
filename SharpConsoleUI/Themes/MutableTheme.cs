@@ -194,6 +194,15 @@ namespace SharpConsoleUI.Themes
 			ListHoverForegroundColor = source.ListHoverForegroundColor;
 			TreeHoverBackgroundColor = source.TreeHoverBackgroundColor;
 			TreeHoverForegroundColor = source.TreeHoverForegroundColor;
+			CheckboxHoverBackgroundColor = source.CheckboxHoverBackgroundColor;
+			CheckboxHoverForegroundColor = source.CheckboxHoverForegroundColor;
+			DropdownHoverBackgroundColor = source.DropdownHoverBackgroundColor;
+			DropdownHoverForegroundColor = source.DropdownHoverForegroundColor;
+			DatePickerHoverBackgroundColor = source.DatePickerHoverBackgroundColor;
+			DatePickerHoverForegroundColor = source.DatePickerHoverForegroundColor;
+			TimePickerHoverBackgroundColor = source.TimePickerHoverBackgroundColor;
+			TimePickerHoverForegroundColor = source.TimePickerHoverForegroundColor;
+			SliderHoverThumbColor = source.SliderHoverThumbColor;
 			ListBackgroundColor = source.ListBackgroundColor;
 			ListForegroundColor = source.ListForegroundColor;
 			ListFocusedForegroundColor = source.ListFocusedForegroundColor;

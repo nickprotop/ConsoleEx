@@ -142,6 +142,7 @@ namespace SharpConsoleUI.Controls
 					bool isActiveSegment = HasFocus && _isEnabled && _focusedSegment == seg;
 					Color segFg = isActiveSegment ? ColorResolver.ResolveTimePickerSegmentForeground(_segmentForegroundColorValue, Container) : fgColor;
 					Color segBg = isActiveSegment ? ColorResolver.ResolveTimePickerSegmentBackground(_segmentBackgroundColorValue, Container) : bgColor;
+					if (_isEnabled && !isActiveSegment && _hover.IsLit(seg)) (segFg, segBg) = HoverFace(segFg, segBg);
 
 					_segmentXPositions[seg] = writeX;
 					_segmentWidths[seg] = ControlDefaults.TimeSegmentWidth;
@@ -161,6 +162,7 @@ namespace SharpConsoleUI.Controls
 					bool isActiveAmPm = HasFocus && _isEnabled && _focusedSegment == ampmIdx;
 					Color ampmFg = isActiveAmPm ? ColorResolver.ResolveTimePickerSegmentForeground(_segmentForegroundColorValue, Container) : fgColor;
 					Color ampmBg = isActiveAmPm ? ColorResolver.ResolveTimePickerSegmentBackground(_segmentBackgroundColorValue, Container) : bgColor;
+					if (_isEnabled && !isActiveAmPm && _hover.IsLit(ampmIdx)) (ampmFg, ampmBg) = HoverFace(ampmFg, ampmBg);
 
 					_segmentXPositions[ampmIdx] = writeX;
 					string designator = IsCurrentlyPm ? _pmDesignator : _amDesignator;

@@ -22,6 +22,8 @@ namespace SharpConsoleUI.Controls
 			if (!_isEnabled || !HasFocus)
 				return false;
 
+			_hover.Clear(); // the keyboard took over, until the mouse moves
+
 			bool isVertical = _orientation == SliderOrientation.Vertical;
 			double delta = 0;
 			bool handled = false;
@@ -79,10 +81,66 @@ namespace SharpConsoleUI.Controls
 			return handled;
 		}
 
+		private const int NoPart = -1;
+
+		private HoverPart<int>? _hoverPart;
+		private HoverPart<int> _hover => _hoverPart ??= new HoverPart<int>(this);
+		private bool _hoverEnabled = true;
+		private Color? _hoverThumbColor;
+
+		/// <summary>
+		/// Gets or sets whether the thumb lights up while the mouse is on the track, where a click would move it.
+		/// </summary>
+		public bool HoverEnabled
+		{
+			get => _hoverEnabled;
+			set { if (SetAppearance(ref _hoverEnabled, value)) _hover.Clear(); }
+		}
+
+		/// <summary>
+		/// Gets or sets the color of the thumb while the mouse is on the track. Null, the default, takes the color of the
+		/// theme, else keeps its color and tints what is behind it.
+		/// </summary>
+		public Color? HoverThumbColor
+		{
+			get => _hoverThumbColor;
+			set => SetAppearance(ref _hoverThumbColor, value);
+		}
+
+		/// <summary>Lights the thumb a click would move, or puts it out.</summary>
+		private void UpdateHover(MouseEventArgs args)
+		{
+			int part = args.HasFlag(MouseFlags.MouseLeave) ? NoPart : PartAt(args.Position);
+			if (_hoverEnabled && part != NoPart) _hover.MoveTo(part);
+			else _hover.Clear();
+		}
+
+		/// <summary>The thumb, as it is or as it is under the mouse.</summary>
+		private (Color Foreground, Color Background) ThumbFace(int part, Color thumb, Color background)
+		{
+			if (!_isEnabled || _isDragging || !_hover.IsLit(part)) return (thumb, background);
+			var chosen = _hoverThumbColor ?? (ColorRole == Themes.ColorRole.Default ? Container?.GetConsoleWindowSystem?.Theme?.SliderHoverThumbColor : null);
+			if (chosen is { } color) return (color, background);
+			return (thumb, PaletteColors.HoverOn(Color.Blend(background, ColorResolver.SurfaceBehind(this)), thumb, ControlDefaults.HoverCellContrast));
+		}
+
+		/// <summary>The cell of the track under the mouse, or -1.</summary>
+		private int TrackCellAt(System.Drawing.Point position)
+		{
+			bool isVertical = _orientation == SliderOrientation.Vertical;
+			if (!isVertical && position.Y != Margin.Top) return -1;
+			int cell = (isVertical ? position.Y : position.X) - GetTrackStart();
+			return cell >= 0 && cell < GetTrackLength() ? cell : -1;
+		}
+
+		private int PartAt(System.Drawing.Point position) => TrackCellAt(position) < 0 ? NoPart : 0;
+
 		/// <inheritdoc/>
 		public bool ProcessMouseEvent(MouseEventArgs args)
 		{
 			if (!_isEnabled) return false;
+
+			UpdateHover(args);
 
 			// Ignore synthetic enter/leave events
 			if (args.HasAnyFlag(MouseFlags.MouseEnter, MouseFlags.MouseLeave))

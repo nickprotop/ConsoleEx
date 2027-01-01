@@ -360,5 +360,19 @@ namespace SharpConsoleUI.Builders
 			BindingHelper.ApplyDeferredBindings(this, _control);
 			return _control;
 		}
+
+		/// <summary>Sets whether the thumb lights up under the mouse. It does by default.</summary>
+		public RangeSliderBuilder WithHoverHighlighting(bool enabled = true)
+		{
+			_control.HoverEnabled = enabled;
+			return this;
+		}
+
+		/// <summary>Sets the color of the thumb while the mouse is on the track. Without it the theme decides.</summary>
+		public RangeSliderBuilder WithHoverThumbColor(Color color)
+		{
+			_control.HoverThumbColor = color;
+			return this;
+		}
 	}
 }

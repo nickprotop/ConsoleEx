@@ -23,6 +23,8 @@ namespace SharpConsoleUI.Controls
 			if (!_isEnabled || !HasFocus)
 				return false;
 
+			_hover.Clear(); // the keyboard took over, until the mouse moves
+
 			switch (key.Key)
 			{
 				case ConsoleKey.RightArrow:
