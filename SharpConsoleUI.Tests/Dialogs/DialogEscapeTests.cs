@@ -137,9 +137,9 @@ public class DialogEscapeTests
 
 	private sealed class CustomStep(IWindowControl control) : IFlowStepContent<string>
 	{
-		private readonly TaskCompletionSource<string> _done = new();
+		private readonly TaskCompletionSource<string?> _done = new();
 		public IWindowControl BuildContent(FlowChrome chrome) => control;
-		public Task<string> Completion => _done.Task;
+		public Task<string?> Completion => _done.Task;
 		public event Action? StateChanged { add { } remove { } }
 	}
 
