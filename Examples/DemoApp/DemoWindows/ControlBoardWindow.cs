@@ -13,9 +13,9 @@ internal static class ControlBoardWindow
 
 	public static Window Create(ConsoleWindowSystem ws)
 	{
-		var board = new Board(ws,
-			boxColor: ws.Theme.InactiveBorderForegroundColor ?? ws.Theme.WindowForegroundColor,
-			titleColor: ws.Theme.PrimaryColor ?? ws.Theme.WindowForegroundColor);
+		Color BoxColor() => ws.Theme.InactiveBorderForegroundColor ?? ws.Theme.WindowForegroundColor;
+		Color TitleColor() => ws.Theme.PrimaryColor ?? ws.Theme.WindowForegroundColor;
+		var board = new Board(ws, BoxColor(), TitleColor());
 		Window? window = null;
 		window = new WindowBuilder(ws)
 			.WithTitle("Control Board")
@@ -25,6 +25,10 @@ internal static class ControlBoardWindow
 			.WithWindowThreadOnUI(async (_, token) => await board.UpdateChartAsync(token))
 			.BuildAndShow();
 		DemoTheme.ApplyThemeGradient(window, ws);
+
+		void OnThemeChanged(object? sender, SharpConsoleUI.Core.ThemeChangedEventArgs e) => board.Recolor(BoxColor(), TitleColor());
+		ws.ThemeStateService.ThemeChanged += OnThemeChanged;
+		window.OnClosed += (_, _) => ws.ThemeStateService.ThemeChanged -= OnThemeChanged;
 		return window;
 	}
 }

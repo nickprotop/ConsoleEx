@@ -35,8 +35,10 @@ internal sealed class Board
 	private readonly ConsoleWindowSystem _system;
 	private readonly Orders _orders = new();
 	private readonly ChartControl _chart;
-	private readonly Color _boxColor;
-	private readonly Color _titleColor;
+	private readonly List<(PanelControl Box, string Name)> _boxes = [];
+	private readonly MarkupControl _status = Controls.Markup().WithMargin(0, 1, 0, 0).Build();
+	private Color _boxColor;
+	private Color _titleColor;
 
 	/// <param name="boxColor">The color of the lines around the boxes.</param>
 	/// <param name="titleColor">The color of their names.</param>
@@ -45,6 +47,7 @@ internal sealed class Board
 		_system = system;
 		_boxColor = boxColor;
 		_titleColor = titleColor;
+		_status.SetContent(StatusLines());
 		_chart = Fill(Controls.Chart()
 			.WithRenderMode(ChartRenderMode.Braille)
 			.WithYRange(0, 100)
@@ -110,10 +113,24 @@ internal sealed class Board
 
 	#region The boxes
 
+	/// <summary>Takes other colors, for an application that changes its theme while the board is open.</summary>
+	public void Recolor(Color boxColor, Color titleColor)
+	{
+		(_boxColor, _titleColor) = (boxColor, titleColor);
+		foreach (var (box, name) in _boxes)
+		{
+			box.Title = Title(name);
+			box.BorderColor = boxColor;
+		}
+		_status.SetContent(StatusLines());
+	}
+
+	private string Title(string name) => $"[{_titleColor.ToMarkup()}]{name}[/]";
+
 	private IWindowControl Box(string name, params IWindowControl[] controls)
 	{
 		var panel = Controls.Panel()
-			.WithHeader($"[{_titleColor.ToMarkup()}]{name}[/]")
+			.WithHeader(Title(name))
 			.HeaderLeft()
 			.Rounded()
 			.WithBorderColor(_boxColor)
@@ -121,7 +138,9 @@ internal sealed class Board
 			.StretchHorizontal()
 			.FillVertical();
 		foreach (var control in controls) panel.AddControl(control);
-		return panel.Build();
+		var box = panel.Build();
+		_boxes.Add((box, name));
+		return box;
 	}
 
 	private ChartControl Heatmap()
@@ -176,19 +195,30 @@ internal sealed class Board
 		.WithVerticalAlignment(VerticalAlignment.Fill)
 		.Build();
 
-	private static IWindowControl[] BarsAndMarkup() =>
+	private IWindowControl[] BarsAndMarkup() =>
 	[
 		Bar("CPU ", 42, ColorRole.Success),
 		Bar("Mem ", 73, ColorRole.Warning),
 		Bar("Disk", 91, ColorRole.Danger),
-		Controls.Markup(string.Join('\n',
-			"[green]●[/] web-01 [bold]ok[/]",
-			"[yellow]●[/] api latency [yellow]182 ms[/]",
-			"[green]●[/] backup [dim]finished[/]",
-			"[red]●[/] cache miss [bold red]41%[/]",
-			"[green]●[/] scaled to [cyan]4 workers[/]",
-			"[green]●[/] certificate [underline]renewed[/]")).WithMargin(0, 1, 0, 0).Build()
+		_status
 	];
+
+	private List<string> StatusLines()
+	{
+		string green = Readable(Color.Green), yellow = Readable(Color.Yellow), red = Readable(Color.Red), cyan = Readable(Color.Cyan1);
+		return
+		[
+			$"[{green}]●[/] web-01 [bold]ok[/]",
+			$"[{yellow}]●[/] api latency [{yellow}]182 ms[/]",
+			$"[{green}]●[/] backup [dim]finished[/]",
+			$"[{red}]●[/] cache miss [bold {red}]41%[/]",
+			$"[{green}]●[/] scaled to [{cyan}]4 workers[/]",
+			$"[{green}]●[/] certificate [underline]renewed[/]"
+		];
+	}
+
+	/// <summary>The color, or a darker one of the same kind on a window so light that it could not be read.</summary>
+	private string Readable(Color color) => PaletteColors.EnsureContrastRatio(color, _system.Theme.WindowBackgroundColor).ToMarkup();
 
 	private static BarGraphControl Bar(string label, double value, ColorRole role) => Controls.BarGraph()
 		.WithLabel(label)
