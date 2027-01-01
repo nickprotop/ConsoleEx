@@ -129,6 +129,8 @@ Submenus are configured with a nested `MenuItemBuilder` (the argument to `AddIte
 | `IsSticky` | `bool` | `false` | Keep menu focus while a dropdown is open |
 | `Items` | `MenuItemCollection` | empty | Live, observable collection of top-level items |
 | `IsEnabled` | `bool` | `true` | Enable/disable all menu interaction |
+| `DisabledForegroundColor` | `Color?` | `null` | Color of all text while disabled. Null takes the theme's `MenuDisabledForegroundColor`, else fades what is drawn |
+| `DisabledBackgroundColor` | `Color?` | `null` | Background while disabled. Null takes the theme's `MenuDisabledBackgroundColor`, else fades what is drawn |
 | `HasFocus` | `bool` | `false` | Whether the menu currently has keyboard focus |
 | `CanReceiveFocus` | `bool` | `true` | Whether the menu can receive focus (mirrors `IsEnabled`) |
 | `MenuBarBackgroundColor` | `Color?` | `null` | Menu bar background (null = theme default) |

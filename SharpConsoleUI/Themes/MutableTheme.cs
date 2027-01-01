@@ -151,6 +151,22 @@ namespace SharpConsoleUI.Themes
 			TabHeaderActiveFocusedForegroundColor = source.TabHeaderActiveFocusedForegroundColor;
 			TabHeaderDisabledBackgroundColor = source.TabHeaderDisabledBackgroundColor;
 			TabHeaderDisabledForegroundColor = source.TabHeaderDisabledForegroundColor;
+			TableDisabledBackgroundColor = source.TableDisabledBackgroundColor;
+			TableDisabledForegroundColor = source.TableDisabledForegroundColor;
+			TreeDisabledBackgroundColor = source.TreeDisabledBackgroundColor;
+			TreeDisabledForegroundColor = source.TreeDisabledForegroundColor;
+			MenuDisabledBackgroundColor = source.MenuDisabledBackgroundColor;
+			MenuDisabledForegroundColor = source.MenuDisabledForegroundColor;
+			PromptDisabledBackgroundColor = source.PromptDisabledBackgroundColor;
+			PromptDisabledForegroundColor = source.PromptDisabledForegroundColor;
+			MultilineEditDisabledBackgroundColor = source.MultilineEditDisabledBackgroundColor;
+			MultilineEditDisabledForegroundColor = source.MultilineEditDisabledForegroundColor;
+			HtmlDisabledBackgroundColor = source.HtmlDisabledBackgroundColor;
+			HtmlDisabledForegroundColor = source.HtmlDisabledForegroundColor;
+			ToolbarDisabledBackgroundColor = source.ToolbarDisabledBackgroundColor;
+			ToolbarDisabledForegroundColor = source.ToolbarDisabledForegroundColor;
+			CollapsibleHeaderDisabledBackgroundColor = source.CollapsibleHeaderDisabledBackgroundColor;
+			CollapsibleHeaderDisabledForegroundColor = source.CollapsibleHeaderDisabledForegroundColor;
 
 			// Table
 			TableBackgroundColor = source.TableBackgroundColor;

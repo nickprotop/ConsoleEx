@@ -88,6 +88,25 @@ public class PaletteThemeGeneratorTests
 		// Button hover uses the current face, including focus and any per-button overrides.
 		nameof(ITheme.ButtonHoverBackgroundColor),
 		nameof(ITheme.ButtonHoverForegroundColor),
+		// What a disabled control draws is faded, unless a theme names a color.
+		nameof(ITheme.TabHeaderDisabledBackgroundColor),
+		nameof(ITheme.TabHeaderDisabledForegroundColor),
+		nameof(ITheme.TableDisabledBackgroundColor),
+		nameof(ITheme.TableDisabledForegroundColor),
+		nameof(ITheme.TreeDisabledBackgroundColor),
+		nameof(ITheme.TreeDisabledForegroundColor),
+		nameof(ITheme.MenuDisabledBackgroundColor),
+		nameof(ITheme.MenuDisabledForegroundColor),
+		nameof(ITheme.PromptDisabledBackgroundColor),
+		nameof(ITheme.PromptDisabledForegroundColor),
+		nameof(ITheme.MultilineEditDisabledBackgroundColor),
+		nameof(ITheme.MultilineEditDisabledForegroundColor),
+		nameof(ITheme.HtmlDisabledBackgroundColor),
+		nameof(ITheme.HtmlDisabledForegroundColor),
+		nameof(ITheme.ToolbarDisabledBackgroundColor),
+		nameof(ITheme.ToolbarDisabledForegroundColor),
+		nameof(ITheme.CollapsibleHeaderDisabledBackgroundColor),
+		nameof(ITheme.CollapsibleHeaderDisabledForegroundColor),
 	};
 
 	// TRIPWIRE: every ITheme color member must be DERIVED from the palette. Two palettes with entirely

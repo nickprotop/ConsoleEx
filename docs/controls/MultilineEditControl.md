@@ -191,6 +191,8 @@ var builder = Controls.MultilineEdit("optional initial content");
 |----------|------|---------|-------------|
 | `BackgroundColor` | `Color` | Theme | Background when not focused |
 | `ForegroundColor` | `Color` | Theme | Foreground when not focused |
+| `DisabledForegroundColor` | `Color?` | `null` | Color of all text while disabled. Null takes the theme's `MultilineEditDisabledForegroundColor`, else fades what is drawn |
+| `DisabledBackgroundColor` | `Color?` | `null` | Background while disabled. Null takes the theme's `MultilineEditDisabledBackgroundColor`, else fades what is drawn |
 | `FocusedBackgroundColor` | `Color` | Theme | Background when focused |
 | `FocusedForegroundColor` | `Color` | Theme | Foreground when focused |
 | `BorderColor` | `Color` | `White` | Border outline color |

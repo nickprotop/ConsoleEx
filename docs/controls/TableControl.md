@@ -39,6 +39,8 @@ By default, `ReadOnly = true` preserves backward-compatible static table renderi
 | `HorizontalScrollbarVisibility` | `ScrollbarVisibility` | `Auto` | When to show horizontal scrollbar |
 | `BackgroundColor` | `Color?` | `Color.Default` | Background color (null to inherit gradient) |
 | `ForegroundColor` | `Color?` | `Color.Default` | Text color |
+| `DisabledForegroundColor` | `Color?` | `null` | Color of all text while disabled. Null takes the theme's `TableDisabledForegroundColor`, else fades what is drawn |
+| `DisabledBackgroundColor` | `Color?` | `null` | Background while disabled. Null takes the theme's `TableDisabledBackgroundColor`, else fades what is drawn |
 | `HeaderBackgroundColor` | `Color?` | `Color.Default` | Header row background |
 | `HeaderForegroundColor` | `Color?` | `Color.Default` | Header row text color |
 | `HasFocus` | `bool` | `false` | Whether table has keyboard focus |

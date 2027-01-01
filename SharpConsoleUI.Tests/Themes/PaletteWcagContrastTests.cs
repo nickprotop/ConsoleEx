@@ -126,7 +126,6 @@ public class PaletteWcagContrastTests
 		("CheckboxDisabledForegroundColor", "CheckboxDisabledBackgroundColor"),
 		("DropdownDisabledForegroundColor", "DropdownDisabledBackgroundColor"),
 		("ListDisabledForegroundColor", "ListDisabledBackgroundColor"),
-		("TabHeaderDisabledForegroundColor", "TabHeaderDisabledBackgroundColor"),
 		("DatePickerDisabledForegroundColor", "DatePickerDisabledBackgroundColor"),
 	};
 

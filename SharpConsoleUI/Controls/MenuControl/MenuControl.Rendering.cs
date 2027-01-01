@@ -62,8 +62,42 @@ public partial class MenuControl
 		);
 	}
 
+	private Color? _disabledForegroundColor;
+	private Color? _disabledBackgroundColor;
+
+	/// <summary>
+	/// Gets or sets the color of everything written in the menu while the control is disabled. Null, the default,
+	/// takes the color of the theme, and fades what is drawn when the theme has none.
+	/// </summary>
+	public Color? DisabledForegroundColor
+	{
+		get => _disabledForegroundColor;
+		set => SetAppearance(ref _disabledForegroundColor, value);
+	}
+
+	/// <summary>
+	/// Gets or sets the background of the menu while the control is disabled. Null, the default, takes the color of
+	/// the theme, and fades what is drawn when the theme has none.
+	/// </summary>
+	public Color? DisabledBackgroundColor
+	{
+		get => _disabledBackgroundColor;
+		set => SetAppearance(ref _disabledBackgroundColor, value);
+	}
+
 	/// <inheritdoc/>
-	internal override LayoutRect? DisabledArea(LayoutRect bounds) => bounds;
+	internal override LayoutRect? DisabledArea(LayoutRect bounds) => Inside(bounds);
+
+	/// <inheritdoc/>
+	internal override (Color? Foreground, Color? Background) DisabledColors
+	{
+		get
+		{
+			var theme = Container?.GetConsoleWindowSystem?.Theme;
+			return ColorResolver.ResolveChosen((_disabledForegroundColor, _disabledBackgroundColor), ColorRole,
+				(theme?.MenuDisabledForegroundColor, theme?.MenuDisabledBackgroundColor));
+		}
+	}
 
 	/// <inheritdoc/>
 	public override void PaintDOM(CharacterBuffer buffer, LayoutRect bounds, LayoutRect clipRect, Color defaultFg, Color defaultBg)
@@ -215,7 +249,7 @@ public partial class MenuControl
 		{
 			(bg, fg) = state switch
 			{
-				MenuItemState.Disabled => (ResolvedMenuBarBackground, Faded(ResolvedMenuBarForeground, ResolvedMenuBarBackground)),
+				MenuItemState.Disabled => (ResolvedMenuBarBackground, DisabledColors.Foreground ?? Faded(ResolvedMenuBarForeground, ResolvedMenuBarBackground)),
 				MenuItemState.Pressed => Pressed(ResolvedMenuBarHighlightBackground, ResolvedMenuBarHighlightForeground),
 				MenuItemState.Highlighted => (ResolvedMenuBarHighlightBackground, ResolvedMenuBarHighlightForeground),
 				MenuItemState.Open => (ResolvedMenuBarHighlightBackground, ResolvedMenuBarHighlightForeground),
@@ -226,7 +260,7 @@ public partial class MenuControl
 		{
 			(bg, fg) = state switch
 			{
-				MenuItemState.Disabled => (ResolvedDropdownBackground, Faded(ResolvedDropdownForeground, ResolvedDropdownBackground)),
+				MenuItemState.Disabled => (ResolvedDropdownBackground, DisabledColors.Foreground ?? Faded(ResolvedDropdownForeground, ResolvedDropdownBackground)),
 				MenuItemState.Pressed => Pressed(ResolvedDropdownHighlightBackground, ResolvedDropdownHighlightForeground),
 				MenuItemState.Highlighted => (ResolvedDropdownHighlightBackground, ResolvedDropdownHighlightForeground),
 				MenuItemState.Open => (ResolvedDropdownHighlightBackground, ResolvedDropdownHighlightForeground),

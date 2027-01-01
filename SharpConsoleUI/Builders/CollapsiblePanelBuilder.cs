@@ -278,4 +278,26 @@ public sealed class CollapsiblePanelBuilder : IControlBuilder<CollapsiblePanel>
 
 	/// <summary>Implicit conversion to <see cref="CollapsiblePanel"/>.</summary>
 	public static implicit operator CollapsiblePanel(CollapsiblePanelBuilder builder) => builder.Build();
+
+	/// <summary>
+	/// Sets the color of everything written in the control while it is disabled. Without it the theme decides.
+	/// </summary>
+	/// <param name="color">The text color.</param>
+	/// <returns>The builder for chaining</returns>
+	public CollapsiblePanelBuilder WithDisabledForegroundColor(Color color)
+	{
+		_panel.DisabledForegroundColor = color;
+		return this;
+	}
+
+	/// <summary>
+	/// Sets the background of the control while it is disabled. Without it the theme decides.
+	/// </summary>
+	/// <param name="color">The background color.</param>
+	/// <returns>The builder for chaining</returns>
+	public CollapsiblePanelBuilder WithDisabledBackgroundColor(Color color)
+	{
+		_panel.DisabledBackgroundColor = color;
+		return this;
+	}
 }

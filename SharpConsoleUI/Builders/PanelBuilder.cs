@@ -18,6 +18,8 @@ namespace SharpConsoleUI.Builders;
 /// </summary>
 public sealed class PanelBuilder : IControlBuilder<PanelControl>
 {
+	private Color? _disabledForegroundColor;
+	private Color? _disabledBackgroundColor;
 	private string? _content;
 	private BorderStyle _borderStyle = BorderStyle.Single;
 	private Color? _borderColor;
@@ -480,6 +482,9 @@ public sealed class PanelBuilder : IControlBuilder<PanelControl>
 		foreach (var child in _children)
 			control.AddControl(child);
 
+		control.DisabledForegroundColor = _disabledForegroundColor;
+		control.DisabledBackgroundColor = _disabledBackgroundColor;
+
 		return control;
 	}
 
@@ -489,5 +494,27 @@ public sealed class PanelBuilder : IControlBuilder<PanelControl>
 	public static implicit operator PanelControl(PanelBuilder builder)
 	{
 		return builder.Build();
+	}
+
+	/// <summary>
+	/// Sets the color of everything written in the control while it is disabled. Without it the theme decides.
+	/// </summary>
+	/// <param name="color">The text color.</param>
+	/// <returns>The builder for chaining</returns>
+	public PanelBuilder WithDisabledForegroundColor(Color color)
+	{
+		_disabledForegroundColor = color;
+		return this;
+	}
+
+	/// <summary>
+	/// Sets the background of the control while it is disabled. Without it the theme decides.
+	/// </summary>
+	/// <param name="color">The background color.</param>
+	/// <returns>The builder for chaining</returns>
+	public PanelBuilder WithDisabledBackgroundColor(Color color)
+	{
+		_disabledBackgroundColor = color;
+		return this;
 	}
 }

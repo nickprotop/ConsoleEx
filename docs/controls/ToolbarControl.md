@@ -132,6 +132,8 @@ ToolbarControl control = Controls.Toolbar()
 |----------|------|---------|-------------|
 | `BackgroundColor` | `Color` | theme/container | Toolbar background color |
 | `ForegroundColor` | `Color` | theme/container | Toolbar foreground color |
+| `DisabledForegroundColor` | `Color?` | `null` | Color of all text while disabled. Null takes the theme's `ToolbarDisabledForegroundColor`, else fades what is drawn |
+| `DisabledBackgroundColor` | `Color?` | `null` | Background while disabled. Null takes the theme's `ToolbarDisabledBackgroundColor`, else fades what is drawn |
 | `ItemSpacing` | `int` | `0` | Space between items in characters |
 | `Wrap` | `bool` | `false` | Wrap items to next row when they exceed available width |
 | `DisposeChildrenOnRemove` | `bool` | `false` | When `true`, removing the toolbar also disposes everything inside it (see [Moving and Removing Containers](../PATTERNS.md#25-moving-and-removing-containers)) |

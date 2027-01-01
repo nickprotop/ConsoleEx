@@ -41,6 +41,8 @@ public abstract class TableControlBuilderBase<TSelf>
 {
 	private readonly List<TableColumn> _columns = new();
 	private readonly List<PendingRow> _rows = new();
+	private Color? _disabledForegroundColor;
+	private Color? _disabledBackgroundColor;
 	private BorderStyle _borderStyle = BorderStyle.Single;
 	private Color? _borderColor;
 	private Color? _headerBackgroundColor = Color.Default;
@@ -916,6 +918,9 @@ public abstract class TableControlBuilderBase<TSelf>
 			table.MouseRightClick += _onRightClick;
 
 		BindingHelper.ApplyDeferredBindings(this, table);
+		table.DisabledForegroundColor = _disabledForegroundColor;
+		table.DisabledBackgroundColor = _disabledBackgroundColor;
+
 		return table;
 	}
 
@@ -923,4 +928,26 @@ public abstract class TableControlBuilderBase<TSelf>
 	private readonly record struct PendingRow(string[]? Cells, TableRow? Row);
 
 	#endregion
+
+	/// <summary>
+	/// Sets the color of everything written in the control while it is disabled. Without it the theme decides.
+	/// </summary>
+	/// <param name="color">The text color.</param>
+	/// <returns>The builder for chaining</returns>
+	public TSelf WithDisabledForegroundColor(Color color)
+	{
+		_disabledForegroundColor = color;
+		return Self;
+	}
+
+	/// <summary>
+	/// Sets the background of the control while it is disabled. Without it the theme decides.
+	/// </summary>
+	/// <param name="color">The background color.</param>
+	/// <returns>The builder for chaining</returns>
+	public TSelf WithDisabledBackgroundColor(Color color)
+	{
+		_disabledBackgroundColor = color;
+		return Self;
+	}
 }

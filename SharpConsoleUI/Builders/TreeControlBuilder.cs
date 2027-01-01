@@ -23,6 +23,8 @@ namespace SharpConsoleUI.Builders;
 public sealed class TreeControlBuilder : IControlBuilder<TreeControl>
 {
 	private readonly List<TreeNode> _rootNodes = new();
+	private Color? _disabledForegroundColor;
+	private Color? _disabledBackgroundColor;
 	private TreeGuide _guide = TreeGuide.Line;
 	private string _indent = "  ";
 	private string? _expandedIndicator;
@@ -591,6 +593,9 @@ public sealed class TreeControlBuilder : IControlBuilder<TreeControl>
 		}
 
 		BindingHelper.ApplyDeferredBindings(this, tree);
+		tree.DisabledForegroundColor = _disabledForegroundColor;
+		tree.DisabledBackgroundColor = _disabledBackgroundColor;
+
 		return tree;
 	}
 
@@ -600,4 +605,26 @@ public sealed class TreeControlBuilder : IControlBuilder<TreeControl>
 	/// <param name="builder">The builder</param>
 	/// <returns>The built tree control</returns>
 	public static implicit operator TreeControl(TreeControlBuilder builder) => builder.Build();
+
+	/// <summary>
+	/// Sets the color of everything written in the control while it is disabled. Without it the theme decides.
+	/// </summary>
+	/// <param name="color">The text color.</param>
+	/// <returns>The builder for chaining</returns>
+	public TreeControlBuilder WithDisabledForegroundColor(Color color)
+	{
+		_disabledForegroundColor = color;
+		return this;
+	}
+
+	/// <summary>
+	/// Sets the background of the control while it is disabled. Without it the theme decides.
+	/// </summary>
+	/// <param name="color">The background color.</param>
+	/// <returns>The builder for chaining</returns>
+	public TreeControlBuilder WithDisabledBackgroundColor(Color color)
+	{
+		_disabledBackgroundColor = color;
+		return this;
+	}
 }

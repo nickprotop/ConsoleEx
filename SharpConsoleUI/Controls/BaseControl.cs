@@ -462,6 +462,15 @@ namespace SharpConsoleUI.Controls
 		/// <param name="bounds">The place the control was given.</param>
 		internal virtual LayoutRect? DisabledArea(LayoutRect bounds) => null;
 
+		/// <summary>The colors chosen for the disabled control, on it or in the theme. Null is derived by fading.</summary>
+		internal virtual (Color? Foreground, Color? Background) DisabledColors => default;
+
+		/// <summary>The place of the control without its margin, of at most the given height.</summary>
+		private protected LayoutRect Inside(LayoutRect bounds, int maxHeight = int.MaxValue) => new(
+			bounds.X + Margin.Left, bounds.Y + Margin.Top,
+			Math.Max(0, bounds.Width - Margin.Left - Margin.Right),
+			Math.Clamp(bounds.Height - Margin.Top - Margin.Bottom, 0, maxHeight));
+
 		/// <summary>Checks portal focus first, then window FocusManager.IsFocused.</summary>
 		protected bool ComputeHasFocus()
 		{

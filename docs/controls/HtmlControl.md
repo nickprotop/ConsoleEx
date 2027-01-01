@@ -17,6 +17,8 @@ HtmlControl parses and renders HTML content using the AngleSharp HTML parser, di
 |----------|------|---------|-------------|
 | `ForegroundColor` | `Color` | Theme default | Default text color |
 | `BackgroundColor` | `Color` | Theme default | Background color |
+| `DisabledForegroundColor` | `Color?` | `null` | Color of all text while disabled. Null takes the theme's `HtmlDisabledForegroundColor`, else fades what is drawn |
+| `DisabledBackgroundColor` | `Color?` | `null` | Background while disabled. Null takes the theme's `HtmlDisabledBackgroundColor`, else fades what is drawn |
 | `LinkColor` | `Color` | Cyan | Color for unvisited links |
 | `VisitedLinkColor` | `Color` | Purple | Color for visited links |
 | `ShowImages` | `bool` | `false` | Enable half-block image rendering |

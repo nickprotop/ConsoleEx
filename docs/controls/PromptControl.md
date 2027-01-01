@@ -51,6 +51,8 @@ single string in both modes, so code that binds to `Input` does not care which m
 | `InputForegroundColor` | `Color?` | Theme | Foreground when unfocused |
 | `InputFocusedForegroundColor` | `Color?` | Theme | Foreground when focused |
 | `IsEnabled` | `bool` | `true` | Whether the control accepts input at all |
+| `DisabledForegroundColor` | `Color?` | `null` | Color of all text while disabled. Null takes the theme's `PromptDisabledForegroundColor`, else fades what is drawn |
+| `DisabledBackgroundColor` | `Color?` | `null` | Background while disabled. Null takes the theme's `PromptDisabledBackgroundColor`, else fades what is drawn |
 | `HasSelection` | `bool` | (read-only) | Whether text is currently selected |
 | `SelectedText` | `string?` | (read-only) | The selected text, or null |
 

@@ -29,10 +29,43 @@ namespace SharpConsoleUI.Controls
 			return new LayoutSize(width, height);
 		}
 
+		private Color? _disabledForegroundColor;
+		private Color? _disabledBackgroundColor;
+
+		/// <summary>
+		/// Gets or sets the color of everything written in the header while the control is disabled. Null, the default,
+		/// takes the color of the theme, and fades what is drawn when the theme has none.
+		/// </summary>
+		public Color? DisabledForegroundColor
+		{
+			get => _disabledForegroundColor;
+			set => SetAppearance(ref _disabledForegroundColor, value);
+		}
+
+		/// <summary>
+		/// Gets or sets the background of the header while the control is disabled. Null, the default, takes the color of
+		/// the theme, and fades what is drawn when the theme has none.
+		/// </summary>
+		public Color? DisabledBackgroundColor
+		{
+			get => _disabledBackgroundColor;
+			set => SetAppearance(ref _disabledBackgroundColor, value);
+		}
+
 		/// <inheritdoc/>
 		/// <remarks>The header. What is on the page is enabled or not by itself.</remarks>
-		internal override LayoutRect? DisabledArea(LayoutRect bounds) =>
-			new LayoutRect(bounds.X, bounds.Y, bounds.Width, Math.Min(bounds.Height, Margin.Top + TabHeaderHeight));
+		internal override LayoutRect? DisabledArea(LayoutRect bounds) => Inside(bounds, TabHeaderHeight);
+
+		/// <inheritdoc/>
+		internal override (Color? Foreground, Color? Background) DisabledColors
+		{
+			get
+			{
+				var theme = Container?.GetConsoleWindowSystem?.Theme;
+				return ColorResolver.ResolveChosen((_disabledForegroundColor, _disabledBackgroundColor), ColorRole,
+					(theme?.TabHeaderDisabledForegroundColor, theme?.TabHeaderDisabledBackgroundColor));
+			}
+		}
 
 		/// <inheritdoc/>
 		public override void PaintDOM(CharacterBuffer buffer, LayoutRect bounds,

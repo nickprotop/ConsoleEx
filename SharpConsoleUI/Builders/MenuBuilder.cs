@@ -18,6 +18,8 @@ namespace SharpConsoleUI.Builders;
 /// </summary>
 public class MenuBuilder : IControlBuilder<MenuControl>
 {
+	private Color? _disabledForegroundColor;
+	private Color? _disabledBackgroundColor;
 	private MenuOrientation _orientation = MenuOrientation.Horizontal;
 	private readonly List<MenuItem> _items = new();
 	private string? _name;
@@ -354,6 +356,9 @@ public class MenuBuilder : IControlBuilder<MenuControl>
 			menu.ItemHovered += _itemHoveredHandler;
 
 		BindingHelper.ApplyDeferredBindings(this, menu);
+		menu.DisabledForegroundColor = _disabledForegroundColor;
+		menu.DisabledBackgroundColor = _disabledBackgroundColor;
+
 		return menu;
 	}
 
@@ -380,6 +385,28 @@ public class MenuBuilder : IControlBuilder<MenuControl>
 		}
 
 		return null;
+	}
+
+	/// <summary>
+	/// Sets the color of everything written in the control while it is disabled. Without it the theme decides.
+	/// </summary>
+	/// <param name="color">The text color.</param>
+	/// <returns>The builder for chaining</returns>
+	public MenuBuilder WithDisabledForegroundColor(Color color)
+	{
+		_disabledForegroundColor = color;
+		return this;
+	}
+
+	/// <summary>
+	/// Sets the background of the control while it is disabled. Without it the theme decides.
+	/// </summary>
+	/// <param name="color">The background color.</param>
+	/// <returns>The builder for chaining</returns>
+	public MenuBuilder WithDisabledBackgroundColor(Color color)
+	{
+		_disabledBackgroundColor = color;
+		return this;
 	}
 }
 

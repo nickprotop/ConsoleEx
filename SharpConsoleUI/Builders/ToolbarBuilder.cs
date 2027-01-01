@@ -20,6 +20,8 @@ namespace SharpConsoleUI.Builders;
 public sealed class ToolbarBuilder : IControlBuilder<ToolbarControl>
 {
 	private readonly List<IWindowControl> _items = new();
+	private Color? _disabledForegroundColor;
+	private Color? _disabledBackgroundColor;
 	private int _itemSpacing = 0;
 	private Margin _margin = new(0, 0, 0, 0);
 	private HorizontalAlignment _horizontalAlignment = HorizontalAlignment.Stretch;
@@ -527,6 +529,9 @@ public sealed class ToolbarBuilder : IControlBuilder<ToolbarControl>
 		}
 
 		BindingHelper.ApplyDeferredBindings(this, toolbar);
+		toolbar.DisabledForegroundColor = _disabledForegroundColor;
+		toolbar.DisabledBackgroundColor = _disabledBackgroundColor;
+
 		return toolbar;
 	}
 
@@ -536,4 +541,26 @@ public sealed class ToolbarBuilder : IControlBuilder<ToolbarControl>
 	/// <param name="builder">The builder</param>
 	/// <returns>The built toolbar control</returns>
 	public static implicit operator ToolbarControl(ToolbarBuilder builder) => builder.Build();
+
+	/// <summary>
+	/// Sets the color of everything written in the control while it is disabled. Without it the theme decides.
+	/// </summary>
+	/// <param name="color">The text color.</param>
+	/// <returns>The builder for chaining</returns>
+	public ToolbarBuilder WithDisabledForegroundColor(Color color)
+	{
+		_disabledForegroundColor = color;
+		return this;
+	}
+
+	/// <summary>
+	/// Sets the background of the control while it is disabled. Without it the theme decides.
+	/// </summary>
+	/// <param name="color">The background color.</param>
+	/// <returns>The builder for chaining</returns>
+	public ToolbarBuilder WithDisabledBackgroundColor(Color color)
+	{
+		_disabledBackgroundColor = color;
+		return this;
+	}
 }

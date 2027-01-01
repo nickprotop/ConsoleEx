@@ -19,6 +19,18 @@ namespace SharpConsoleUI.Helpers
 	/// </summary>
 	public static class ColorResolver
 	{
+		/// <summary>
+		/// The colors somebody chose for a state of a control, such as disabled: those set on the control, else
+		/// those of the theme. A color role comes before the theme, which then has no say. What nobody chose is
+		/// null, and the control derives it from what it draws.
+		/// </summary>
+		internal static (Color? Foreground, Color? Background) ResolveChosen(
+			(Color? Foreground, Color? Background) own, ColorRole role, (Color? Foreground, Color? Background) theme)
+		{
+			if (role != ColorRole.Default) theme = default;
+			return (Coalesce(own.Foreground) ?? Coalesce(theme.Foreground), Coalesce(own.Background) ?? Coalesce(theme.Background));
+		}
+
 		/// <summary>The color that shows through a control where it draws no background, without transparency.</summary>
 		internal static Color SurfaceBehind(IWindowControl control)
 		{

@@ -341,6 +341,33 @@ than borrowing the button's colors, so you can style each control independently.
 control inherit the window background and composite transparently, instead of painting an opaque
 block. Generated themes use this so a control sits naturally on its window surface.
 
+### Disabled controls
+
+A disabled control fades: what it draws recedes toward what is behind it and can still be read. A theme need not do
+anything for that. To choose the colors instead, set them per control:
+
+```csharp
+var theme = Theme.From(new ModernGrayTheme())
+    .With(t =>
+    {
+        t.TableDisabledForegroundColor = Color.Grey50;
+        t.TableDisabledBackgroundColor = Color.Grey11;
+    })
+    .Build();
+```
+
+The names start with `Table`, `Tree`, `Menu`, `TabHeader`, `Prompt`, `MultilineEdit`, `Html`, `Toolbar` and
+`CollapsibleHeader`. The first that is set wins:
+
+1. `DisabledForegroundColor` and `DisabledBackgroundColor` of the control
+2. its color role
+3. the color of the theme
+4. the fading
+
+A chosen text color is used for everything written in the control, so colors inside a table cell or of a syntax are
+gone while it is disabled. On a chosen background the selected row still stands out a little. Buttons, lists, dropdowns,
+checkboxes and the date and time pickers have disabled colors of their own.
+
 ### Theme Properties
 
 | Property | Description |

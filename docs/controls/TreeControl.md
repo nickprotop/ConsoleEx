@@ -133,6 +133,8 @@ Create a builder with `Controls.Tree()`.
 | `SelectOnRightClick` | `bool` | `false` | Select the node under the cursor before `MouseRightClick` fires |
 | `LastRightClickedNode` | `TreeNode?` | `null` | Node under the cursor at the most recent right-click |
 | `IsEnabled` | `bool` | `true` | Enable/disable interaction |
+| `DisabledForegroundColor` | `Color?` | `null` | Color of all text while disabled. Null takes the theme's `TreeDisabledForegroundColor`, else fades what is drawn |
+| `DisabledBackgroundColor` | `Color?` | `null` | Background while disabled. Null takes the theme's `TreeDisabledBackgroundColor`, else fades what is drawn |
 | `HasFocus` | `bool` | `false` | Whether the tree has keyboard focus |
 | `CanReceiveFocus` | `bool` | `IsEnabled` | Whether the tree can receive focus |
 | `ContentWidth` | `int?` | computed | Rendered width in characters |

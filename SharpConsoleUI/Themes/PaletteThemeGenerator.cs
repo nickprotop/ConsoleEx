@@ -152,8 +152,6 @@ namespace SharpConsoleUI.Themes
 				PaletteColors.EnsureContrastRatio(dimText, raised, PaletteColors.TextContrast);
 			t.TabHeaderActiveBackgroundColor = background;
 			t.TabHeaderActiveForegroundColor = foreground;
-			t.TabHeaderDisabledBackgroundColor = Dim(raised);
-			t.TabHeaderDisabledForegroundColor = DimText(dimText, raised);
 
 			t.TableBackgroundColor = background;
 			t.TableForegroundColor = foreground;

@@ -122,6 +122,8 @@ Create a builder with `Controls.Panel()` (or `PanelControl.Create()`).
 | `BorderStyle` | `BorderStyle` | — | Border line style |
 | `BackgroundColor` | `Color?` | `null` | Background; inherits from the container when null |
 | `ForegroundColor` | `Color?` | `null` | Text color; inherits from the container when null |
+| `DisabledForegroundColor` | `Color?` | `null` | Color of all text while disabled. Null takes the theme's `CollapsibleHeaderDisabledForegroundColor`, else fades what is drawn |
+| `DisabledBackgroundColor` | `Color?` | `null` | Background while disabled. Null takes the theme's `CollapsibleHeaderDisabledBackgroundColor`, else fades what is drawn |
 | `Padding` | `Padding` | — | Inner padding between the border and the content |
 | `UseSafeBorder` | `bool` | — | Use ASCII-safe box-drawing characters |
 | `Children` | `IReadOnlyList<IWindowControl>` | empty | Child controls hosted by the panel |

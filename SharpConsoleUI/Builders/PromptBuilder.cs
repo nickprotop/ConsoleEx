@@ -20,6 +20,8 @@ namespace SharpConsoleUI.Builders;
 /// </summary>
 public sealed class PromptBuilder : IControlBuilder<PromptControl>
 {
+	private Color? _disabledForegroundColor;
+	private Color? _disabledBackgroundColor;
 	private string _prompt = "> ";
 	private string _initialInput = "";
 	private bool _unfocusOnEnter = true;
@@ -543,6 +545,9 @@ public sealed class PromptBuilder : IControlBuilder<PromptControl>
 		}
 
 		BindingHelper.ApplyDeferredBindings(this, prompt);
+		prompt.DisabledForegroundColor = _disabledForegroundColor;
+		prompt.DisabledBackgroundColor = _disabledBackgroundColor;
+
 		return prompt;
 	}
 
@@ -550,4 +555,26 @@ public sealed class PromptBuilder : IControlBuilder<PromptControl>
 	/// Implicit conversion to PromptControl
 	/// </summary>
 	public static implicit operator PromptControl(PromptBuilder builder) => builder.Build();
+
+	/// <summary>
+	/// Sets the color of everything written in the control while it is disabled. Without it the theme decides.
+	/// </summary>
+	/// <param name="color">The text color.</param>
+	/// <returns>The builder for chaining</returns>
+	public PromptBuilder WithDisabledForegroundColor(Color color)
+	{
+		_disabledForegroundColor = color;
+		return this;
+	}
+
+	/// <summary>
+	/// Sets the background of the control while it is disabled. Without it the theme decides.
+	/// </summary>
+	/// <param name="color">The background color.</param>
+	/// <returns>The builder for chaining</returns>
+	public PromptBuilder WithDisabledBackgroundColor(Color color)
+	{
+		_disabledBackgroundColor = color;
+		return this;
+	}
 }

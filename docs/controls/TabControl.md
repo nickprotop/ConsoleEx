@@ -40,6 +40,8 @@ unscrolled state as soon as an early tab is selected again.
 | `Width` | `int?` | `null` | Fixed width (auto-sized if null) |
 | `BackgroundColor` | `Color` | `Color.Black` | Background color for control |
 | `ForegroundColor` | `Color` | `Color.White` | Foreground color for control |
+| `DisabledForegroundColor` | `Color?` | `null` | Color of all text while disabled. Null takes the theme's `TabHeaderDisabledForegroundColor`, else fades what is drawn |
+| `DisabledBackgroundColor` | `Color?` | `null` | Background while disabled. Null takes the theme's `TabHeaderDisabledBackgroundColor`, else fades what is drawn |
 | `IsEnabled` | `bool` | `true` | Enable/disable tab control |
 | `ShowTabScrollIndicators` | `bool` | `true` | Draw `‹` / `›` at an edge the header row has more tabs beyond |
 | `SeparatorColor` | `Color?` | `null` | Colour of the strip's own marks: the `│` between tabs, the `─` header fill, and the scroll indicators. `null` keeps grey |

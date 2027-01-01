@@ -92,8 +92,42 @@ namespace SharpConsoleUI.Controls
 				Math.Clamp(measuredHeight, Math.Min(constraints.MinHeight, constraints.MaxHeight), constraints.MaxHeight));
 		}
 
+		private Color? _disabledForegroundColor;
+		private Color? _disabledBackgroundColor;
+
+		/// <summary>
+		/// Gets or sets the color of everything written in the page while the control is disabled. Null, the default,
+		/// takes the color of the theme, and fades what is drawn when the theme has none.
+		/// </summary>
+		public Color? DisabledForegroundColor
+		{
+			get => _disabledForegroundColor;
+			set => SetAppearance(ref _disabledForegroundColor, value);
+		}
+
+		/// <summary>
+		/// Gets or sets the background of the page while the control is disabled. Null, the default, takes the color of
+		/// the theme, and fades what is drawn when the theme has none.
+		/// </summary>
+		public Color? DisabledBackgroundColor
+		{
+			get => _disabledBackgroundColor;
+			set => SetAppearance(ref _disabledBackgroundColor, value);
+		}
+
 		/// <inheritdoc/>
-		internal override LayoutRect? DisabledArea(LayoutRect bounds) => bounds;
+		internal override LayoutRect? DisabledArea(LayoutRect bounds) => Inside(bounds);
+
+		/// <inheritdoc/>
+		internal override (Color? Foreground, Color? Background) DisabledColors
+		{
+			get
+			{
+				var theme = Container?.GetConsoleWindowSystem?.Theme;
+				return ColorResolver.ResolveChosen((_disabledForegroundColor, _disabledBackgroundColor), Themes.ColorRole.Default,
+					(theme?.HtmlDisabledForegroundColor, theme?.HtmlDisabledBackgroundColor));
+			}
+		}
 
 		/// <inheritdoc/>
 		public override void PaintDOM(CharacterBuffer buffer, LayoutRect bounds, LayoutRect clipRect, Color defaultForeground, Color defaultBackground)

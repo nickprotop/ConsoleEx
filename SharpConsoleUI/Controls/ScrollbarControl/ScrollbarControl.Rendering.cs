@@ -42,7 +42,7 @@ namespace SharpConsoleUI.Controls
 		}
 
 		/// <inheritdoc/>
-		internal override LayoutRect? DisabledArea(LayoutRect bounds) => bounds;
+		internal override LayoutRect? DisabledArea(LayoutRect bounds) => Inside(bounds);
 
 		/// <inheritdoc/>
 		public override void PaintDOM(CharacterBuffer buffer, LayoutRect bounds, LayoutRect clipRect, Color defaultForeground, Color defaultBackground)

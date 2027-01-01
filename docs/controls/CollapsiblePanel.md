@@ -45,6 +45,8 @@ CollapsiblePanel is ideal for progressive disclosure — hiding secondary conten
 | `BorderColor` | `Color?` | `null` | Border color (uses theme if null) |
 | `BackgroundColor` | `Color` | theme | Background color |
 | `ForegroundColor` | `Color` | theme | Foreground/text color |
+| `DisabledForegroundColor` | `Color?` | `null` | Color of all text while disabled. Null takes the theme's `CollapsibleHeaderDisabledForegroundColor`, else fades what is drawn |
+| `DisabledBackgroundColor` | `Color?` | `null` | Background while disabled. Null takes the theme's `CollapsibleHeaderDisabledBackgroundColor`, else fades what is drawn |
 | `IsEnabled` | `bool` | `true` | Enable/disable the panel |
 | `HasFocus` | `bool` | `false` | Whether the header has keyboard focus |
 | `Children` | `IReadOnlyList<IWindowControl>` | empty | Body child controls (read-only) |

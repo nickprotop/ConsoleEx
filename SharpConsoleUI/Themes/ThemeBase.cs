@@ -360,6 +360,54 @@ namespace SharpConsoleUI.Themes
 		public virtual Color? TabHeaderDisabledBackgroundColor { get; set; }
 
 		/// <inheritdoc/>
+		public virtual Color? TableDisabledForegroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? TableDisabledBackgroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? TreeDisabledForegroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? TreeDisabledBackgroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? MenuDisabledForegroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? MenuDisabledBackgroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? PromptDisabledForegroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? PromptDisabledBackgroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? MultilineEditDisabledForegroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? MultilineEditDisabledBackgroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? HtmlDisabledForegroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? HtmlDisabledBackgroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? ToolbarDisabledForegroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? ToolbarDisabledBackgroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? CollapsibleHeaderDisabledForegroundColor { get; set; }
+
+		/// <inheritdoc/>
+		public virtual Color? CollapsibleHeaderDisabledBackgroundColor { get; set; }
+
+		/// <inheritdoc/>
 		public virtual Color? TabHeaderActiveFocusedBackgroundColor { get; set; }
 
 		/// <inheritdoc/>

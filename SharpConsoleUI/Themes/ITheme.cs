@@ -489,14 +489,62 @@ public interface ITheme
 	Color? TabHeaderForegroundColor { get; }
 
 	/// <summary>
-	/// Gets the foreground color for disabled tab headers.
+	/// Gets the foreground color for disabled tab headers. Null fades what the header draws.
 	/// </summary>
 	Color? TabHeaderDisabledForegroundColor { get; }
 
 	/// <summary>
-	/// Gets the background color for disabled tab headers.
+	/// Gets the background color for disabled tab headers. Null fades what the header draws.
 	/// </summary>
 	Color? TabHeaderDisabledBackgroundColor { get; }
+
+	/// <summary>Gets the text color of a disabled table. Null, the default, fades what the control draws.</summary>
+	Color? TableDisabledForegroundColor => null;
+
+	/// <summary>Gets the background color of a disabled table. Null, the default, fades what the control draws.</summary>
+	Color? TableDisabledBackgroundColor => null;
+
+	/// <summary>Gets the text color of a disabled tree. Null, the default, fades what the control draws.</summary>
+	Color? TreeDisabledForegroundColor => null;
+
+	/// <summary>Gets the background color of a disabled tree. Null, the default, fades what the control draws.</summary>
+	Color? TreeDisabledBackgroundColor => null;
+
+	/// <summary>Gets the text color of a disabled menu bar. Also the text of a disabled entry. Null, the default, fades what the control draws.</summary>
+	Color? MenuDisabledForegroundColor => null;
+
+	/// <summary>Gets the background color of a disabled menu bar. Null, the default, fades what the control draws.</summary>
+	Color? MenuDisabledBackgroundColor => null;
+
+	/// <summary>Gets the text color of a disabled prompt. Null, the default, fades what the control draws.</summary>
+	Color? PromptDisabledForegroundColor => null;
+
+	/// <summary>Gets the background color of a disabled prompt. Null, the default, fades what the control draws.</summary>
+	Color? PromptDisabledBackgroundColor => null;
+
+	/// <summary>Gets the text color of a disabled editor. Null, the default, fades what the control draws.</summary>
+	Color? MultilineEditDisabledForegroundColor => null;
+
+	/// <summary>Gets the background color of a disabled editor. Null, the default, fades what the control draws.</summary>
+	Color? MultilineEditDisabledBackgroundColor => null;
+
+	/// <summary>Gets the text color of a disabled HTML page. Null, the default, fades what the control draws.</summary>
+	Color? HtmlDisabledForegroundColor => null;
+
+	/// <summary>Gets the background color of a disabled HTML page. Null, the default, fades what the control draws.</summary>
+	Color? HtmlDisabledBackgroundColor => null;
+
+	/// <summary>Gets the text color of a disabled toolbar. Null, the default, fades what the control draws.</summary>
+	Color? ToolbarDisabledForegroundColor => null;
+
+	/// <summary>Gets the background color of a disabled toolbar. Null, the default, fades what the control draws.</summary>
+	Color? ToolbarDisabledBackgroundColor => null;
+
+	/// <summary>Gets the text color of the header of a disabled panel. Null, the default, fades what the control draws.</summary>
+	Color? CollapsibleHeaderDisabledForegroundColor => null;
+
+	/// <summary>Gets the background color of the header of a disabled panel. Null, the default, fades what the control draws.</summary>
+	Color? CollapsibleHeaderDisabledBackgroundColor => null;
 
 	/// <summary>
 	/// Background for the active tab header when the tab strip has keyboard focus.

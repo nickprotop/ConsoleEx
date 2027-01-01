@@ -454,16 +454,6 @@ namespace SharpConsoleUI.Themes
 		/// </summary>
 		public override Color? TabHeaderForegroundColor { get; set; } = Color.Grey70;
 
-		/// <summary>
-		/// Gets or sets the foreground color for disabled tab headers.
-		/// </summary>
-		public override Color? TabHeaderDisabledForegroundColor { get; set; } = Color.Grey35;
-
-		/// <summary>
-		/// Gets or sets the background color for disabled tab headers.
-		/// </summary>
-		public override Color? TabHeaderDisabledBackgroundColor { get; set; } = Color.Grey15;
-
 		/// <summary>Active tab background when the header has keyboard focus.</summary>
 		public override Color? TabHeaderActiveFocusedBackgroundColor { get; set; } = Color.Cyan1;
 

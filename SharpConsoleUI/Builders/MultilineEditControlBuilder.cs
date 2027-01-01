@@ -21,6 +21,8 @@ namespace SharpConsoleUI.Builders;
 /// </summary>
 public sealed class MultilineEditControlBuilder : IControlBuilder<MultilineEditControl>
 {
+	private Color? _disabledForegroundColor;
+	private Color? _disabledBackgroundColor;
 	private int _viewportHeight = Configuration.ControlDefaults.DefaultEditorViewportHeight;
 	private string? _content;
 	private int? _width;
@@ -868,6 +870,9 @@ public sealed class MultilineEditControlBuilder : IControlBuilder<MultilineEditC
 		}
 
 		BindingHelper.ApplyDeferredBindings(this, control);
+		control.DisabledForegroundColor = _disabledForegroundColor;
+		control.DisabledBackgroundColor = _disabledBackgroundColor;
+
 		return control;
 	}
 
@@ -877,4 +882,26 @@ public sealed class MultilineEditControlBuilder : IControlBuilder<MultilineEditC
 	/// <param name="builder">The builder</param>
 	/// <returns>The built multiline edit control</returns>
 	public static implicit operator MultilineEditControl(MultilineEditControlBuilder builder) => builder.Build();
+
+	/// <summary>
+	/// Sets the color of everything written in the control while it is disabled. Without it the theme decides.
+	/// </summary>
+	/// <param name="color">The text color.</param>
+	/// <returns>The builder for chaining</returns>
+	public MultilineEditControlBuilder WithDisabledForegroundColor(Color color)
+	{
+		_disabledForegroundColor = color;
+		return this;
+	}
+
+	/// <summary>
+	/// Sets the background of the control while it is disabled. Without it the theme decides.
+	/// </summary>
+	/// <param name="color">The background color.</param>
+	/// <returns>The builder for chaining</returns>
+	public MultilineEditControlBuilder WithDisabledBackgroundColor(Color color)
+	{
+		_disabledBackgroundColor = color;
+		return this;
+	}
 }
