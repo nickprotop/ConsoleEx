@@ -135,8 +135,6 @@ namespace SharpConsoleUI.Controls
 						if (x < clipRect.X || x >= clipRect.Right) continue;
 						buffer.SetNarrowCell(x, y, ControlDefaults.ChartReferenceLineChar, line.Color, bg);
 					}
-
-					WriteLineLabel(buffer, clipRect, line, plot, y, bg);
 				}
 				else
 				{
@@ -154,17 +152,40 @@ namespace SharpConsoleUI.Controls
 			}
 		}
 
-		private static void WriteLineLabel(CharacterBuffer buffer, LayoutRect clipRect,
-			ChartReferenceLine line, (int X, int Y, int Width, int Height) plot, int y, Color bg)
+		/// <summary>
+		/// Writes the names of the reference lines, after the data: a line may go behind a value, a word with letters
+		/// missing says nothing.
+		/// </summary>
+		private void PaintReferenceLabels(CharacterBuffer buffer,
+			(int X, int Y, int Width, int Height) plot, LayoutRect clipRect, Color bg,
+			double xMin, double xMax, double yMin, double yMax)
 		{
-			if (string.IsNullOrEmpty(line.Label)) return;
+			List<ChartReferenceLine> lines;
+			lock (_dataLock) { lines = new List<ChartReferenceLine>(_referenceLines); }
+			var inPlot = clipRect.Intersect(new LayoutRect(plot.X, plot.Y, plot.Width, plot.Height));
 
-			int width = MarkupParser.StripLength(line.Label);
-			int x = plot.X + plot.Width - width;
-			if (x < plot.X) x = plot.X;
+			foreach (var line in lines)
+			{
+				if (string.IsNullOrEmpty(line.Label)) continue;
+				int width = MarkupParser.StripLength(line.Label), right = plot.X + plot.Width;
+				int x, y;
+				if (line.Axis == ChartReferenceAxis.Y)
+				{
+					if (line.Value < yMin || line.Value > yMax) continue;
+					x = right - width;
+					y = plot.Y + ValueToRow(line.Value, yMin, yMax, plot.Height);
+				}
+				else
+				{
+					if (line.Value < xMin || line.Value > xMax) continue;
+					int column = plot.X + ValueToColumn(line.Value, xMin, xMax, plot.Width);
+					x = column + 1 + width <= right ? column + 1 : column - width;
+					y = plot.Y;
+				}
 
-			var cells = MarkupParser.Parse(line.Label, line.Color, bg);
-			buffer.WriteCellsClipped(x, y, cells, clipRect);
+				if (y < clipRect.Y || y >= clipRect.Bottom) continue;
+				buffer.WriteCellsClipped(Math.Max(plot.X, x), y, MarkupParser.Parse(line.Label, line.Color, _plotBackground ?? bg), inPlot);
+			}
 		}
 
 		/// <summary>

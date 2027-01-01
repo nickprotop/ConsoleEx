@@ -7,7 +7,9 @@
 // -----------------------------------------------------------------------
 
 using System;
+using System.Linq;
 using System.Text;
+using SharpConsoleUI.Configuration;
 using SharpConsoleUI.Controls;
 using SharpConsoleUI.Diagnostics.Snapshots;
 using SharpConsoleUI.Layout;
@@ -138,6 +140,52 @@ namespace SharpConsoleUI.Tests.Controls
 				$"the horizontal reference line did not survive {mode}");
 			Assert.True(CountWith(snap, Color.Cyan1) > 5,
 				$"the vertical reference line did not survive {mode}");
+			GC.KeepAlive(system);
+		}
+
+		public static TheoryData<ChartRenderMode, ChartPlotType> EveryWayToDraw()
+		{
+			var data = new TheoryData<ChartRenderMode, ChartPlotType>();
+			foreach (var mode in Enum.GetValues<ChartRenderMode>())
+				foreach (var plot in new[] { ChartPlotType.Line, ChartPlotType.Area, ChartPlotType.Bar })
+					data.Add(mode, plot);
+			return data;
+		}
+
+		/// <summary>The data goes over the line, not over its name: "limit" read "limi".</summary>
+		[Theory]
+		[MemberData(nameof(EveryWayToDraw))]
+		public void DataDoesNotTakeLettersFromALabel(ChartRenderMode mode, ChartPlotType plot)
+		{
+			var (system, chart) = Build();
+			chart.RenderMode = mode;
+			chart.YAxis.Min = 0;
+			chart.YAxis.Max = 100;
+			var series = chart.AddSeries("a", Color.Red);
+			series.PlotType = plot;
+			series.SetValues(Enumerable.Range(0, 200).Select(i => i % 2 == 0 ? 2d : 98d).ToArray());
+			chart.AddReferenceLine(50, Color.Yellow, "limit");
+			chart.AddReferenceLine(100, Color.Cyan1, "deploy", ChartReferenceAxis.X);
+			string text = TextOf(Draw(system));
+			Assert.Contains("limit", text);
+			Assert.Contains("deploy", text);
+			GC.KeepAlive(system);
+		}
+
+		[Theory]
+		[InlineData(5, true)]
+		[InlineData(10, false)]
+		public void TheNameOfAVerticalLine_IsBesideItsTop_WhereThereIsRoom(double at, bool toTheRight)
+		{
+			var (system, chart) = Build();
+			chart.XAxis.Min = 0;
+			chart.XAxis.Max = 10;
+			chart.AddSeries("a", Color.Red).SetValues(new[] { 10d, 40, 20, 50, 30 });
+			chart.AddReferenceLine(at, Color.Cyan1, "deploy", ChartReferenceAxis.X);
+			var rows = TextOf(Draw(system)).Split('\n');
+			int y = Array.FindIndex(rows, row => row.Contains("deploy")), x = rows[y].IndexOf("deploy", StringComparison.Ordinal);
+			char line = ControlDefaults.ChartReferenceVerticalChar;
+			Assert.Equal(line, toTheRight ? rows[y][x - 1] : rows[y][x + "deploy".Length]);
 			GC.KeepAlive(system);
 		}
 

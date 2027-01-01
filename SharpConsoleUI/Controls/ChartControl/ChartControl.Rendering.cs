@@ -308,6 +308,7 @@ namespace SharpConsoleUI.Controls
 				PaintSecondaryLabels(buffer, plot, clipRect, fg, bg, s2Ticks, s2Min, s2Max);
 			}
 			PaintCentreAxis(buffer, plot, clipRect, bg);
+			PaintReferenceLabels(buffer, plot, clipRect, bg, xMin, xMax, yMin, yMax);
 			PaintMarkers(buffer, plot, clipRect, bg, visible, xMin, xMax, yMin, yMax);
 			PaintAxisLines(buffer, plot, clipRect, bg);
 			PaintYLabels(buffer, bounds, plot, clipRect, fg, bg, yTicks, yMin, yMax);

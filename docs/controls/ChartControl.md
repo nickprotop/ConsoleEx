@@ -249,7 +249,9 @@ chart.ShowHighLowLabels = true;
 ```
 
 Reference lines are drawn **under** the data, because a limit is context rather
-than content — the series stays readable where it crosses one. A line outside
+than content — the series stays readable where it crosses one. Their labels are
+drawn over the data, so no letter goes missing: at the right end of a horizontal
+line, and beside the top of a vertical one. A line outside
 the visible range is not drawn at all rather than clamped to an edge, which
 would claim a limit sits at the top of the chart when it is off the scale.
 
