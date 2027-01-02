@@ -107,10 +107,18 @@ How the [tooltips](CONTROLS.md#tooltips) of the whole application behave:
 | `MaxWidth` | `50` | The most columns one takes. Longer text wraps |
 | `ShowAccentBar` | `true` | Whether a colored bar runs down the left edge |
 
-They can be changed while the application runs:
+They are set with the other options when the system is created:
 
 ```csharp
-system.Options = system.Options with { Tooltips = new TooltipOptions(Delay: 800) };
+var windowSystem = new ConsoleWindowSystem(
+    new NetConsoleDriver(RenderMode.Buffer),
+    options: new ConsoleWindowSystemOptions(Tooltips: new TooltipOptions(Delay: 800)));
+```
+
+They can also be changed while the application runs:
+
+```csharp
+windowSystem.Options = windowSystem.Options with { Tooltips = new TooltipOptions(Delay: 800) };
 ```
 
 ### InstallSynchronizationContext

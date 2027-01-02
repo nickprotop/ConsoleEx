@@ -39,10 +39,18 @@ var choice = Controls.Checkbox("Send a report")
 `HoverHighlightsItems` for the switch, sliders and the scrollbar control have `HoverThumbColor`, and a grid has
 `SplitterHoverEnabled` and `SplitterHoverForeground`.
 
-For the whole application there is one switch, at the start or while it runs:
+For the whole application there is one switch, in the options the system is created with:
 
 ```csharp
-system.Options = system.Options with { HoverHighlighting = false };
+var windowSystem = new ConsoleWindowSystem(
+    new NetConsoleDriver(RenderMode.Buffer),
+    options: new ConsoleWindowSystemOptions(HoverHighlighting: false));
+```
+
+It can also be changed while the application runs:
+
+```csharp
+windowSystem.Options = windowSystem.Options with { HoverHighlighting = false };
 ```
 
 The scrollbars inside lists, trees, tables, panels, editors and HTML pages light too. Where the control has a switch for
